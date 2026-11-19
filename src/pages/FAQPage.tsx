@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { Search, ChevronDown, ChevronUp, MessageCircle, Mail, Phone, HelpCircle } from 'lucide-react';
+import { Search, ChevronDown, ChevronUp, MessageCircle, Mail, HelpCircle } from 'lucide-react';
 import { MOCK_FAQS } from '../data/mockData';
 
 interface FAQPageProps {
   showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
+  onNavigate?: (route: string) => void;
 }
 
-export const FAQPage: React.FC<FAQPageProps> = ({ showToast }) => {
+export const FAQPage: React.FC<FAQPageProps> = ({ showToast, onNavigate }) => {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [openItems, setOpenItems] = useState<Record<string, boolean>>({ 'General-0': true, 'Printing-0': true });
@@ -23,9 +24,16 @@ export const FAQPage: React.FC<FAQPageProps> = ({ showToast }) => {
 
   const handleSendSupport = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supportMessage.trim()) return;
-    showToast('Your query has been submitted! Our support team will reply within 2 hours.', 'success');
-    setSupportMessage('');
+    const cleanMsg = supportMessage.trim();
+    if (!cleanMsg) return;
+    const mailtoHref = `mailto:omrwallah@gmail.com?subject=${encodeURIComponent(
+      '[OMRWallah FAQ Inquiry] Question from Help Center'
+    )}&body=${encodeURIComponent(cleanMsg)}`;
+    window.location.href = mailtoHref;
+    showToast(
+      'Opening your email app to send this question to omrwallah@gmail.com.',
+      'info'
+    );
   };
 
   const allItems = MOCK_FAQS.flatMap((cat) =>
@@ -137,32 +145,50 @@ export const FAQPage: React.FC<FAQPageProps> = ({ showToast }) => {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 text-xs font-bold">
-            <div className="flex items-center gap-1.5 bg-slate-800 px-3 py-2 rounded-xl border border-slate-700">
+          <div className="flex flex-wrap items-center gap-3 text-xs font-bold">
+            <a
+              href="mailto:omrwallah@gmail.com"
+              className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl border border-slate-700 transition-colors"
+              title="Opens your default email application"
+            >
               <Mail className="w-4 h-4 text-blue-400" />
-              <span>support@omrwallah.com</span>
-            </div>
-            <div className="flex items-center gap-1.5 bg-slate-800 px-3 py-2 rounded-xl border border-slate-700">
-              <Phone className="w-4 h-4 text-emerald-400" />
-              <span>+91 98765 43210</span>
-            </div>
+              <span>omrwallah@gmail.com</span>
+            </a>
+            <a
+              href="https://omrwallah.in/contact"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0 && onNavigate) {
+                  e.preventDefault();
+                  onNavigate('contact');
+                }
+              }}
+              className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl border border-slate-700 transition-colors cursor-pointer"
+            >
+              <MessageCircle className="w-4 h-4 text-emerald-400" />
+              <span>Contact Us Page →</span>
+            </a>
           </div>
         </div>
 
-        <form onSubmit={handleSendSupport} className="flex gap-2">
-          <input
-            type="text"
-            placeholder="Type your question or custom sheet requirement..."
-            value={supportMessage}
-            onChange={(e) => setSupportMessage(e.target.value)}
-            className="flex-1 px-4 py-2.5 text-xs sm:text-sm bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
-          />
-          <button
-            type="submit"
-            className="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-black rounded-xl cursor-pointer"
-          >
-            Submit Query
-          </button>
+        <form onSubmit={handleSendSupport} className="space-y-2">
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              placeholder="Type your question to open an email draft to omrwallah@gmail.com..."
+              value={supportMessage}
+              onChange={(e) => setSupportMessage(e.target.value)}
+              className="flex-1 px-4 py-2.5 text-xs sm:text-sm bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
+            />
+            <button
+              type="submit"
+              className="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-black rounded-xl cursor-pointer shrink-0"
+            >
+              Open in Email App
+            </button>
+          </div>
+          <p className="text-[11px] text-slate-400">
+            Note: Clicking &ldquo;Open in Email App&rdquo; opens your device&apos;s email application addressed to <strong>omrwallah@gmail.com</strong> so you can send your query directly.
+          </p>
         </form>
       </div>
 

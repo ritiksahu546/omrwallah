@@ -40,10 +40,10 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
 
   const stats = [
-    { label: 'Active Users', value: '50K+' },
-    { label: 'OMR Sheets Generated', value: '1M+' },
-    { label: 'Coaching Institutes', value: '500+' },
-    { label: 'User Rating', value: '4.9 ★' },
+    { label: 'Questions Per Sheet', value: '5 – 200' },
+    { label: 'Pre-Built Exam Templates', value: `${TEMPLATES_DATA.length}` },
+    { label: 'Standard Print Calibration', value: 'A4 (210×297mm)' },
+    { label: 'Core Creator & PDF Export', value: '100% Free' },
   ];
 
   const features = [
@@ -187,7 +187,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   { label: 'Fully Customizable', icon: Sparkles },
                   { label: 'A4 Print Ready', icon: Printer },
                   { label: 'Instant PDF Download', icon: Download },
-                  { label: 'Used by Coaching', icon: Users },
+                  { label: 'Schools & Coaching', icon: Users },
                 ].map((item, i) => {
                   const Icon = item.icon;
                   return (
@@ -353,7 +353,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               POWERFUL FEATURES
             </span>
             <h2 className="text-3xl font-black text-slate-900 mt-3 tracking-tight">
-              Why 500+ Institutes Trust OMRWallah
+              Purpose-Built for Indian Competitive &amp; Classroom Exams
             </h2>
             <p className="text-slate-600 text-sm mt-2">
               Built with precision for students preparing for real offline exams and teachers managing classroom assessments.
@@ -552,11 +552,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </div>
 
                 <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2">
-                  <div className="text-xs font-bold text-slate-800">Apex Medical Academy</div>
-                  <div className="text-xs text-slate-500">Weekly Grand Mock Series (180 Qs)</div>
+                  <div className="text-xs font-bold text-slate-800">Sample Institute Layout Configuration</div>
+                  <div className="text-xs text-slate-500">Full-Length Mock Series (180 / 200 Qs • 4 Columns)</div>
                   <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-bold">
-                    <span className="text-emerald-600">✓ 840 Sheets Evaluated</span>
-                    <span className="text-blue-600">Ranks Generated</span>
+                    <span className="text-emerald-600">✓ 4-Corner Optical Markers</span>
+                    <span className="text-blue-600">Custom Header &amp; Logo</span>
                   </div>
                 </div>
               </div>
@@ -871,7 +871,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-400 text-xs font-extrabold">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Join 50,000+ Students & Teachers</span>
+            <span>Built for Indian Competitive Exam Aspirants &amp; Educators</span>
           </div>
 
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight">

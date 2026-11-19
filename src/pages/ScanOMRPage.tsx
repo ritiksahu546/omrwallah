@@ -89,17 +89,13 @@ export const ScanOMRPage: React.FC<ScanOMRPageProps> = ({
       ? activeConfig.optionLabels.slice(0, optionsCount)
       : ['A', 'B', 'C', 'D', 'E'].slice(0, optionsCount);
 
-  // Answer key state persisted per template
+  // Answer key state persisted per template (no synthetic/random fallback)
   const [answerKey, setAnswerKey] = useState<Record<number, string>>(() => {
     try {
       const saved = localStorage.getItem(`omrwallah_scan_key_${selectedTemplateId}`);
       if (saved) return JSON.parse(saved);
     } catch {}
-    const initial: Record<number, string> = {};
-    for (let i = 1; i <= 200; i++) {
-      initial[i] = ['A', 'B', 'C', 'D'][(i * 3) % 4];
-    }
-    return initial;
+    return {};
   });
 
   const [showAnswerKeyEditor, setShowAnswerKeyEditor] = useState(false);
@@ -168,16 +164,27 @@ export const ScanOMRPage: React.FC<ScanOMRPageProps> = ({
     }
   }, [cameraActive]);
 
-  // Reset custom bounds when template changes
+  // Reset custom bounds and reload saved answer key when template changes
   useEffect(() => {
     setCustomBounds(undefined);
     setAnalysisOutput(null);
+    try {
+      const saved = localStorage.getItem(`omrwallah_scan_key_${selectedTemplateId}`);
+      setAnswerKey(saved ? JSON.parse(saved) : {});
+    } catch {
+      setAnswerKey({});
+    }
   }, [selectedTemplateId]);
 
   // Save answer key changes to localStorage
   const handleUpdateAnswerKey = (qNum: number, opt: string) => {
     setAnswerKey((prev) => {
-      const next = { ...prev, [qNum]: opt };
+      const next = { ...prev };
+      if (next[qNum] === opt) {
+        delete next[qNum];
+      } else {
+        next[qNum] = opt;
+      }
       try {
         localStorage.setItem(`omrwallah_scan_key_${selectedTemplateId}`, JSON.stringify(next));
       } catch {}
@@ -318,6 +325,23 @@ export const ScanOMRPage: React.FC<ScanOMRPageProps> = ({
 
   // Finalize evaluation and compute scorecard with selected marking scheme
   const handleCompleteEvaluation = () => {
+    const validKey: Record<number, string> = {};
+    for (let qNum = 1; qNum <= totalQuestions; qNum++) {
+      const val = answerKey[qNum]?.trim().toUpperCase();
+      if (val && optionLabels.includes(val)) {
+        validKey[qNum] = val;
+      }
+    }
+
+    if (Object.keys(validKey).length === 0) {
+      setShowAnswerKeyEditor(true);
+      showToast(
+        'Answer Key is empty! Please configure the official Answer Key above before evaluating the scanned sheet.',
+        'error'
+      );
+      return;
+    }
+
     const scheme =
       MARKING_SCHEMES.find((s) => s.id === markingSchemeId) || MARKING_SCHEMES[0];
 
@@ -327,9 +351,9 @@ export const ScanOMRPage: React.FC<ScanOMRPageProps> = ({
 
     for (let qNum = 1; qNum <= totalQuestions; qNum++) {
       const studentAns = reviewedAnswers[qNum] || '';
-      const correctAns = answerKey[qNum] || 'A';
+      const correctAns = validKey[qNum];
 
-      if (!studentAns) {
+      if (!studentAns || !correctAns) {
         unattemptedCount++;
       } else if (studentAns === correctAns) {
         correctCount++;
@@ -358,8 +382,8 @@ export const ScanOMRPage: React.FC<ScanOMRPageProps> = ({
             let sUnattempted = 0;
             for (let q = startQ; q <= Math.min(totalQuestions, endQ); q++) {
               const sAns = reviewedAnswers[q] || '';
-              const cAns = answerKey[q] || 'A';
-              if (!sAns) sUnattempted++;
+              const cAns = validKey[q];
+              if (!sAns || !cAns) sUnattempted++;
               else if (sAns === cAns) sCorrect++;
               else sWrong++;
             }
@@ -403,7 +427,7 @@ export const ScanOMRPage: React.FC<ScanOMRPageProps> = ({
       accuracy,
       timeTaken: 'Scanned Sheet',
       answers: reviewedAnswers,
-      answerKey: { ...answerKey },
+      answerKey: validKey,
       sectionPerformance,
     };
 
@@ -460,12 +484,42 @@ export const ScanOMRPage: React.FC<ScanOMRPageProps> = ({
                 Configure Official Answer Key ({totalQuestions} Questions)
               </h3>
               <p className="text-xs text-slate-500">
-                Set the correct options (A–D) before or after scanning. Automatically saved for this template.
+                Set the correct options ({optionLabels.join('–')}) before or after scanning. A configured Answer Key is required to calculate a score.
               </p>
             </div>
-            <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 self-start sm:self-auto">
-              Key Active ({totalQuestions} Qs)
-            </span>
+            <div className="flex items-center gap-2 self-start sm:self-auto">
+              <span
+                className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
+                  Object.keys(answerKey).filter(
+                    (q) => Number(q) >= 1 && Number(q) <= totalQuestions && optionLabels.includes(answerKey[Number(q)])
+                  ).length > 0
+                    ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                    : 'text-amber-700 bg-amber-50 border-amber-200'
+                }`}
+              >
+                {
+                  Object.keys(answerKey).filter(
+                    (q) => Number(q) >= 1 && Number(q) <= totalQuestions && optionLabels.includes(answerKey[Number(q)])
+                  ).length
+                }
+                /{totalQuestions} Set
+              </span>
+              {Object.keys(answerKey).length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAnswerKey({});
+                    try {
+                      localStorage.removeItem(`omrwallah_scan_key_${selectedTemplateId}`);
+                    } catch {}
+                    showToast('Answer Key cleared for this template.', 'info');
+                  }}
+                  className="text-xs font-bold text-rose-600 hover:underline cursor-pointer"
+                >
+                  Clear Key
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-10 gap-2.5 max-h-64 overflow-y-auto p-1">

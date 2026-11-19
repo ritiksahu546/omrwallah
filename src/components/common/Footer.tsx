@@ -39,8 +39,17 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               </span>
             </a>
             <p className="text-slate-400 text-xs leading-relaxed">
-              India's dedicated OMR platform. Design, print, practice, and evaluate A4 OMR sheets effortlessly for schools, institutes, and competitive exam aspirants.
+              India&apos;s dedicated OMR platform. Design, print, practice, and evaluate A4 OMR sheets effortlessly for schools, institutes, and competitive exam aspirants.
             </p>
+            <div className="pt-0.5">
+              <a
+                href="mailto:omrwallah@gmail.com"
+                className="text-xs font-semibold text-sky-400 hover:text-amber-300 transition-colors break-all"
+                title="Email OMRWallah (opens your email app)"
+              >
+                omrwallah@gmail.com
+              </a>
+            </div>
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800/90 border border-amber-400/30 text-xs text-amber-300 font-semibold">
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
               <span>Apni OMR, Apne Rules.</span>
@@ -306,10 +315,66 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </ul>
           </div>
 
-          {/* Resources & Articles */}
+          {/* Resources, Company & Legal */}
           <div>
-            <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-3">Knowledge Base</h4>
+            <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-3">Company &amp; Legal</h4>
             <ul className="space-y-2 text-xs">
+              <li>
+                <a
+                  href="https://omrwallah.in/about"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      onNavigate('about');
+                    }
+                  }}
+                  className="hover:text-white transition-colors cursor-pointer text-left block"
+                >
+                  About Us
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://omrwallah.in/contact"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      onNavigate('contact');
+                    }
+                  }}
+                  className="hover:text-white transition-colors cursor-pointer text-left block"
+                >
+                  Contact Us
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://omrwallah.in/privacy-policy"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      onNavigate('privacy-policy');
+                    }
+                  }}
+                  className="hover:text-white transition-colors cursor-pointer text-left block"
+                >
+                  Privacy Policy
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://omrwallah.in/terms"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      onNavigate('terms');
+                    }
+                  }}
+                  className="hover:text-white transition-colors cursor-pointer text-left block"
+                >
+                  Terms &amp; Conditions
+                </a>
+              </li>
               <li>
                 <a
                   href="https://omrwallah.in/blog"
@@ -338,59 +403,74 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   Help Center &amp; FAQs
                 </a>
               </li>
-              <li>
-                <a
-                  href="https://omrwallah.in/blog"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      onNavigate('blog');
-                    }
-                  }}
-                  className="hover:text-white transition-colors cursor-pointer text-left block"
-                >
-                  How to Fill OMR Correctly
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://omrwallah.in/blog"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      onNavigate('blog');
-                    }
-                  }}
-                  className="hover:text-white transition-colors cursor-pointer text-left block"
-                >
-                  5 Golden Printing Rules
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://omrwallah.in/blog"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      onNavigate('blog');
-                    }
-                  }}
-                  className="hover:text-white transition-colors cursor-pointer text-left block"
-                >
-                  How OMR Checking Works
-                </a>
-              </li>
             </ul>
           </div>
 
         </div>
 
-        <div className="mt-12 pt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 text-center sm:text-left">
-          <p>© {new Date().getFullYear()} OMRWallah. All rights reserved.</p>
-          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-3 sm:gap-6">
-            <span>Designed for Students &amp; Teachers across India</span>
-            <span className="text-slate-400 font-medium">Ab Har Exam Hoga Easy!</span>
+        <div className="mt-12 pt-8 border-t border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-400 text-center md:text-left">
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
+            <p className="text-slate-500">© {new Date().getFullYear()} OMRWallah (omrwallah.in). All rights reserved.</p>
+            <a
+              href="mailto:omrwallah@gmail.com"
+              className="text-slate-400 hover:text-amber-300 font-semibold transition-colors"
+            >
+              omrwallah@gmail.com
+            </a>
           </div>
+          <nav
+            aria-label="Legal and policy navigation"
+            className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-semibold text-slate-300"
+          >
+            <a
+              href="https://omrwallah.in/about"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  onNavigate('about');
+                }
+              }}
+              className="hover:text-amber-300 transition-colors cursor-pointer"
+            >
+              About Us
+            </a>
+            <a
+              href="https://omrwallah.in/contact"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  onNavigate('contact');
+                }
+              }}
+              className="hover:text-amber-300 transition-colors cursor-pointer"
+            >
+              Contact Us
+            </a>
+            <a
+              href="https://omrwallah.in/privacy-policy"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  onNavigate('privacy-policy');
+                }
+              }}
+              className="hover:text-amber-300 transition-colors cursor-pointer"
+            >
+              Privacy Policy
+            </a>
+            <a
+              href="https://omrwallah.in/terms"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  onNavigate('terms');
+                }
+              }}
+              className="hover:text-amber-300 transition-colors cursor-pointer"
+            >
+              Terms &amp; Conditions
+            </a>
+          </nav>
         </div>
       </div>
     </footer>

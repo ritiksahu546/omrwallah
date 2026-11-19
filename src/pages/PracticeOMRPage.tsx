@@ -361,6 +361,18 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     showToast(`${qNum} Questions test configured (${mNum} Mins)!`, 'success');
   };
 
+  // Count valid answer key entries for the active question range (1..questionsCount)
+  const configuredKeyCount = useMemo(() => {
+    let count = 0;
+    for (let q = 1; q <= questionsCount; q++) {
+      const val = customAnswerKey[q]?.trim().toUpperCase();
+      if (val && ['A', 'B', 'C', 'D', 'E'].includes(val)) {
+        count++;
+      }
+    }
+    return count;
+  }, [customAnswerKey, questionsCount]);
+
   // Timer countdown
   useEffect(() => {
     let interval: any;
@@ -370,6 +382,14 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
       }, 1000);
     } else if (secondsLeft === 0 && timerRunning) {
       setTimerRunning(false);
+      if (configuredKeyCount === 0) {
+        setShowAnswerKeyModal(true);
+        showToast(
+          'Time is up! Please enter the official Answer Key to evaluate your practice scorecard.',
+          'info'
+        );
+        return;
+      }
       showToast('Time is up! Submitting test automatically...', 'info');
       onCompleteTest(markedAnswers, customAnswerKey, {
         totalQuestions: questionsCount,
@@ -383,7 +403,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
       });
     }
     return () => clearInterval(interval);
-  }, [timerRunning, secondsLeft, markedAnswers, onCompleteTest, showToast, questionsCount, examName, totalDurationSeconds, customAnswerKey, practiceConfig]);
+  }, [timerRunning, secondsLeft, markedAnswers, onCompleteTest, showToast, questionsCount, examName, totalDurationSeconds, customAnswerKey, practiceConfig, configuredKeyCount]);
 
   const formatTimer = (secs: number) => {
     const m = Math.floor(secs / 60);
@@ -458,14 +478,29 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
       return;
     }
 
+    if (configuredKeyCount === 0) {
+      setTimerRunning(false);
+      setShowAnswerKeyModal(true);
+      showToast(
+        'Answer Key set nahi hai! Accurate score evaluate karne ke liye pehle official Answer Key enter karein.',
+        'error'
+      );
+      return;
+    }
+
+    const missingKeyWarning =
+      configuredKeyCount < questionsCount
+        ? `\nNote: Answer Key me ${configuredKeyCount}/${questionsCount} questions configured hain. Sirf configured Answer Key wale questions hi grade honge.`
+        : '';
+
     const confirmMsg =
       reviewCount > 0
-        ? `Aapne ${attemptedCount}/${questionsCount} questions attempt kiye hain (${reviewCount} flagged). Kya aap test submit karna chahte hain?`
-        : `Aapne ${attemptedCount}/${questionsCount} questions attempt kiye hain. Kya aap evaluation ke liye submit karna chahte hain?`;
+        ? `Aapne ${attemptedCount}/${questionsCount} questions attempt kiye hain (${reviewCount} flagged).${missingKeyWarning}\nKya aap test submit karna chahte hain?`
+        : `Aapne ${attemptedCount}/${questionsCount} questions attempt kiye hain.${missingKeyWarning}\nKya aap evaluation ke liye submit karna chahte hain?`;
 
     if (window.confirm(confirmMsg)) {
       setTimerRunning(false);
-      showToast('Test submit ho gaya! Evaluating scorecard...', 'success');
+      showToast('Test submit ho gaya! Evaluating scorecard with your Answer Key...', 'success');
       const timeSpentSecs = totalDurationSeconds - secondsLeft;
       onCompleteTest(markedAnswers, customAnswerKey, {
         totalQuestions: questionsCount,
@@ -645,19 +680,23 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
               type="button"
               onClick={() => setShowAnswerKeyModal(true)}
               className={`px-2 py-1 rounded-lg text-xs font-bold border transition-colors flex items-center gap-1 cursor-pointer shrink-0 ${
-                Object.keys(customAnswerKey).length > 0
+                configuredKeyCount > 0
                   ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-200'
+                  : 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-100'
               }`}
-              title="Answer Key"
+              title="Configure Official Answer Key (Required for Score Evaluation)"
             >
               <Key className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
               <span className="text-[11px] hidden xs:inline">Key</span>
-              {Object.keys(customAnswerKey).length > 0 && (
-                <span className="text-[10px] bg-emerald-200 dark:bg-emerald-800 text-emerald-900 dark:text-emerald-100 px-1 rounded font-bold">
-                  {Object.keys(customAnswerKey).length}
-                </span>
-              )}
+              <span
+                className={`text-[10px] px-1 rounded font-bold ${
+                  configuredKeyCount > 0
+                    ? 'bg-emerald-200 dark:bg-emerald-800 text-emerald-900 dark:text-emerald-100'
+                    : 'bg-amber-200 dark:bg-amber-800 text-amber-900 dark:text-amber-100'
+                }`}
+              >
+                {configuredKeyCount > 0 ? `${configuredKeyCount}/${questionsCount}` : 'Set Key'}
+              </span>
             </button>
 
             {/* Zoom Controls with Auto-Fit */}

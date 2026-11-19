@@ -52,6 +52,12 @@ import { SscOMRGuidePage } from './pages/exams/SscOMRGuidePage';
 import { CuetOMRGuidePage } from './pages/exams/CuetOMRGuidePage';
 import { CtetOMRGuidePage } from './pages/exams/CtetOMRGuidePage';
 
+// Legal & Trust Pages
+import { AboutPage } from './pages/legal/AboutPage';
+import { ContactPage } from './pages/legal/ContactPage';
+import { PrivacyPolicyPage } from './pages/legal/PrivacyPolicyPage';
+import { TermsPage } from './pages/legal/TermsPage';
+
 // SEO Metadata Utility
 import { updatePageSEO } from './utils/seo';
 import { getRouteSEO } from './utils/seoConfig';
@@ -88,14 +94,30 @@ const VALID_PUBLIC_ROUTES = [
   'ssc-omr-sheet',
   'cuet-omr-sheet',
   'ctet-omr-sheet',
+  'about',
+  'contact',
+  'privacy-policy',
+  'terms',
+  'terms-and-conditions',
 ];
 
+const normalizeRouteAlias = (raw: string): string => {
+  if (raw === 'about-us') return 'about';
+  if (raw === 'contact-us') return 'contact';
+  if (raw === 'privacy') return 'privacy-policy';
+  if (raw === 'terms-and-conditions') return 'terms';
+  return raw;
+};
+
 const getInitialRoute = (overrideRoute?: string): string => {
-  if (overrideRoute && VALID_PUBLIC_ROUTES.includes(overrideRoute)) {
-    return overrideRoute;
+  if (overrideRoute) {
+    const normalizedOverride = normalizeRouteAlias(overrideRoute);
+    if (VALID_PUBLIC_ROUTES.includes(normalizedOverride)) {
+      return normalizedOverride;
+    }
   }
   if (typeof window === 'undefined') return 'home';
-  const rawPath = window.location.pathname.replace(/^\/+|\/+$/g, '');
+  const rawPath = normalizeRouteAlias(window.location.pathname.replace(/^\/+|\/+$/g, ''));
   if (!rawPath || rawPath === 'index.html') return 'home';
   if (VALID_PUBLIC_ROUTES.includes(rawPath)) {
     return rawPath;
@@ -292,7 +314,8 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     setToast({ message, type });
   };
 
-  const handleNavigate = (route: string) => {
+  const handleNavigate = (rawRoute: string) => {
+    const route = normalizeRouteAlias(rawRoute);
     if (route === 'login' || route === 'signin' || route === 'auth') {
       setAuthModal({ open: true, mode: 'login' });
       return;
@@ -450,16 +473,33 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
 
     const totalQuestions = testMeta?.totalQuestions || 50;
     const finalAnswerKey: Record<number, string> = {};
+    for (let qNum = 1; qNum <= totalQuestions; qNum++) {
+      const val = activeKey[qNum]?.trim().toUpperCase();
+      if (val && ['A', 'B', 'C', 'D', 'E'].includes(val)) {
+        finalAnswerKey[qNum] = val;
+      }
+    }
+
+    if (Object.keys(finalAnswerKey).length === 0) {
+      showToast(
+        'Cannot evaluate score: No valid Answer Key configured. Please click "Key" to enter the official answer key first.',
+        'error'
+      );
+      return;
+    }
+
     let correctCount = 0;
     let wrongCount = 0;
     let unattemptedCount = 0;
 
     for (let qNum = 1; qNum <= totalQuestions; qNum++) {
       const studentAns = marked[qNum];
-      const keyAns = activeKey[qNum] || ['A', 'B', 'C', 'D'][(qNum * 3) % 4];
-      finalAnswerKey[qNum] = keyAns;
+      const keyAns = finalAnswerKey[qNum];
 
       if (!studentAns) {
+        unattemptedCount++;
+      } else if (!keyAns) {
+        // Question has no configured answer key entry; do not guess or fabricate a score
         unattemptedCount++;
       } else if (studentAns === keyAns) {
         correctCount++;
@@ -468,11 +508,12 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       }
     }
 
-    const attemptedCount = correctCount + wrongCount;
+    const attemptedCount = Object.keys(marked).filter((q) => Boolean(marked[Number(q)])).length;
     const calculatedScore = correctCount * 4 - wrongCount * 1;
     const maxScore = totalQuestions * 4;
+    const evaluatedAttempted = correctCount + wrongCount;
     const accuracy =
-      attemptedCount > 0 ? Math.round((correctCount / attemptedCount) * 100) : 0;
+      evaluatedAttempted > 0 ? Math.round((correctCount / evaluatedAttempted) * 100) : 0;
 
     // Build sectionPerformance matching SectionPerformance[]
     let sectionPerformance: SectionPerformance[] | undefined = undefined;
@@ -484,7 +525,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
         for (let q = sec.startQ; q <= Math.min(totalQuestions, sec.endQ); q++) {
           const sAns = marked[q];
           const kAns = finalAnswerKey[q];
-          if (!sAns) sUnattempted++;
+          if (!sAns || !kAns) sUnattempted++;
           else if (sAns === kAns) sCorrect++;
           else sWrong++;
         }
@@ -689,7 +730,20 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
             <BlogPage showToast={showToast} onNavigate={handleNavigate} />
           )}
 
-          {currentRoute === 'faq' && <FAQPage showToast={showToast} />}
+          {currentRoute === 'faq' && <FAQPage showToast={showToast} onNavigate={handleNavigate} />}
+
+          {/* Legal & Trust Pages */}
+          {currentRoute === 'about' && <AboutPage onNavigate={handleNavigate} />}
+
+          {currentRoute === 'contact' && (
+            <ContactPage onNavigate={handleNavigate} showToast={showToast} />
+          )}
+
+          {currentRoute === 'privacy-policy' && <PrivacyPolicyPage onNavigate={handleNavigate} />}
+
+          {(currentRoute === 'terms' || currentRoute === 'terms-and-conditions') && (
+            <TermsPage onNavigate={handleNavigate} />
+          )}
 
           {/* SEO Landing Pages */}
           {currentRoute === 'omr-sheet-generator' && (

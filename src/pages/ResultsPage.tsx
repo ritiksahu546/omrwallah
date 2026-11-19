@@ -59,15 +59,28 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
   const handleUpdateAnswerKey = (newKey: Record<number, string>) => {
     if (!localResult) return;
 
+    const cleanKey: Record<number, string> = {};
+    for (let q = 1; q <= localResult.totalQuestions; q++) {
+      const val = newKey[q]?.trim().toUpperCase();
+      if (val && ['A', 'B', 'C', 'D', 'E'].includes(val)) {
+        cleanKey[q] = val;
+      }
+    }
+
+    if (Object.keys(cleanKey).length === 0) {
+      showToast?.('Please enter at least one valid answer key option (A–D) to evaluate.', 'error');
+      return;
+    }
+
     let correctCount = 0;
     let wrongCount = 0;
     let unattemptedCount = 0;
 
     for (let q = 1; q <= localResult.totalQuestions; q++) {
       const studentAns = localResult.answers[q];
-      const correctAns = newKey[q] || 'A';
+      const correctAns = cleanKey[q];
 
-      if (!studentAns) {
+      if (!studentAns || !correctAns) {
         unattemptedCount++;
       } else if (studentAns === correctAns) {
         correctCount++;
@@ -76,8 +89,12 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
       }
     }
 
-    const totalAttempted = correctCount + wrongCount;
-    const accuracy = totalAttempted > 0 ? Math.round((correctCount / totalAttempted) * 100) : 0;
+    const totalAttempted = Object.keys(localResult.answers).filter((q) =>
+      Boolean(localResult.answers[Number(q)])
+    ).length;
+    const evaluatedAttempted = correctCount + wrongCount;
+    const accuracy =
+      evaluatedAttempted > 0 ? Math.round((correctCount / evaluatedAttempted) * 100) : 0;
     const score = correctCount * 4 - wrongCount * 1;
 
     const updatedSections = localResult.sectionPerformance?.map((sec) => {
@@ -92,7 +109,7 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
       attempted: totalAttempted,
       score,
       accuracy,
-      answerKey: newKey,
+      answerKey: cleanKey,
       sectionPerformance: updatedSections,
     };
 
@@ -229,9 +246,11 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
           if (qNum > localResult.totalQuestions) continue;
 
           const sAns = localResult.answers[qNum] || '-';
-          const kAns = localResult.answerKey[qNum] || 'A';
+          const kAns = localResult.answerKey[qNum] || '-';
           const status = !localResult.answers[qNum]
             ? 'SKIP'
+            : !localResult.answerKey[qNum]
+            ? 'NO-KEY'
             : sAns === kAns
             ? 'OK'
             : 'ERR';
@@ -567,8 +586,8 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
           {Array.from({ length: localResult.totalQuestions }).map((_, idx) => {
             const qNum = idx + 1;
             const studentAns = localResult.answers[qNum];
-            const correctAns = localResult.answerKey[qNum] || 'A';
-            const isSkipped = !studentAns;
+            const correctAns = localResult.answerKey[qNum];
+            const isSkipped = !studentAns || !correctAns;
             const isCorrect = !isSkipped && studentAns === correctAns;
 
             if (filterMode === 'correct' && !isCorrect) return null;
@@ -590,7 +609,7 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
                   <span className="font-mono font-black text-xs">Q.{qNum}</span>
                   {isSkipped ? (
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">
-                      Skipped
+                      {!studentAns ? 'Skipped' : 'No Key'}
                     </span>
                   ) : isCorrect ? (
                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
@@ -605,8 +624,8 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
                     <span className="font-black">{studentAns || '—'}</span>
                   </div>
                   <div className="text-right">
-                    <span className="text-[10px] text-slate-500 block">Correct</span>
-                    <span className="font-black text-emerald-700">{correctAns}</span>
+                    <span className="text-[10px] text-slate-500 block">Key</span>
+                    <span className="font-black text-emerald-700">{correctAns || '—'}</span>
                   </div>
                 </div>
               </div>
@@ -619,9 +638,12 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
       <AnswerKeyModal
         isOpen={showKeyModal}
         onClose={() => setShowKeyModal(false)}
+        totalQuestions={localResult.totalQuestions}
         questionsCount={localResult.totalQuestions}
+        currentKey={localResult.answerKey}
         answerKey={localResult.answerKey}
         onSaveKey={handleUpdateAnswerKey}
+        showToast={showToast}
       />
     </div>
   );

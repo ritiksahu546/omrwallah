@@ -82,7 +82,7 @@ export interface SitemapRouteEntry {
 }
 
 /**
- * Canonical list of all 19 public indexable routes (Home + 18 internal pages)
+ * Canonical list of all public indexable routes (Home + 18 internal pages + 4 legal pages)
  * used by both automated sitemap.xml generation and build-time SSG pre-rendering.
  */
 export const PUBLIC_SITEMAP_ROUTES: SitemapRouteEntry[] = [
@@ -106,6 +106,10 @@ export const PUBLIC_SITEMAP_ROUTES: SitemapRouteEntry[] = [
   { routeKey: 'blog', path: '/blog', changefreq: 'weekly', priority: 0.8 },
   { routeKey: 'faq', path: '/faq', changefreq: 'monthly', priority: 0.7 },
   { routeKey: 'pricing', path: '/pricing', changefreq: 'monthly', priority: 0.7 },
+  { routeKey: 'about', path: '/about', changefreq: 'monthly', priority: 0.7 },
+  { routeKey: 'contact', path: '/contact', changefreq: 'monthly', priority: 0.7 },
+  { routeKey: 'privacy-policy', path: '/privacy-policy', changefreq: 'monthly', priority: 0.6 },
+  { routeKey: 'terms', path: '/terms', changefreq: 'monthly', priority: 0.6 },
 ];
 
 export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): string {

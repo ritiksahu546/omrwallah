@@ -585,6 +585,67 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       },
     ],
   },
+
+  // ================= Legal & Trust Pages =================
+  about: {
+    title: 'About Us | OMRWallah — Online OMR Sheet Creator, Practice & Evaluation Platform',
+    description:
+      'Learn about OMRWallah (omrwallah.in), our mission to democratize A4 OMR sheet creation, print-ready PDF generation, timed online practice, and optical evaluation for students and educators across India.',
+    canonicalPath: '/about',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'About Us', path: '/about' },
+    ],
+  },
+
+  contact: {
+    title: 'Contact Us & Support | OMRWallah — Technical Help, Feedback & Inquiries',
+    description:
+      'Get in touch with the OMRWallah support team at omrwallah@gmail.com for help with OMR sheet generation, A4 PDF printing, online practice evaluation, or privacy inquiries.',
+    canonicalPath: '/contact',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Contact Us', path: '/contact' },
+    ],
+  },
+
+  'privacy-policy': {
+    title: 'Privacy Policy & Cookie Disclosure | OMRWallah (omrwallah.in)',
+    description:
+      'Read the OMRWallah Privacy Policy covering browser localStorage, Firebase authentication, local camera image processing, Google AdSense advertising disclosures, and user data controls.',
+    canonicalPath: '/privacy-policy',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Privacy Policy', path: '/privacy-policy' },
+    ],
+  },
+
+  terms: {
+    title: 'Terms & Conditions of Use | OMRWallah (omrwallah.in)',
+    description:
+      'Review the Terms and Conditions for using OMRWallah’s online OMR sheet creator, printable A4 templates, timed practice simulator, and optical evaluation tools.',
+    canonicalPath: '/terms',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Terms & Conditions', path: '/terms' },
+    ],
+  },
+
+  'terms-and-conditions': {
+    title: 'Terms & Conditions of Use | OMRWallah (omrwallah.in)',
+    description:
+      'Review the Terms and Conditions for using OMRWallah’s online OMR sheet creator, printable A4 templates, timed practice simulator, and optical evaluation tools.',
+    canonicalPath: '/terms',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Terms & Conditions', path: '/terms' },
+    ],
+  },
 };
 
 /**
@@ -611,3 +672,4 @@ export function getRouteSEO(route: string): SEOProps {
   // Fallback to home config
   return SEO_CONFIG.home;
 }
+
