@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import {
   saveOMRSheetToFirestore,
@@ -7,6 +7,8 @@ import {
   saveTestResultToFirestore,
   deleteTestResultFromFirestore,
   subscribeToUserTestResults,
+  generateUniqueSheetId,
+  isSharedStaticSheetId,
 } from './services/omrFirebaseService';
 
 import { Navbar } from './components/common/Navbar';
@@ -22,18 +24,36 @@ import { OfflineIndicator } from './components/common/OfflineIndicator';
 import { HomePage } from './pages/HomePage';
 import { OMRCreatorPage } from './pages/OMRCreatorPage';
 import { TemplatesPage } from './pages/TemplatesPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { SavedSheetsPage } from './pages/SavedSheetsPage';
-import { MyTestsPage } from './pages/MyTestsPage';
 import { PracticeOMRPage } from './pages/PracticeOMRPage';
-import { ScanOMRPage } from './pages/ScanOMRPage';
-import { ResultsPage } from './pages/ResultsPage';
-import { AnalyticsPage } from './pages/AnalyticsPage';
 import { PricingPage } from './pages/PricingPage';
 import { BlogPage } from './pages/BlogPage';
 import { FAQPage } from './pages/FAQPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { SettingsPage } from './pages/SettingsPage';
+
+// Lazy-loaded private / workspace-only pages (keeps initial public bundle lean while preserving SSR prerendering for all public routes)
+const DashboardPage = lazy(() =>
+  import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage }))
+);
+const SavedSheetsPage = lazy(() =>
+  import('./pages/SavedSheetsPage').then((m) => ({ default: m.SavedSheetsPage }))
+);
+const MyTestsPage = lazy(() =>
+  import('./pages/MyTestsPage').then((m) => ({ default: m.MyTestsPage }))
+);
+const ScanOMRPage = lazy(() =>
+  import('./pages/ScanOMRPage').then((m) => ({ default: m.ScanOMRPage }))
+);
+const ResultsPage = lazy(() =>
+  import('./pages/ResultsPage').then((m) => ({ default: m.ResultsPage }))
+);
+const AnalyticsPage = lazy(() =>
+  import('./pages/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage }))
+);
+const ProfilePage = lazy(() =>
+  import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage }))
+);
+const SettingsPage = lazy(() =>
+  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
+);
 
 // SEO Landing Pages
 import { OMRSheetGeneratorLanding } from './pages/seo/OMRSheetGeneratorLanding';
@@ -58,11 +78,12 @@ import { ContactPage } from './pages/legal/ContactPage';
 import { PrivacyPolicyPage } from './pages/legal/PrivacyPolicyPage';
 import { TermsPage } from './pages/legal/TermsPage';
 
-// SEO Metadata Utility
+// SEO Metadata & Analytics Utilities
 import { updatePageSEO } from './utils/seo';
 import { getRouteSEO } from './utils/seoConfig';
+import { trackOMREvent } from './utils/analytics';
 
-import { OMRConfig, TestResult, SectionPerformance } from './types/omr';
+import { OMRConfig, PracticeLaunchConfig, TestResult, SectionPerformance } from './types/omr';
 import { DEFAULT_OMR_CONFIG, TEMPLATES_DATA } from './data/templates';
 
 const VALID_PUBLIC_ROUTES = [
@@ -166,10 +187,39 @@ function normalizeTestResult(raw: any): TestResult {
   };
 }
 
+function validateAnswerKeyCompleteness(
+  rawKey: Record<number, string> | undefined,
+  totalQuestions: number,
+  validOptions: string[] = ['A', 'B', 'C', 'D', 'E']
+) {
+  const validKey: Record<number, string> = {};
+  const missingQuestions: number[] = [];
+
+  for (let qNum = 1; qNum <= totalQuestions; qNum++) {
+    const val = rawKey?.[qNum]?.trim().toUpperCase();
+    if (val && validOptions.includes(val)) {
+      validKey[qNum] = val;
+    } else {
+      missingQuestions.push(qNum);
+    }
+  }
+
+  return {
+    validKey,
+    configuredCount: Object.keys(validKey).length,
+    missingQuestions,
+    missingCount: missingQuestions.length,
+    isComplete: missingQuestions.length === 0,
+  };
+}
+
 function AppMain({ initialRoute }: { initialRoute?: string }) {
   const { user, loading } = useAuth();
   const [currentRoute, setCurrentRoute] = useState<string>(() => getInitialRoute(initialRoute));
-  const [activeEditorConfig, setActiveEditorConfig] = useState<OMRConfig>(DEFAULT_OMR_CONFIG);
+  const [activeEditorConfig, setActiveEditorConfig] = useState<OMRConfig>(() => ({
+    ...DEFAULT_OMR_CONFIG,
+    id: generateUniqueSheetId(),
+  }));
 
   const [savedSheets, setSavedSheets] = useState<OMRConfig[]>(() => {
     if (typeof window === 'undefined' || typeof localStorage === 'undefined') return [];
@@ -178,10 +228,14 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       try {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed)) {
-          return parsed.filter(
-            (s: OMRConfig) =>
-              s.id !== 'neet-200-full' && s.id !== 'jee-main-75' && s.id !== 'default-omr'
-          );
+          return parsed
+            .filter(
+              (s: OMRConfig) =>
+                s.id !== 'neet-200-full' && s.id !== 'jee-main-75' && s.id !== 'default-omr'
+            )
+            .map((s: OMRConfig) =>
+              isSharedStaticSheetId(s.id) ? { ...s, id: generateUniqueSheetId(s.userId) } : s
+            );
         }
       } catch (e) {
         // fallback
@@ -228,6 +282,8 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [practiceZenMode, setPracticeZenMode] = useState<boolean>(false);
+  const [pendingPracticeConfig, setPendingPracticeConfig] =
+    useState<PracticeLaunchConfig | null>(null);
 
   // Keep '/' accessible when users click the brand logo; AuthModal onSuccess handles post-login redirect to dashboard
 
@@ -264,7 +320,9 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       if (firestoreSheets && firestoreSheets.length > 0) {
         setSavedSheets((prev) => {
           const firestoreIds = new Set(firestoreSheets.map((s) => s.id));
-          const localOnly = prev.filter((s) => !firestoreIds.has(s.id));
+          const localOnly = prev.filter(
+            (s) => !firestoreIds.has(s.id) && (!s.userId || s.userId === user.uid)
+          );
           return [...firestoreSheets, ...localOnly];
         });
       }
@@ -335,9 +393,16 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
   const handleSelectTemplate = (templateId: string) => {
     const tmpl = TEMPLATES_DATA.find((t) => t.id === templateId);
     if (tmpl) {
+      trackOMREvent('template_selected', {
+        template_id: tmpl.id,
+        exam_type: tmpl.examTag || tmpl.category,
+        question_count: tmpl.questions,
+        options_count: tmpl.options,
+        source_page: currentRoute,
+      });
       setActiveEditorConfig({
         ...tmpl.config,
-        id: `sheet-${Date.now()}`,
+        id: generateUniqueSheetId(user?.uid),
         updatedAt: new Date().toISOString(),
       });
       handleNavigate('creator');
@@ -345,27 +410,59 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     }
   };
 
-  const handleSaveSheet = async (config: OMRConfig) => {
+  const handleStartPracticePreset = (preset: PracticeLaunchConfig) => {
+    trackOMREvent('template_selected', {
+      template_id: preset.id,
+      exam_type: preset.examType || 'General',
+      question_count: preset.questionsCount,
+      options_count: preset.optionsCount || 4,
+      source_page: `${currentRoute}_practice`,
+    });
+    setPendingPracticeConfig(preset);
+    handleNavigate('practice');
+    showToast(`Loaded ${preset.name} (${preset.questionsCount} Qs) for online practice`, 'success');
+  };
+
+  const upsertSavedSheetState = (target: OMRConfig, replaceId?: string) => {
     setSavedSheets((prev) => {
-      const existingIdx = prev.findIndex((s) => s.id === config.id);
+      const existingIdx = prev.findIndex(
+        (s) => s.id === target.id || (replaceId ? s.id === replaceId : false)
+      );
       if (existingIdx >= 0) {
         const updated = [...prev];
-        updated[existingIdx] = config;
-        return updated;
+        updated[existingIdx] = target;
+        return updated.filter((s, idx) => idx === existingIdx || s.id !== target.id);
       }
-      return [config, ...prev];
+      return [target, ...prev];
     });
+  };
+
+  const handleSaveSheet = async (config: OMRConfig): Promise<OMRConfig> => {
+    const originalId = config.id;
+    const localSafeConfig: OMRConfig = {
+      ...config,
+      id: isSharedStaticSheetId(config.id) ? generateUniqueSheetId(user?.uid) : config.id,
+      updatedAt: new Date().toISOString(),
+    };
+
+    upsertSavedSheetState(localSafeConfig, originalId);
+    setActiveEditorConfig(localSafeConfig);
 
     if (user) {
       try {
-        await saveOMRSheetToFirestore(config, user.uid);
+        const savedSheet = await saveOMRSheetToFirestore(localSafeConfig, user.uid);
+        upsertSavedSheetState(savedSheet, localSafeConfig.id);
+        setActiveEditorConfig(savedSheet);
         showToast('Saved to Cloud Firestore!', 'success');
+        return savedSheet;
       } catch (err) {
         console.error('Firestore save error:', err);
         showToast('Saved locally (Cloud sync failed).', 'info');
+        return localSafeConfig;
       }
     } else {
       showToast('Saved locally. Sign in to sync across devices!', 'info');
+      return localSafeConfig;
     }
   };
 
@@ -384,14 +481,16 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
   const handleDuplicateSheet = async (config: OMRConfig) => {
     const duplicated: OMRConfig = {
       ...config,
-      id: `sheet-${Date.now()}`,
+      id: generateUniqueSheetId(user?.uid),
+      userId: user?.uid,
       title: `${config.title} (Copy)`,
       updatedAt: new Date().toISOString(),
     };
     setSavedSheets((prev) => [duplicated, ...prev]);
     if (user) {
       try {
-        await saveOMRSheetToFirestore(duplicated, user.uid);
+        const savedCopy = await saveOMRSheetToFirestore(duplicated, user.uid);
+        upsertSavedSheetState(savedCopy, duplicated.id);
       } catch (err) {
         console.error(err);
       }
@@ -405,7 +504,14 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
 
     if (user) {
       try {
-        await saveTestResultToFirestore(result, user.uid);
+        const savedResult = await saveTestResultToFirestore(result, user.uid);
+        if (savedResult.id !== result.id) {
+          setActiveResult(savedResult);
+          setTestResults((prev) => [
+            savedResult,
+            ...prev.filter((r) => r.id !== result.id && r.id !== savedResult.id),
+          ]);
+        }
       } catch (err) {
         console.error('Error saving test result to firestore:', err);
       }
@@ -417,7 +523,13 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     setTestResults((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
     if (user) {
       try {
-        await saveTestResultToFirestore(updated, user.uid);
+        const savedResult = await saveTestResultToFirestore(updated, user.uid);
+        if (savedResult.id !== updated.id) {
+          setActiveResult(savedResult);
+          setTestResults((prev) =>
+            prev.map((r) => (r.id === updated.id ? savedResult : r))
+          );
+        }
       } catch (err) {
         console.error('Error updating test result in firestore:', err);
       }
@@ -472,17 +584,29 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     }
 
     const totalQuestions = testMeta?.totalQuestions || 50;
-    const finalAnswerKey: Record<number, string> = {};
-    for (let qNum = 1; qNum <= totalQuestions; qNum++) {
-      const val = activeKey[qNum]?.trim().toUpperCase();
-      if (val && ['A', 'B', 'C', 'D', 'E'].includes(val)) {
-        finalAnswerKey[qNum] = val;
-      }
+    const {
+      validKey: finalAnswerKey,
+      configuredCount,
+      missingQuestions,
+      missingCount,
+    } = validateAnswerKeyCompleteness(activeKey, totalQuestions);
+
+    if (configuredCount === 0) {
+      showToast(
+        `Cannot generate final score: Answer Key is empty (${totalQuestions} of ${totalQuestions} answers missing). Please click "Key" to enter all ${totalQuestions} official answers first.`,
+        'error'
+      );
+      return;
     }
 
-    if (Object.keys(finalAnswerKey).length === 0) {
+    if (missingCount > 0) {
+      const missingPreview = missingQuestions
+        .slice(0, 5)
+        .map((q) => `Q.${q}`)
+        .join(', ');
+      const suffix = missingCount > 5 ? ', ...' : '';
       showToast(
-        'Cannot evaluate score: No valid Answer Key configured. Please click "Key" to enter the official answer key first.',
+        `Incomplete Answer Key: ${missingCount} of ${totalQuestions} answer${missingCount === 1 ? '' : 's'} missing (${missingPreview}${suffix}). Complete all ${totalQuestions} answers before generating a final score.`,
         'error'
       );
       return;
@@ -574,6 +698,11 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     };
 
     await recordTestResult(newResult);
+    trackOMREvent('practice_completed', {
+      question_count: totalQuestions,
+      attempted_count: attemptedCount,
+      accuracy_pct: accuracy,
+    });
     handleNavigate('results');
   };
 
@@ -642,40 +771,106 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
           {currentRoute === 'templates' && (
             <TemplatesPage
               onSelectTemplate={handleSelectTemplate}
+              onStartPractice={handleStartPracticePreset}
               onNavigate={handleNavigate}
+              showToast={showToast}
             />
           )}
 
-          {currentRoute === 'dashboard' && (
-            <DashboardPage
-              onNavigate={handleNavigate}
-              onViewResult={handleViewResult}
-              testResults={testResults}
-              savedSheetsCount={savedSheets.length}
-            />
-          )}
+          <Suspense
+            fallback={
+              <div className="flex-1 flex items-center justify-center p-12 text-xs font-bold text-slate-500">
+                Loading workspace...
+              </div>
+            }
+          >
+            {currentRoute === 'dashboard' && (
+              <DashboardPage
+                onNavigate={handleNavigate}
+                onViewResult={handleViewResult}
+                testResults={testResults}
+                savedSheetsCount={savedSheets.length}
+              />
+            )}
 
-          {currentRoute === 'saved' && (
-            <SavedSheetsPage
-              savedSheets={savedSheets}
-              onLoadSheet={(s) => {
-                setActiveEditorConfig(s);
-                handleNavigate('creator');
-              }}
-              onDeleteSheet={handleDeleteSheet}
-              onDuplicateSheet={handleDuplicateSheet}
-              onNavigate={handleNavigate}
-            />
-          )}
+            {currentRoute === 'saved' && (
+              <SavedSheetsPage
+                savedSheets={savedSheets}
+                onLoadSheet={(s) => {
+                  setActiveEditorConfig(s);
+                  handleNavigate('creator');
+                }}
+                onDeleteSheet={handleDeleteSheet}
+                onDuplicateSheet={handleDuplicateSheet}
+                onNavigate={handleNavigate}
+              />
+            )}
 
-          {currentRoute === 'tests' && (
-            <MyTestsPage
-              onViewResult={handleViewResult}
-              onNavigate={handleNavigate}
-              testResults={testResults}
-              onDeleteResult={handleDeleteTestResult}
-            />
-          )}
+            {currentRoute === 'tests' && (
+              <MyTestsPage
+                onViewResult={handleViewResult}
+                onNavigate={handleNavigate}
+                testResults={testResults}
+                onDeleteResult={handleDeleteTestResult}
+              />
+            )}
+
+            {currentRoute === 'scan' && (
+              <ScanOMRPage
+                onScanComplete={async (result) => {
+                  if (!result) return;
+                  const { missingCount, missingQuestions } = validateAnswerKeyCompleteness(
+                    result.answerKey,
+                    result.totalQuestions
+                  );
+                  if (missingCount > 0) {
+                    const missingPreview = missingQuestions
+                      .slice(0, 5)
+                      .map((q) => `Q.${q}`)
+                      .join(', ');
+                    const suffix = missingCount > 5 ? ', ...' : '';
+                    showToast(
+                      `Incomplete Answer Key: ${missingCount} of ${result.totalQuestions} answer${missingCount === 1 ? '' : 's'} missing (${missingPreview}${suffix}). Complete the full Answer Key to avoid a misleading final score.`,
+                      'error'
+                    );
+                    return;
+                  }
+                  await recordTestResult(result);
+                  handleNavigate('results');
+                }}
+                showToast={showToast}
+              />
+            )}
+
+            {currentRoute === 'results' && (
+              <ResultsPage
+                result={activeResult}
+                testResults={testResults}
+                onSelectResult={(res) => setActiveResult(res)}
+                onUpdateResult={handleUpdateTestResult}
+                onDeleteResult={handleDeleteTestResult}
+                onRetake={() => handleNavigate('practice')}
+                onNavigate={handleNavigate}
+                showToast={showToast}
+              />
+            )}
+
+            {currentRoute === 'analytics' && (
+              <AnalyticsPage
+                onNavigate={handleNavigate}
+                testResults={testResults}
+              />
+            )}
+
+            {currentRoute === 'profile' && (
+              <ProfilePage
+                showToast={showToast}
+                onOpenAuth={(mode) => setAuthModal({ open: true, mode })}
+              />
+            )}
+
+            {currentRoute === 'settings' && <SettingsPage showToast={showToast} />}
+          </Suspense>
 
           {currentRoute === 'practice' && (
             <PracticeOMRPage
@@ -684,38 +879,8 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
               isZenMode={practiceZenMode}
               onToggleZenMode={() => setPracticeZenMode((prev) => !prev)}
               onNavigate={handleNavigate}
-            />
-          )}
-
-          {currentRoute === 'scan' && (
-            <ScanOMRPage
-              onScanComplete={async (result) => {
-                if (result) {
-                  await recordTestResult(result);
-                }
-                handleNavigate('results');
-              }}
-              showToast={showToast}
-            />
-          )}
-
-          {currentRoute === 'results' && (
-            <ResultsPage
-              result={activeResult}
-              testResults={testResults}
-              onSelectResult={(res) => setActiveResult(res)}
-              onUpdateResult={handleUpdateTestResult}
-              onDeleteResult={handleDeleteTestResult}
-              onRetake={() => handleNavigate('practice')}
-              onNavigate={handleNavigate}
-              showToast={showToast}
-            />
-          )}
-
-          {currentRoute === 'analytics' && (
-            <AnalyticsPage
-              onNavigate={handleNavigate}
-              testResults={testResults}
+              initialPracticeConfig={pendingPracticeConfig}
+              onConsumePracticeConfig={() => setPendingPracticeConfig(null)}
             />
           )}
 
@@ -764,6 +929,8 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
             <OMRSheetPdfLanding
               onNavigate={handleNavigate}
               onSelectTemplate={handleSelectTemplate}
+              onStartPractice={handleStartPracticePreset}
+              showToast={showToast}
             />
           )}
 
@@ -835,17 +1002,10 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
             <CtetOMRGuidePage
               onNavigate={handleNavigate}
               onSelectTemplate={handleSelectTemplate}
-            />
-          )}
-
-          {currentRoute === 'profile' && (
-            <ProfilePage
+              onStartPractice={handleStartPracticePreset}
               showToast={showToast}
-              onOpenAuth={(mode) => setAuthModal({ open: true, mode })}
             />
           )}
-
-          {currentRoute === 'settings' && <SettingsPage showToast={showToast} />}
 
           {/* 404 Not Found Page */}
           {currentRoute === 'not-found' && (

@@ -1,5 +1,5 @@
 export type BubbleShape = 'circle' | 'square' | 'rounded';
-export type QuestionLayout = 'auto' | '1' | '2' | '3' | '4';
+export type QuestionLayout = 'auto' | '1' | '2' | '3' | '4' | '5';
 export type PageSize = 'A4' | 'A5' | 'Letter';
 export type PageOrientation = 'portrait' | 'landscape';
 export type NumberingStyle = 'numbers' | 'leading-zeros' | 'q-prefix' | 'q-dot';
@@ -74,6 +74,7 @@ export interface OMRPageConfig {
 
 export interface OMRConfig {
   id: string;
+  userId?: string;
   title: string;
   description?: string;
   category?: string;
@@ -145,11 +146,24 @@ export interface OMRTemplate {
   name: string;
   description: string;
   category: 'School' | 'Coaching' | 'Competitive' | 'Practice' | 'Blank';
+  examTag?: 'CTET' | 'NEET' | 'UPSC' | 'MPPSC' | 'UPTET' | 'MP TET' | 'REET' | 'General';
+  durationMinutes?: number;
+  isUnofficialPractice?: boolean;
   questions: number;
   options: number;
   columns: number;
   badge?: string;
   config: OMRConfig;
+}
+
+export interface PracticeLaunchConfig {
+  id: string;
+  name: string;
+  questionsCount: number;
+  durationMinutes: number;
+  optionsCount?: number;
+  sections?: OMRSectionConfig[];
+  examType?: string;
 }
 
 export interface SectionPerformance {
@@ -165,6 +179,7 @@ export interface SectionPerformance {
 
 export interface TestResult {
   id: string;
+  userId?: string;
   sheetId?: string;
   testName: string;
   date: string;

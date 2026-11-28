@@ -43,11 +43,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const fetchedUidRef = React.useRef<string | null>(null);
 
   useEffect(() => {
+    if (typeof window === 'undefined') {
+      setLoading(false);
+      return;
+    }
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
+        if (fetchedUidRef.current === currentUser.uid) {
+          setLoading(false);
+          return;
+        }
+        fetchedUidRef.current = currentUser.uid;
         // Fetch or create user document in Firestore
         const userDocRef = doc(db, 'users', currentUser.uid);
         try {
@@ -90,6 +100,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           });
         }
       } else {
+        fetchedUidRef.current = null;
         setUserProfile(null);
       }
       setLoading(false);

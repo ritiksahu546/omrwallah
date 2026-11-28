@@ -16,7 +16,6 @@ import {
   Trash2,
   History,
 } from 'lucide-react';
-import { jsPDF } from 'jspdf';
 import { TestResult } from '../types/omr';
 import { AnswerKeyModal } from '../components/omr/AnswerKeyModal';
 
@@ -60,15 +59,22 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
     if (!localResult) return;
 
     const cleanKey: Record<number, string> = {};
+    const missingQuestions: number[] = [];
     for (let q = 1; q <= localResult.totalQuestions; q++) {
       const val = newKey[q]?.trim().toUpperCase();
       if (val && ['A', 'B', 'C', 'D', 'E'].includes(val)) {
         cleanKey[q] = val;
+      } else {
+        missingQuestions.push(q);
       }
     }
 
-    if (Object.keys(cleanKey).length === 0) {
-      showToast?.('Please enter at least one valid answer key option (A–D) to evaluate.', 'error');
+    if (missingQuestions.length > 0) {
+      const missingCount = missingQuestions.length;
+      showToast?.(
+        `Incomplete Answer Key: ${missingCount} of ${localResult.totalQuestions} answer${missingCount === 1 ? '' : 's'} missing. Complete all ${localResult.totalQuestions} answers to prevent a misleading score.`,
+        'error'
+      );
       return;
     }
 
@@ -156,10 +162,11 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
     Math.round((localResult.score / (localResult.maxScore || localResult.totalQuestions * 4)) * 100)
   );
 
-  // Real PDF Report Generator using jsPDF
-  const handleDownloadReport = () => {
+  // Real PDF Report Generator using jsPDF (loaded on demand)
+  const handleDownloadReport = async () => {
     setIsExportingPdf(true);
     try {
+      const { jsPDF } = await import('jspdf');
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageW = doc.internal.pageSize.getWidth();
 
@@ -639,9 +646,7 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
         isOpen={showKeyModal}
         onClose={() => setShowKeyModal(false)}
         totalQuestions={localResult.totalQuestions}
-        questionsCount={localResult.totalQuestions}
         currentKey={localResult.answerKey}
-        answerKey={localResult.answerKey}
         onSaveKey={handleUpdateAnswerKey}
         showToast={showToast}
       />

@@ -60,6 +60,13 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
       tag: 'Custom Builder',
     },
     {
+      title: 'Free OMR Sheet Templates',
+      desc: 'Browse ready-made 50-question, 100-question, and 180-question printable A4 OMR layouts.',
+      route: 'templates',
+      path: 'templates',
+      tag: 'Templates',
+    },
+    {
       title: 'OMR Sheet PDF Download',
       desc: 'Download instant print-ready vector A4 PDFs without watermarks.',
       route: 'omr-sheet-pdf',
@@ -99,6 +106,19 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
               className="text-violet-700 font-bold hover:underline"
             >
               OMR Sheet Generator
+            </a>{' '}
+            or ready-made{' '}
+            <a
+              href="https://omrwallah.in/templates"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  onNavigate('templates');
+                }
+              }}
+              className="text-violet-700 font-bold hover:underline"
+            >
+              free OMR sheet templates
             </a>
             .
           </p>
@@ -108,8 +128,8 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
               onClick={(e) => {
                 if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                   e.preventDefault();
-                  if (onSelectTemplate) onSelectTemplate('standard-50');
-                  onNavigate('creator');
+                  if (onSelectTemplate) onSelectTemplate('school-exam-50');
+                  else onNavigate('creator');
                 }
               }}
               className="px-6 py-3 bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center gap-2"
@@ -214,8 +234,8 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
             onClick={(e) => {
               if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                 e.preventDefault();
-                if (onSelectTemplate) onSelectTemplate('standard-50');
-                onNavigate('creator');
+                if (onSelectTemplate) onSelectTemplate('school-exam-50');
+                else onNavigate('creator');
               }
             }}
             className="inline-block px-6 py-3 bg-white text-violet-800 hover:bg-violet-50 font-bold text-sm rounded-xl transition shadow-xs"

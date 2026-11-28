@@ -40,9 +40,9 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   },
 
   templates: {
-    title: 'Free OMR Sheet Templates PDF | 20, 50, 100, 150, 180 & 200 Questions - OMRWallah',
+    title: 'Free Printable OMR Sheet Templates PDF – CTET, NEET, UPSC & More',
     description:
-      'Browse and download free print-ready A4 OMR sheet templates for NEET UG (180Q & 200Q), JEE Main (75Q & 90Q), SSC/UPSC (100Q), CTET (150Q), CUET (50Q), and school unit tests.',
+      'Preview, download black-and-white A4 PDFs, or practice online with free unofficial OMR templates for CTET, NEET (180Q), UPSC, MPPSC, UPTET, MP TET, REET & blank sheets.',
     canonicalPath: '/templates',
     type: 'website',
     breadcrumbs: [
@@ -51,14 +51,14 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     ],
     faqs: [
       {
-        question: 'Which OMR sheet templates are available for free download?',
+        question: 'Which OMR sheet templates are available for free PDF download?',
         answer:
-          'OMRWallah provides pre-configured templates for 20-question school quizzes, 50-question CUET/standard tests, 75-90 question JEE Main mocks, 100-question UPSC/SSC papers, 150-question CTET exams, and 180-200 question NEET UG mock tests.',
+          'OMRWallah offers free printable A4 black-and-white practice templates for CTET Paper 1 & 2 (150Q), NEET UG (180Q), UPSC Prelims (100Q & 80Q CSAT), MPPSC (100Q), UPTET (150Q), MP TET (150Q), REET 5-option (150Q A–E), and blank 25, 50, 100, 150, and 200-question sheets.',
       },
       {
-        question: 'Can I customize a template before downloading the PDF?',
+        question: 'Do I need to sign in to download OMR sheet PDFs or practice online?',
         answer:
-          'Yes! Clicking "Use Template" opens the template directly in the live OMR Creator where you can edit the institute name, exam title, roll number digits, and instructions before exporting.',
+          'No login is required. You can preview any template, download a print-ready black-and-white A4 PDF, customize it in the OMR Creator, or start timed online OMR practice immediately.',
       },
     ],
   },
@@ -249,9 +249,9 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   },
 
   'omr-sheet-pdf': {
-    title: 'OMR Sheet PDF Download | Free Printable A4 Blank Answer Sheets - OMRWallah',
+    title: 'Free OMR Sheet PDF Download – 50, 100, 150 & 200 Questions',
     description:
-      'Download free high-resolution printable OMR sheet PDFs in 25, 50, 100, 180, and 200 question formats. Vector calibrated for standard A4 desktop printers.',
+      'Download free blank black-and-white printable A4 OMR sheet PDFs for 50, 100, 150, and 200 questions without login. Preview layouts and print cleanly at 100% scale.',
     canonicalPath: '/omr-sheet-pdf',
     type: 'website',
     breadcrumbs: [
@@ -260,24 +260,24 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     ],
     faqs: [
       {
-        question: 'Are the downloaded OMR sheet PDFs high resolution?',
+        question: 'Can I download blank 50, 100, 150, and 200 question OMR sheet PDFs without login?',
         answer:
-          'Yes, our PDFs are generated using vector rendering with 300+ DPI equivalent sharpness, ensuring optical scanner markers and bubble perimeters print crisply without pixelation.',
+          'Yes. All blank black-and-white A4 OMR sheet PDFs (50, 100, 150, and 200 questions) can be previewed and downloaded directly without creating an account.',
       },
       {
-        question: 'What paper size should I use to print the OMR PDF?',
+        question: 'What paper size and printer scale should I use to print an OMR PDF?',
         answer:
-          'Standard A4 paper (210mm x 297mm) is the standard size. We recommend 70 GSM to 80 GSM white paper to prevent ink bleed-through when students darken bubbles with ballpoint pens.',
+          'Use standard white A4 paper (210mm x 297mm, 70–80 GSM) and always choose "Actual Size" (100% scale) in your printer dialog instead of "Fit to Page" so bubble spacing and corner marks remain accurate.',
       },
       {
-        question: 'Do I need to select "Fit to Page" when printing?',
+        question: 'Are these OMR PDF templates black-and-white printer friendly?',
         answer:
-          'No, always select "Actual Size" (100% scale) in your printer settings to prevent distortion of registration timing marks.',
+          'Yes, all downloadable blank sheets are formatted in high-contrast monochrome black-and-white so they print sharply on standard home, school, and Xerox laser or inkjet printers.',
       },
       {
-        question: 'Are there watermarks on the downloaded PDF?',
+        question: 'Are there watermarks on the downloaded OMR sheet PDF?',
         answer:
-          'No, all downloaded PDFs are 100% clean and free of watermarks.',
+          'No, downloaded A4 PDFs are clean and free of obstructing watermarks, and you can also customize headers or question counts in our OMR Creator.',
       },
     ],
   },
@@ -557,40 +557,45 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   },
 
   'ctet-omr-sheet': {
-    title: 'CTET 150-Question OMR Practice Sheet PDF & Mock Guide - OMRWallah',
+    title: 'CTET OMR Sheet 150 Questions PDF – Free Practice for Paper 1 & 2',
     description:
-      'Download 150-question A4 OMR practice answer sheets for CTET Paper 1 and Paper 2 and State TET teacher eligibility tests.',
+      'Download free unofficial 150-question CTET Paper 1 and Paper 2 practice OMR sheet PDFs in black-and-white A4 format or practice online with a 2.5-hour timer.',
     canonicalPath: '/ctet-omr-sheet',
     type: 'website',
     breadcrumbs: [
       { name: 'Home', path: '/' },
       { name: 'Competitive Exam Guides', path: '/omr-exams' },
-      { name: 'CTET 150Q Guide', path: '/ctet-omr-sheet' },
+      { name: 'CTET OMR Sheet', path: '/ctet-omr-sheet' },
     ],
     faqs: [
       {
-        question: 'How many questions are on the CTET examination sheet?',
+        question: 'How many questions are on the CTET Paper 1 and Paper 2 OMR sheet?',
         answer:
-          'CTET Paper 1 and Paper 2 both comprise 150 multiple choice questions with no negative marking under standard CBSE guidelines.',
+          'Both CTET Paper 1 (Classes 1–5) and Paper 2 (Classes 6–8) contain 150 multiple-choice questions for 150 marks, to be completed in 2.5 hours (150 minutes) with no negative marking.',
       },
       {
-        question: 'Can I generate a 150-question OMR sheet for CTET practice?',
+        question: 'What is the difference between CTET Paper 1 and Paper 2 OMR sections?',
         answer:
-          'Yes, OMRWallah allows you to create or download 150-question layouts with Child Development & Pedagogy, Language I, Language II, Mathematics, and EVS/Social Studies sections.',
+          'Both papers include Child Development & Pedagogy (Q1–30), Language I (Q31–60), and Language II (Q61–90). Paper 1 covers Mathematics (Q91–120) and Environmental Studies (Q121–150), while Paper 2 covers Mathematics & Science or Social Studies/Social Science (Q91–150).',
       },
       {
-        question: 'Is OMRWallah associated with the Central Board of Secondary Education (CBSE)?',
+        question: 'Which pen should be used to fill a CTET OMR sheet?',
         answer:
-          'No, OMRWallah is an independent educational tool designed to help candidates prepare and practice. We have no affiliation with CBSE or CTET.',
+          'Use only a blue or black ballpoint pen to darken the circles completely. Avoid gel pens, pencils, whitener fluid, or stray marks on the answer grid.',
+      },
+      {
+        question: 'Are these CTET OMR sheets official CBSE sheets?',
+        answer:
+          'No. All CTET Paper 1 and Paper 2 OMR sheets on OMRWallah are unofficial educational practice resources created solely for self-study and mock preparation. We are not affiliated with CBSE or CTET.',
       },
     ],
   },
 
   // ================= Legal & Trust Pages =================
   about: {
-    title: 'About Us | OMRWallah — Online OMR Sheet Creator, Practice & Evaluation Platform',
+    title: 'About Us | OMRWallah — Online OMR Sheet Creator & Practice Platform',
     description:
-      'Learn about OMRWallah (omrwallah.in), our mission to democratize A4 OMR sheet creation, print-ready PDF generation, timed online practice, and optical evaluation for students and educators across India.',
+      'Learn about OMRWallah (omrwallah.in), our free browser-based A4 OMR sheet creator, printable exam templates, timed online practice simulator, and camera scanner.',
     canonicalPath: '/about',
     type: 'website',
     breadcrumbs: [
@@ -658,7 +663,7 @@ export function getRouteSEO(route: string): SEOProps {
   }
 
   // Private / Authenticated routes
-  const privateRoutes = ['dashboard', 'profile', 'settings', 'saved', 'tests', 'results', 'scan'];
+  const privateRoutes = ['dashboard', 'profile', 'settings', 'saved', 'tests', 'results', 'scan', 'analytics'];
   if (privateRoutes.includes(route)) {
     return {
       title: `${route.charAt(0).toUpperCase() + route.slice(1)} | OMRWallah`,

@@ -77,6 +77,13 @@ export const ExamHubPage: React.FC<ExamHubPageProps> = ({ onNavigate }) => {
       tag: 'Generator',
     },
     {
+      title: 'Free OMR Sheet Templates',
+      desc: 'Preview and customize ready-made A4 OMR layouts for NEET, JEE, SSC, PSC, and school exams.',
+      route: 'templates',
+      path: 'templates',
+      tag: 'Templates',
+    },
+    {
       title: 'OMR Sheet PDF Download',
       desc: 'Download clean, high-resolution blank A4 answer sheets ready for printing.',
       route: 'omr-sheet-pdf',

@@ -591,7 +591,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               }}
               className="mt-4 md:mt-0 inline-flex items-center gap-1.5 text-sm font-bold text-blue-600 hover:text-blue-700 cursor-pointer"
             >
-              <span>View All 12+ Templates</span>
+              <span>View All {TEMPLATES_DATA.length} Templates</span>
               <ChevronRight className="w-4 h-4" />
             </a>
           </div>
@@ -646,6 +646,22 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </button>
               </div>
             ))}
+          </div>
+
+          <div className="mt-8 text-center">
+            <a
+              href="https://omrwallah.in/templates"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  onNavigate('templates');
+                }
+              }}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-white hover:bg-blue-50 text-blue-700 font-bold text-xs rounded-xl border border-blue-200 shadow-2xs transition-colors"
+            >
+              <span>Browse All {TEMPLATES_DATA.length} Free OMR Sheet Templates</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </a>
           </div>
         </div>
       </section>

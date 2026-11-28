@@ -28,12 +28,14 @@ import { OMREditorDesignTab } from '../components/omr/OMREditorDesignTab';
 import { OMREditorPageTab } from '../components/omr/OMREditorPageTab';
 import { OMREditorInstructionsTab } from '../components/omr/OMREditorInstructionsTab';
 import { OMREditorAdvancedTab } from '../components/omr/OMREditorAdvancedTab';
-import { downloadOMRPdf, printOMRSheet } from '../utils/pdfGenerator';
-import { ToastMessage } from '../components/common/Toast';
+import { downloadOMRVectorPdf, printOMRSheet } from '../utils/pdfGenerator';
+import { computeOMRLayout } from '../utils/omrLayoutEngine';
+import { trackOMREvent } from '../utils/analytics';
+import { generateUniqueSheetId, isSharedStaticSheetId } from '../services/omrFirebaseService';
 
 interface OMRCreatorPageProps {
   initialConfig?: OMRConfig;
-  onSaveSheet: (config: OMRConfig) => void;
+  onSaveSheet: (config: OMRConfig) => void | Promise<OMRConfig | void>;
   showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
   onNavigate: (route: string) => void;
 }
@@ -44,7 +46,12 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
   showToast,
   onNavigate,
 }) => {
-  const [config, setConfig] = useState<OMRConfig>(initialConfig || DEFAULT_OMR_CONFIG);
+  const [config, setConfig] = useState<OMRConfig>(() => {
+    const base = initialConfig || DEFAULT_OMR_CONFIG;
+    return isSharedStaticSheetId(base.id)
+      ? { ...base, id: generateUniqueSheetId() }
+      : base;
+  });
   const [activeTab, setActiveTab] = useState<'basic' | 'fields' | 'design' | 'page' | 'header' | 'instructions' | 'advanced'>('basic');
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -120,30 +127,47 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
     }));
   };
 
-  const handleSave = () => {
-    onSaveSheet(config);
-    showToast('OMR sheet configuration saved to My Sheets!', 'success');
+  const handleSave = async () => {
+    const saved = await onSaveSheet(config);
+    if (saved && saved.id) {
+      setConfig(saved);
+    }
+    trackOMREvent('omr_generated', {
+      question_count: config.questionsCount,
+      options_count: config.optionsCount,
+      source_page: 'creator_save',
+    });
   };
+
+  const layoutSummary = computeOMRLayout(config);
 
   const handleDownloadPdf = async () => {
     setIsDownloadingPdf(true);
-    showToast('Preparing high-resolution A4 PDF...', 'info');
-
-    // On mobile devices, ensure the live preview DOM container is unhidden before capturing
-    const wasHidden = !mobilePreviewOpen;
-    if (wasHidden) {
-      setMobilePreviewOpen(true);
-      await new Promise((resolve) => setTimeout(resolve, 150));
-    }
+    showToast('Generating print-ready vector A4 PDF...', 'info');
 
     try {
-      const success = await downloadOMRPdf(
-        'printable-omr-container',
+      const success = await downloadOMRVectorPdf(
+        config,
         `${config.header.schoolName || 'OMR'}-${config.questionsCount}Q.pdf`
       );
 
       if (success) {
-        showToast('PDF downloaded successfully!', 'success');
+        trackOMREvent('omr_generated', {
+          question_count: config.questionsCount,
+          options_count: config.optionsCount,
+          source_page: 'creator_pdf',
+        });
+        trackOMREvent('pdf_downloaded', {
+          question_count: config.questionsCount,
+          options_count: config.optionsCount,
+          source_page: 'creator',
+        });
+        showToast(
+          layoutSummary.totalPages > 1
+            ? `Vector A4 PDF downloaded (${layoutSummary.totalPages} pages)!`
+            : 'Vector A4 PDF downloaded successfully!',
+          'success'
+        );
       } else {
         showToast('Could not generate PDF. Please try the Print option.', 'error');
       }
@@ -153,13 +177,24 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
   };
 
   const handlePrint = () => {
+    trackOMREvent('omr_generated', {
+      question_count: config.questionsCount,
+      options_count: config.optionsCount,
+      source_page: 'creator_print',
+    });
     showToast('Opening print dialog...', 'info');
     printOMRSheet();
   };
 
   const handleReset = () => {
     if (window.confirm('Reset this OMR sheet to default settings?')) {
-      setConfig(DEFAULT_OMR_CONFIG);
+      const now = new Date().toISOString();
+      setConfig({
+        ...DEFAULT_OMR_CONFIG,
+        id: generateUniqueSheetId(),
+        createdAt: now,
+        updatedAt: now,
+      });
       showToast('Reset to default configuration', 'info');
     }
   };
@@ -345,7 +380,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
                 <span className="text-[11px] sm:text-xs font-bold">Live Preview</span>
               </span>
               <span className="text-[10px] text-slate-500 hidden sm:inline">
-                • 210 × 297 mm
+                • A4 (210 × 297 mm) • {layoutSummary.columnsCount} Col{layoutSummary.columnsCount > 1 ? 's' : ''} • {layoutSummary.totalPages} {layoutSummary.totalPages > 1 ? 'Pages' : 'Page'}
               </span>
             </div>
 

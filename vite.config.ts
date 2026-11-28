@@ -145,7 +145,6 @@ export default defineConfig(() => {
           manualChunks: {
             'vendor-react': ['react', 'react-dom'],
             'vendor-firebase': ['firebase/app', 'firebase/auth', 'firebase/firestore'],
-            'vendor-pdf': ['jspdf', 'html2canvas-pro'],
             'vendor-icons': ['lucide-react'],
           },
         },

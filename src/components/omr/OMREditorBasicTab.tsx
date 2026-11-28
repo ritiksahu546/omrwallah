@@ -46,7 +46,7 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
       onChange({
         questionsCount: 180,
         optionsCount: 4,
-        layoutColumns: '4',
+        layoutColumns: 'auto',
         gridDensity: 'compact',
         enableRollNumber: true,
         rollNumberDigits: 7,
@@ -79,7 +79,7 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
       onChange({
         questionsCount: 100,
         optionsCount: 4,
-        layoutColumns: '3',
+        layoutColumns: 'auto',
         gridDensity: 'compact',
         enableRollNumber: true,
         rollNumberDigits: 7,
@@ -269,13 +269,14 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
         <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-2">
           Question Layout (Columns on Page)
         </label>
-        <div className="grid grid-cols-5 gap-1.5">
+        <div className="grid grid-cols-6 gap-1.5">
           {[
+            { id: 'auto', label: 'Auto' },
             { id: '1', label: '1 Col' },
             { id: '2', label: '2 Col' },
             { id: '3', label: '3 Col' },
             { id: '4', label: '4 Col' },
-            { id: 'auto', label: 'Auto' },
+            { id: '5', label: '5 Col' },
           ].map((col) => (
             <button
               key={col.id}
@@ -340,7 +341,7 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
             { key: 'enableInstructions', label: 'Candidate Instructions Box' },
             { key: 'enableSignatureBox', label: 'Candidate Signature Box' },
             { key: 'enableInvigilatorSign', label: 'Invigilator Signature Box' },
-            { key: 'enableBarcode', label: 'Machine Barcode & ID' },
+            { key: 'enableBarcode', label: 'Sheet Barcode (Code 128)' },
           ].map((item) => {
             const isEnabled = Boolean((config as any)[item.key]);
             return (

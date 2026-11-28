@@ -1,11 +1,21 @@
 import { OMRConfig } from '../types/omr';
+import {
+  A4_HEIGHT_MM,
+  A4_WIDTH_MM,
+  CORNER_MARK_CENTER_MM,
+  CORNER_MARK_INSET_MM,
+  CORNER_MARK_SIZE_MM,
+  OMRBubbleCoordMm,
+  computeOMRLayout,
+  computePageBubbleCoordinatesMm,
+} from './omrLayoutEngine';
 
 export type BubbleClassificationStatus = 'filled' | 'empty' | 'multiple' | 'low-confidence';
 
 export interface QuestionScanResult {
   questionNo: number;
   status: BubbleClassificationStatus;
-  markedOption: string; // 'A' | 'B' | 'C' | 'D' | 'E' | ''
+  markedOption: string; // 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | ''
   detectedOptions: string[];
   optionDarkness: Record<string, number>; // 0..1 relative darkness score per option
   confidence: number; // 0..100
@@ -40,23 +50,27 @@ export interface AnalyzeOMROptions {
   sensitivity?: 'lenient' | 'medium' | 'strict';
   autoStraighten?: boolean;
   customBounds?: GridCalibrationBounds;
+  pageIndex?: number;
 }
 
 /**
- * Computes default normalized grid bounds for an OMRConfig based on header/roll-number/footer presence
+ * Computes default normalized grid bounds for an OMRConfig directly from the shared layout engine
  */
-export function getDefaultGridBounds(config: OMRConfig): GridCalibrationBounds {
-  const hasRollOrId = Boolean(
-    config.enableRollNumber || config.enableRegistrationNumber || config.enableCenterCode
-  );
-  const isHighDensity = config.questionsCount >= 150;
-
-  const top = hasRollOrId ? (isHighDensity ? 0.34 : 0.38) : (isHighDensity ? 0.18 : 0.22);
-  const bottom = config.enableSignatureBox || config.enableInvigilatorSign ? 0.90 : 0.94;
-  const left = 0.045;
-  const right = 0.955;
-
-  return { top, bottom, left, right };
+export function getDefaultGridBounds(
+  config: OMRConfig,
+  pageIndex: number = 0
+): GridCalibrationBounds {
+  const layout = computeOMRLayout(config);
+  const page = layout.pages[pageIndex] || layout.pages[0];
+  if (page) {
+    return {
+      top: Number((page.gridRect.y / A4_HEIGHT_MM).toFixed(4)),
+      bottom: Number(((page.gridRect.y + page.gridRect.h) / A4_HEIGHT_MM).toFixed(4)),
+      left: Number((page.gridRect.x / A4_WIDTH_MM).toFixed(4)),
+      right: Number(((page.gridRect.x + page.gridRect.w) / A4_WIDTH_MM).toFixed(4)),
+    };
+  }
+  return { top: 0.34, bottom: 0.90, left: 0.06, right: 0.94 };
 }
 
 /**
@@ -109,24 +123,26 @@ function createRotatedCanvas(img: HTMLImageElement, rotationDeg: number): HTMLCa
 }
 
 /**
- * Detects dark registration corner anchors in the 4 quadrants of the sheet
+ * Detects dark registration corner anchors strictly within the outer corner zones
+ * so the inner frame border, header logo, or timing ticks do not pull anchor centroids inward.
  */
 function detectCornerRegistrationAnchors(
   gray: Uint8Array,
   width: number,
   height: number
 ): { cornersFound: number; contentBox: { minX: number; maxX: number; minY: number; maxY: number } } {
-  const searchW = Math.floor(width * 0.18);
-  const searchH = Math.floor(height * 0.18);
+  // Corner squares sit at 4.5..8.7mm from edges (~2.1%..4.1% X, ~1.5%..2.9% Y), strictly outside 10.5mm border
+  const searchW = Math.max(24, Math.floor(width * 0.048));
+  const searchH = Math.max(24, Math.floor(height * 0.036));
   const darkCutoff = 95; // 0 = black, 255 = white
 
   const findAnchorInRegion = (startX: number, endX: number, startY: number, endY: number) => {
     let sumX = 0;
     let sumY = 0;
     let count = 0;
-    for (let y = startY; y < endY; y += 2) {
+    for (let y = startY; y < endY; y++) {
       const rowOffset = y * width;
-      for (let x = startX; x < endX; x += 2) {
+      for (let x = startX; x < endX; x++) {
         if (gray[rowOffset + x] < darkCutoff) {
           sumX += x;
           sumY += y;
@@ -134,23 +150,30 @@ function detectCornerRegistrationAnchors(
         }
       }
     }
-    if (count >= 12) {
+    if (count >= 40) {
       return { x: sumX / count, y: sumY / count, found: true };
     }
     return { x: (startX + endX) / 2, y: (startY + endY) / 2, found: false };
   };
 
-  const tl = findAnchorInRegion(4, searchW, 4, searchH);
-  const tr = findAnchorInRegion(width - searchW, width - 4, 4, searchH);
-  const bl = findAnchorInRegion(4, searchW, height - searchH, height - 4);
-  const br = findAnchorInRegion(width - searchW, width - 4, height - searchH, height - 4);
+  const pad = 2;
+  const tl = findAnchorInRegion(pad, searchW, pad, searchH);
+  const tr = findAnchorInRegion(width - searchW, width - pad, pad, searchH);
+  const bl = findAnchorInRegion(pad, searchW, height - searchH, height - pad);
+  const br = findAnchorInRegion(width - searchW, width - pad, height - searchH, height - pad);
 
   const cornersFound = [tl, tr, bl, br].filter((c) => c.found).length;
 
-  const minX = tl.found && bl.found ? Math.min(tl.x, bl.x) : width * 0.03;
-  const maxX = tr.found && br.found ? Math.max(tr.x, br.x) : width * 0.97;
-  const minY = tl.found && tr.found ? Math.min(tl.y, tr.y) : height * 0.02;
-  const maxY = bl.found && br.found ? Math.max(bl.y, br.y) : height * 0.98;
+  const minX = tl.found && bl.found ? (tl.x + bl.x) / 2 : width * (CORNER_MARK_CENTER_MM / A4_WIDTH_MM);
+  const maxX =
+    tr.found && br.found
+      ? (tr.x + br.x) / 2
+      : width * ((A4_WIDTH_MM - CORNER_MARK_CENTER_MM) / A4_WIDTH_MM);
+  const minY = tl.found && tr.found ? (tl.y + tr.y) / 2 : height * (CORNER_MARK_CENTER_MM / A4_HEIGHT_MM);
+  const maxY =
+    bl.found && br.found
+      ? (bl.y + br.y) / 2
+      : height * ((A4_HEIGHT_MM - CORNER_MARK_CENTER_MM) / A4_HEIGHT_MM);
 
   return {
     cornersFound,
@@ -160,6 +183,7 @@ function detectCornerRegistrationAnchors(
 
 /**
  * Performs genuine pixel-level OMR bubble detection on an uploaded or captured image
+ * using the exact bubble coordinates from computeOMRLayout (1:1 parity with Preview & PDF).
  */
 export async function analyzeOMRImage(options: AnalyzeOMROptions): Promise<OMRScanAnalysisOutput> {
   const {
@@ -169,6 +193,7 @@ export async function analyzeOMRImage(options: AnalyzeOMROptions): Promise<OMRSc
     sensitivity = 'medium',
     autoStraighten = true,
     customBounds,
+    pageIndex = 0,
   } = options;
 
   const img = await loadImage(imageDataUrl);
@@ -206,41 +231,33 @@ export async function analyzeOMRImage(options: AnalyzeOMROptions): Promise<OMRSc
     gray[p] = Math.max(0, Math.min(255, norm));
   }
 
-  // 2. Detect corner registration marks and determine active question grid bounds
+  // 2. Compute deterministic layout and map corner registration marks to exact A4 mm coordinates
+  const layout = computeOMRLayout(config);
+  const resolvedPageIdx = Math.max(0, Math.min(layout.pages.length - 1, pageIndex));
+  const page = layout.pages[resolvedPageIdx];
   const { cornersFound, contentBox } = detectCornerRegistrationAnchors(gray, width, height);
-  const baseBounds = customBounds || getDefaultGridBounds(config);
+  const baseBounds = customBounds || getDefaultGridBounds(config, resolvedPageIdx);
 
   let activeBounds: GridCalibrationBounds = { ...baseBounds };
-  if (!customBounds && autoStraighten && cornersFound >= 2) {
-    const sheetW = Math.max(width * 0.5, contentBox.maxX - contentBox.minX);
-    const sheetH = Math.max(height * 0.5, contentBox.maxY - contentBox.minY);
-    activeBounds = {
-      left: Math.max(0.02, Math.min(0.35, (contentBox.minX + sheetW * baseBounds.left) / width)),
-      right: Math.max(0.65, Math.min(0.98, (contentBox.minX + sheetW * baseBounds.right) / width)),
-      top: Math.max(0.05, Math.min(0.65, (contentBox.minY + sheetH * baseBounds.top) / height)),
-      bottom: Math.max(0.45, Math.min(0.97, (contentBox.minY + sheetH * baseBounds.bottom) / height)),
-    };
+  if (!customBounds && autoStraighten && cornersFound === 4 && page) {
+    const spanPxX = contentBox.maxX - contentBox.minX;
+    const spanPxY = contentBox.maxY - contentBox.minY;
+    if (spanPxX >= width * 0.55 && spanPxY >= height * 0.55) {
+      const spanMmX = A4_WIDTH_MM - 2 * CORNER_MARK_CENTER_MM;
+      const spanMmY = A4_HEIGHT_MM - 2 * CORNER_MARK_CENTER_MM;
+      const scaleX = spanPxX / spanMmX;
+      const scaleY = spanPxY / spanMmY;
+      const originX = contentBox.minX - CORNER_MARK_CENTER_MM * scaleX;
+      const originY = contentBox.minY - CORNER_MARK_CENTER_MM * scaleY;
+
+      activeBounds = {
+        left: Math.max(0.02, Math.min(0.4, (originX + page.gridRect.x * scaleX) / width)),
+        right: Math.max(0.6, Math.min(0.98, (originX + (page.gridRect.x + page.gridRect.w) * scaleX) / width)),
+        top: Math.max(0.05, Math.min(0.65, (originY + page.gridRect.y * scaleY) / height)),
+        bottom: Math.max(0.45, Math.min(0.97, (originY + (page.gridRect.y + page.gridRect.h) * scaleY) / height)),
+      };
+    }
   }
-
-  // 3. Determine column count and row geometry matching OMRSheetRenderer
-  const questionsCount = config.questionsCount;
-  const optionsCount = config.optionsCount || 4;
-  const optionLabels =
-    config.optionLabels && config.optionLabels.length >= optionsCount
-      ? config.optionLabels
-      : ['A', 'B', 'C', 'D', 'E'].slice(0, optionsCount);
-
-  let colsCount = 2;
-  if (config.layoutColumns === 'auto') {
-    if (questionsCount <= 30) colsCount = 1;
-    else if (questionsCount <= 75) colsCount = 2;
-    else if (questionsCount <= 130) colsCount = 3;
-    else colsCount = 4;
-  } else {
-    colsCount = parseInt(String(config.layoutColumns), 10) || 2;
-  }
-
-  const perCol = Math.ceil(questionsCount / colsCount);
 
   // Sensitivity thresholds
   const filledThreshold =
@@ -256,11 +273,6 @@ export async function analyzeOMRImage(options: AnalyzeOMROptions): Promise<OMRSc
   const gridWidthPx = Math.max(100, gridRightPx - gridLeftPx);
   const gridHeightPx = Math.max(100, gridBottomPx - gridTopPx);
 
-  const colGapRatio = questionsCount >= 150 ? 0.012 : 0.016;
-  const totalGapW = gridWidthPx * colGapRatio * Math.max(0, colsCount - 1);
-  const colWidthPx = (gridWidthPx - totalGapW) / colsCount;
-  const colStepX = colsCount > 1 ? (gridWidthPx - colWidthPx) / (colsCount - 1) : 0;
-
   // Prepare annotation overlay canvas
   const annotCanvas = document.createElement('canvas');
   annotCanvas.width = width;
@@ -275,11 +287,14 @@ export async function analyzeOMRImage(options: AnalyzeOMROptions): Promise<OMRSc
   annotCtx.strokeRect(gridLeftPx, gridTopPx, gridWidthPx, gridHeightPx);
   annotCtx.setLineDash([]);
 
-  // Account for column header row ("Q.No. | A B C D") at top of each column (~20px in 900px scale)
-  const colHeaderOffsetPx = Math.min(24, gridHeightPx * 0.032);
-  const rowsAreaTopPx = gridTopPx + colHeaderOffsetPx;
-  const rowsAreaHeightPx = Math.max(60, gridHeightPx - colHeaderOffsetPx);
-  const rowHeightPx = rowsAreaHeightPx / perCol;
+  // 3. Extract exact bubble coordinates from the shared layout engine
+  const pageBubbles = computePageBubbleCoordinatesMm(layout, resolvedPageIdx);
+  const bubblesByQuestion = new Map<number, OMRBubbleCoordMm[]>();
+  for (const b of pageBubbles) {
+    const list = bubblesByQuestion.get(b.qNum);
+    if (list) list.push(b);
+    else bubblesByQuestion.set(b.qNum, [b]);
+  }
 
   const results: Record<number, QuestionScanResult> = {};
   const markedAnswers: Record<number, string> = {};
@@ -290,176 +305,158 @@ export async function analyzeOMRImage(options: AnalyzeOMROptions): Promise<OMRSc
   let multipleCount = 0;
   let confidenceSum = 0;
 
-  const bubbleRadius = Math.max(
-    4,
-    Math.min(rowHeightPx * 0.38, (colWidthPx * 0.72) / (optionsCount * 2.4))
-  );
+  const gridMmW = Math.max(1, page?.gridRect.w || 180);
+  const gridMmH = Math.max(1, page?.gridRect.h || 180);
+  const gridMmX = page?.gridRect.x || 12;
+  const gridMmY = page?.gridRect.y || 80;
 
-  // 4. Sample each question and option bubble
-  for (let c = 0; c < colsCount; c++) {
-    const colStartX = gridLeftPx + c * colStepX;
-    // Left ~23% of each column is the Question Number ("Q.No."); remaining ~77% holds the options evenly spaced
-    const optionsStartX = colStartX + colWidthPx * 0.23;
-    const optionsAreaW = colWidthPx * 0.75;
-    const optSlotW = optionsAreaW / optionsCount;
+  // 4. Sample each question and option bubble at its exact layout-engine coordinate
+  for (const [qNum, qBubbles] of bubblesByQuestion.entries()) {
+    const optionDarkness: Record<string, number> = {};
+    const optionCenters: Record<string, { cx: number; cy: number; r: number }> = {};
 
-    for (let r = 0; r < perCol; r++) {
-      const qIdx = c * perCol + r;
-      if (qIdx >= questionsCount) break;
-      const qNum = (config.startingQuestionNumber || 1) + qIdx;
+    for (const b of qBubbles) {
+      const cx = gridLeftPx + ((b.cxMm - gridMmX) / gridMmW) * gridWidthPx;
+      const cy = gridTopPx + ((b.cyMm - gridMmY) / gridMmH) * gridHeightPx;
+      const bubbleRadius = Math.max(3.5, (b.radiusMm / gridMmW) * gridWidthPx);
+      optionCenters[b.optionLabel] = { cx, cy, r: bubbleRadius };
 
-      const cy = rowsAreaTopPx + (r + 0.5) * rowHeightPx;
-      const optionDarkness: Record<string, number> = {};
-      const optionCenters: Record<string, { cx: number; cy: number }> = {};
+      // Sample interior pixels vs local background ring to measure relative bubble fill
+      const innerR = Math.max(2.5, bubbleRadius * 0.78);
+      const outerRMin = bubbleRadius * 1.15;
+      const outerRMax = bubbleRadius * 1.55;
 
-      for (let o = 0; o < optionsCount; o++) {
-        const label = optionLabels[o] || String.fromCharCode(65 + o);
-        const cx = optionsStartX + (o + 0.5) * optSlotW;
-        optionCenters[label] = { cx, cy };
+      let innerDarkSum = 0;
+      let innerDarkPixels = 0;
+      let innerTotal = 0;
 
-        // Sample interior pixels vs local background ring to measure relative bubble fill
-        const innerR = Math.max(3, bubbleRadius * 0.82);
-        const outerRMin = bubbleRadius * 1.15;
-        const outerRMax = bubbleRadius * 1.55;
+      let ringLumSum = 0;
+      let ringTotal = 0;
 
-        let innerDarkSum = 0;
-        let innerDarkPixels = 0;
-        let innerTotal = 0;
+      const minY = Math.max(0, Math.floor(cy - outerRMax));
+      const maxY = Math.min(height - 1, Math.ceil(cy + outerRMax));
+      const minX = Math.max(0, Math.floor(cx - outerRMax));
+      const maxX = Math.min(width - 1, Math.ceil(cx + outerRMax));
 
-        let ringLumSum = 0;
-        let ringTotal = 0;
+      for (let py = minY; py <= maxY; py++) {
+        const dy = py - cy;
+        const rowOff = py * width;
+        for (let px = minX; px <= maxX; px++) {
+          const dx = px - cx;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          const lum = gray[rowOff + px];
 
-        const minY = Math.max(0, Math.floor(cy - outerRMax));
-        const maxY = Math.min(height - 1, Math.ceil(cy + outerRMax));
-        const minX = Math.max(0, Math.floor(cx - outerRMax));
-        const maxX = Math.min(width - 1, Math.ceil(cx + outerRMax));
-
-        for (let py = minY; py <= maxY; py++) {
-          const dy = py - cy;
-          const rowOff = py * width;
-          for (let px = minX; px <= maxX; px++) {
-            const dx = px - cx;
-            const dist = Math.sqrt(dx * dx + dy * dy);
-            const lum = gray[rowOff + px];
-
-            if (dist <= innerR) {
-              innerTotal++;
-              const darkness = (255 - lum) / 255;
-              innerDarkSum += darkness;
-              if (lum < 145) {
-                innerDarkPixels++;
-              }
-            } else if (dist >= outerRMin && dist <= outerRMax) {
-              ringLumSum += lum;
-              ringTotal++;
+          if (dist <= innerR) {
+            innerTotal++;
+            const darkness = (255 - lum) / 255;
+            innerDarkSum += darkness;
+            if (lum < 145) {
+              innerDarkPixels++;
             }
+          } else if (dist >= outerRMin && dist <= outerRMax) {
+            ringLumSum += lum;
+            ringTotal++;
           }
         }
-
-        const localBgLum = ringTotal > 0 ? ringLumSum / ringTotal : 235;
-        const meanInnerLum = innerTotal > 0 ? 255 - (innerDarkSum / innerTotal) * 255 : 235;
-        const relativeDrop = Math.max(0, (localBgLum - meanInnerLum) / Math.max(100, localBgLum));
-        const darkDensity = innerTotal > 0 ? innerDarkPixels / innerTotal : 0;
-
-        // Combined darkness score (balances printed bubble outline vs filled ink interior)
-        // Subtract baseline printed ring/letter darkness (~0.10)
-        const rawScore = relativeDrop * 0.55 + darkDensity * 0.45;
-        const adjustedScore = Math.max(0, Math.min(1, (rawScore - 0.08) / 0.72));
-        optionDarkness[label] = Number(adjustedScore.toFixed(3));
       }
 
-      // Rank options by darkness
-      const sorted = Object.entries(optionDarkness).sort((a, b) => b[1] - a[1]);
-      const [bestLabel, bestScore] = sorted[0];
-      const [, secondScore] = sorted[1] || ['', 0];
+      const localBgLum = ringTotal > 0 ? ringLumSum / ringTotal : 235;
+      const meanInnerLum = innerTotal > 0 ? 255 - (innerDarkSum / innerTotal) * 255 : 235;
+      const relativeDrop = Math.max(0, (localBgLum - meanInnerLum) / Math.max(100, localBgLum));
+      const darkDensity = innerTotal > 0 ? innerDarkPixels / innerTotal : 0;
 
-      const filledOpts = sorted
-        .filter(([, score]) => score >= filledThreshold)
-        .map(([lbl]) => lbl);
+      // Combined darkness score (balances printed bubble outline/letter vs filled ink interior)
+      const rawScore = relativeDrop * 0.55 + darkDensity * 0.45;
+      const adjustedScore = Math.max(0, Math.min(1, (rawScore - 0.08) / 0.72));
+      optionDarkness[b.optionLabel] = Number(adjustedScore.toFixed(3));
+    }
 
-      let status: BubbleClassificationStatus = 'empty';
-      let markedOption = '';
-      let confidence = 95;
-      let needsReview = false;
+    // Rank options by darkness
+    const sorted = Object.entries(optionDarkness).sort((a, b) => b[1] - a[1]);
+    const [bestLabel, bestScore] = sorted[0] || ['', 0];
+    const [, secondScore] = sorted[1] || ['', 0];
 
-      if (filledOpts.length > 1 || (bestScore >= filledThreshold && secondScore >= bestScore * 0.78)) {
-        // Multiple bubbles darkened
-        status = 'multiple';
-        markedOption = bestLabel;
-        needsReview = true;
-        multipleCount++;
-        uncertainQuestions.push(qNum);
-        confidence = Math.max(30, Math.round((1 - secondScore / Math.max(0.01, bestScore)) * 100));
-      } else if (filledOpts.length === 1) {
-        // Single clearly filled bubble
-        status = 'filled';
-        markedOption = bestLabel;
-        filledCount++;
-        const separation = bestScore - secondScore;
-        confidence = Math.min(99, Math.max(68, Math.round(65 + separation * 75)));
-      } else if (bestScore >= uncertainThreshold) {
-        // Faint or ambiguous mark
-        status = 'low-confidence';
-        markedOption = bestLabel;
-        needsReview = true;
-        uncertainQuestions.push(qNum);
-        confidence = Math.max(40, Math.round((bestScore / filledThreshold) * 70));
+    const filledOpts = sorted
+      .filter(([, score]) => score >= filledThreshold)
+      .map(([lbl]) => lbl);
+
+    let status: BubbleClassificationStatus = 'empty';
+    let markedOption = '';
+    let confidence = 95;
+    let needsReview = false;
+
+    if (filledOpts.length > 1 || (bestScore >= filledThreshold && secondScore >= bestScore * 0.78)) {
+      status = 'multiple';
+      markedOption = bestLabel;
+      needsReview = true;
+      multipleCount++;
+      uncertainQuestions.push(qNum);
+      confidence = Math.max(30, Math.round((1 - secondScore / Math.max(0.01, bestScore)) * 100));
+    } else if (filledOpts.length === 1) {
+      status = 'filled';
+      markedOption = bestLabel;
+      filledCount++;
+      const separation = bestScore - secondScore;
+      confidence = Math.min(99, Math.max(68, Math.round(65 + separation * 75)));
+    } else if (bestScore >= uncertainThreshold) {
+      status = 'low-confidence';
+      markedOption = bestLabel;
+      needsReview = true;
+      uncertainQuestions.push(qNum);
+      confidence = Math.max(40, Math.round((bestScore / filledThreshold) * 70));
+    } else {
+      status = 'empty';
+      markedOption = '';
+      emptyCount++;
+      confidence = Math.min(99, Math.round((1 - bestScore / filledThreshold) * 100));
+    }
+
+    if (markedOption && status !== 'empty') {
+      markedAnswers[qNum] = markedOption;
+    }
+
+    confidenceSum += confidence;
+
+    results[qNum] = {
+      questionNo: qNum,
+      status,
+      markedOption,
+      detectedOptions: filledOpts.length > 0 ? filledOpts : bestScore >= uncertainThreshold ? [bestLabel] : [],
+      optionDarkness,
+      confidence,
+      needsReview,
+    };
+
+    // Draw visual overlay markers on annotCanvas at exact bubble centers
+    for (const b of qBubbles) {
+      const center = optionCenters[b.optionLabel];
+      if (!center) continue;
+
+      annotCtx.beginPath();
+      annotCtx.arc(center.cx, center.cy, center.r + 1.4, 0, Math.PI * 2);
+
+      if (status === 'multiple' && optionDarkness[b.optionLabel] >= uncertainThreshold) {
+        annotCtx.strokeStyle = '#ef4444';
+        annotCtx.lineWidth = 2.2;
+        annotCtx.fillStyle = 'rgba(239, 68, 68, 0.24)';
+        annotCtx.fill();
+        annotCtx.stroke();
+      } else if (status === 'low-confidence' && b.optionLabel === markedOption) {
+        annotCtx.strokeStyle = '#f59e0b';
+        annotCtx.lineWidth = 2.2;
+        annotCtx.fillStyle = 'rgba(245, 158, 11, 0.24)';
+        annotCtx.fill();
+        annotCtx.stroke();
+      } else if (status === 'filled' && b.optionLabel === markedOption) {
+        annotCtx.strokeStyle = '#10b981';
+        annotCtx.lineWidth = 2.2;
+        annotCtx.fillStyle = 'rgba(16, 185, 129, 0.24)';
+        annotCtx.fill();
+        annotCtx.stroke();
       } else {
-        // Blank / unattempted
-        status = 'empty';
-        markedOption = '';
-        emptyCount++;
-        confidence = Math.min(99, Math.round((1 - bestScore / filledThreshold) * 100));
-      }
-
-      if (markedOption && status !== 'empty') {
-        markedAnswers[qNum] = markedOption;
-      }
-
-      confidenceSum += confidence;
-
-      results[qNum] = {
-        questionNo: qNum,
-        status,
-        markedOption,
-        detectedOptions: filledOpts.length > 0 ? filledOpts : bestScore >= uncertainThreshold ? [bestLabel] : [],
-        optionDarkness,
-        confidence,
-        needsReview,
-      };
-
-      // Draw visual overlay markers on annotCanvas
-      for (let o = 0; o < optionsCount; o++) {
-        const label = optionLabels[o] || String.fromCharCode(65 + o);
-        const center = optionCenters[label];
-        if (!center) continue;
-
-        annotCtx.beginPath();
-        annotCtx.arc(center.cx, center.cy, bubbleRadius + 1.5, 0, Math.PI * 2);
-
-        if (status === 'multiple' && optionDarkness[label] >= uncertainThreshold) {
-          annotCtx.strokeStyle = '#ef4444'; // Red for double-bubbled
-          annotCtx.lineWidth = 2.2;
-          annotCtx.fillStyle = 'rgba(239, 68, 68, 0.24)';
-          annotCtx.fill();
-          annotCtx.stroke();
-        } else if (status === 'low-confidence' && label === markedOption) {
-          annotCtx.strokeStyle = '#f59e0b'; // Amber for faint/uncertain
-          annotCtx.lineWidth = 2.2;
-          annotCtx.fillStyle = 'rgba(245, 158, 11, 0.24)';
-          annotCtx.fill();
-          annotCtx.stroke();
-        } else if (status === 'filled' && label === markedOption) {
-          annotCtx.strokeStyle = '#10b981'; // Emerald for confident fill
-          annotCtx.lineWidth = 2.2;
-          annotCtx.fillStyle = 'rgba(16, 185, 129, 0.24)';
-          annotCtx.fill();
-          annotCtx.stroke();
-        } else {
-          annotCtx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
-          annotCtx.lineWidth = 0.8;
-          annotCtx.stroke();
-        }
+        annotCtx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        annotCtx.lineWidth = 0.8;
+        annotCtx.stroke();
       }
     }
   }
@@ -484,156 +481,155 @@ export async function analyzeOMRImage(options: AnalyzeOMROptions): Promise<OMRSc
 
 /**
  * Generates a realistic high-resolution filled OMR sheet image on an HTML5 Canvas
- * so users can test the real pixel scanner even without a physical printed sheet in front of their camera.
+ * using the exact shared computeOMRLayout geometry (matching Preview, PDF, and Scanner 1:1).
  */
 export function generateSampleFilledOMRImage(
   config: OMRConfig,
-  answerKey: Record<number, string> = {}
+  answerKey: Record<number, string> = {},
+  pageIndex: number = 0
 ): { dataUrl: string; groundTruthAnswers: Record<number, string> } {
   const width = 900;
-  const height = 1273; // A4 aspect ratio
+  const height = Math.round((width * A4_HEIGHT_MM) / A4_WIDTH_MM); // 1273px exact A4 aspect
+  const pxPerMmX = width / A4_WIDTH_MM;
+  const pxPerMmY = height / A4_HEIGHT_MM;
+  const mx = (mmVal: number) => mmVal * pxPerMmX;
+  const my = (mmVal: number) => mmVal * pxPerMmY;
+
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d')!;
 
+  const layout = computeOMRLayout(config);
+  const resolvedPageIdx = Math.max(0, Math.min(layout.pages.length - 1, pageIndex));
+  const page = layout.pages[resolvedPageIdx];
+
   // Paper background
   ctx.fillStyle = '#fdfdfd';
   ctx.fillRect(0, 0, width, height);
 
-  // Corner registration marks
-  ctx.fillStyle = '#0f172a';
-  const markSize = 20;
-  ctx.fillRect(18, 18, markSize, markSize);
-  ctx.fillRect(width - 18 - markSize, 18, markSize, markSize);
-  ctx.fillRect(18, height - 18 - markSize, markSize, markSize);
-  ctx.fillRect(width - 18 - markSize, height - 18 - markSize, markSize, markSize);
+  // Corner registration marks at exact CORNER_MARK_INSET_MM / CORNER_MARK_SIZE_MM
+  ctx.fillStyle = '#000000';
+  const markW = mx(CORNER_MARK_SIZE_MM);
+  const markH = my(CORNER_MARK_SIZE_MM);
+  ctx.fillRect(mx(CORNER_MARK_INSET_MM), my(CORNER_MARK_INSET_MM), markW, markH);
+  ctx.fillRect(mx(A4_WIDTH_MM - CORNER_MARK_INSET_MM - CORNER_MARK_SIZE_MM), my(CORNER_MARK_INSET_MM), markW, markH);
+  ctx.fillRect(mx(CORNER_MARK_INSET_MM), my(A4_HEIGHT_MM - CORNER_MARK_INSET_MM - CORNER_MARK_SIZE_MM), markW, markH);
+  ctx.fillRect(
+    mx(A4_WIDTH_MM - CORNER_MARK_INSET_MM - CORNER_MARK_SIZE_MM),
+    my(A4_HEIGHT_MM - CORNER_MARK_INSET_MM - CORNER_MARK_SIZE_MM),
+    markW,
+    markH
+  );
 
-  // Outer frame
+  // Outer frame matching layout.frameRect
   ctx.strokeStyle = '#0f172a';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(34, 34, width - 68, height - 68);
+  ctx.lineWidth = 2.2;
+  ctx.strokeRect(mx(layout.frameRect.x), my(layout.frameRect.y), mx(layout.frameRect.w), my(layout.frameRect.h));
 
-  // Header block
+  // Header block matching page.headerRect
   ctx.fillStyle = '#0f172a';
-  ctx.font = 'bold 22px sans-serif';
+  ctx.font = 'bold 20px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(config.header?.schoolName || 'OMRWALLAH NATIONAL MOCK TEST', width / 2, 74);
-
-  ctx.font = 'bold 13px sans-serif';
+  ctx.fillText(
+    (config.header?.schoolName || 'OMRWALLAH NATIONAL MOCK TEST').toUpperCase(),
+    width / 2,
+    my(page.headerRect.y + 7.5)
+  );
+  ctx.font = 'bold 12px sans-serif';
   ctx.fillStyle = '#334155';
   ctx.fillText(
     `${config.header?.examName || 'Competitive Assessment'} • ${config.questionsCount} Questions`,
     width / 2,
-    98
+    my(page.headerRect.y + 13.5)
   );
 
-  // Candidate & Roll Number box
-  const bounds = getDefaultGridBounds(config);
-  const rollBottomY = Math.round(bounds.top * height) - 14;
-  ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(42, 114, width - 84, Math.max(40, rollBottomY - 114));
-
-  ctx.font = 'bold 12px monospace';
-  ctx.fillStyle = '#475569';
-  ctx.textAlign = 'left';
-  ctx.fillText('CANDIDATE: SAMPLE FILLED OMR SHEET (REAL PIXEL SCAN TEST)', 56, 140);
-  ctx.fillText('ROLL NO: 20250891   |   SET: A   |   USE BLACK/BLUE BALL PEN', 56, 164);
-
-  // Questions grid geometry matching getDefaultGridBounds
-  const questionsCount = config.questionsCount;
-  const optionsCount = config.optionsCount || 4;
-  const optionLabels =
-    config.optionLabels && config.optionLabels.length >= optionsCount
-      ? config.optionLabels
-      : ['A', 'B', 'C', 'D', 'E'].slice(0, optionsCount);
-
-  let colsCount = 2;
-  if (config.layoutColumns === 'auto') {
-    if (questionsCount <= 30) colsCount = 1;
-    else if (questionsCount <= 75) colsCount = 2;
-    else if (questionsCount <= 130) colsCount = 3;
-    else colsCount = 4;
-  } else {
-    colsCount = parseInt(String(config.layoutColumns), 10) || 2;
+  // Candidate box matching page.candidateRect
+  if (page.candidateRect) {
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(
+      mx(page.candidateRect.x),
+      my(page.candidateRect.y),
+      mx(page.candidateRect.w),
+      my(page.candidateRect.h)
+    );
+    ctx.font = 'bold 11px monospace';
+    ctx.fillStyle = '#475569';
+    ctx.textAlign = 'left';
+    ctx.fillText(
+      'CANDIDATE: SAMPLE FILLED OMR SHEET (REAL PIXEL SCAN TEST)',
+      mx(page.candidateRect.x + 3),
+      my(page.candidateRect.y + 7)
+    );
+    ctx.fillText(
+      `ROLL NO: 20250891 | SET: ${config.header?.setSeries || 'A'} | Q.${page.startQ}-${page.endQ}`,
+      mx(page.candidateRect.x + 3),
+      my(page.candidateRect.y + 13)
+    );
   }
 
-  const perCol = Math.ceil(questionsCount / colsCount);
-  const gridLeftPx = bounds.left * width;
-  const gridRightPx = bounds.right * width;
-  const gridTopPx = bounds.top * height;
-  const gridBottomPx = bounds.bottom * height;
-  const gridWidthPx = gridRightPx - gridLeftPx;
-  const gridHeightPx = gridBottomPx - gridTopPx;
-
-  const colGapRatio = questionsCount >= 150 ? 0.012 : 0.016;
-  const totalGapW = gridWidthPx * colGapRatio * Math.max(0, colsCount - 1);
-  const colWidthPx = (gridWidthPx - totalGapW) / colsCount;
-  const colStepX = colsCount > 1 ? (gridWidthPx - colWidthPx) / (colsCount - 1) : 0;
-
-  const colHeaderOffsetPx = Math.min(24, gridHeightPx * 0.032);
-  const rowsAreaTopPx = gridTopPx + colHeaderOffsetPx;
-  const rowsAreaHeightPx = gridHeightPx - colHeaderOffsetPx;
-  const rowHeightPx = rowsAreaHeightPx / perCol;
-  const bubbleRadius = Math.max(
-    4.5,
-    Math.min(rowHeightPx * 0.36, (colWidthPx * 0.72) / (optionsCount * 2.4))
-  );
-
+  // Question grid matching page.columns & computePageBubbleCoordinatesMm 1:1
+  const optionLabels = layout.optionLabels;
+  const optionsCount = layout.optionsCount;
   const groundTruthAnswers: Record<number, string> = {};
+  const bubbleR = mx(page.bubbleDiameterMm / 2);
 
-  for (let c = 0; c < colsCount; c++) {
-    const colStartX = gridLeftPx + c * colStepX;
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(colStartX, gridTopPx, colWidthPx, gridHeightPx);
+  for (const col of page.columns) {
+    const colX = mx(col.rect.x);
+    const colY = my(col.rect.y);
+    const colW = mx(col.rect.w);
+    const colH = my(col.rect.h);
+    const colHeaderH = my(page.colHeaderH);
 
     // Column Header
     ctx.fillStyle = '#e2e8f0';
-    ctx.fillRect(colStartX, gridTopPx, colWidthPx, colHeaderOffsetPx);
+    ctx.fillRect(colX, colY, colW, colHeaderH);
     ctx.fillStyle = '#0f172a';
     ctx.font = 'bold 10px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('Q.No', colStartX + colWidthPx * 0.11, gridTopPx + colHeaderOffsetPx * 0.7);
-
-    const optionsStartX = colStartX + colWidthPx * 0.23;
-    const optionsAreaW = colWidthPx * 0.75;
-    const optSlotW = optionsAreaW / optionsCount;
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Q.No', mx(col.rect.x + 1.4 + page.qNumWidthMm / 2), colY + colHeaderH / 2);
 
     for (let o = 0; o < optionsCount; o++) {
-      const lbl = optionLabels[o];
-      const cx = optionsStartX + (o + 0.5) * optSlotW;
-      ctx.fillText(lbl, cx, gridTopPx + colHeaderOffsetPx * 0.7);
+      ctx.fillText(optionLabels[o], mx(col.rect.x + page.optionCentersOffsetMm[o]), colY + colHeaderH / 2);
     }
 
-    for (let r = 0; r < perCol; r++) {
-      const qIdx = c * perCol + r;
-      if (qIdx >= questionsCount) break;
-      const qNum = (config.startingQuestionNumber || 1) + qIdx;
-      const cy = rowsAreaTopPx + (r + 0.5) * rowHeightPx;
+    let curYMm = col.rect.y + page.colHeaderH;
+    for (const item of col.items) {
+      if (item.type === 'section') {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(colX, my(curYMm), colW, my(page.sectionBannerH));
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 8.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(item.label.toUpperCase(), colX + colW / 2, my(curYMm + page.sectionBannerH / 2));
+        curYMm += page.sectionBannerH;
+        continue;
+      }
 
-      // Alternating row tint
+      const qNum = item.qNum;
+      const cyMm = curYMm + page.rowHeightMm / 2;
+      const cy = my(cyMm);
+
       if (qNum % 2 === 0) {
         ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(colStartX + 1, rowsAreaTopPx + r * rowHeightPx, colWidthPx - 2, rowHeightPx);
+        ctx.fillRect(colX + 0.5, my(curYMm), colW - 1, my(page.rowHeightMm));
       }
 
       // Question number
       ctx.fillStyle = '#1e293b';
-      ctx.font = `bold ${Math.max(8, Math.min(11, Math.floor(rowHeightPx * 0.55)))}px monospace`;
-      ctx.textAlign = 'center';
+      ctx.font = `bold ${Math.max(8, Math.min(11, Math.floor(my(page.rowHeightMm) * 0.52)))}px monospace`;
+      ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
-      ctx.fillText(String(qNum), colStartX + colWidthPx * 0.11, cy);
+      ctx.fillText(String(qNum), mx(col.rect.x + 1.4 + page.qNumWidthMm - 0.4), cy);
 
-      // Decide which option is darkened on this sample sheet:
-      // 80% match answerKey (if provided) or deterministic pattern, 12% wrong option, 8% left blank
-      const keyOpt = answerKey[qNum] || optionLabels[(qNum * 3 + c) % optionsCount];
+      // Deterministic filled/wrong/blank pattern for realistic scanner verification
+      const keyOpt = answerKey[qNum] || optionLabels[(qNum * 3 + col.index) % optionsCount];
       let chosenOpt = '';
       if (qNum % 13 === 0) {
-        chosenOpt = ''; // Leave blank to test unattempted detection
+        chosenOpt = '';
       } else if (qNum % 7 === 0) {
-        // Pick a different option to test wrong-answer evaluation
         const altIdx = (optionLabels.indexOf(keyOpt) + 1) % optionsCount;
         chosenOpt = optionLabels[altIdx];
       } else {
@@ -646,13 +642,12 @@ export function generateSampleFilledOMRImage(
 
       for (let o = 0; o < optionsCount; o++) {
         const lbl = optionLabels[o];
-        const cx = optionsStartX + (o + 0.5) * optSlotW;
+        const cx = mx(col.rect.x + page.optionCentersOffsetMm[o]);
 
         ctx.beginPath();
-        ctx.arc(cx, cy, bubbleRadius, 0, Math.PI * 2);
+        ctx.arc(cx, cy, bubbleR, 0, Math.PI * 2);
 
         if (lbl === chosenOpt) {
-          // Darken with realistic dark ballpoint ink
           ctx.fillStyle = '#111827';
           ctx.fill();
           ctx.strokeStyle = '#0f172a';
@@ -666,7 +661,14 @@ export function generateSampleFilledOMRImage(
           ctx.stroke();
         }
       }
+
+      curYMm += page.rowHeightMm;
     }
+
+    // Outer column outline
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(colX, colY, colW, colH);
   }
 
   return {

@@ -54,6 +54,13 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
       tag: 'Custom Builder',
     },
     {
+      title: 'Free OMR Sheet Templates',
+      desc: 'Preview ready-made JEE 90Q, NEET 180Q, coaching 100Q, and school A4 OMR layouts.',
+      route: 'templates',
+      path: 'templates',
+      tag: 'Templates',
+    },
+    {
       title: 'OMR Sheet PDF Download',
       desc: 'Download instant print-ready vector A4 PDFs without watermarks.',
       route: 'omr-sheet-pdf',
@@ -100,6 +107,19 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
               className="text-blue-600 font-bold hover:underline"
             >
               OMR Sheet Generator
+            </a>{' '}
+            or preview ready-made{' '}
+            <a
+              href="https://omrwallah.in/templates"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  onNavigate('templates');
+                }
+              }}
+              className="text-blue-600 font-bold hover:underline"
+            >
+              free OMR sheet templates
             </a>
             . Ideal for classroom practice, coaching mock tests, and self-assessment.
           </p>
@@ -109,8 +129,8 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
               onClick={(e) => {
                 if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                   e.preventDefault();
-                  if (onSelectTemplate) onSelectTemplate('jee-main');
-                  onNavigate('creator');
+                  if (onSelectTemplate) onSelectTemplate('jee-style-90');
+                  else onNavigate('creator');
                 }
               }}
               className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center gap-2"
@@ -247,8 +267,8 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
             onClick={(e) => {
               if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                 e.preventDefault();
-                if (onSelectTemplate) onSelectTemplate('jee-main');
-                onNavigate('creator');
+                if (onSelectTemplate) onSelectTemplate('jee-style-90');
+                else onNavigate('creator');
               }
             }}
             className="inline-block px-6 py-3 bg-white text-blue-700 hover:bg-blue-50 font-bold text-sm rounded-xl transition shadow-xs"

@@ -7,12 +7,14 @@ import {
   ArrowRight,
   BarChart3,
   HelpCircle,
-  Eye,
+  Download,
 } from 'lucide-react';
 import { RelatedToolsSection } from '../../components/common/RelatedToolsSection';
+import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 
 interface SEOPageProps {
   onNavigate: (route: string) => void;
+  onSelectTemplate?: (templateId: string) => void;
 }
 
 export const OnlineOMRSheetLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
@@ -65,28 +67,50 @@ export const OnlineOMRSheetLanding: React.FC<SEOPageProps> = ({ onNavigate }) =>
       tag: 'Generator',
     },
     {
+      title: 'OMR Sheet PDF Download',
+      desc: 'Download free blank 50, 100, 150, and 200 question black-and-white A4 printable OMR sheets.',
+      route: 'omr-sheet-pdf',
+      path: 'omr-sheet-pdf',
+      tag: 'Printable PDF',
+    },
+    {
       title: 'Free OMR Sheet Templates',
-      desc: 'Browse and print standardized 20 to 200 questions blank OMR answer sheets.',
+      desc: 'Browse exam-wise templates for CTET, NEET, UPSC, MPPSC, UPTET, MP TET & REET.',
       route: 'templates',
       path: 'templates',
       tag: 'Templates',
     },
+    {
+      title: 'CTET 150Q OMR Sheet',
+      desc: 'Download Paper 1 & Paper 2 150-question practice PDFs or start a timed mock.',
+      route: 'ctet-omr-sheet',
+      path: 'ctet-omr-sheet',
+      tag: 'CTET 150Q',
+    },
   ];
 
   return (
-    <div className="bg-slate-50 min-h-screen py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl mx-auto space-y-12">
+    <div className="bg-slate-50 min-h-screen py-6 sm:py-10 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-5xl mx-auto space-y-10 sm:space-y-12">
+        <Breadcrumbs
+          items={[
+            { label: 'Home', route: 'home', path: '/' },
+            { label: 'Online OMR Sheet' },
+          ]}
+          onNavigate={onNavigate}
+        />
+
         {/* Hero Section */}
         <div className="text-center space-y-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">
             <Smartphone className="w-3.5 h-3.5" />
-            <span>DIGITAL INTERACTIVE OMR</span>
+            <span>FREE • NO LOGIN REQUIRED • DIGITAL INTERACTIVE OMR</span>
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
             Online OMR Sheet – Practice &amp; Evaluate Digitally
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            Experience realistic OMR bubbling directly on your phone, tablet, or desktop. Practice time management with countdown timers and instant automated scoring using our{' '}
+            Experience realistic OMR bubbling directly on your phone, tablet, or desktop with zero signup. Practice time management with countdown timers and instant automated scoring using our{' '}
             <a
               href="https://omrwallah.in/practice"
               onClick={(e) => {
@@ -101,7 +125,7 @@ export const OnlineOMRSheetLanding: React.FC<SEOPageProps> = ({ onNavigate }) =>
             </a>
             .
           </p>
-          <div className="flex flex-wrap justify-center gap-3 pt-2">
+          <div className="flex flex-col sm:flex-row justify-center items-stretch sm:items-center gap-3 pt-2 max-w-md sm:max-w-none mx-auto">
             <a
               href="https://omrwallah.in/practice"
               onClick={(e) => {
@@ -110,23 +134,38 @@ export const OnlineOMRSheetLanding: React.FC<SEOPageProps> = ({ onNavigate }) =>
                   onNavigate('practice');
                 }
               }}
-              className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center gap-2"
+              className="w-full sm:w-auto px-6 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm sm:text-base rounded-xl shadow-md transition flex items-center justify-center gap-2"
             >
               <span>Start Online OMR Practice</span>
               <ArrowRight className="w-4 h-4" />
             </a>
             <a
-              href="https://omrwallah.in/omr-sheet-generator"
+              href="https://omrwallah.in/omr-sheet-pdf"
               onClick={(e) => {
                 if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                   e.preventDefault();
-                  onNavigate('omr-sheet-generator');
+                  onNavigate('omr-sheet-pdf');
                 }
               }}
-              className="px-6 py-3 bg-white hover:bg-slate-100 text-slate-800 font-bold text-sm rounded-xl border border-slate-300 shadow-xs transition"
+              className="w-full sm:w-auto px-6 py-3.5 bg-white hover:bg-slate-100 text-slate-800 font-bold text-sm rounded-xl border border-slate-300 shadow-xs transition flex items-center justify-center gap-2"
             >
-              Print Paper OMR Sheet
+              <Download className="w-4 h-4 text-emerald-700" />
+              <span>Download Blank OMR PDF</span>
             </a>
+          </div>
+          <div className="flex flex-wrap justify-center items-center gap-x-4 gap-y-1.5 text-xs font-semibold text-slate-600 pt-1">
+            <span className="inline-flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Free No-Login Practice</span>
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              <span>50, 100, 150, 180 &amp; 200 Qs</span>
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Mobile &amp; Desktop Friendly</span>
+            </span>
           </div>
         </div>
 
@@ -193,7 +232,46 @@ export const OnlineOMRSheetLanding: React.FC<SEOPageProps> = ({ onNavigate }) =>
               to optimize bubbling rhythm.
             </p>
             <p>
-              3. <strong>Submit for Detailed Analysis:</strong> Click Complete Test to generate an instantaneous digital scorecard highlighting accuracy, time elapsed, and skipped items.
+              3. <strong>Submit for Detailed Analysis:</strong> Click Complete Test to generate an instantaneous digital scorecard highlighting accuracy, time elapsed, and skipped items. Prefer practicing with pen and paper? Download ready-to-print A4 sheets from our{' '}
+              <a
+                href="https://omrwallah.in/omr-sheet-pdf"
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                    e.preventDefault();
+                    onNavigate('omr-sheet-pdf');
+                  }
+                }}
+                className="text-emerald-700 font-bold hover:underline"
+              >
+                Blank OMR Sheet PDF library
+              </a>
+              ,{' '}
+              <a
+                href="https://omrwallah.in/ctet-omr-sheet"
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                    e.preventDefault();
+                    onNavigate('ctet-omr-sheet');
+                  }
+                }}
+                className="text-emerald-700 font-bold hover:underline"
+              >
+                CTET 150Q OMR PDF
+              </a>
+              , or{' '}
+              <a
+                href="https://omrwallah.in/templates"
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                    e.preventDefault();
+                    onNavigate('templates');
+                  }
+                }}
+                className="text-emerald-700 font-bold hover:underline"
+              >
+                exam-wise OMR Templates
+              </a>
+              .
             </p>
           </div>
         </div>

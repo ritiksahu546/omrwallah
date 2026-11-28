@@ -60,6 +60,13 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
       tag: 'Custom Builder',
     },
     {
+      title: 'Free OMR Sheet Templates',
+      desc: 'Preview ready-made NEET 180Q, JEE 90Q, SSC 100Q, and school exam A4 OMR templates.',
+      route: 'templates',
+      path: 'templates',
+      tag: 'Templates',
+    },
+    {
       title: 'OMR Sheet PDF Download',
       desc: 'Download printable vector A4 PDF sheets calibrated to standard office printers.',
       route: 'omr-sheet-pdf',
@@ -108,7 +115,20 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
             >
               OMR Sheet Generator
             </a>{' '}
-            or explore all{' '}
+            or browse ready-to-print{' '}
+            <a
+              href="https://omrwallah.in/templates"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  onNavigate('templates');
+                }
+              }}
+              className="text-rose-700 font-bold hover:underline"
+            >
+              free OMR sheet templates
+            </a>{' '}
+            and{' '}
             <a
               href="https://omrwallah.in/omr-exams"
               onClick={(e) => {
@@ -129,8 +149,8 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
               onClick={(e) => {
                 if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                   e.preventDefault();
-                  if (onSelectTemplate) onSelectTemplate('neet-200');
-                  onNavigate('creator');
+                  if (onSelectTemplate) onSelectTemplate('neet-style-180');
+                  else onNavigate('creator');
                 }
               }}
               className="px-6 py-3 bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center gap-2"
@@ -247,19 +267,33 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
           <p className="text-sm sm:text-base text-rose-100 max-w-xl mx-auto">
             Get an authentic A4 PDF format ready to print for your next full-length mock exam.
           </p>
-          <a
-            href="https://omrwallah.in/creator"
-            onClick={(e) => {
-              if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                e.preventDefault();
-                if (onSelectTemplate) onSelectTemplate('neet-200');
-                onNavigate('creator');
-              }
-            }}
-            className="inline-block px-6 py-3 bg-white text-rose-700 hover:bg-rose-50 font-bold text-sm rounded-xl transition shadow-xs"
-          >
-            Open NEET Template in Creator
-          </a>
+          <div className="flex flex-wrap justify-center gap-3">
+            <a
+              href="https://omrwallah.in/creator"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  if (onSelectTemplate) onSelectTemplate('neet-style-180');
+                  else onNavigate('creator');
+                }
+              }}
+              className="inline-block px-6 py-3 bg-white text-rose-700 hover:bg-rose-50 font-bold text-sm rounded-xl transition shadow-xs"
+            >
+              Open NEET Template in Creator
+            </a>
+            <a
+              href="https://omrwallah.in/templates"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  onNavigate('templates');
+                }
+              }}
+              className="inline-block px-6 py-3 bg-rose-800/70 hover:bg-rose-800 text-white border border-rose-400/40 font-bold text-sm rounded-xl transition shadow-xs"
+            >
+              Browse All OMR Templates
+            </a>
+          </div>
         </div>
       </div>
     </div>

@@ -1,6 +1,24 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import { OMRConfig } from '../../types/omr';
-import { ShieldCheck, QrCode, Check, X } from 'lucide-react';
+import {
+  A4_HEIGHT_MM,
+  A4_WIDTH_MM,
+  MM_TO_PX,
+  OMRColumnLayout,
+  OMRComputedLayout,
+  OMRIdGridSpec,
+  OMRPageLayout,
+  RectMm,
+  computeOMRLayout,
+  formatQuestionNumber,
+  sanitizeFooterText,
+} from '../../utils/omrLayoutEngine';
+import {
+  buildSheetBarcodeValue,
+  buildSheetQrPayload,
+  encodeCode128B,
+  generateQRMatrix,
+} from '../../utils/barcodeGenerator';
 
 interface OMRSheetRendererProps {
   config: OMRConfig;
@@ -13,7 +31,134 @@ interface OMRSheetRendererProps {
   highlightQuestions?: Record<number, 'correct' | 'wrong' | 'skipped'>;
   activeQuestion?: number;
   onQuestionFocus?: (qNo: number) => void;
+  containerId?: string;
 }
+
+const mm = (v: number) => `${v}mm`;
+
+const ShieldCrestSvg: React.FC<{ sizeMm: number; strokeColor: string }> = ({
+  sizeMm,
+  strokeColor,
+}) => (
+  <div
+    style={{
+      width: mm(sizeMm),
+      height: mm(sizeMm),
+      border: `1.5px solid ${strokeColor}`,
+      backgroundColor: '#f8fafc',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      boxSizing: 'border-box',
+    }}
+  >
+    <svg
+      viewBox="0 0 24 24"
+      style={{ width: '64%', height: '64%' }}
+      fill="none"
+      stroke={strokeColor}
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 3l7 3v5.5c0 4.2-2.9 7.8-7 9.5-4.1-1.7-7-5.3-7-9.5V6l7-3z" />
+      <path d="M9.2 12.2l2 2 3.8-4.2" />
+    </svg>
+  </div>
+);
+
+const Code128Svg: React.FC<{ value: string; widthMm: number; heightMm: number; color: string }> = ({
+  value,
+  widthMm,
+  heightMm,
+  color,
+}) => {
+  const encoded = useMemo(() => encodeCode128B(value, 10), [value]);
+  const barAreaH = Math.max(3.5, heightMm - 2.6);
+
+  return (
+    <div
+      style={{
+        width: mm(widthMm),
+        height: mm(heightMm),
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        overflow: 'hidden',
+      }}
+    >
+      <svg
+        viewBox={`0 0 ${encoded.totalModules} 20`}
+        preserveAspectRatio="none"
+        style={{ width: '100%', height: mm(barAreaH), display: 'block' }}
+        aria-label={`Code 128 barcode ${encoded.text}`}
+      >
+        {encoded.bars.map((bar, idx) => (
+          <rect key={idx} x={bar.x} y={0} width={bar.width} height={20} fill={color} />
+        ))}
+      </svg>
+      <div
+        style={{
+          fontSize: '5.4pt',
+          fontWeight: 700,
+          color,
+          lineHeight: 1.15,
+          letterSpacing: '0.06em',
+          marginTop: '0.3mm',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {encoded.text}
+      </div>
+    </div>
+  );
+};
+
+const QrCodeSvg: React.FC<{ payload: string; sizeMm: number; borderColor: string }> = ({
+  payload,
+  sizeMm,
+  borderColor,
+}) => {
+  const qr = useMemo(() => generateQRMatrix(payload), [payload]);
+  const rects = useMemo(() => {
+    const out: Array<{ r: number; c: number }> = [];
+    for (let r = 0; r < qr.size; r++) {
+      for (let c = 0; c < qr.size; c++) {
+        if (qr.modules[r * qr.size + c]) out.push({ r, c });
+      }
+    }
+    return out;
+  }, [qr]);
+
+  return (
+    <div
+      style={{
+        width: mm(sizeMm),
+        height: mm(sizeMm),
+        backgroundColor: '#ffffff',
+        border: `0.9px solid ${borderColor}`,
+        padding: '1.1mm',
+        boxSizing: 'border-box',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <svg
+        viewBox={`0 0 ${qr.size} ${qr.size}`}
+        style={{ width: '100%', height: '100%', display: 'block', shapeRendering: 'crispEdges' }}
+        aria-label="Sheet QR Code"
+      >
+        <rect x={0} y={0} width={qr.size} height={qr.size} fill="#ffffff" />
+        {rects.map(({ r, c }, i) => (
+          <rect key={i} x={c} y={r} width={1.03} height={1.03} fill="#000000" />
+        ))}
+      </svg>
+    </div>
+  );
+};
 
 export const OMRSheetRenderer: React.FC<OMRSheetRendererProps> = ({
   config,
@@ -26,1276 +171,1421 @@ export const OMRSheetRenderer: React.FC<OMRSheetRendererProps> = ({
   highlightQuestions = {},
   activeQuestion,
   onQuestionFocus,
+  containerId = 'printable-omr-container',
 }) => {
-  const sheetRef = useRef<HTMLDivElement>(null);
-  const [measuredHeight, setMeasuredHeight] = useState<number>(1123);
-
   const selectedAnswers = propSelectedAnswers || markedAnswers || {};
   const handleSelect = onSelectAnswer || onAnswerChange;
-  const {
-    questionsCount,
-    startingQuestionNumber = 1,
-    optionsCount,
-    optionLabels,
-    layoutColumns,
-    numberingStyle,
-    gridDensity = 'standard',
-    enableSections,
-    sections = [],
-    bubble,
-    header,
-    enableRollNumber,
-    rollNumberDigits = 7,
-    rollNumberStyle = 'both',
-    enableRegistrationNumber,
-    registrationNumberDigits = 8,
-    enableCenterCode,
-    centerCodeDigits = 5,
-    enableCandidateName,
-    enableFatherName,
-    enableSubjectExam,
-    enableSetSeries,
-    enableDateField,
-    enableClassBatch,
-    customFields = [],
-    enableInstructions,
-    instructions,
-    enableSignatureBox,
-    enableInvigilatorSign,
-    footerText,
-    enableQrCode,
-    enableBarcode,
-    enableCornerMarks = true,
-    printMode = 'monochrome',
-  } = config;
 
-  // Determine actual number of columns
-  let colsCount = 2;
-  if (layoutColumns === 'auto') {
-    if (questionsCount <= 30) colsCount = 1;
-    else if (questionsCount <= 75) colsCount = 2;
-    else if (questionsCount <= 130) colsCount = 3;
-    else colsCount = 4;
-  } else {
-    colsCount = parseInt(layoutColumns, 10) || 2;
-  }
+  const layout: OMRComputedLayout = useMemo(() => computeOMRLayout(config), [config]);
 
-  // Calculate questions per column
-  const perCol = Math.ceil(questionsCount / colsCount);
+  const primaryColor = layout.isMono ? '#000000' : config.bubble?.fillColor || '#0f172a';
+  const fontStack =
+    config.page?.fontFamily === 'serif'
+      ? 'Georgia, "Times New Roman", serif'
+      : config.page?.fontFamily === 'mono'
+      ? '"Courier New", Courier, monospace'
+      : 'Helvetica, Arial, ui-sans-serif, system-ui, sans-serif';
 
-  // Column arrays with starting question offset
-  const columns: number[][] = [];
-  for (let c = 0; c < colsCount; c++) {
-    const colQuestions: number[] = [];
-    for (let r = 0; r < perCol; r++) {
-      const qIndex = c * perCol + r;
-      const qNum = startingQuestionNumber + qIndex;
-      if (qIndex < questionsCount) {
-        colQuestions.push(qNum);
-      }
-    }
-    if (colQuestions.length > 0) {
-      columns.push(colQuestions);
-    }
-  }
+  const borderPx =
+    config.bubble?.borderThickness === 'thick'
+      ? '1.5px'
+      : config.bubble?.borderThickness === 'thin'
+      ? '0.75px'
+      : '1.1px';
 
-  // Question numbering format
-  const formatQNum = (n: number) => {
-    switch (numberingStyle) {
-      case 'leading-zeros':
-        return n < 10 ? `0${n}` : `${n}`;
-      case 'q-prefix':
-        return `Q${n}`;
-      case 'q-dot':
-        return `Q.${n}`;
-      default:
-        return `${n}`;
-    }
-  };
+  const bubbleRadiusCss =
+    config.bubble?.shape === 'square'
+      ? '0px'
+      : config.bubble?.shape === 'rounded'
+      ? '2.5px'
+      : '9999px';
 
-  // Font family class
-  const getFontFamilyClass = () => {
-    switch (config.page.fontFamily) {
-      case 'serif':
-        return 'font-serif';
-      case 'mono':
-        return 'font-mono';
-      default:
-        return 'font-sans';
-    }
-  };
+  // Render an individual ID grid (Roll / Reg / Centre) using exact layout spec
+  const renderIdGrid = (grid: OMRIdGridSpec, x: number, y: number) => {
+    const colUnitW = Math.max(grid.boxW, grid.bubbleD);
+    const innerW = grid.digits * colUnitW + Math.max(0, grid.digits - 1) * grid.colGap;
+    const startXOffset = Math.max(2.0, (grid.widthMm - innerW) / 2);
+    const digitFontPt = Number(Math.max(4.8, grid.bubbleD * 1.65).toFixed(1));
 
-  // Bubble shape class
-  const getBubbleRadius = () => {
-    switch (bubble.shape) {
-      case 'square':
-        return 'rounded-none';
-      case 'rounded':
-        return 'rounded-xs';
-      case 'circle':
-      default:
-        return 'rounded-full';
-    }
-  };
-
-  // Measure unscaled rendered sheet height so scaling container never clips questions
-  useEffect(() => {
-    if (!sheetRef.current) return;
-    const updateSize = () => {
-      if (sheetRef.current) {
-        const h = sheetRef.current.scrollHeight || sheetRef.current.offsetHeight;
-        if (h > 100) {
-          setMeasuredHeight(h);
-        }
-      }
-    };
-    updateSize();
-    const timer = setTimeout(updateSize, 80);
-
-    if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(updateSize);
-      observer.observe(sheetRef.current);
-      return () => {
-        clearTimeout(timer);
-        observer.disconnect();
-      };
-    }
-    return () => clearTimeout(timer);
-  }, [config, questionsCount, optionsCount, selectedAnswers]);
-
-  // Dynamic bubble styles guaranteeing exact pixel/millimeter height budget
-  const getBubbleStyle = () => {
-    if (questionsCount >= 150) {
-      return {
-        width: '12px',
-        height: '12px',
-        minWidth: '12px',
-        minHeight: '12px',
-        maxWidth: '12px',
-        maxHeight: '12px',
-        fontSize: '7.5px',
-        lineHeight: 1,
-        padding: 0,
-        boxSizing: 'border-box' as const,
-      };
-    }
-    if (questionsCount > 100 || gridDensity === 'compact') {
-      return {
-        width: '13.5px',
-        height: '13.5px',
-        minWidth: '13.5px',
-        minHeight: '13.5px',
-        maxWidth: '13.5px',
-        maxHeight: '13.5px',
-        fontSize: '8px',
-        lineHeight: 1,
-        padding: 0,
-        boxSizing: 'border-box' as const,
-      };
-    }
-    if (questionsCount > 60) {
-      return {
-        width: '14.5px',
-        height: '14.5px',
-        minWidth: '14.5px',
-        minHeight: '14.5px',
-        maxWidth: '14.5px',
-        maxHeight: '14.5px',
-        fontSize: '9px',
-        lineHeight: 1,
-        padding: 0,
-        boxSizing: 'border-box' as const,
-      };
-    }
-    // <= 60 questions (e.g. 50 questions)
-    return {
-      width: '16px',
-      height: '16px',
-      minWidth: '16px',
-      minHeight: '16px',
-      maxWidth: '16px',
-      maxHeight: '16px',
-      fontSize: '9.5px',
-      lineHeight: 1,
-      padding: 0,
-      boxSizing: 'border-box' as const,
-    };
-  };
-
-  // Row vertical style to prevent question columns overflowing A4 height
-  const getRowStyle = (qNum: number, qHighlight: string | undefined) => {
-    let pad = '2px 4px';
-    if (questionsCount >= 150) {
-      pad = '0.5px 2px';
-    } else if (questionsCount > 100 || gridDensity === 'compact') {
-      pad = '1px 3px';
-    } else if (questionsCount > 60) {
-      pad = '1.5px 3px';
-    } else {
-      pad = '2px 4px';
-    }
-
-    const isActiveRow = interactive && activeQuestion === qNum;
-
-    return {
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      backgroundColor:
-        qHighlight === 'correct'
-          ? '#ecfdf5'
-          : qHighlight === 'wrong'
-          ? '#fff1f2'
-          : isActiveRow
-          ? '#dbeafe'
-          : qNum % 2 === 0
-          ? '#f8fafc'
-          : '#ffffff',
-      borderBottom: '1px solid #e2e8f0',
-      boxShadow: isActiveRow ? 'inset 2.5px 0 0 #2563eb' : undefined,
-      padding: pad,
-      boxSizing: 'border-box' as const,
-    };
-  };
-
-  // Roll Number top box dimension style
-  const getRollDigitBoxStyle = () => {
-    if (questionsCount >= 150) {
-      return {
-        width: '15px',
-        height: '17px',
-        fontSize: '9px',
-        marginBottom: '1px',
-      };
-    }
-    if (questionsCount > 80) {
-      return {
-        width: '16px',
-        height: '19px',
-        fontSize: '9.5px',
-        marginBottom: '1.5px',
-      };
-    }
-    return {
-      width: '18px',
-      height: '21px',
-      fontSize: '10px',
-      marginBottom: '2px',
-    };
-  };
-
-  // Roll Number 0-9 bubble dimension style
-  const getRollBubbleStyle = () => {
-    if (questionsCount >= 150) {
-      return {
-        width: '11px',
-        height: '11px',
-        minWidth: '11px',
-        minHeight: '11px',
-        fontSize: '7px',
-        lineHeight: 1,
-        padding: 0,
-      };
-    }
-    if (questionsCount > 80) {
-      return {
-        width: '12.5px',
-        height: '12.5px',
-        minWidth: '12.5px',
-        minHeight: '12.5px',
-        fontSize: '7.5px',
-        lineHeight: 1,
-        padding: 0,
-      };
-    }
-    return {
-      width: '13.5px',
-      height: '13.5px',
-      minWidth: '13.5px',
-      minHeight: '13.5px',
-      fontSize: '8px',
-      lineHeight: 1,
-      padding: 0,
-    };
-  };
-
-  // Signature box height style
-  const getSigBoxHeight = () => {
-    if (questionsCount >= 150) return '38px';
-    if (questionsCount > 80) return '44px';
-    return '50px';
-  };
-
-  // Border thickness class
-  const getBorderThicknessClass = () => {
-    switch (bubble.borderThickness) {
-      case 'thick':
-        return 'border-2';
-      case 'thin':
-        return 'border-[0.75px]';
-      default:
-        return 'border';
-    }
-  };
-
-  const isMono = printMode !== 'navy';
-  const strokeColor = isMono ? 'border-black' : 'border-slate-800';
-  const textColor = isMono ? 'text-black' : 'text-slate-900';
-
-  const isHighDensity = questionsCount >= 150;
-  const isMidDensity = questionsCount > 80;
-  const marginV = isHighDensity ? Math.min(4.5, config.page.marginTop || 4.5) : isMidDensity ? Math.min(5.5, config.page.marginTop || 5.5) : (config.page.marginTop || 6);
-  const marginH = isHighDensity ? Math.min(5, config.page.marginLeft || 5) : (config.page.marginLeft || 6);
-
-  // Helper to find section for a question
-  const getSectionForQ = (qNum: number) => {
-    if (!sections || sections.length === 0) return null;
-    return sections.find((s) => s.startQuestion === qNum || (s as any).startQ === qNum);
-  };
-
-  const sheetContent = (
-    <div
-      id="printable-omr-container"
-      className={`bg-white ${textColor} ${getFontFamilyClass()} select-none transition-all shadow-md relative shrink-0`}
-      style={{
-        width: '210mm',
-        height: '297mm',
-        maxHeight: '297mm',
-        backgroundColor: '#ffffff',
-        color: isMono ? '#000000' : '#0f172a',
-        padding: `${marginV}mm ${marginH}mm`,
-        boxSizing: 'border-box',
-        overflow: 'hidden',
-        position: 'relative',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      {/* Watermark Overlay (if enabled) */}
-      {config.watermark?.enabled && (
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 flex items-center justify-center pointer-events-none select-none z-0"
-          style={{
-            transform: 'rotate(-35deg)',
-            opacity: config.watermark.opacity || 0.07,
-          }}
-        >
-          <span className="text-6xl font-black tracking-widest text-slate-900 uppercase whitespace-nowrap">
-            {config.watermark.text || 'OFFICIAL OMR'}
-          </span>
-        </div>
-      )}
-
-      {/* Corner Registration Timing Marks (Scanner Alignment Anchors) */}
-      {enableCornerMarks && (
-        <>
-          <div className="absolute top-2 left-2 w-4 h-4 bg-black" aria-hidden="true" />
-          <div className="absolute top-2 right-2 w-4 h-4 bg-black" aria-hidden="true" />
-          <div className="absolute bottom-2 left-2 w-4 h-4 bg-black" aria-hidden="true" />
-          <div className="absolute bottom-2 right-2 w-4 h-4 bg-black" aria-hidden="true" />
-
-          {/* Vertical Optical Timing Track (left and right alignment ticks) */}
-          <div className="absolute top-16 left-2 bottom-16 flex flex-col justify-between items-center w-1.5 py-4 pointer-events-none opacity-80" aria-hidden="true">
-            {Array.from({ length: 28 }).map((_, i) => (
-              <div key={i} className="w-1.5 h-1 bg-black" />
-            ))}
-          </div>
-          <div className="absolute top-16 right-2 bottom-16 flex flex-col justify-between items-center w-1.5 py-4 pointer-events-none opacity-80" aria-hidden="true">
-            {Array.from({ length: 28 }).map((_, i) => (
-              <div key={i} className="w-1.5 h-1 bg-black" />
-            ))}
-          </div>
-        </>
-      )}
-
-      {/* Main OMR Frame Container */}
+    return (
       <div
-        className={`w-full h-full flex flex-col justify-between ${
-          header.showBorder ? `border-2 ${strokeColor} ${isHighDensity ? 'p-1.5' : 'p-2 sm:p-2.5'}` : 'p-0.5'
-        }`}
+        key={grid.id}
         style={{
-          width: '100%',
-          height: '100%',
-          maxHeight: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
+          position: 'absolute',
+          left: mm(x),
+          top: mm(y),
+          width: mm(grid.widthMm),
+          height: mm(grid.heightMm),
+          backgroundColor: '#ffffff',
+          border: `1.1px solid ${primaryColor}`,
           boxSizing: 'border-box',
           overflow: 'hidden',
         }}
       >
-        
-        {/* ================= HEADER SECTION ================= */}
-        <div className={`w-full ${isHighDensity ? 'mb-1' : 'mb-1.5'}`}>
-          {/* Centered logo (if logoPosition === 'center') */}
-          {header.logoPosition === 'center' && (
-            <div className="flex justify-center mb-1">
-              {header.logoUrl ? (
-                <img
-                  src={header.logoUrl}
-                  alt="Institute Logo"
-                  referrerPolicy="no-referrer"
-                  className={`${
-                    isHighDensity
-                      ? 'w-8 h-8'
-                      : header.logoSize === 'large'
-                      ? 'w-14 h-14'
-                      : header.logoSize === 'small'
-                      ? 'w-8 h-8'
-                      : 'w-11 h-11'
-                  } object-contain border border-black p-0.5`}
-                />
-              ) : (
-                <div className={`${
-                  isHighDensity
-                    ? 'w-8 h-8'
-                    : header.logoSize === 'large'
-                    ? 'w-14 h-14'
-                    : header.logoSize === 'small'
-                    ? 'w-8 h-8'
-                    : 'w-11 h-11'
-                } border-2 ${strokeColor} flex items-center justify-center font-black text-sm bg-slate-50`}>
-                  <ShieldCheck className="w-6 h-6 text-black stroke-[2]" />
-                </div>
-              )}
-            </div>
-          )}
+        <div
+          style={{
+            width: '100%',
+            height: '3.8mm',
+            backgroundColor: '#f1f5f9',
+            borderBottom: `1px solid ${primaryColor}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '6.2pt',
+            fontWeight: 800,
+            color: primaryColor,
+            letterSpacing: '0.04em',
+            textTransform: 'uppercase',
+            boxSizing: 'border-box',
+          }}
+        >
+          {grid.title}
+        </div>
 
-          <div
-            className="flex items-start justify-between gap-3"
-            style={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px' }}
-          >
-            {/* Left Logo (if position is left) */}
-            {header.logoPosition === 'left' && (
-              <div className="flex-shrink-0" style={{ flexShrink: 0 }}>
-                {header.logoUrl ? (
-                  <img
-                    src={header.logoUrl}
-                    alt="Institute Logo"
-                    referrerPolicy="no-referrer"
-                    className={`${
-                      header.logoSize === 'large' ? 'w-16 h-16' : header.logoSize === 'small' ? 'w-9 h-9' : 'w-12 h-12'
-                    } object-contain border border-black p-0.5`}
-                    style={{
-                      width: header.logoSize === 'large' ? '64px' : header.logoSize === 'small' ? '36px' : '48px',
-                      height: header.logoSize === 'large' ? '64px' : header.logoSize === 'small' ? '36px' : '48px',
-                      objectFit: 'contain',
-                      border: '1px solid black',
-                    }}
-                  />
-                ) : (
-                  <div
-                    className={`${
-                      header.logoSize === 'large' ? 'w-16 h-16' : header.logoSize === 'small' ? 'w-9 h-9' : 'w-12 h-12'
-                    } border-2 ${strokeColor} flex items-center justify-center font-black text-sm bg-slate-50`}
-                    style={{
-                      width: header.logoSize === 'large' ? '64px' : header.logoSize === 'small' ? '36px' : '48px',
-                      height: header.logoSize === 'large' ? '64px' : header.logoSize === 'small' ? '36px' : '48px',
-                      border: '2px solid black',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: '#f8fafc',
-                    }}
-                  >
-                    <ShieldCheck className="w-7 h-7 text-black stroke-[2]" />
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Header Text Branding */}
+        <div
+          style={{
+            position: 'relative',
+            paddingTop: '1mm',
+            paddingLeft: mm(startXOffset),
+            display: 'flex',
+            flexDirection: 'row',
+            gap: mm(grid.colGap),
+          }}
+        >
+          {Array.from({ length: grid.digits }).map((_, cIdx) => (
             <div
-              className={`flex-1 ${header.textAlignment === 'center' ? 'text-center' : header.textAlignment === 'right' ? 'text-right' : 'text-left'}`}
-              style={{ flex: 1, textAlign: header.textAlignment === 'center' ? 'center' : header.textAlignment === 'right' ? 'right' : 'left' }}
+              key={cIdx}
+              style={{
+                width: mm(colUnitW),
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+              }}
             >
-              <h1 className={`font-black uppercase tracking-tight text-black leading-tight ${
-                header.headerFontSize === 'large' ? 'text-lg sm:text-xl' : header.headerFontSize === 'small' ? 'text-sm' : 'text-base sm:text-lg'
-              }`}>
-                {header.schoolName || 'APEX ACADEMY OF EXCELLENCE'}
-              </h1>
-
-              {header.tagline && (
-                <p className="text-[10px] font-semibold text-slate-700 tracking-wider uppercase mt-0.5">
-                  {header.tagline}
-                </p>
+              {grid.showBoxes && (
+                <div
+                  style={{
+                    width: mm(grid.boxW),
+                    height: mm(grid.boxH),
+                    border: `0.95px solid ${primaryColor}`,
+                    backgroundColor: '#f8fafc',
+                    marginBottom: grid.showBubbles ? '0.9mm' : '0mm',
+                    boxSizing: 'border-box',
+                  }}
+                />
               )}
-
-              {header.contactInfo && (
-                <p className="text-[9px] font-medium text-slate-600 tracking-wide mt-0.5">
-                  {header.contactInfo}
-                </p>
-              )}
-              
-              <div className="inline-flex items-center gap-2 mt-1" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                <span className="bg-black text-white font-black text-[10px] px-2.5 py-0.5 tracking-wider rounded-xs uppercase">
-                  OMR ANSWER SHEET
-                </span>
-                {header.sessionYear && (
-                  <span className="text-[10px] font-bold text-slate-800">
-                    Session: {header.sessionYear}
-                  </span>
-                )}
-              </div>
-
-              {/* Custom Note Banner (Time / Max Marks) */}
-              {header.customNote && (
-                <div className="mt-1 text-[9.5px] font-bold text-slate-900 tracking-wide">
-                  {header.customNote}
-                </div>
-              )}
-            </div>
-
-            {/* Right Logo or Set Box */}
-            <div className="flex items-center gap-2 flex-shrink-0" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-              {header.logoPosition === 'right' && (
-                <div>
-                  {header.logoUrl ? (
-                    <img
-                      src={header.logoUrl}
-                      alt="Institute Logo"
-                      referrerPolicy="no-referrer"
-                      className={`${
-                        header.logoSize === 'large' ? 'w-16 h-16' : header.logoSize === 'small' ? 'w-9 h-9' : 'w-12 h-12'
-                      } object-contain border border-black p-0.5`}
-                      style={{
-                        width: header.logoSize === 'large' ? '64px' : header.logoSize === 'small' ? '36px' : '48px',
-                        height: header.logoSize === 'large' ? '64px' : header.logoSize === 'small' ? '36px' : '48px',
-                        objectFit: 'contain',
-                        border: '1px solid black',
-                      }}
-                    />
-                  ) : (
+              {grid.showBubbles && (
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: mm(grid.rowGap),
+                  }}
+                >
+                  {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
                     <div
-                      className={`${
-                        header.logoSize === 'large' ? 'w-16 h-16' : header.logoSize === 'small' ? 'w-9 h-9' : 'w-12 h-12'
-                      } border-2 ${strokeColor} flex items-center justify-center font-black text-sm bg-slate-50`}
+                      key={d}
                       style={{
-                        width: header.logoSize === 'large' ? '64px' : header.logoSize === 'small' ? '36px' : '48px',
-                        height: header.logoSize === 'large' ? '64px' : header.logoSize === 'small' ? '36px' : '48px',
-                        border: '2px solid black',
+                        width: mm(grid.bubbleD),
+                        height: mm(grid.bubbleD),
+                        borderRadius: '9999px',
+                        border: `0.85px solid ${primaryColor}`,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        backgroundColor: '#f8fafc',
+                        fontSize: `${digitFontPt}pt`,
+                        fontWeight: 700,
+                        lineHeight: 1,
+                        color: primaryColor,
+                        boxSizing: 'border-box',
                       }}
                     >
-                      <ShieldCheck className="w-7 h-7 text-black stroke-[2]" />
+                      {d}
                     </div>
-                  )}
-                </div>
-              )}
-
-              {/* Set / Series Box */}
-              {enableSetSeries && (
-                <div
-                  className={`w-14 border-2 ${strokeColor} text-center`}
-                  style={{ width: '56px', border: '2px solid black', textAlign: 'center' }}
-                >
-                  <div
-                    className="text-[8.5px] font-bold bg-slate-100 border-b border-black py-0.5 uppercase tracking-wider"
-                    style={{ fontSize: '8.5px', fontWeight: 'bold', backgroundColor: '#f1f5f9', borderBottom: '1px solid black', padding: '2px 0' }}
-                  >
-                    SET / CODE
-                  </div>
-                  <div
-                    className="font-black text-lg py-0.5 leading-none"
-                    style={{ fontWeight: 900, fontSize: '18px', padding: '2px 0', lineHeight: 1 }}
-                  >
-                    {header.setSeries || 'A'}
-                  </div>
+                  ))}
                 </div>
               )}
             </div>
-          </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
 
-          {header.showDivider && <div className={`w-full h-[1.5px] ${isMono ? 'bg-black' : 'bg-slate-800'} my-1.5`} />}
+  // Render candidate metadata fields box matching pdfGenerator.ts row breakdown 1:1
+  const renderMetaFieldsBox = (rect: RectMm, narrowWidth: boolean) => {
+    if (rect.h <= 1) return null;
 
-          {/* Metadata Fields: Exam Name, Subject, Date, Class */}
+    interface FieldRow {
+      items: Array<{
+        label: string;
+        value?: string;
+        weight: number;
+        customBoxes?: number;
+      }>;
+    }
+
+    const rows: FieldRow[] = [];
+
+    if (config.enableSubjectExam || config.enableDateField) {
+      if (narrowWidth && config.enableSubjectExam && config.enableDateField) {
+        rows.push({
+          items: [{ label: 'EXAM:', value: config.header.examName || '', weight: 1 }],
+        });
+        rows.push({
+          items: [
+            { label: 'SUBJECT:', value: config.header.subjectName || '', weight: 1.3 },
+            { label: 'DATE:', value: config.header.date || '___/___/20__', weight: 0.9 },
+          ],
+        });
+      } else {
+        const rowItems: FieldRow['items'] = [];
+        if (config.enableSubjectExam) {
+          rowItems.push({ label: 'EXAM:', value: config.header.examName || '', weight: 1.3 });
+          rowItems.push({ label: 'SUBJECT:', value: config.header.subjectName || '', weight: 1.1 });
+        }
+        if (config.enableDateField) {
+          rowItems.push({ label: 'DATE:', value: config.header.date || '___/___/20__', weight: 0.75 });
+        }
+        rows.push({ items: rowItems });
+      }
+    }
+
+    if (config.enableCandidateName || config.enableClassBatch) {
+      if (narrowWidth && config.enableCandidateName && config.enableClassBatch) {
+        rows.push({ items: [{ label: 'CANDIDATE NAME:', weight: 1 }] });
+        rows.push({ items: [{ label: 'CLASS / BATCH:', weight: 1 }] });
+      } else {
+        const rowItems: FieldRow['items'] = [];
+        if (config.enableCandidateName) rowItems.push({ label: 'CANDIDATE NAME:', weight: 1.65 });
+        if (config.enableClassBatch) rowItems.push({ label: 'CLASS / BATCH:', weight: 1 });
+        rows.push({ items: rowItems });
+      }
+    }
+
+    if (config.enableFatherName) {
+      rows.push({ items: [{ label: "FATHER'S NAME:", weight: 1 }] });
+    }
+
+    const customFields = config.customFields || [];
+    if (customFields.length > 0) {
+      const perRow = narrowWidth ? 1 : 2;
+      for (let i = 0; i < customFields.length; i += perRow) {
+        const slice = customFields.slice(i, i + perRow);
+        rows.push({
+          items: slice.map((cf) => ({
+            label: `${(cf.label || 'FIELD').toUpperCase()}:`,
+            weight: 1,
+            customBoxes: cf.type === 'boxes' || cf.type === 'bubbles' ? cf.digits || 5 : undefined,
+          })),
+        });
+      }
+    }
+
+    if (rows.length === 0) return null;
+
+    const labelFontPt = rect.h < 18 ? 6.4 : 7.0;
+
+    return (
+      <div
+        style={{
+          position: 'absolute',
+          left: mm(rect.x),
+          top: mm(rect.y),
+          width: mm(rect.w),
+          height: mm(rect.h),
+          backgroundColor: '#f8fafc',
+          border: `1.1px solid ${primaryColor}`,
+          padding: '1.4mm 2.2mm',
+          boxSizing: 'border-box',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-around',
+          overflow: 'hidden',
+        }}
+      >
+        {rows.map((row, rIdx) => (
           <div
-            className={`grid grid-cols-12 gap-x-2 gap-y-1 text-[10px] font-bold border ${strokeColor} p-1.5 bg-slate-50/70`}
+            key={rIdx}
             style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
-              columnGap: '8px',
-              rowGap: '4px',
-              fontSize: '10px',
-              fontWeight: 'bold',
-              border: '1px solid black',
-              padding: '6px',
-              backgroundColor: '#f8fafc',
+              display: 'flex',
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: '2.6mm',
+              width: '100%',
             }}
           >
-            {enableSubjectExam && (
-              <>
-                <div className="col-span-5 flex items-center gap-1 truncate" style={{ gridColumn: 'span 5 / span 5', display: 'flex', alignItems: 'center', gap: '4px', overflow: 'hidden' }}>
-                  <span className="text-black font-extrabold flex-shrink-0" style={{ fontWeight: 800, flexShrink: 0 }}>EXAM:</span>
-                  <span className="font-semibold truncate border-b border-dotted border-black flex-1 text-[9.5px]" style={{ flex: 1, borderBottom: '1px dotted black', overflow: 'hidden', whiteSpace: 'nowrap' }}>
-                    {header.examName || 'Assessment Test'}
-                  </span>
-                </div>
-                <div className="col-span-4 flex items-center gap-1 truncate" style={{ gridColumn: 'span 4 / span 4', display: 'flex', alignItems: 'center', gap: '4px', overflow: 'hidden' }}>
-                  <span className="text-black font-extrabold flex-shrink-0" style={{ fontWeight: 800, flexShrink: 0 }}>SUBJECT:</span>
-                  <span className="font-semibold truncate border-b border-dotted border-black flex-1 text-[9.5px]" style={{ flex: 1, borderBottom: '1px dotted black', overflow: 'hidden', whiteSpace: 'nowrap' }}>
-                    {header.subjectName || 'General Mock'}
-                  </span>
-                </div>
-              </>
-            )}
-
-            {enableDateField && (
-              <div className="col-span-3 flex items-center gap-1" style={{ gridColumn: 'span 3 / span 3', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <span className="text-black font-extrabold flex-shrink-0" style={{ fontWeight: 800, flexShrink: 0 }}>DATE:</span>
-                <span className="font-semibold border-b border-dotted border-black flex-1 text-center text-[9.5px]" style={{ flex: 1, borderBottom: '1px dotted black', textAlign: 'center' }}>
-                  {header.date || '___ / ___ / 2025'}
+            {row.items.map((item, iIdx) => (
+              <div
+                key={iIdx}
+                style={{
+                  flex: item.weight,
+                  minWidth: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '1.2mm',
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: `${labelFontPt}pt`,
+                    fontWeight: 800,
+                    color: primaryColor,
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                  }}
+                >
+                  {item.label}
                 </span>
-              </div>
-            )}
-
-            {enableCandidateName && (
-              <div className="col-span-8 flex items-center gap-1 mt-0.5" style={{ gridColumn: 'span 8 / span 8', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
-                <span className="text-black font-extrabold flex-shrink-0" style={{ fontWeight: 800, flexShrink: 0 }}>CANDIDATE NAME:</span>
-                <span className="font-normal border-b border-dotted border-black flex-1" style={{ flex: 1, borderBottom: '1px dotted black' }}>
-                  &nbsp;
-                </span>
-              </div>
-            )}
-
-            {enableClassBatch && (
-              <div className="col-span-4 flex items-center gap-1 mt-0.5" style={{ gridColumn: 'span 4 / span 4', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
-                <span className="text-black font-extrabold flex-shrink-0" style={{ fontWeight: 800, flexShrink: 0 }}>BATCH / CLASS:</span>
-                <span className="font-normal border-b border-dotted border-black flex-1" style={{ flex: 1, borderBottom: '1px dotted black' }}>
-                  &nbsp;
-                </span>
-              </div>
-            )}
-
-            {enableFatherName && (
-              <div className="col-span-8 flex items-center gap-1 mt-0.5" style={{ gridColumn: 'span 8 / span 8', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
-                <span className="text-black font-extrabold flex-shrink-0" style={{ fontWeight: 800, flexShrink: 0 }}>FATHER'S NAME:</span>
-                <span className="font-normal border-b border-dotted border-black flex-1" style={{ flex: 1, borderBottom: '1px dotted black' }}>
-                  &nbsp;
-                </span>
-              </div>
-            )}
-
-            {/* Custom Extra Fields */}
-            {customFields.map((cf) => (
-              <div key={cf.id} className="col-span-4 flex items-center gap-1 mt-0.5">
-                <span className="text-black font-extrabold flex-shrink-0 uppercase text-[9px]">{cf.label}:</span>
-                {cf.type === 'boxes' ? (
-                  <div className="flex items-center gap-0.5">
-                    {Array.from({ length: cf.digits || 5 }).map((_, bIdx) => (
+                {item.customBoxes ? (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5mm' }}>
+                    {Array.from({ length: Math.min(10, Math.max(2, item.customBoxes)) }).map((_, bIdx) => (
                       <div
                         key={bIdx}
-                        className="w-3.5 h-4 border border-black bg-white flex items-center justify-center text-[8px]"
-                      >
-                        &nbsp;
-                      </div>
-                    ))}
-                  </div>
-                ) : cf.type === 'bubbles' ? (
-                  <div className="flex items-center gap-0.5">
-                    {Array.from({ length: cf.digits || 4 }).map((_, cIdx) => (
-                      <div key={cIdx} className="flex flex-col items-center">
-                        <div className="w-3 h-3.5 border border-black text-[7.5px] bg-white mb-0.5">&nbsp;</div>
-                        <div className="flex flex-col gap-[1px]">
-                          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].slice(0, 5).map((d) => (
-                            <div key={d} className="w-2.5 h-2.5 rounded-full border border-black text-[6px] flex items-center justify-center font-bold">
-                              {d}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
+                        style={{
+                          width: '3.2mm',
+                          height: '3.4mm',
+                          border: `0.9px solid ${primaryColor}`,
+                          backgroundColor: '#ffffff',
+                          boxSizing: 'border-box',
+                        }}
+                      />
                     ))}
                   </div>
                 ) : (
-                  <span className="font-normal border-b border-dotted border-black flex-1">
-                    &nbsp;
+                  <span
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      borderBottom: `1px dotted ${primaryColor}`,
+                      fontSize: `${labelFontPt}pt`,
+                      fontWeight: 500,
+                      color: '#1e293b',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                      paddingBottom: '0.2mm',
+                    }}
+                  >
+                    {item.value || '\u00A0'}
                   </span>
                 )}
               </div>
             ))}
           </div>
-        </div>
-
-        {/* ================= ROLL NUMBER & IDENTIFICATION BUBBLE GRID ================= */}
-        {(enableRollNumber || enableRegistrationNumber || enableCenterCode) && (
-          <div
-            className={`w-full border ${strokeColor} bg-white flex flex-wrap items-start justify-around text-center`}
-            style={{
-              width: '100%',
-              border: '1px solid black',
-              padding: isHighDensity ? '2px 4px' : '4px',
-              marginBottom: isHighDensity ? '3px' : '6px',
-              backgroundColor: '#ffffff',
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'flex-start',
-              justifyContent: 'space-around',
-              gap: isHighDensity ? '4px' : '6px',
-              textAlign: 'center',
-            }}
-          >
-            
-            {/* Roll Number Grid */}
-            {enableRollNumber && (
-              <div className="flex flex-col items-center" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <div
-                  className="font-black uppercase tracking-wider text-black bg-slate-100 border border-black w-full"
-                  style={{ fontSize: isHighDensity ? '8px' : '9px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#000000', marginBottom: isHighDensity ? '2px' : '3px', backgroundColor: '#f1f5f9', padding: '1px 6px', border: '1px solid black', width: '100%' }}
-                >
-                  Roll Number
-                </div>
-
-                <div
-                  className="flex items-center"
-                  style={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: isHighDensity ? '2px' : '3px' }}
-                >
-                  {Array.from({ length: rollNumberDigits }).map((_, colIdx) => (
-                    <div
-                      key={colIdx}
-                      className="flex flex-col items-center"
-                      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}
-                    >
-                      {/* Top Digit Box */}
-                      {(rollNumberStyle === 'boxes' || rollNumberStyle === 'both') && (
-                        <div
-                          className="border border-black flex items-center justify-center font-mono font-bold bg-slate-50"
-                          style={{
-                            border: '1px solid black',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            backgroundColor: '#f8fafc',
-                            fontFamily: 'monospace',
-                            fontWeight: 'bold',
-                            ...getRollDigitBoxStyle(),
-                          }}
-                        >
-                          &nbsp;
-                        </div>
-                      )}
-
-                      {/* 0-9 Bubbles */}
-                      {(rollNumberStyle === 'bubbles' || rollNumberStyle === 'both') && (
-                        <div
-                          className="flex flex-col"
-                          style={{ display: 'flex', flexDirection: 'column', gap: isHighDensity ? '1px' : '1.5px', alignItems: 'center' }}
-                        >
-                          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => (
-                            <div
-                              key={digit}
-                              className="rounded-full border border-black flex items-center justify-center font-bold"
-                              style={{
-                                borderRadius: '50%',
-                                border: '1px solid black',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                fontWeight: 'bold',
-                                ...getRollBubbleStyle(),
-                              }}
-                            >
-                              {digit}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Registration Number Grid (if enabled) */}
-            {enableRegistrationNumber && (
-              <div className="flex flex-col items-center" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <div
-                  className="font-black uppercase tracking-wider text-black bg-slate-100 border border-black w-full"
-                  style={{ fontSize: isHighDensity ? '8px' : '9px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#000000', marginBottom: isHighDensity ? '2px' : '3px', backgroundColor: '#f1f5f9', padding: '1px 6px', border: '1px solid black', width: '100%' }}
-                >
-                  Registration No.
-                </div>
-
-                <div
-                  className="flex items-center"
-                  style={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: isHighDensity ? '2px' : '3px' }}
-                >
-                  {Array.from({ length: registrationNumberDigits }).map((_, colIdx) => (
-                    <div
-                      key={colIdx}
-                      className="flex flex-col items-center"
-                      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}
-                    >
-                      <div
-                        className="border border-black flex items-center justify-center font-mono font-bold bg-slate-50"
-                        style={{
-                          border: '1px solid black',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: '#f8fafc',
-                          fontFamily: 'monospace',
-                          fontWeight: 'bold',
-                          ...getRollDigitBoxStyle(),
-                        }}
-                      >
-                        &nbsp;
-                      </div>
-                      <div
-                        className="flex flex-col"
-                        style={{ display: 'flex', flexDirection: 'column', gap: isHighDensity ? '1px' : '1.5px', alignItems: 'center' }}
-                      >
-                        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => (
-                          <div
-                            key={digit}
-                            className="rounded-full border border-black flex items-center justify-center font-bold"
-                            style={{
-                              borderRadius: '50%',
-                              border: '1px solid black',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontWeight: 'bold',
-                              ...getRollBubbleStyle(),
-                            }}
-                          >
-                            {digit}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Center Code Grid (if enabled) */}
-            {enableCenterCode && (
-              <div className="flex flex-col items-center" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <div
-                  className="font-black uppercase tracking-wider text-black bg-slate-100 border border-black w-full"
-                  style={{ fontSize: isHighDensity ? '8px' : '9px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#000000', marginBottom: isHighDensity ? '2px' : '3px', backgroundColor: '#f1f5f9', padding: '1px 6px', border: '1px solid black', width: '100%' }}
-                >
-                  Centre Code
-                </div>
-
-                <div
-                  className="flex items-center"
-                  style={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: isHighDensity ? '2px' : '3px' }}
-                >
-                  {Array.from({ length: centerCodeDigits }).map((_, colIdx) => (
-                    <div
-                      key={colIdx}
-                      className="flex flex-col items-center"
-                      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}
-                    >
-                      <div
-                        className="border border-black flex items-center justify-center font-mono font-bold bg-slate-50"
-                        style={{
-                          border: '1px solid black',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: '#f8fafc',
-                          fontFamily: 'monospace',
-                          fontWeight: 'bold',
-                          ...getRollDigitBoxStyle(),
-                        }}
-                      >
-                        &nbsp;
-                      </div>
-                      <div
-                        className="flex flex-col"
-                        style={{ display: 'flex', flexDirection: 'column', gap: isHighDensity ? '1px' : '1.5px', alignItems: 'center' }}
-                      >
-                        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => (
-                          <div
-                            key={digit}
-                            className="rounded-full border border-black flex items-center justify-center font-bold"
-                            style={{
-                              borderRadius: '50%',
-                              border: '1px solid black',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontWeight: 'bold',
-                              ...getRollBubbleStyle(),
-                            }}
-                          >
-                            {digit}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Visual Guide: Correct Method */}
-            <div
-              className={`flex flex-col items-center justify-center border border-slate-300 bg-slate-50/70 rounded-xs ${
-                isHighDensity ? 'p-1 text-[7.5px] space-y-0.5' : 'p-1.5 text-[8.5px] space-y-1'
-              }`}
-            >
-              <span className="font-extrabold text-black uppercase tracking-wider">
-                Marking Method
-              </span>
-              <div className="flex items-center gap-1.5">
-                <div className="flex items-center gap-0.5">
-                  <span className={`${isHighDensity ? 'w-3 h-3 text-[7px]' : 'w-3.5 h-3.5 text-[8px]'} rounded-full bg-black text-white font-bold flex items-center justify-center`}>A</span>
-                  <span className="text-emerald-700 font-bold flex items-center gap-0.5 text-[7.5px]">
-                    <Check className="w-2.5 h-2.5" /> Correct
-                  </span>
-                </div>
-                <div className="flex items-center gap-0.5">
-                  <span className={`${isHighDensity ? 'w-3 h-3 text-[7px]' : 'w-3.5 h-3.5 text-[8px]'} rounded-full border border-black font-bold flex items-center justify-center line-through`}>✓</span>
-                  <span className="text-rose-600 font-bold flex items-center gap-0.5 text-[7.5px]">
-                    <X className="w-2.5 h-2.5" /> Wrong
-                  </span>
-                </div>
-              </div>
-              <span className="text-[7px] text-slate-500 font-medium">Use Blue/Black Ball Pen Only</span>
-            </div>
-
-          </div>
-        )}
-
-        {/* ================= QUESTIONS GRID ================= */}
-        <div className="flex-1 w-full my-0.5 overflow-hidden" style={{ flex: 1, minHeight: 0, width: '100%', margin: '1px 0', overflow: 'hidden' }}>
-          <div
-            className="flex justify-between items-stretch h-full"
-            style={{ display: 'flex', flexDirection: 'row', gap: isHighDensity ? '4px' : '6px', justifyContent: 'space-between', alignItems: 'stretch', height: '100%', minHeight: 0 }}
-          >
-            {columns.map((colQuestions, colIdx) => (
-              <div
-                key={colIdx}
-                className={`flex-1 border ${strokeColor} rounded-xs overflow-hidden flex flex-col justify-start`}
-                style={{ flex: 1, minHeight: 0, border: '1px solid black', display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', overflow: 'hidden' }}
-              >
-                {/* Column Header */}
-                <div
-                  className="bg-slate-200 border-b border-black px-1 py-0.5 flex items-center justify-between font-black"
-                  style={{ backgroundColor: '#e2e8f0', borderBottom: '1px solid black', padding: '1.5px 4px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: isHighDensity ? '8.5px' : '9.5px', fontWeight: 900 }}
-                >
-                  <span className="text-center text-black" style={{ width: isHighDensity ? '22px' : '26px', textAlign: 'center', color: '#000000' }}>Q.No.</span>
-                  <div className="flex items-center justify-around flex-1 px-0.5" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-around', flex: 1, padding: '0 2px' }}>
-                    {Array.from({ length: optionsCount }).map((_, optIdx) => (
-                      <span key={optIdx} className="text-center font-bold" style={{ width: isHighDensity ? '14px' : '18px', textAlign: 'center', fontWeight: 'bold' }}>
-                        {optionLabels[optIdx] || String.fromCharCode(65 + optIdx)}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Rows with optional Section Dividers */}
-                <div className="divide-y divide-slate-200 bg-white flex-1" style={{ backgroundColor: '#ffffff', flex: 1, minHeight: 0 }}>
-                  {colQuestions.map((qNum) => {
-                    const qHighlight = highlightQuestions[qNum];
-                    const selected = selectedAnswers[qNum];
-                    const section = getSectionForQ(qNum);
-
-                    return (
-                      <React.Fragment key={qNum}>
-                        {/* Section Header Banner if configured */}
-                        {section && (
-                          <div
-                            className="bg-black text-white px-1 py-0.5 font-extrabold uppercase tracking-wider text-center border-y border-black"
-                            style={{ backgroundColor: '#000000', color: '#ffffff', padding: isHighDensity ? '1px 4px' : '2px 6px', fontSize: isHighDensity ? '7.5px' : '8.5px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: 'center', borderTop: '1px solid black', borderBottom: '1px solid black' }}
-                          >
-                            {section.name} (Q.{section.startQuestion || (section as any).startQ} - Q.{section.endQuestion || (section as any).endQ})
-                          </div>
-                        )}
-
-                        <div
-                          className="flex items-center justify-between transition-colors"
-                          style={getRowStyle(qNum, qHighlight)}
-                          onClick={() => {
-                            if (interactive && onQuestionFocus) {
-                              onQuestionFocus(qNum);
-                            }
-                          }}
-                        >
-                          {/* Question Number */}
-                          <span
-                            className={`font-mono font-extrabold text-center ${
-                              interactive && activeQuestion === qNum ? 'text-blue-700' : 'text-slate-800'
-                            }`}
-                            style={{
-                              width: isHighDensity ? '22px' : '26px',
-                              fontFamily: 'monospace',
-                              fontWeight: 800,
-                              fontSize: isHighDensity ? '8.5px' : '9.5px',
-                              textAlign: 'center',
-                              color: interactive && activeQuestion === qNum ? '#1d4ed8' : '#1e293b',
-                              lineHeight: 1,
-                              cursor: interactive ? 'pointer' : 'default',
-                            }}
-                          >
-                            {formatQNum(qNum)}
-                          </span>
-
-                          {/* Options Bubbles */}
-                          <div
-                            className="flex items-center justify-around flex-1"
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-around',
-                              flex: 1,
-                              padding: '0 2px',
-                              gap: isHighDensity ? '2px' : '3px',
-                            }}
-                          >
-                            {Array.from({ length: optionsCount }).map((_, optIdx) => {
-                              const optLabel = optionLabels[optIdx] || String.fromCharCode(65 + optIdx);
-                              const isSelected = selected === optLabel;
-
-                              return (
-                                <button
-                                  key={optIdx}
-                                  type="button"
-                                  disabled={!interactive}
-                                  onClick={() => {
-                                    if (interactive && handleSelect) {
-                                      handleSelect(qNum, optLabel);
-                                    }
-                                  }}
-                                  className={`
-                                    ${getBubbleRadius()}
-                                    ${getBorderThicknessClass()}
-                                    ${strokeColor}
-                                    flex items-center justify-center font-bold tracking-tighter
-                                    select-none
-                                    ${
-                                      isSelected
-                                        ? 'bg-black text-white'
-                                        : 'bg-white text-black hover:bg-slate-200'
-                                    }
-                                    ${interactive ? 'cursor-pointer hover:border-blue-600' : 'cursor-default'}
-                                    transition-all
-                                  `}
-                                  style={{
-                                    borderRadius: bubble.shape === 'square' ? '0' : bubble.shape === 'rounded' ? '2px' : '50%',
-                                    border: '1px solid black',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    backgroundColor: isSelected ? '#000000' : '#ffffff',
-                                    color: isSelected ? '#ffffff' : '#000000',
-                                    ...getBubbleStyle(),
-                                  }}
-                                >
-                                  {optLabel}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      </React.Fragment>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* ================= INSTRUCTIONS & SIGNATURES ================= */}
-        <div className={`w-full ${isHighDensity ? 'mt-1 pt-1' : 'mt-1.5 pt-1.5'} border-t ${strokeColor}`}>
-          {enableInstructions ? (
-            <div className="grid grid-cols-12 gap-2 sm:gap-3 items-stretch">
-              {/* Instructions list */}
-              <div
-                className={`col-span-7 border ${strokeColor} ${
-                  isHighDensity ? 'p-1 text-[7.5px]' : 'p-1.5 text-[8.5px]'
-                } leading-tight bg-slate-50 flex flex-col justify-between`}
-              >
-                <div>
-                  <div className="font-extrabold uppercase tracking-wider text-black mb-0.5">
-                    Important Instructions for Candidates:
-                  </div>
-                  <ul className="list-disc list-inside space-y-0.5 text-slate-800 font-medium">
-                    {instructions.slice(0, isHighDensity ? 2 : 4).map((ins, i) => (
-                      <li key={i} className="truncate">{ins}</li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-
-              {/* Signature Boxes & Machine Readable Codes */}
-              <div className="col-span-5 flex flex-col justify-between gap-1">
-                <div className="grid grid-cols-2 gap-1.5">
-                  {enableSignatureBox && (
-                    <div
-                      className={`border ${strokeColor} p-1 text-center bg-white flex flex-col justify-between min-w-0`}
-                      style={{ height: getSigBoxHeight() }}
-                    >
-                      <div className="flex-1 flex items-center justify-center text-[7px] text-slate-400 italic">
-                        Candidate Sign
-                      </div>
-                      <span className="text-[8px] font-bold text-slate-900 border-t border-dotted border-black pt-0.5 leading-none whitespace-nowrap uppercase">
-                        Candidate's Signature
-                      </span>
-                    </div>
-                  )}
-
-                  {enableInvigilatorSign && (
-                    <div
-                      className={`border ${strokeColor} p-1 text-center bg-white flex flex-col justify-between min-w-0`}
-                      style={{ height: getSigBoxHeight() }}
-                    >
-                      <div className="flex-1 flex items-center justify-center text-[7px] text-slate-400 italic">
-                        With Seal
-                      </div>
-                      <span className="text-[8px] font-bold text-slate-900 border-t border-dotted border-black pt-0.5 leading-none whitespace-nowrap uppercase">
-                        Invigilator's Signature
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Barcode & Security ID */}
-                <div className="flex items-center justify-between text-[7.5px] font-mono font-bold text-slate-700 px-0.5">
-                  {enableBarcode && (
-                    <div className="flex items-center gap-1.5">
-                      <div className="flex gap-[1px] h-3 items-end">
-                        {[1, 2, 1, 3, 2, 1, 2, 3, 1, 2, 1, 3, 1].map((w, i) => (
-                          <span
-                            key={i}
-                            className="bg-black inline-block h-full"
-                            style={{ width: `${w * 1.1}px` }}
-                          />
-                        ))}
-                      </div>
-                      <span className="tracking-wider">OMR-{config.id?.slice(0, 8) || '2025-A'}</span>
-                    </div>
-                  )}
-
-                  {enableQrCode && (
-                    <div className="flex items-center gap-1 text-black">
-                      <QrCode className="w-3 h-3" />
-                      <span>SECURE-VERIFIED</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          ) : (
-            /* Full-width professional layout when instructions are hidden (Standard Exam Hall Layout) */
-            <div className="w-full flex items-center justify-between gap-3 py-0.5">
-              
-              {/* Left: Barcode & Security Verification */}
-              <div className="flex flex-col justify-center gap-1 min-w-[160px]">
-                {enableBarcode && (
-                  <div className="flex items-center gap-2">
-                    <div className="flex gap-[1.5px] h-3.5 items-end">
-                      {[1, 2, 1, 3, 2, 1, 2, 3, 1, 2, 1, 3, 2, 1, 2].map((w, i) => (
-                        <span
-                          key={i}
-                          className="bg-black inline-block h-full"
-                          style={{ width: `${w * 1.2}px` }}
-                        />
-                      ))}
-                    </div>
-                    <span className="font-mono text-[8.5px] font-bold text-slate-800 tracking-wider">
-                      OMR-{config.id?.slice(0, 8) || '2025-A'}
-                    </span>
-                  </div>
-                )}
-                
-                {enableQrCode && (
-                  <div className="flex items-center gap-1 text-[7.5px] font-mono font-bold text-slate-700">
-                    <QrCode className="w-3 h-3 text-black shrink-0" />
-                    <span className="tracking-tight">MACHINE-READABLE • SECURE-VERIFIED</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Right: Generous, Professional Candidate & Invigilator Signature Boxes */}
-              <div className="flex items-center gap-3 flex-1 justify-end max-w-[460px]">
-                {enableSignatureBox && (
-                  <div
-                    className={`border ${strokeColor} px-2 py-1 text-center bg-white flex-1 flex flex-col justify-between min-w-[140px]`}
-                    style={{ height: getSigBoxHeight() }}
-                  >
-                    <div className="flex-1 flex items-center justify-center text-[7px] text-slate-400 italic">
-                      Sign within this box
-                    </div>
-                    <span className="text-[8.5px] font-bold text-slate-900 border-t border-dotted border-black pt-0.5 leading-none uppercase tracking-tight whitespace-nowrap">
-                      Candidate's Signature
-                    </span>
-                  </div>
-                )}
-
-                {enableInvigilatorSign && (
-                  <div
-                    className={`border ${strokeColor} px-2 py-1 text-center bg-white flex-1 flex flex-col justify-between min-w-[140px]`}
-                    style={{ height: getSigBoxHeight() }}
-                  >
-                    <div className="flex-1 flex items-center justify-center text-[7px] text-slate-400 italic">
-                      With Official Seal / Stamp
-                    </div>
-                    <span className="text-[8.5px] font-bold text-slate-900 border-t border-dotted border-black pt-0.5 leading-none uppercase tracking-tight whitespace-nowrap">
-                      Invigilator's Signature
-                    </span>
-                  </div>
-                )}
-              </div>
-
-            </div>
-          )}
-        </div>
-
-        {/* Footer info */}
-        <div className="w-full text-center text-[7.5px] font-semibold text-slate-500 pt-0.5 mt-0.5 border-t border-slate-200 flex items-center justify-between">
-          <span>A4 Standard (210 × 297 mm)</span>
-          <span>{footerText || 'OMRWallah • Official Examination Standard'}</span>
-          <span>Machine Readable • Single Page</span>
-        </div>
-
+        ))}
       </div>
-    </div>
-  );
+    );
+  };
 
-  if (scale && scale !== 1) {
+  const renderMarkingGuideBox = (rect: RectMm) => {
+    if (rect.h < 7 || rect.w < 30) return null;
     return (
       <div
-        className="omr-scale-outer-container mx-auto shrink-0 relative rounded-lg shadow-md transition-all"
         style={{
-          width: Math.round(794 * scale),
-          height: Math.round(1123 * scale),
-          minHeight: Math.round(1123 * scale),
-          maxHeight: Math.round(1123 * scale),
+          position: 'absolute',
+          left: mm(rect.x),
+          top: mm(rect.y),
+          width: mm(rect.w),
+          height: mm(rect.h),
+          backgroundColor: '#f8fafc',
+          border: `1px solid ${primaryColor}`,
+          boxSizing: 'border-box',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'space-evenly',
+          padding: '0.8mm 1.5mm',
           overflow: 'hidden',
         }}
       >
         <div
-          ref={sheetRef}
           style={{
-            width: '210mm',
-            height: '297mm',
-            maxHeight: '297mm',
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            transform: `scale(${scale})`,
-            transformOrigin: 'top left',
+            fontSize: '6.3pt',
+            fontWeight: 800,
+            color: primaryColor,
+            letterSpacing: '0.03em',
+            textTransform: 'uppercase',
+            whiteSpace: 'nowrap',
           }}
         >
-          {sheetContent}
+          MARKING METHOD (USE BLUE / BLACK BALL PEN ONLY)
+        </div>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '4mm',
+            fontSize: '6pt',
+            fontWeight: 700,
+            color: primaryColor,
+          }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '1.3mm' }}>
+            <span
+              style={{
+                width: '3.3mm',
+                height: '3.3mm',
+                borderRadius: '9999px',
+                backgroundColor: primaryColor,
+                border: `1px solid ${primaryColor}`,
+                display: 'inline-block',
+              }}
+            />
+            <span>CORRECT (FULL)</span>
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '1.3mm' }}>
+            <span
+              style={{
+                width: '3.3mm',
+                height: '3.3mm',
+                borderRadius: '9999px',
+                border: `1px solid ${primaryColor}`,
+                backgroundColor: '#ffffff',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '6pt',
+                lineHeight: 1,
+                fontWeight: 800,
+              }}
+            >
+              ×
+            </span>
+            <span
+              style={{
+                width: '3.3mm',
+                height: '3.3mm',
+                borderRadius: '9999px',
+                border: `1px solid ${primaryColor}`,
+                backgroundColor: '#ffffff',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <span
+                style={{
+                  width: '1.1mm',
+                  height: '1.1mm',
+                  borderRadius: '9999px',
+                  backgroundColor: primaryColor,
+                  display: 'inline-block',
+                }}
+              />
+            </span>
+            <span>WRONG (CROSS / PARTIAL)</span>
+          </span>
+        </div>
+      </div>
+    );
+  };
+
+  const renderCandidateBand = (rect: RectMm) => {
+    const band = layout.candidateBand;
+    if (!band.enabled || band.mode === 'none') return null;
+
+    if (band.mode === 'meta-only') {
+      return renderMetaFieldsBox(rect, false);
+    }
+
+    if (band.mode === 'side-by-side') {
+      let gx = rect.x;
+      const gy = rect.y + Math.max(0, (rect.h - band.gridsHeightMm) / 2);
+      const gridNodes = band.grids.map((g) => {
+        const node = renderIdGrid(g, gx, gy);
+        gx += g.widthMm + 2.5;
+        return node;
+      });
+
+      const rightX = rect.x + band.gridsWidthMm + 3.0;
+      const rightW = Math.max(40, rect.x + rect.w - rightX);
+      const guideH = band.showMarkingGuide ? 11.5 : 0;
+      const metaAvailH =
+        band.metaHeightMm > 0
+          ? Math.max(band.metaHeightMm, rect.h - (guideH > 0 ? guideH + 1.8 : 0))
+          : 0;
+      const guideY = metaAvailH > 0 ? rect.y + metaAvailH + 1.8 : rect.y;
+      const actualGuideH = Math.max(9.5, rect.y + rect.h - guideY);
+
+      return (
+        <>
+          {gridNodes}
+          {metaAvailH > 0 &&
+            renderMetaFieldsBox(
+              { x: rightX, y: rect.y, w: rightW, h: metaAvailH },
+              rightW < 105
+            )}
+          {band.showMarkingGuide &&
+            renderMarkingGuideBox({ x: rightX, y: guideY, w: rightW, h: actualGuideH })}
+        </>
+      );
+    }
+
+    // Stacked mode
+    let curY = rect.y;
+    const metaNode =
+      band.metaHeightMm > 0
+        ? renderMetaFieldsBox({ x: rect.x, y: curY, w: rect.w, h: band.metaHeightMm }, false)
+        : null;
+    if (band.metaHeightMm > 0) curY += band.metaHeightMm + 1.8;
+
+    let gx = rect.x + Math.max(0, (rect.w - band.gridsWidthMm) / 2);
+    const gridNodes = band.grids.map((g) => {
+      const node = renderIdGrid(g, gx, curY + 0.8);
+      gx += g.widthMm + 2.5;
+      return node;
+    });
+
+    return (
+      <>
+        {metaNode}
+        {gridNodes}
+      </>
+    );
+  };
+
+  const renderPage1Header = (rect: RectMm) => {
+    const h = config.header;
+    const logoSize = h.logoSize === 'large' ? 14 : h.logoSize === 'small' ? 9.5 : 12;
+    const setBoxW = config.enableSetSeries ? 16.5 : 0;
+    const setBoxH = 12.2;
+
+    const hasLeftLogo = h.logoPosition === 'left';
+    const hasRightLogo = h.logoPosition === 'right';
+    const hasCenterLogo = h.logoPosition === 'center';
+
+    const leftReservedW = hasLeftLogo ? logoSize + 2.5 : 0;
+    const rightReservedW =
+      (config.enableSetSeries ? setBoxW + 2.5 : 0) + (hasRightLogo ? logoSize + 2.5 : 0);
+    const symmetricPad =
+      h.textAlignment === 'center' ? Math.max(leftReservedW, rightReservedW) : 0;
+    const textAreaX =
+      h.textAlignment === 'center' ? rect.x + symmetricPad : rect.x + leftReservedW;
+    const textAreaW =
+      h.textAlignment === 'center'
+        ? Math.max(60, rect.w - symmetricPad * 2)
+        : Math.max(60, rect.w - leftReservedW - rightReservedW);
+
+    const titleFontPt = h.headerFontSize === 'large' ? 14 : h.headerFontSize === 'small' ? 10.5 : 12.2;
+
+    const renderLogo = (sizeMm: number) =>
+      h.logoUrl ? (
+        <img
+          src={h.logoUrl}
+          alt="Institute Logo"
+          referrerPolicy="no-referrer"
+          style={{
+            width: mm(sizeMm),
+            height: mm(sizeMm),
+            objectFit: 'contain',
+            border: `1px solid ${primaryColor}`,
+            padding: '0.4mm',
+            backgroundColor: '#ffffff',
+            boxSizing: 'border-box',
+          }}
+        />
+      ) : (
+        <ShieldCrestSvg sizeMm={sizeMm} strokeColor={primaryColor} />
+      );
+
+    return (
+      <div
+        style={{
+          position: 'absolute',
+          left: mm(rect.x),
+          top: mm(rect.y),
+          width: mm(rect.w),
+          height: mm(rect.h),
+          boxSizing: 'border-box',
+          borderBottom: h.showDivider ? `1.5px solid ${primaryColor}` : 'none',
+          overflow: 'hidden',
+        }}
+      >
+        {hasLeftLogo && (
+          <div style={{ position: 'absolute', left: 0, top: '0.4mm' }}>{renderLogo(logoSize)}</div>
+        )}
+
+        {config.enableSetSeries && (
+          <div
+            style={{
+              position: 'absolute',
+              right: 0,
+              top: '0.4mm',
+              width: mm(setBoxW),
+              height: mm(setBoxH),
+              border: `1.5px solid ${primaryColor}`,
+              backgroundColor: '#ffffff',
+              boxSizing: 'border-box',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                height: '4.1mm',
+                backgroundColor: '#f1f5f9',
+                borderBottom: `1px solid ${primaryColor}`,
+                fontSize: '5.8pt',
+                fontWeight: 800,
+                color: primaryColor,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                letterSpacing: '0.03em',
+              }}
+            >
+              SET / CODE
+            </div>
+            <div
+              style={{
+                flex: 1,
+                fontSize: '13pt',
+                fontWeight: 900,
+                color: primaryColor,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                lineHeight: 1,
+              }}
+            >
+              {(h.setSeries || 'A').toUpperCase().slice(0, 3)}
+            </div>
+          </div>
+        )}
+
+        {hasRightLogo && (
+          <div
+            style={{
+              position: 'absolute',
+              right: mm(config.enableSetSeries ? setBoxW + 2.5 : 0),
+              top: '0.4mm',
+            }}
+          >
+            {renderLogo(logoSize)}
+          </div>
+        )}
+
+        <div
+          style={{
+            position: 'absolute',
+            left: mm(textAreaX - rect.x),
+            top: '0.2mm',
+            width: mm(textAreaW),
+            textAlign: h.textAlignment || 'center',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems:
+              h.textAlignment === 'left'
+                ? 'flex-start'
+                : h.textAlignment === 'right'
+                ? 'flex-end'
+                : 'center',
+          }}
+        >
+          {hasCenterLogo && (
+            <div style={{ marginBottom: '1mm' }}>
+              {renderLogo(h.logoSize === 'large' ? 11 : h.logoSize === 'small' ? 7.5 : 9.2)}
+            </div>
+          )}
+
+          <div
+            style={{
+              fontSize: `${titleFontPt}pt`,
+              fontWeight: 900,
+              color: primaryColor,
+              lineHeight: 1.15,
+              textTransform: 'uppercase',
+              letterSpacing: '-0.01em',
+              maxWidth: '100%',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {h.schoolName || 'OMR ANSWER SHEET'}
+          </div>
+
+          {h.tagline && h.tagline.trim() && (
+            <div
+              style={{
+                fontSize: '7.1pt',
+                fontWeight: 700,
+                color: '#3c4452',
+                textTransform: 'uppercase',
+                letterSpacing: '0.04em',
+                lineHeight: 1.2,
+                marginTop: '0.4mm',
+                maxWidth: '100%',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {h.tagline}
+            </div>
+          )}
+
+          {h.contactInfo && h.contactInfo.trim() && (
+            <div
+              style={{
+                fontSize: '6.5pt',
+                fontWeight: 500,
+                color: '#505a69',
+                lineHeight: 1.2,
+                marginTop: '0.3mm',
+                maxWidth: '100%',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {h.contactInfo}
+            </div>
+          )}
+
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '2.2mm',
+              marginTop: '0.8mm',
+            }}
+          >
+            <span
+              style={{
+                backgroundColor: primaryColor,
+                color: '#ffffff',
+                fontSize: '7pt',
+                fontWeight: 900,
+                padding: '0.5mm 2.5mm',
+                letterSpacing: '0.05em',
+                textTransform: 'uppercase',
+                lineHeight: 1.2,
+              }}
+            >
+              OMR ANSWER SHEET
+            </span>
+            {h.sessionYear && h.sessionYear.trim() && (
+              <span style={{ fontSize: '7.1pt', fontWeight: 700, color: primaryColor }}>
+                Session: {h.sessionYear}
+              </span>
+            )}
+          </div>
+
+          {h.customNote && h.customNote.trim() && (
+            <div
+              style={{
+                fontSize: '6.8pt',
+                fontWeight: 700,
+                color: primaryColor,
+                marginTop: '0.5mm',
+                maxWidth: '100%',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {h.customNote}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const renderContinuationHeader = (page: OMRPageLayout, rect: RectMm) => (
+    <div
+      style={{
+        position: 'absolute',
+        left: mm(rect.x),
+        top: mm(rect.y),
+        width: mm(rect.w),
+        height: mm(rect.h),
+        backgroundColor: '#f8fafc',
+        border: `1.1px solid ${primaryColor}`,
+        padding: '1.4mm 2.4mm',
+        boxSizing: 'border-box',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '3mm',
+        overflow: 'hidden',
+      }}
+    >
+      <div style={{ minWidth: 0, flex: 1 }}>
+        <div
+          style={{
+            fontSize: '8.4pt',
+            fontWeight: 900,
+            color: primaryColor,
+            textTransform: 'uppercase',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
+        >
+          {(config.header.schoolName || 'OMR ANSWER SHEET').toUpperCase()} — {config.header.examName || 'OMR SHEET'}
+        </div>
+        <div style={{ fontSize: '6.7pt', color: '#475569', fontWeight: 600, marginTop: '0.5mm' }}>
+          Continued Answer Sheet • Questions {page.startQ} to {page.endQ}
+          {config.enableSetSeries ? ` • Set: ${config.header.setSeries || 'A'}` : ''}
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '1mm', flexShrink: 0 }}>
+        <span
+          style={{
+            backgroundColor: primaryColor,
+            color: '#ffffff',
+            fontSize: '7pt',
+            fontWeight: 800,
+            padding: '0.5mm 2.2mm',
+            letterSpacing: '0.04em',
+          }}
+        >
+          PAGE {page.pageNumber} OF {page.totalPages}
+        </span>
+        {config.enableRollNumber && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1.2mm', fontSize: '6.6pt', fontWeight: 800, color: primaryColor }}>
+            <span>ROLL NO:</span>
+            <span style={{ display: 'inline-block', width: '26mm', borderBottom: `1px dotted ${primaryColor}` }}>
+              &nbsp;
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  const renderQuestionColumn = (page: OMRPageLayout, col: OMRColumnLayout) => {
+    const { x, y, w, h } = col.rect;
+    const bubbleD = page.bubbleDiameterMm;
+
+    return (
+      <div
+        key={col.index}
+        style={{
+          position: 'absolute',
+          left: mm(x),
+          top: mm(y),
+          width: mm(w),
+          height: mm(h),
+          backgroundColor: '#ffffff',
+          border: `1.1px solid ${primaryColor}`,
+          boxSizing: 'border-box',
+          overflow: 'hidden',
+        }}
+      >
+        {/* Column Header Bar */}
+        <div
+          style={{
+            position: 'relative',
+            width: '100%',
+            height: mm(page.colHeaderH),
+            backgroundColor: '#e2e8f0',
+            borderBottom: `1px solid ${primaryColor}`,
+            boxSizing: 'border-box',
+          }}
+        >
+          <span
+            style={{
+              position: 'absolute',
+              left: '1.4mm',
+              top: 0,
+              width: mm(page.qNumWidthMm),
+              height: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: `${Math.min(7.5, Math.max(6.0, page.qNumFontPt - 0.3))}pt`,
+              fontWeight: 900,
+              color: primaryColor,
+            }}
+          >
+            Q.No.
+          </span>
+
+          {layout.optionLabels.map((lbl, oIdx) => (
+            <span
+              key={oIdx}
+              style={{
+                position: 'absolute',
+                left: mm(page.optionCentersOffsetMm[oIdx] - bubbleD / 2),
+                top: 0,
+                width: mm(bubbleD),
+                height: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: `${Math.min(7.5, Math.max(6.0, page.qNumFontPt - 0.3))}pt`,
+                fontWeight: 900,
+                color: primaryColor,
+              }}
+            >
+              {lbl}
+            </span>
+          ))}
+        </div>
+
+        {/* Rows & Section Banners */}
+        {col.items.map((item, idx) => {
+          if (item.type === 'section') {
+            return (
+              <div
+                key={`sec-${item.section.id || idx}`}
+                style={{
+                  width: '100%',
+                  height: mm(page.sectionBannerH),
+                  backgroundColor: primaryColor,
+                  color: '#ffffff',
+                  fontSize: '6.1pt',
+                  fontWeight: 800,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.04em',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '0 1.2mm',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  boxSizing: 'border-box',
+                }}
+              >
+                {item.label}
+              </div>
+            );
+          }
+
+          const qNum = item.qNum;
+          const selected = selectedAnswers[qNum];
+          const qHighlight = highlightQuestions[qNum];
+          const isActiveRow = interactive && activeQuestion === qNum;
+
+          const rowBg =
+            qHighlight === 'correct'
+              ? '#ecfdf5'
+              : qHighlight === 'wrong'
+              ? '#fff1f2'
+              : isActiveRow
+              ? '#dbeafe'
+              : qNum % 2 === 0
+              ? '#f8fafc'
+              : '#ffffff';
+
+          return (
+            <div
+              key={qNum}
+              onClick={() => interactive && onQuestionFocus?.(qNum)}
+              style={{
+                position: 'relative',
+                width: '100%',
+                height: mm(page.rowHeightMm),
+                backgroundColor: rowBg,
+                borderBottom: '0.6px solid #dae0e8',
+                boxShadow: isActiveRow ? 'inset 2.5px 0 0 #2563eb' : undefined,
+                boxSizing: 'border-box',
+                cursor: interactive ? 'pointer' : 'default',
+              }}
+            >
+              {/* Question Number */}
+              <span
+                style={{
+                  position: 'absolute',
+                  left: '1.4mm',
+                  top: 0,
+                  width: mm(page.qNumWidthMm - 0.4),
+                  height: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'flex-end',
+                  fontSize: `${page.qNumFontPt}pt`,
+                  fontWeight: 800,
+                  color: primaryColor,
+                  lineHeight: 1,
+                }}
+              >
+                {formatQuestionNumber(qNum, config.numberingStyle)}
+              </span>
+
+              {/* Option Bubbles positioned on exact shared center coordinates */}
+              {layout.optionLabels.map((optLabel, oIdx) => {
+                const isSelected = selected === optLabel;
+                const centerX = page.optionCentersOffsetMm[oIdx];
+
+                let bg = '#ffffff';
+                let fg = primaryColor;
+                let bColor = primaryColor;
+
+                if (isSelected) {
+                  if (qHighlight === 'correct') {
+                    bg = '#059669';
+                    fg = '#ffffff';
+                    bColor = '#059669';
+                  } else if (qHighlight === 'wrong') {
+                    bg = '#e11d48';
+                    fg = '#ffffff';
+                    bColor = '#e11d48';
+                  } else {
+                    bg = '#000000';
+                    fg = '#ffffff';
+                    bColor = '#000000';
+                  }
+                }
+
+                return (
+                  <button
+                    key={oIdx}
+                    type="button"
+                    disabled={!interactive}
+                    aria-label={interactive ? `Question ${qNum} Option ${optLabel}` : undefined}
+                    onClick={(e) => {
+                      if (!interactive) return;
+                      e.stopPropagation();
+                      handleSelect?.(qNum, optLabel);
+                    }}
+                    style={{
+                      position: 'absolute',
+                      left: mm(centerX - bubbleD / 2),
+                      top: mm((page.rowHeightMm - bubbleD) / 2),
+                      width: mm(bubbleD),
+                      height: mm(bubbleD),
+                      borderRadius: bubbleRadiusCss,
+                      border: `${borderPx} solid ${bColor}`,
+                      backgroundColor: bg,
+                      color: fg,
+                      fontSize: `${page.bubbleFontPt}pt`,
+                      fontWeight: 800,
+                      lineHeight: 1,
+                      padding: 0,
+                      margin: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      boxSizing: 'border-box',
+                      cursor: interactive ? 'pointer' : 'default',
+                      outline: 'none',
+                    }}
+                  >
+                    {optLabel}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const renderBottomBlock = (page: OMRPageLayout, rect: RectMm) => {
+    const b = layout.bottomBlock;
+    if (!b.enabled) return null;
+
+    const barcodeVal = buildSheetBarcodeValue(config, page.pageNumber, page.totalPages);
+    const qrPayload = buildSheetQrPayload(config, page.pageNumber, page.totalPages);
+
+    const hasRightPanel = b.showSignatures || b.showBarcode || b.showQr;
+    const gap = 2.6;
+    const leftW =
+      b.showInstructions && hasRightPanel
+        ? b.instructionsWidthMm > 0
+          ? b.instructionsWidthMm
+          : Number((rect.w * 0.48).toFixed(2))
+        : b.showInstructions
+        ? rect.w
+        : 0;
+    const rightX = b.showInstructions && hasRightPanel ? rect.x + leftW + gap : rect.x;
+    const rightW = b.showInstructions && hasRightPanel ? rect.w - leftW - gap : rect.w;
+
+    const qrSize = b.showQr ? Math.min(rect.h, 16.5) : 0;
+    const qrGap = b.showQr ? 2.4 : 0;
+    const sigAndBarW = rightW - (b.showQr ? qrSize + qrGap : 0);
+
+    const barcodeH = b.showBarcode ? Math.min(8.2, Math.max(6.4, rect.h * 0.38)) : 0;
+    const sigH = b.showSignatures
+      ? Math.max(8.0, rect.h - (b.showBarcode ? barcodeH + 1.4 : 0))
+      : 0;
+
+    const sigBoxes: string[] = [];
+    if (config.enableSignatureBox) sigBoxes.push('CANDIDATE SIGNATURE');
+    if (config.enableInvigilatorSign) sigBoxes.push('INVIGILATOR SIGNATURE');
+
+    const visibleInstructions = (config.instructions || [])
+      .map((line) => String(line || '').trim())
+      .filter(Boolean)
+      .slice(0, b.maxInstructions);
+
+    return (
+      <>
+        {b.showInstructions && (
+          <div
+            style={{
+              position: 'absolute',
+              left: mm(rect.x),
+              top: mm(rect.y),
+              width: mm(leftW),
+              height: mm(rect.h),
+              backgroundColor: '#f8fafc',
+              border: `1px solid ${primaryColor}`,
+              padding: '1.2mm 2mm',
+              boxSizing: 'border-box',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                fontSize: '6.5pt',
+                fontWeight: 800,
+                color: primaryColor,
+                borderBottom: '0.7px solid #b4beca',
+                paddingBottom: '0.5mm',
+                marginBottom: '0.75mm',
+                textTransform: 'uppercase',
+              }}
+            >
+              IMPORTANT INSTRUCTIONS
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: mm(b.instructionItemGapMm || 0.65),
+              }}
+            >
+              {visibleInstructions.map((ins, i) => (
+                <div
+                  key={i}
+                  style={{
+                    fontSize: `${b.instructionFontPt || 6.0}pt`,
+                    color: '#1e293b',
+                    lineHeight: 1.24,
+                    whiteSpace: 'normal',
+                    overflowWrap: 'break-word',
+                  }}
+                >
+                  {i + 1}. {ins}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {hasRightPanel && (
+          <>
+            {b.showSignatures && (
+              <div
+                style={{
+                  position: 'absolute',
+                  left: mm(rightX),
+                  top: mm(rect.y),
+                  width: mm(sigAndBarW),
+                  height: mm(sigH),
+                  display: 'flex',
+                  gap: '2.2mm',
+                }}
+              >
+                {sigBoxes.map((lbl, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      flex: 1,
+                      height: '100%',
+                      backgroundColor: '#ffffff',
+                      border: `1px solid ${primaryColor}`,
+                      boxSizing: 'border-box',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'flex-end',
+                      alignItems: 'center',
+                      padding: '0 2.5mm 1mm',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: '100%',
+                        borderTop: '0.75px solid #94a3b8',
+                        paddingTop: '0.6mm',
+                        textAlign: 'center',
+                        fontSize: '5.7pt',
+                        fontWeight: 800,
+                        color: primaryColor,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {lbl}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {b.showBarcode && (
+              <div
+                style={{
+                  position: 'absolute',
+                  left: mm(rightX),
+                  top: mm(
+                    b.showSignatures
+                      ? rect.y + sigH + 1.4
+                      : rect.y + Math.max(0, (rect.h - barcodeH) / 2)
+                  ),
+                  width: mm(sigAndBarW),
+                  height: mm(
+                    Math.max(
+                      6.0,
+                      b.showSignatures ? rect.h - sigH - 1.4 : barcodeH
+                    )
+                  ),
+                  backgroundColor: '#ffffff',
+                  border: '0.8px solid #cbd5e1',
+                  boxSizing: 'border-box',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '0.4mm 1.2mm',
+                  overflow: 'hidden',
+                }}
+              >
+                <Code128Svg
+                  value={barcodeVal}
+                  widthMm={Math.max(24, Math.min(sigAndBarW - 2.4, 54))}
+                  heightMm={Math.max(
+                    5.2,
+                    (b.showSignatures ? rect.h - sigH - 1.4 : barcodeH) - 0.8
+                  )}
+                  color={primaryColor}
+                />
+              </div>
+            )}
+
+            {b.showQr && (
+              <div
+                style={{
+                  position: 'absolute',
+                  left: mm(rightX + rightW - qrSize),
+                  top: mm(rect.y + Math.max(0, (rect.h - qrSize) / 2)),
+                }}
+              >
+                <QrCodeSvg payload={qrPayload} sizeMm={qrSize} borderColor={primaryColor} />
+              </div>
+            )}
+          </>
+        )}
+      </>
+    );
+  };
+
+  const renderFooter = (page: OMRPageLayout, rect: RectMm) => (
+    <div
+      style={{
+        position: 'absolute',
+        left: mm(rect.x),
+        top: mm(rect.y),
+        width: mm(rect.w),
+        height: mm(rect.h),
+        borderTop: `1px solid ${primaryColor}`,
+        boxSizing: 'border-box',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        fontSize: '6.2pt',
+        fontWeight: 700,
+        color: '#475569',
+        paddingTop: '0.4mm',
+      }}
+    >
+      <span style={{ whiteSpace: 'nowrap' }}>
+        A4 (210 × 297 mm) • Q.{page.startQ}–{page.endQ}
+      </span>
+      <span
+        style={{
+          color: primaryColor,
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+          padding: '0 3mm',
+        }}
+      >
+        {sanitizeFooterText(config.footerText)}
+      </span>
+      <span style={{ whiteSpace: 'nowrap' }}>
+        Page {page.pageNumber} of {page.totalPages}
+      </span>
+    </div>
+  );
+
+  const pageWidthPx = A4_WIDTH_MM * MM_TO_PX;
+  const pageHeightPx = A4_HEIGHT_MM * MM_TO_PX;
+  const pageGapPx = layout.totalPages > 1 ? 20 : 0;
+  const totalUnscaledH =
+    layout.totalPages * pageHeightPx + Math.max(0, layout.totalPages - 1) * pageGapPx;
+
+  const pagesStack = (
+    <div
+      id={containerId}
+      style={{
+        width: mm(A4_WIDTH_MM),
+        display: 'flex',
+        flexDirection: 'column',
+        gap: layout.totalPages > 1 ? `${pageGapPx}px` : '0px',
+        fontFamily: fontStack,
+        userSelect: 'none',
+      }}
+    >
+      {layout.pages.map((page) => (
+        <div
+          key={page.pageNumber}
+          className="omr-a4-page"
+          style={{
+            position: 'relative',
+            width: mm(A4_WIDTH_MM),
+            height: mm(A4_HEIGHT_MM),
+            backgroundColor: '#ffffff',
+            color: primaryColor,
+            boxShadow: '0 4px 16px rgba(15, 23, 42, 0.12)',
+            boxSizing: 'border-box',
+            overflow: 'hidden',
+            flexShrink: 0,
+          }}
+        >
+          {/* Optional diagonal watermark */}
+          {config.watermark?.enabled && (
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                pointerEvents: 'none',
+                transform: 'rotate(-35deg)',
+                opacity: Math.max(0.04, Math.min(0.18, config.watermark.opacity ?? 0.07)),
+                zIndex: 0,
+              }}
+            >
+              <span
+                style={{
+                  fontSize: '34pt',
+                  fontWeight: 900,
+                  letterSpacing: '0.14em',
+                  color: '#0f172a',
+                  textTransform: 'uppercase',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {config.watermark.text || 'OFFICIAL OMR'}
+              </span>
+            </div>
+          )}
+
+          {/* Corner Registration Marks + Outer Timing Ticks (strictly outside frameRect) */}
+          {layout.enableCornerMarks && (
+            <>
+              <div style={{ position: 'absolute', left: '4.5mm', top: '4.5mm', width: '4.2mm', height: '4.2mm', backgroundColor: '#000000' }} aria-hidden="true" />
+              <div style={{ position: 'absolute', right: '4.5mm', top: '4.5mm', width: '4.2mm', height: '4.2mm', backgroundColor: '#000000' }} aria-hidden="true" />
+              <div style={{ position: 'absolute', left: '4.5mm', bottom: '4.5mm', width: '4.2mm', height: '4.2mm', backgroundColor: '#000000' }} aria-hidden="true" />
+              <div style={{ position: 'absolute', right: '4.5mm', bottom: '4.5mm', width: '4.2mm', height: '4.2mm', backgroundColor: '#000000' }} aria-hidden="true" />
+
+              {Array.from({ length: 26 }).map((_, idx) => {
+                const ty = 18 + (idx * (A4_HEIGHT_MM - 36)) / 25 - 0.45;
+                return (
+                  <React.Fragment key={idx}>
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        left: '5.8mm',
+                        top: mm(ty),
+                        width: '1.6mm',
+                        height: '0.9mm',
+                        backgroundColor: '#000000',
+                      }}
+                    />
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        right: '5.8mm',
+                        top: mm(ty),
+                        width: '1.6mm',
+                        height: '0.9mm',
+                        backgroundColor: '#000000',
+                      }}
+                    />
+                  </React.Fragment>
+                );
+              })}
+            </>
+          )}
+
+          {/* Outer Frame Border */}
+          {config.header?.showBorder !== false && (
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: mm(layout.frameRect.x),
+                top: mm(layout.frameRect.y),
+                width: mm(layout.frameRect.w),
+                height: mm(layout.frameRect.h),
+                border: `1.8px solid ${primaryColor}`,
+                boxSizing: 'border-box',
+                pointerEvents: 'none',
+              }}
+            />
+          )}
+
+          {/* Header */}
+          {page.isFirstPage
+            ? renderPage1Header(page.headerRect)
+            : renderContinuationHeader(page, page.headerRect)}
+
+          {/* Candidate Info & Roll/Reg/Centre Band (Page 1) */}
+          {page.candidateRect && renderCandidateBand(page.candidateRect)}
+
+          {/* Question Grid Columns */}
+          {page.columns.map((col) => renderQuestionColumn(page, col))}
+
+          {/* Bottom Block (Instructions, Signatures, Real Code 128 Barcode, Real QR Code) */}
+          {page.bottomRect && renderBottomBlock(page, page.bottomRect)}
+
+          {/* Page Footer */}
+          {renderFooter(page, page.footerRect)}
+        </div>
+      ))}
+    </div>
+  );
+
+  if (scale !== 1) {
+    return (
+      <div
+        className="mx-auto"
+        style={{
+          width: `${Math.round(pageWidthPx * scale)}px`,
+          height: `${Math.round(totalUnscaledH * scale)}px`,
+          position: 'relative',
+          overflow: 'visible',
+        }}
+      >
+        <div
+          style={{
+            transform: `scale(${scale})`,
+            transformOrigin: 'top left',
+            width: `${pageWidthPx}px`,
+            height: `${totalUnscaledH}px`,
+          }}
+        >
+          {pagesStack}
         </div>
       </div>
     );
   }
 
-  return (
-    <div ref={sheetRef} className="mx-auto shrink-0 flex justify-center items-start">
-      {sheetContent}
-    </div>
-  );
+  return pagesStack;
 };
-

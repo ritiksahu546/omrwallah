@@ -53,6 +53,13 @@ export const SscOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
       tag: 'Custom Builder',
     },
     {
+      title: 'Free OMR Sheet Templates',
+      desc: 'Preview 100-question 4-column SSC/PSC templates, 5-option bank sheets, and school OMR layouts.',
+      route: 'templates',
+      path: 'templates',
+      tag: 'Templates',
+    },
+    {
       title: 'OMR Sheet PDF Download',
       desc: 'Download instant print-ready vector A4 PDFs without watermarks.',
       route: 'omr-sheet-pdf',
@@ -101,8 +108,8 @@ export const SscOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
               onClick={(e) => {
                 if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                   e.preventDefault();
-                  if (onSelectTemplate) onSelectTemplate('standard-100');
-                  onNavigate('creator');
+                  if (onSelectTemplate) onSelectTemplate('ssc-style-100');
+                  else onNavigate('creator');
                 }
               }}
               className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center gap-2"
@@ -225,8 +232,8 @@ export const SscOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
             onClick={(e) => {
               if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                 e.preventDefault();
-                if (onSelectTemplate) onSelectTemplate('standard-100');
-                onNavigate('creator');
+                if (onSelectTemplate) onSelectTemplate('ssc-style-100');
+                else onNavigate('creator');
               }
             }}
             className="inline-block px-6 py-3 bg-white text-emerald-800 hover:bg-emerald-50 font-bold text-sm rounded-xl transition shadow-xs"

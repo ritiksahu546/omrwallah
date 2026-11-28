@@ -1,171 +1,470 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
-  FileText,
   AlertTriangle,
   Download,
   ArrowRight,
   HelpCircle,
   Sparkles,
+  CheckCircle2,
+  Eye,
+  Play,
+  Loader2,
+  ClipboardCheck,
+  Clock,
 } from 'lucide-react';
 import { RelatedToolsSection } from '../../components/common/RelatedToolsSection';
+import { Breadcrumbs } from '../../components/common/Breadcrumbs';
+import { TemplateMiniPreview } from '../../components/omr/TemplateMiniPreview';
+import { TemplatePreviewModal } from '../../components/omr/TemplatePreviewModal';
+import { useInstantOMRPdfDownload } from '../../hooks/useInstantOMRPdfDownload';
+import { TEMPLATES_DATA } from '../../data/templates';
+import { OMRTemplate, PracticeLaunchConfig } from '../../types/omr';
 
-interface ExamPageProps {
+interface CtetOMRGuidePageProps {
   onNavigate: (route: string) => void;
   onSelectTemplate?: (templateId: string) => void;
+  onStartPractice?: (preset: PracticeLaunchConfig) => void;
+  showToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
 
-export const CtetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectTemplate }) => {
+export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
+  onNavigate,
+  onSelectTemplate,
+  onStartPractice,
+  showToast,
+}) => {
+  const { downloadingId, triggerDownload, pdfRenderHost } = useInstantOMRPdfDownload(showToast);
+  const [previewTemplate, setPreviewTemplate] = useState<OMRTemplate | null>(null);
+
+  const paper1Template = TEMPLATES_DATA.find((t) => t.id === 'ctet-paper1-150')!;
+  const paper2Template = TEMPLATES_DATA.find((t) => t.id === 'ctet-paper2-150')!;
+
+  const ctetPapers = [
+    {
+      template: paper1Template,
+      paperLabel: 'PAPER 1 • CLASSES I–V (PRIMARY)',
+      filename: 'OMRWallah-CTET-Paper-1-150Q-Unofficial-Practice.pdf',
+      highlights: [
+        'Q1–30: Child Development & Pedagogy (30 Qs)',
+        'Q31–60: Language I — Compulsory (30 Qs)',
+        'Q61–90: Language II — Chosen (30 Qs)',
+        'Q91–120: Mathematics (30 Qs)',
+        'Q121–150: Environmental Studies (30 Qs)',
+      ],
+    },
+    {
+      template: paper2Template,
+      paperLabel: 'PAPER 2 • CLASSES VI–VIII (ELEMENTARY)',
+      filename: 'OMRWallah-CTET-Paper-2-150Q-Unofficial-Practice.pdf',
+      highlights: [
+        'Q1–30: Child Development & Pedagogy (30 Qs)',
+        'Q31–60: Language I — Compulsory (30 Qs)',
+        'Q61–90: Language II — Chosen (30 Qs)',
+        'Q91–150: Mathematics & Science (60 Qs) OR Social Studies / Social Science (60 Qs)',
+      ],
+    },
+  ];
+
   const faqs = [
     {
-      q: 'How many questions are on the CTET examination sheet?',
-      a: 'CTET Paper 1 and Paper 2 both comprise 150 multiple choice questions with no negative marking under standard CBSE guidelines.',
+      q: 'How many questions are on the CTET Paper 1 and Paper 2 OMR sheet?',
+      a: 'Both CTET Paper 1 (Classes 1–5) and Paper 2 (Classes 6–8) contain 150 multiple-choice questions for 150 marks, to be completed in 2.5 hours (150 minutes) with no negative marking.',
     },
     {
-      q: 'Can I generate a 150-question OMR sheet for CTET practice?',
-      a: 'Yes, OMRWallah allows you to create or download 150-question layouts with Child Development & Pedagogy, Language I, Language II, Mathematics, and EVS/Social Studies sections.',
+      q: 'What is the difference between CTET Paper 1 and Paper 2 OMR sections?',
+      a: 'Both papers include Child Development & Pedagogy (Q1–30), Language I (Q31–60), and Language II (Q61–90). Paper 1 covers Mathematics (Q91–120) and Environmental Studies (Q121–150), while Paper 2 covers Mathematics & Science or Social Studies/Social Science (Q91–150).',
     },
     {
-      q: 'Is OMRWallah associated with the Central Board of Secondary Education (CBSE)?',
-      a: 'No, OMRWallah is an independent educational tool designed to help candidates prepare and practice. We have no affiliation with CBSE or CTET.',
+      q: 'Which pen should be used to fill a CTET OMR sheet?',
+      a: 'Use only a blue or black ballpoint pen to darken the circles completely. Avoid gel pens, pencils, whitener fluid, or stray marks on the answer grid.',
+    },
+    {
+      q: 'Are these CTET OMR sheets official CBSE sheets?',
+      a: 'No. All CTET Paper 1 and Paper 2 OMR sheets on OMRWallah are unofficial educational practice resources created solely for self-study and mock preparation. We are not affiliated with CBSE or CTET.',
     },
   ];
 
   const relatedExamsAndTools = [
     {
-      title: 'SSC 100Q OMR Sheet',
-      desc: 'Standardized 100-question 4-column answer sheet format for SSC and State PSC recruitment tests.',
-      route: 'ssc-omr-sheet',
-      path: 'ssc-omr-sheet',
-      tag: 'Related Exam',
-    },
-    {
-      title: 'All Competitive Exam OMR Sheets',
-      desc: 'Browse complete catalog of exam mock sheets including CTET, SSC, NEET, and JEE.',
-      route: 'omr-exams',
-      path: 'omr-exams',
-      tag: 'Exam Hub',
-    },
-    {
-      title: 'OMR Sheet Generator',
-      desc: 'Create custom 150-question answer sheets with section titles and student roll numbers.',
-      route: 'omr-sheet-generator',
-      path: 'omr-sheet-generator',
-      tag: 'Custom Builder',
-    },
-    {
-      title: 'OMR Sheet PDF Download',
-      desc: 'Export high-definition printable A4 sheets without watermarks.',
+      title: 'Blank OMR Sheet PDF (50–200 Qs)',
+      desc: 'Download plain black-and-white A4 blank OMR sheets for 50, 100, 150, and 200 questions.',
       route: 'omr-sheet-pdf',
       path: 'omr-sheet-pdf',
       tag: 'Printable PDF',
     },
     {
-      title: 'OMR Practice Speed Training',
-      desc: 'Build bubbling muscle memory to complete 150 questions comfortably within time limits.',
+      title: 'Free OMR Sheet Templates Library',
+      desc: 'Filter unofficial practice PDFs for CTET, UPTET, MP TET, REET (5-Option), NEET, and UPSC.',
+      route: 'templates',
+      path: 'templates',
+      tag: 'Template Library',
+    },
+    {
+      title: 'Online OMR Sheet Simulator',
+      desc: 'Practice bubbling 150 questions digitally with a 2.5-hour exam timer and instant evaluation.',
+      route: 'online-omr-sheet',
+      path: 'online-omr-sheet',
+      tag: 'Digital Practice',
+    },
+    {
+      title: 'Custom OMR Sheet Creator',
+      desc: 'Customize headers, language codes, roll number digits, and instructions before printing.',
+      route: 'creator',
+      path: 'creator',
+      tag: 'Custom Builder',
+    },
+    {
+      title: 'OMR Speed Training Guide',
+      desc: 'Build steady bubbling rhythm to complete 150 questions accurately within 150 minutes.',
       route: 'omr-practice',
       path: 'omr-practice',
       tag: 'Practice Guide',
     },
+    {
+      title: 'All Competitive Exam OMR Sheets',
+      desc: 'Explore mock guides for NEET UG, JEE Main, SSC CGL, CUET, and CTET.',
+      route: 'omr-exams',
+      path: 'omr-exams',
+      tag: 'Exam Hub',
+    },
   ];
 
+  const handleLaunchPractice = (tmpl: OMRTemplate) => {
+    if (onStartPractice) {
+      onStartPractice({
+        id: tmpl.id,
+        name: tmpl.name,
+        questionsCount: tmpl.questions,
+        durationMinutes: tmpl.durationMinutes || 150,
+        optionsCount: 4,
+        sections: tmpl.config.sections,
+        examType: 'CTET',
+      });
+    } else {
+      onNavigate('practice');
+    }
+  };
+
   return (
-    <div className="bg-slate-50 min-h-screen py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl mx-auto space-y-12">
-        <div className="text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-100 text-teal-800 text-xs font-extrabold">
+    <div className="bg-slate-50 min-h-screen py-6 sm:py-10 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto space-y-10 sm:space-y-12">
+        <Breadcrumbs
+          items={[
+            { label: 'Home', route: 'home', path: '/' },
+            { label: 'Competitive Exam Guides', route: 'omr-exams', path: '/omr-exams' },
+            { label: 'CTET OMR Sheet' },
+          ]}
+          onNavigate={onNavigate}
+        />
+
+        {/* Hero Section */}
+        <header className="text-center space-y-4">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-100 text-teal-900 text-xs font-extrabold">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>TEACHER ELIGIBILITY PREP</span>
+            <span>UNOFFICIAL PRACTICE RESOURCE • 150 QUESTIONS • NO LOGIN</span>
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
-            CTET 150-Question OMR Practice Sheet &amp; Guide
+            CTET OMR Sheet 150 Questions PDF – Free Practice for Paper 1 &amp; 2
           </h1>
-          <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            Download print-ready 150-question A4 OMR answer sheets for CTET and State TET mock examinations using our{' '}
+          <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
+            Download print-ready black-and-white 150-question A4 practice OMR sheets for CTET Paper 1 (Classes 1–5) and Paper 2 (Classes 6–8), or start a timed 150-minute online mock test right in your browser. Looking for other TET formats? Browse{' '}
             <a
-              href="https://omrwallah.in/omr-sheet-generator"
+              href="https://omrwallah.in/templates"
               onClick={(e) => {
                 if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                   e.preventDefault();
-                  onNavigate('omr-sheet-generator');
+                  onNavigate('templates');
                 }
               }}
               className="text-teal-700 font-bold hover:underline"
             >
-              OMR Sheet Generator
+              UPTET, MP TET &amp; REET templates
+            </a>{' '}
+            or plain{' '}
+            <a
+              href="https://omrwallah.in/omr-sheet-pdf"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  onNavigate('omr-sheet-pdf');
+                }
+              }}
+              className="text-teal-700 font-bold hover:underline"
+            >
+              blank OMR sheet PDFs
             </a>
             .
           </p>
-          <div className="flex flex-wrap justify-center gap-3 pt-2">
-            <a
-              href="https://omrwallah.in/creator"
-              onClick={(e) => {
-                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                  e.preventDefault();
-                  if (onSelectTemplate) onSelectTemplate('standard-100');
-                  onNavigate('creator');
-                }
-              }}
-              className="px-6 py-3 bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center gap-2"
-            >
-              <span>Design 150Q CTET Sheet</span>
-              <Download className="w-4 h-4" />
-            </a>
-            <a
-              href="https://omrwallah.in/practice"
-              onClick={(e) => {
-                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                  e.preventDefault();
-                  onNavigate('practice');
-                }
-              }}
-              className="px-6 py-3 bg-white hover:bg-slate-100 text-slate-800 font-bold text-sm rounded-xl border border-slate-300 shadow-xs transition"
-            >
-              Practice Online
-            </a>
-          </div>
-        </div>
 
-        <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-3 text-amber-900 text-xs sm:text-sm">
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
+            <button
+              type="button"
+              disabled={Boolean(downloadingId)}
+              onClick={() =>
+                triggerDownload(
+                  paper1Template.id,
+                  paper1Template.config,
+                  'OMRWallah-CTET-Paper-1-150Q-Unofficial-Practice.pdf',
+                  { examType: 'CTET', sourcePage: 'ctet-omr-sheet' }
+                )
+              }
+              className="px-5 py-3 bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white font-extrabold text-sm rounded-xl shadow-md transition flex items-center gap-2 cursor-pointer"
+            >
+              {downloadingId === paper1Template.id ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4" />
+              )}
+              <span>Download CTET 150Q PDF (Paper 1)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleLaunchPractice(paper1Template)}
+              className="px-5 py-3 bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-sm rounded-xl border border-slate-300 shadow-xs transition flex items-center gap-2 cursor-pointer"
+            >
+              <Play className="w-4 h-4 text-teal-700" />
+              <span>Start Online Practice (150 Qs)</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Unofficial Practice Resource Disclaimer */}
+        <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-3 text-amber-950 text-xs sm:text-sm">
           <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
           <p>
-            <strong>Informational Notice:</strong> OMRWallah is an independent educational tool. This mock practice sheet is designed for personal study and coaching tests. We have no affiliation with CBSE, CTET, or state education boards.
+            <strong>Unofficial Practice Resource:</strong> OMRWallah is an independent educational study tool. The CTET Paper 1 and Paper 2 practice sheets on this page are unofficial mock formats for self-study and coaching preparation. We are not affiliated with CBSE or CTET.
           </p>
         </div>
 
-        {/* CTET 150-Question Structure Breakdown */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
-            CTET Paper 1 &amp; Paper 2 OMR Sheet Structure (150 Questions)
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
-              <span className="text-[11px] font-bold text-teal-700 uppercase">Q1 – Q30</span>
-              <h3 className="font-bold text-slate-900 text-sm">Child Development &amp; Pedagogy</h3>
-              <p className="text-xs text-slate-600">30 compulsory MCQs (+1 mark each, 0 negative marking).</p>
+        {/* Paper 1 & Paper 2 Interactive Download + Practice Cards */}
+        <section aria-labelledby="ctet-papers-heading" className="space-y-5">
+          <div>
+            <h2
+              id="ctet-papers-heading"
+              className="text-xl sm:text-2xl font-black text-slate-900"
+            >
+              CTET Paper 1 &amp; Paper 2 – 150 Questions Practice OMR Sheets
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 mt-1">
+              Both papers include 150 MCQs (150 marks, 2.5 hours, zero negative marking). Preview the full A4 layout, download a black-and-white PDF, or practice online.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {ctetPapers.map(({ template, paperLabel, filename, highlights }) => {
+              const isDownloading = downloadingId === template.id;
+              return (
+                <article
+                  key={template.id}
+                  className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col sm:flex-row"
+                >
+                  {/* Mini A4 Preview */}
+                  <div className="sm:w-48 bg-slate-100/80 border-b sm:border-b-0 sm:border-r border-slate-200 p-4 flex flex-col items-center justify-center shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewTemplate(template)}
+                      className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-teal-600 rounded-sm transition-transform hover:scale-[1.03]"
+                      aria-label={`Preview full A4 layout for ${template.name}`}
+                    >
+                      <TemplateMiniPreview
+                        config={template.config}
+                        columns={template.columns}
+                        options={template.options}
+                        questions={template.questions}
+                        compact
+                      />
+                    </button>
+                    <span className="mt-2 text-[10px] font-bold text-slate-600">
+                      150 Qs • 1–4 Bubbles • A4 B&amp;W
+                    </span>
+                  </div>
+
+                  {/* Content & Actions */}
+                  <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                    <div className="space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[10px] font-black tracking-wider bg-teal-50 text-teal-800 border border-teal-200 px-2 py-0.5 rounded-md">
+                          {paperLabel}
+                        </span>
+                        <span className="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-md">
+                          Unofficial Practice
+                        </span>
+                      </div>
+
+                      <h3 className="font-black text-base sm:text-lg text-slate-900">
+                        {template.name}
+                      </h3>
+
+                      <ul className="space-y-1 text-xs text-slate-600">
+                        {highlights.map((line) => (
+                          <li key={line} className="flex items-start gap-1.5">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 shrink-0 mt-0.5" />
+                            <span>{line}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          disabled={Boolean(downloadingId)}
+                          onClick={() =>
+                            triggerDownload(template.id, template.config, filename, {
+                              examType: 'CTET',
+                              sourcePage: 'ctet-omr-sheet',
+                            })
+                          }
+                          className="py-2.5 px-3 bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          {isDownloading ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Download className="w-3.5 h-3.5" />
+                          )}
+                          <span>{isDownloading ? 'Generating...' : 'Download PDF'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleLaunchPractice(template)}
+                          className="py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Play className="w-3.5 h-3.5" />
+                          <span>Start Online Practice</span>
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewTemplate(template)}
+                          className="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] rounded-lg transition flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Preview Full A4</span>
+                        </button>
+                        <a
+                          href="https://omrwallah.in/creator"
+                          onClick={(e) => {
+                            if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                              e.preventDefault();
+                              if (onSelectTemplate) onSelectTemplate(template.id);
+                              else onNavigate('creator');
+                            }
+                          }}
+                          className="py-2 px-3 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-[11px] rounded-lg transition flex items-center justify-center gap-1"
+                        >
+                          <span>Customize Sheet</span>
+                          <ArrowRight className="w-3 h-3" />
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Verified Exam Pattern Overview */}
+        <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
+              CTET Exam Pattern Quick Reference (Offline OMR Mode)
+            </h2>
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-800 bg-teal-50 border border-teal-200 px-3 py-1 rounded-lg">
+              <Clock className="w-3.5 h-3.5" />
+              <span>150 Mins • 150 Marks • No Negative Marking</span>
+            </span>
+          </div>
+
+          <div className="overflow-x-auto border border-slate-200 rounded-xl">
+            <table className="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200 text-slate-800 font-bold">
+                  <th className="py-3 px-4">Question Range</th>
+                  <th className="py-3 px-4">Paper 1 (Classes I–V)</th>
+                  <th className="py-3 px-4">Paper 2 (Classes VI–VIII)</th>
+                  <th className="py-3 px-4">Marks</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-slate-600">
+                <tr>
+                  <td className="py-2.5 px-4 font-bold text-slate-900">Q1 – Q30</td>
+                  <td className="py-2.5 px-4">Child Development &amp; Pedagogy</td>
+                  <td className="py-2.5 px-4">Child Development &amp; Pedagogy</td>
+                  <td className="py-2.5 px-4 font-semibold">30</td>
+                </tr>
+                <tr>
+                  <td className="py-2.5 px-4 font-bold text-slate-900">Q31 – Q60</td>
+                  <td className="py-2.5 px-4">Language I (Compulsory)</td>
+                  <td className="py-2.5 px-4">Language I (Compulsory)</td>
+                  <td className="py-2.5 px-4 font-semibold">30</td>
+                </tr>
+                <tr>
+                  <td className="py-2.5 px-4 font-bold text-slate-900">Q61 – Q90</td>
+                  <td className="py-2.5 px-4">Language II (Compulsory)</td>
+                  <td className="py-2.5 px-4">Language II (Compulsory)</td>
+                  <td className="py-2.5 px-4 font-semibold">30</td>
+                </tr>
+                <tr>
+                  <td className="py-2.5 px-4 font-bold text-slate-900">Q91 – Q120</td>
+                  <td className="py-2.5 px-4">Mathematics (30 Qs)</td>
+                  <td className="py-2.5 px-4" rowSpan={2}>
+                    Mathematics &amp; Science (60 Qs) <strong>OR</strong> Social Studies / Social Science (60 Qs)
+                  </td>
+                  <td className="py-2.5 px-4 font-semibold">30 / 60</td>
+                </tr>
+                <tr>
+                  <td className="py-2.5 px-4 font-bold text-slate-900">Q121 – Q150</td>
+                  <td className="py-2.5 px-4">Environmental Studies (30 Qs)</td>
+                  <td className="py-2.5 px-4 font-semibold">30</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* Step-by-Step CTET OMR Sheet Filling Instructions */}
+        <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5">
+          <div className="flex items-center gap-2.5">
+            <ClipboardCheck className="w-5 h-5 text-teal-700" />
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
+              How to Fill the CTET OMR Answer Sheet Without Mistakes
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm text-slate-600 leading-relaxed">
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
+              <h3 className="font-bold text-slate-900">1. Use Only Blue or Black Ballpoint Pen</h3>
+              <p>
+                Darken each circle completely using a good-quality medium-tip ballpoint pen. Never use pencils, gel pens, or ink pens that can smudge during optical scanning.
+              </p>
             </div>
-            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
-              <span className="text-[11px] font-bold text-teal-700 uppercase">Q31 – Q60</span>
-              <h3 className="font-bold text-slate-900 text-sm">Language I (Compulsory)</h3>
-              <p className="text-xs text-slate-600">30 questions testing proficiency in medium of instruction.</p>
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
+              <h3 className="font-bold text-slate-900">2. Double-Check Roll Number &amp; Booklet Code</h3>
+              <p>
+                Write your Roll Number and Main Test Booklet Code carefully in the top boxes, then bubble the matching digits directly below each column—one column at a time.
+              </p>
             </div>
-            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
-              <span className="text-[11px] font-bold text-teal-700 uppercase">Q61 – Q90</span>
-              <h3 className="font-bold text-slate-900 text-sm">Language II (Chosen)</h3>
-              <p className="text-xs text-slate-600">30 questions on comprehension, grammar, and verbal ability.</p>
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
+              <h3 className="font-bold text-slate-900">3. Verify Language I (Q31–60) &amp; Language II (Q61–90)</h3>
+              <p>
+                A frequent CTET mistake is swapping Language I and Language II question ranges. Confirm your chosen Language I and II codes on your admit card before bubbling Q31–90.
+              </p>
             </div>
-            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
-              <span className="text-[11px] font-bold text-teal-700 uppercase">Q91 – Q120</span>
-              <h3 className="font-bold text-slate-900 text-sm">Mathematics / Science</h3>
-              <p className="text-xs text-slate-600">30 questions for Paper 1 Mathematics or Paper 2 Math &amp; Science.</p>
-            </div>
-            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
-              <span className="text-[11px] font-bold text-teal-700 uppercase">Q121 – Q150</span>
-              <h3 className="font-bold text-slate-900 text-sm">EVS / Social Studies</h3>
-              <p className="text-xs text-slate-600">30 questions for Paper 1 Environmental Studies or Paper 2 Social Science.</p>
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
+              <h3 className="font-bold text-slate-900">4. Attempt All 150 Questions (No Negative Marking)</h3>
+              <p>
+                Since CTET carries zero negative marking, bubble every question cleanly using a section-by-section strategy—never leave all 150 bubbles for the last 10 minutes. Also avoid whitener fluid or double-bubbling.
+              </p>
             </div>
           </div>
+
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            In offline pen-and-paper CTET and State TET exams (UPTET, REET, बिहार STET, MPTET), candidates often make mistakes on Q91–150 when switching between Language I/II booklet codes and subject electives. Practicing on a 150-question OMR sheet builds accuracy across all 5 blocks. Check our{' '}
+            Want to build bubbling speed before exam day? Read our{' '}
             <a
               href="https://omrwallah.in/omr-practice"
               onClick={(e) => {
@@ -178,68 +477,130 @@ export const CtetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
             >
               OMR Speed Training Guide
             </a>{' '}
-            and{' '}
+            or jump straight into the{' '}
             <a
-              href="https://omrwallah.in/omr-sheet-for-schools"
+              href="https://omrwallah.in/online-omr-sheet"
               onClick={(e) => {
                 if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                   e.preventDefault();
-                  onNavigate('omr-sheet-for-schools');
+                  onNavigate('online-omr-sheet');
                 }
               }}
               className="text-teal-700 font-bold hover:underline"
             >
-              OMR Sheet for Schools
-            </a>{' '}
-            for educator resources.
+              Online OMR Sheet Simulator
+            </a>
+            .
           </p>
-        </div>
+        </section>
 
-        <div className="space-y-4">
+        {/* FAQs */}
+        <section className="space-y-4">
           <div className="flex items-center gap-2">
             <HelpCircle className="w-5 h-5 text-teal-600" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
-              Frequently Asked Questions
+              Frequently Asked Questions About CTET OMR Sheets
             </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {faqs.map((faq, idx) => (
-              <div key={idx} className="bg-white border border-slate-200 rounded-xl p-5 space-y-2 shadow-xs">
+              <div
+                key={idx}
+                className="bg-white border border-slate-200 rounded-xl p-5 space-y-2 shadow-xs"
+              >
                 <h3 className="font-bold text-slate-900 text-sm sm:text-base">{faq.q}</h3>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{faq.a}</p>
               </div>
             ))}
           </div>
-        </div>
+        </section>
 
         {/* Related Exam OMR Sheets Section */}
         <RelatedToolsSection
-          title="Related Exam OMR Sheets &amp; Tools"
-          subtitle="Explore mock formats for government recruitment, universities, and practice tools."
+          title="Related OMR Sheets &amp; Practice Tools"
+          subtitle="Explore blank printable PDFs, state TET templates, custom sheet creation, and timed digital practice."
           links={relatedExamsAndTools}
           onNavigate={onNavigate}
         />
 
+        {/* Bottom CTA */}
         <div className="p-6 sm:p-8 bg-teal-700 rounded-2xl text-white text-center space-y-4 shadow-md">
-          <h2 className="text-2xl sm:text-3xl font-black">Design CTET Practice Sheet</h2>
+          <h2 className="text-2xl sm:text-3xl font-black">
+            Practice CTET 150Q OMR — On Paper or Online
+          </h2>
           <p className="text-sm sm:text-base text-teal-100 max-w-xl mx-auto">
-            Customize headers, subject sections, and candidate details in minutes.
+            Customize headers and subject blocks in the OMR Creator or start a free 150-question timed practice session now.
           </p>
-          <a
-            href="https://omrwallah.in/creator"
-            onClick={(e) => {
-              if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                e.preventDefault();
-                onNavigate('creator');
-              }
-            }}
-            className="inline-block px-6 py-3 bg-white text-teal-800 hover:bg-teal-50 font-bold text-sm rounded-xl transition shadow-xs"
-          >
-            Open OMR Creator
-          </a>
+          <div className="flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => handleLaunchPractice(paper1Template)}
+              className="px-6 py-3 bg-white text-teal-900 hover:bg-teal-50 font-bold text-sm rounded-xl transition shadow-xs cursor-pointer"
+            >
+              Start 150Q Online Practice
+            </button>
+            <a
+              href="https://omrwallah.in/creator"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  if (onSelectTemplate) onSelectTemplate(paper1Template.id);
+                  else onNavigate('creator');
+                }
+              }}
+              className="inline-block px-6 py-3 bg-teal-900/60 hover:bg-teal-900 text-white border border-teal-400/40 font-bold text-sm rounded-xl transition shadow-xs"
+            >
+              Customize in OMR Creator
+            </a>
+          </div>
         </div>
       </div>
+
+      {/* Full A4 Preview Modal */}
+      <TemplatePreviewModal
+        title={previewTemplate ? `${previewTemplate.name} — Full A4 Preview` : ''}
+        subtitle={
+          previewTemplate
+            ? `${previewTemplate.questions} Questions • 4 Options (1–4) • 4 Columns • Black & White A4`
+            : undefined
+        }
+        config={previewTemplate?.config || null}
+        isDownloading={Boolean(previewTemplate && downloadingId === previewTemplate.id)}
+        unofficialNote="Unofficial practice resource (not affiliated with CBSE/CTET)."
+        onClose={() => setPreviewTemplate(null)}
+        onDownloadPdf={
+          previewTemplate
+            ? () =>
+                triggerDownload(
+                  previewTemplate.id,
+                  previewTemplate.config,
+                  `OMRWallah-${previewTemplate.id}.pdf`,
+                  { examType: 'CTET', sourcePage: 'ctet-omr-sheet-modal' }
+                )
+            : undefined
+        }
+        onStartPractice={
+          previewTemplate
+            ? () => {
+                const tmpl = previewTemplate;
+                setPreviewTemplate(null);
+                handleLaunchPractice(tmpl);
+              }
+            : undefined
+        }
+        onCustomize={
+          previewTemplate
+            ? () => {
+                const tid = previewTemplate.id;
+                setPreviewTemplate(null);
+                if (onSelectTemplate) onSelectTemplate(tid);
+                else onNavigate('creator');
+              }
+            : undefined
+        }
+      />
+
+      {pdfRenderHost}
     </div>
   );
 };
-

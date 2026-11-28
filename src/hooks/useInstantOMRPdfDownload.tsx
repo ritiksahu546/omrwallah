@@ -1,0 +1,58 @@
+import { useState, useCallback } from 'react';
+import { OMRConfig } from '../types/omr';
+import { downloadOMRVectorPdf } from '../utils/pdfGenerator';
+import { trackOMREvent } from '../utils/analytics';
+
+/**
+ * Provides one-click true-vector A4 PDF downloads for any OMRConfig directly on
+ * landing and template pages without requiring login or off-screen DOM rendering.
+ */
+export function useInstantOMRPdfDownload(
+  showToast?: (msg: string, type?: 'success' | 'error' | 'info') => void
+) {
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  const triggerDownload = useCallback(
+    async (
+      id: string,
+      config: OMRConfig,
+      filename: string,
+      meta?: { examType?: string; sourcePage?: string }
+    ) => {
+      if (downloadingId) return;
+      setDownloadingId(id);
+
+      showToast?.('Generating vector A4 PDF...', 'info');
+
+      try {
+        const safeName = filename.endsWith('.pdf') ? filename : `${filename}.pdf`;
+        const monoConfig: OMRConfig = {
+          ...config,
+          printMode: 'monochrome',
+        };
+        const ok = await downloadOMRVectorPdf(monoConfig, safeName);
+        if (ok) {
+          trackOMREvent('pdf_downloaded', {
+            template_id: id,
+            exam_type: meta?.examType,
+            question_count: config.questionsCount,
+            options_count: config.optionsCount,
+            source_page: meta?.sourcePage,
+          });
+          showToast?.(`Downloaded ${safeName} (A4 vector print-ready)`, 'success');
+        } else {
+          showToast?.('Could not generate PDF. Please try opening the sheet in Creator.', 'error');
+        }
+      } finally {
+        setDownloadingId(null);
+      }
+    },
+    [downloadingId, showToast]
+  );
+
+  return {
+    downloadingId,
+    triggerDownload,
+    pdfRenderHost: null,
+  };
+}

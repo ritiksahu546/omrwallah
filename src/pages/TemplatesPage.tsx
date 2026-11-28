@@ -1,63 +1,180 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { TEMPLATES_DATA } from '../data/templates';
-import { OMRSheetRenderer } from '../components/omr/OMRSheetRenderer';
-import { Search, Sparkles, Filter, Layers, ArrowRight, ArrowLeft } from 'lucide-react';
+import { OMRTemplate, PracticeLaunchConfig } from '../types/omr';
+import { TemplateMiniPreview } from '../components/omr/TemplateMiniPreview';
+import { TemplatePreviewModal } from '../components/omr/TemplatePreviewModal';
+import { Breadcrumbs } from '../components/common/Breadcrumbs';
+import { useInstantOMRPdfDownload } from '../hooks/useInstantOMRPdfDownload';
+import {
+  Search,
+  ArrowRight,
+  Eye,
+  Download,
+  Play,
+  Layers,
+  Loader2,
+  AlertTriangle,
+  Sliders,
+} from 'lucide-react';
 
 interface TemplatesPageProps {
   onSelectTemplate: (templateId: string) => void;
+  onStartPractice?: (preset: PracticeLaunchConfig) => void;
   onNavigate?: (route: string) => void;
+  showToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
+}
+
+const EXAM_FILTERS = [
+  'All Exams',
+  'CTET',
+  'NEET',
+  'UPSC',
+  'MPPSC',
+  'UPTET',
+  'MP TET',
+  'REET',
+  'General',
+] as const;
+
+const QUESTION_COUNT_FILTERS = [
+  { id: 'all', label: 'All Counts' },
+  { id: '25-50', label: '25–50 Qs' },
+  { id: '80-90', label: '80–90 Qs' },
+  { id: '100', label: '100 Qs' },
+  { id: '150', label: '150 Qs' },
+  { id: '180-200', label: '180–200 Qs' },
+] as const;
+
+type QuestionCountFilterId = (typeof QUESTION_COUNT_FILTERS)[number]['id'];
+
+function matchesQuestionCountFilter(questions: number, filterId: QuestionCountFilterId): boolean {
+  switch (filterId) {
+    case '25-50':
+      return questions <= 50;
+    case '80-90':
+      return questions >= 80 && questions <= 90;
+    case '100':
+      return questions === 100;
+    case '150':
+      return questions === 150;
+    case '180-200':
+      return questions >= 180;
+    default:
+      return true;
+  }
 }
 
 export const TemplatesPage: React.FC<TemplatesPageProps> = ({
   onSelectTemplate,
+  onStartPractice,
   onNavigate,
+  showToast,
 }) => {
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [selectedExam, setSelectedExam] = useState<string>('All Exams');
+  const [selectedCount, setSelectedCount] = useState<QuestionCountFilterId>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [previewTemplate, setPreviewTemplate] = useState<OMRTemplate | null>(null);
 
-  const categories = ['All', 'School', 'Coaching', 'Competitive', 'Practice', 'Blank'];
+  const { downloadingId, triggerDownload, pdfRenderHost } = useInstantOMRPdfDownload(showToast);
 
-  const filteredTemplates = TEMPLATES_DATA.filter((tmpl) => {
-    const matchesCat = selectedCategory === 'All' || tmpl.category === selectedCategory;
-    const matchesSearch =
-      tmpl.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      tmpl.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCat && matchesSearch;
-  });
+  // Support optional ?q= query param from search or deep links
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('q');
+    if (q) {
+      setSearchQuery(q.trim());
+    }
+    const exam = params.get('exam');
+    if (exam && (EXAM_FILTERS as readonly string[]).includes(exam)) {
+      setSelectedExam(exam);
+    }
+  }, []);
+
+  const filteredTemplates = useMemo(() => {
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+    return TEMPLATES_DATA.filter((tmpl) => {
+      const matchesExam =
+        selectedExam === 'All Exams' || (tmpl.examTag || 'General') === selectedExam;
+      const matchesCount = matchesQuestionCountFilter(tmpl.questions, selectedCount);
+      const matchesSearch =
+        !normalizedQuery ||
+        tmpl.name.toLowerCase().includes(normalizedQuery) ||
+        tmpl.description.toLowerCase().includes(normalizedQuery) ||
+        (tmpl.examTag || '').toLowerCase().includes(normalizedQuery) ||
+        tmpl.category.toLowerCase().includes(normalizedQuery) ||
+        `${tmpl.questions}`.includes(normalizedQuery);
+      return matchesExam && matchesCount && matchesSearch;
+    });
+  }, [selectedExam, selectedCount, searchQuery]);
+
+  const handleLaunchPractice = (tmpl: OMRTemplate) => {
+    if (onStartPractice) {
+      onStartPractice({
+        id: tmpl.id,
+        name: tmpl.name,
+        questionsCount: tmpl.questions,
+        durationMinutes:
+          tmpl.durationMinutes ||
+          (tmpl.questions <= 25
+            ? 20
+            : tmpl.questions <= 50
+            ? 45
+            : tmpl.questions <= 100
+            ? 120
+            : tmpl.questions <= 150
+            ? 150
+            : 180),
+        optionsCount: tmpl.options === 5 ? 5 : 4,
+        sections: tmpl.config.sections,
+        examType: tmpl.examTag || tmpl.category,
+      });
+    } else if (onNavigate) {
+      onNavigate('practice');
+    }
+  };
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 w-full max-w-full overflow-x-hidden">
-      
+      <Breadcrumbs
+        items={[
+          { label: 'Home', route: 'home', path: '/' },
+          { label: 'OMR Sheet Templates' },
+        ]}
+        onNavigate={onNavigate}
+      />
+
       {/* Top Header */}
-      <div className="flex flex-col md:flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 w-full">
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-          {onNavigate && (
-            <button
-              type="button"
-              onClick={() => onNavigate('dashboard')}
-              className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors cursor-pointer shrink-0 shadow-2xs"
-              title="Return to Dashboard"
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 w-full">
+        <div className="min-w-0 space-y-1.5">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight">
+            Free Printable OMR Sheet Templates Library
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-600 max-w-3xl leading-relaxed">
+            Preview, download black-and-white A4 printable PDFs, customize in the OMR Creator, or start online timed practice without login. Filter by competitive exam (CTET, NEET, UPSC, MPPSC, UPTET, MP TET, REET) or question count. Looking for plain blank sheets? Visit our{' '}
+            <a
+              href="https://omrwallah.in/omr-sheet-pdf"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0 && onNavigate) {
+                  e.preventDefault();
+                  onNavigate('omr-sheet-pdf');
+                }
+              }}
+              className="text-blue-600 font-bold hover:underline"
             >
-              <ArrowLeft className="w-4 h-4" />
-              <span className="hidden sm:inline whitespace-nowrap">Dashboard</span>
-            </button>
-          )}
-          <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900 tracking-tight whitespace-nowrap">
-              Choose a Template
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-              Start with a ready-made template and customize it your way
-            </p>
-          </div>
+              Blank OMR Sheet PDF Downloads
+            </a>
+            .
+          </p>
         </div>
 
         {/* Search Input */}
-        <div className="relative w-full lg:w-72 max-w-full">
+        <div className="relative w-full lg:w-80 max-w-full shrink-0">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
           <input
             type="text"
-            placeholder="Search templates..."
+            placeholder="Search CTET, NEET, UPSC, 150Q..."
+            aria-label="Search OMR sheet templates"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 shadow-2xs"
@@ -65,91 +182,232 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
         </div>
       </div>
 
-      {/* Category Filter Pills (matching reference image #3) */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none w-full max-w-full">
-        {categories.map((cat) => (
-          <button
-            key={cat}
-            type="button"
-            onClick={() => setSelectedCategory(cat)}
-            className={`px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs font-bold rounded-xl border transition-all whitespace-nowrap cursor-pointer ${
-              selectedCategory === cat
-                ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
-            }`}
-          >
-            {cat}
-          </button>
-        ))}
+      {/* Exam-wise & Question-count Filter Controls */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-2xs space-y-3">
+        {/* Exam Filters */}
+        <div className="space-y-1.5">
+          <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+            Filter by Exam
+          </span>
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+            {EXAM_FILTERS.map((exam) => (
+              <button
+                key={exam}
+                type="button"
+                onClick={() => setSelectedExam(exam)}
+                className={`px-3 py-1.5 text-xs font-bold rounded-xl border transition-all whitespace-nowrap cursor-pointer ${
+                  selectedExam === exam
+                    ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-400'
+                }`}
+              >
+                {exam}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Question Count Filters */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mr-1 shrink-0">
+              Questions:
+            </span>
+            {QUESTION_COUNT_FILTERS.map((cnt) => (
+              <button
+                key={cnt.id}
+                type="button"
+                onClick={() => setSelectedCount(cnt.id)}
+                className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition-all whitespace-nowrap cursor-pointer ${
+                  selectedCount === cnt.id
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white text-slate-700 border-slate-300 hover:border-slate-500'
+                }`}
+              >
+                {cnt.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="text-xs font-semibold text-slate-500 shrink-0">
+            Showing <strong className="text-slate-900">{filteredTemplates.length}</strong> of{' '}
+            {TEMPLATES_DATA.length} templates
+          </div>
+        </div>
+      </div>
+
+      {/* Unofficial Practice Notice */}
+      <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2.5 text-amber-950 text-xs">
+        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <p>
+          <strong>Unofficial Practice Templates:</strong> Exam-specific OMR templates (CTET, NEET, UPSC, MPPSC, UPTET, MP TET, REET) are unofficial educational practice formats based on published exam patterns. OMRWallah is not affiliated with CBSE, NTA, UPSC, MPPSC, RBSE, or any government exam board.
+        </p>
       </div>
 
       {/* Templates Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-        {filteredTemplates.map((tmpl) => (
-          <div
-            key={tmpl.id}
-            className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col justify-between group"
+      {filteredTemplates.length === 0 ? (
+        <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-2">
+          <p className="text-sm font-bold text-slate-800">No templates match your filter.</p>
+          <p className="text-xs text-slate-500">
+            Clear your search or reset filters to view all {TEMPLATES_DATA.length} printable OMR templates.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedExam('All Exams');
+              setSelectedCount('all');
+              setSearchQuery('');
+            }}
+            className="mt-2 px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 cursor-pointer"
           >
-            {/* Sheet Scaled Preview */}
-            <div className="p-4 bg-slate-100/70 border-b border-slate-200 flex justify-center items-center h-64 overflow-hidden relative">
-              <div className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/5 transition-colors z-10 pointer-events-none" />
-              
-              {/* Scaled A4 Preview */}
-              <div className="w-[180px] h-[254px] bg-white shadow-md rounded-sm overflow-hidden scale-[0.6] origin-center pointer-events-none border border-slate-300">
-                <OMRSheetRenderer config={tmpl.config} interactive={false} />
-              </div>
+            Reset All Filters
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          {filteredTemplates.map((tmpl) => {
+            const isThisDownloading = downloadingId === tmpl.id;
+            const filename = `OMRWallah-${tmpl.id}-${tmpl.questions}Q.pdf`;
+            return (
+              <article
+                key={tmpl.id}
+                className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col justify-between group"
+              >
+                {/* Sheet Visual Preview */}
+                <div className="p-4 bg-slate-100/75 border-b border-slate-200 flex justify-center items-center h-64 overflow-hidden relative">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewTemplate(tmpl)}
+                    className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-sm transition-transform group-hover:scale-[1.03]"
+                    aria-label={`Preview full A4 layout for ${tmpl.name}`}
+                    title={`Click to preview full A4 sheet for ${tmpl.name}`}
+                  >
+                    <TemplateMiniPreview
+                      config={tmpl.config}
+                      columns={tmpl.columns}
+                      options={tmpl.options}
+                      questions={tmpl.questions}
+                    />
+                  </button>
 
-              {tmpl.badge && (
-                <span className="absolute top-3 right-3 z-20 text-[10px] font-black uppercase tracking-wider bg-white text-blue-700 border border-blue-200 px-2 py-0.5 rounded-full shadow-xs">
-                  {tmpl.badge}
-                </span>
-              )}
-            </div>
+                  <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
+                    {tmpl.isUnofficialPractice ? (
+                      <span className="text-[10px] font-bold bg-amber-50/95 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-md shadow-2xs">
+                        Unofficial Practice
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-bold bg-white/95 text-slate-700 border border-slate-200 px-2 py-0.5 rounded-md shadow-2xs">
+                        {tmpl.category}
+                      </span>
+                    )}
 
-            {/* Template Info */}
-            <div className="p-5 flex-1 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <h3 className="font-extrabold text-base text-slate-900">
-                    {tmpl.name}
-                  </h3>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
-                    {tmpl.questions} Qs
+                    {tmpl.badge && (
+                      <span className="text-[10px] font-black uppercase tracking-wider bg-white text-blue-700 border border-blue-200 px-2 py-0.5 rounded-md shadow-2xs">
+                        {tmpl.badge}
+                      </span>
+                    )}
+                  </div>
+
+                  <span className="absolute bottom-2.5 left-3 z-20 text-[10px] font-bold bg-white/95 text-slate-700 border border-slate-200 px-2 py-0.5 rounded-md shadow-2xs">
+                    {tmpl.columns} {tmpl.columns === 1 ? 'Col' : 'Cols'} • {tmpl.options} Options • A4 B&amp;W
                   </span>
                 </div>
 
-                <p className="text-xs text-slate-500 leading-relaxed mb-4">
-                  {tmpl.description}
-                </p>
-              </div>
+                {/* Template Info & Actions */}
+                <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                  <div>
+                    <div className="flex items-start justify-between gap-2 mb-1.5">
+                      <h2 className="font-extrabold text-base text-slate-900 leading-snug">
+                        {tmpl.name}
+                      </h2>
+                      <span className="text-xs font-black px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 shrink-0">
+                        {tmpl.questions} Qs
+                      </span>
+                    </div>
 
-              <a
-                href="https://omrwallah.in/creator"
-                onClick={(e) => {
-                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                    e.preventDefault();
-                    onSelectTemplate(tmpl.id);
-                  }
-                }}
-                className="w-full py-2.5 bg-blue-50 hover:bg-blue-600 text-blue-600 hover:text-white font-bold text-xs rounded-xl border border-blue-200 hover:border-blue-600 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <span>Use Template</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </a>
-            </div>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      {tmpl.description}
+                    </p>
+                  </div>
 
-          </div>
-        ))}
-      </div>
+                  <div className="space-y-2">
+                    {/* Primary Row: Download PDF + Start Online Practice */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        disabled={Boolean(downloadingId)}
+                        onClick={() =>
+                          triggerDownload(tmpl.id, tmpl.config, filename, {
+                            examType: tmpl.examTag || tmpl.category,
+                            sourcePage: 'templates',
+                          })
+                        }
+                        className="py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        {isThisDownloading ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Download className="w-3.5 h-3.5" />
+                        )}
+                        <span>{isThisDownloading ? 'PDF...' : 'Download PDF'}</span>
+                      </button>
 
-      {/* Crawlable Template Selection Guide & Exam Links */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6 mt-8">
+                      <button
+                        type="button"
+                        onClick={() => handleLaunchPractice(tmpl)}
+                        className="py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                        <span>Start Practice</span>
+                      </button>
+                    </div>
+
+                    {/* Secondary Row: Preview + Customize */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewTemplate(tmpl)}
+                        className="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl border border-slate-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Preview A4</span>
+                      </button>
+
+                      <a
+                        href="https://omrwallah.in/creator"
+                        onClick={(e) => {
+                          if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                            e.preventDefault();
+                            onSelectTemplate(tmpl.id);
+                          }
+                        }}
+                        className="py-2 px-3 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs rounded-xl border border-slate-300 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Sliders className="w-3.5 h-3.5 text-blue-600" />
+                        <span>Customize</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Template Comparison Summary Table */}
+      <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5 mt-8">
         <div className="space-y-2">
+          <div className="inline-flex items-center gap-1.5 text-blue-600 text-xs font-bold uppercase tracking-wider">
+            <Layers className="w-3.5 h-3.5" />
+            <span>Template Specifications</span>
+          </div>
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
-            Print-Ready A4 OMR Sheet Templates for Every Examination
+            Compare All {TEMPLATES_DATA.length} Print-Ready A4 OMR Templates
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            Every template in the OMRWallah library is formatted to exact A4 specifications (210mm × 297mm) with high-contrast bubbles and 4-corner optical registration markers. Select any pre-configured sheet above to open it in our{' '}
+            Every template is calibrated to standard A4 paper (210mm × 297mm) with 4-corner optical registration marks and crisp black-and-white bubble borders. Open any format in the{' '}
             <a
               href="https://omrwallah.in/creator"
               onClick={(e) => {
@@ -161,16 +419,73 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
               className="text-blue-600 font-bold hover:underline"
             >
               Custom OMR Sheet Creator
-            </a>
-            , where you can personalize institute headers, roll number digits, and instructions before exporting a clean PDF.
+            </a>{' '}
+            to adjust question counts (5 to 200 questions), institute headers, roll number digits, or subject sections before printing.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div className="overflow-x-auto border border-slate-200 rounded-xl">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
+                <th className="py-2.5 px-3">Template Name</th>
+                <th className="py-2.5 px-3">Exam</th>
+                <th className="py-2.5 px-3">Questions</th>
+                <th className="py-2.5 px-3">Bubble Labels</th>
+                <th className="py-2.5 px-3">Columns</th>
+                <th className="py-2.5 px-3">Roll Digits</th>
+                <th className="py-2.5 px-3">Recommended Use</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-slate-600">
+              {TEMPLATES_DATA.map((tmpl) => {
+                const labels = (tmpl.config.optionLabels || ['A', 'B', 'C', 'D']).slice(
+                  0,
+                  tmpl.options
+                );
+                return (
+                  <tr key={tmpl.id} className="hover:bg-slate-50/70">
+                    <td className="py-2.5 px-3 font-bold text-slate-900 whitespace-nowrap">
+                      {tmpl.name}
+                    </td>
+                    <td className="py-2.5 px-3 whitespace-nowrap">
+                      {tmpl.examTag || tmpl.category}
+                    </td>
+                    <td className="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">
+                      {tmpl.questions} Qs{tmpl.config.sheetsPerPage === 2 ? ' (2-Up)' : ''}
+                    </td>
+                    <td className="py-2.5 px-3 whitespace-nowrap">{labels.join(', ')}</td>
+                    <td className="py-2.5 px-3 whitespace-nowrap">{tmpl.columns}</td>
+                    <td className="py-2.5 px-3 whitespace-nowrap">
+                      {tmpl.config.rollNumberDigits || 7} Digits
+                    </td>
+                    <td className="py-2.5 px-3 min-w-[220px]">{tmpl.description}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Internal Links Hub */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs pt-2">
           <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
-            <h3 className="font-bold text-slate-900 text-sm">Competitive Entrance Templates</h3>
+            <h3 className="font-bold text-slate-900 text-sm">Competitive Entrance Guides</h3>
             <p className="text-slate-600 leading-relaxed">
-              Includes 180Q &amp; 200Q layouts for{' '}
+              Explore detailed pattern breakdowns for{' '}
+              <a
+                href="https://omrwallah.in/ctet-omr-sheet"
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0 && onNavigate) {
+                    e.preventDefault();
+                    onNavigate('ctet-omr-sheet');
+                  }
+                }}
+                className="text-blue-600 font-semibold hover:underline"
+              >
+                CTET (150Q Paper 1 &amp; 2)
+              </a>
+              ,{' '}
               <a
                 href="https://omrwallah.in/neet-omr-sheet"
                 onClick={(e) => {
@@ -183,7 +498,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
               >
                 NEET UG
               </a>
-              , 75Q–90Q PCM sheets for{' '}
+              ,{' '}
               <a
                 href="https://omrwallah.in/jee-omr-sheet"
                 onClick={(e) => {
@@ -196,7 +511,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
               >
                 JEE Main
               </a>
-              , 100Q 4-column sheets for{' '}
+              ,{' '}
               <a
                 href="https://omrwallah.in/ssc-omr-sheet"
                 onClick={(e) => {
@@ -209,20 +524,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
               >
                 SSC &amp; State PSC
               </a>
-              , 150Q formats for{' '}
-              <a
-                href="https://omrwallah.in/ctet-omr-sheet"
-                onClick={(e) => {
-                  if (!e.ctrlKey && !e.metaKey && e.button === 0 && onNavigate) {
-                    e.preventDefault();
-                    onNavigate('ctet-omr-sheet');
-                  }
-                }}
-                className="text-blue-600 font-semibold hover:underline"
-              >
-                CTET
-              </a>
-              , and 50Q sheets for{' '}
+              , and{' '}
               <a
                 href="https://omrwallah.in/cuet-omr-sheet"
                 onClick={(e) => {
@@ -233,16 +535,29 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                 }}
                 className="text-blue-600 font-semibold hover:underline"
               >
-                CUET
+                CUET (50Q)
               </a>
               .
             </p>
           </div>
 
           <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
-            <h3 className="font-bold text-slate-900 text-sm">Schools &amp; Coaching Test Series</h3>
+            <h3 className="font-bold text-slate-900 text-sm">Blank Printable A4 PDFs</h3>
             <p className="text-slate-600 leading-relaxed">
-              Explore specialized formats in our{' '}
+              Download clean blank 50, 100, 150, and 200 question monochrome sheets from our{' '}
+              <a
+                href="https://omrwallah.in/omr-sheet-pdf"
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0 && onNavigate) {
+                    e.preventDefault();
+                    onNavigate('omr-sheet-pdf');
+                  }
+                }}
+                className="text-blue-600 font-semibold hover:underline"
+              >
+                OMR Sheet PDF Download
+              </a>{' '}
+              page, or explore classroom workflows in{' '}
               <a
                 href="https://omrwallah.in/omr-sheet-for-schools"
                 onClick={(e) => {
@@ -266,29 +581,29 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                 }}
                 className="text-blue-600 font-semibold hover:underline"
               >
-                OMR for Coaching Institutes
-              </a>{' '}
-              guides, including 2-sheets-per-page classroom quiz layouts.
+                OMR for Coaching
+              </a>
+              .
             </p>
           </div>
 
           <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
-            <h3 className="font-bold text-slate-900 text-sm">Digital Practice &amp; PDF Printing</h3>
+            <h3 className="font-bold text-slate-900 text-sm">Online Digital OMR Practice</h3>
             <p className="text-slate-600 leading-relaxed">
-              Review A4 printing guidelines on our{' '}
+              Practice timed bubbling directly on mobile or desktop using our{' '}
               <a
-                href="https://omrwallah.in/omr-sheet-pdf"
+                href="https://omrwallah.in/online-omr-sheet"
                 onClick={(e) => {
                   if (!e.ctrlKey && !e.metaKey && e.button === 0 && onNavigate) {
                     e.preventDefault();
-                    onNavigate('omr-sheet-pdf');
+                    onNavigate('online-omr-sheet');
                   }
                 }}
                 className="text-blue-600 font-semibold hover:underline"
               >
-                OMR Sheet PDF Download
+                Online OMR Sheet Simulator
               </a>{' '}
-              page or practice timed bubbling directly on screen in our{' '}
+              or jump straight into the{' '}
               <a
                 href="https://omrwallah.in/practice"
                 onClick={(e) => {
@@ -299,7 +614,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                 }}
                 className="text-blue-600 font-semibold hover:underline"
               >
-                Online OMR Practice Portal
+                Practice Portal
               </a>
               .
             </p>
@@ -307,6 +622,59 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
         </div>
       </section>
 
+      {/* Interactive Full A4 Sheet Preview Modal */}
+      <TemplatePreviewModal
+        title={previewTemplate ? `${previewTemplate.name} — Full A4 Sheet Preview` : ''}
+        subtitle={
+          previewTemplate
+            ? `${previewTemplate.questions} Questions • ${previewTemplate.options} Options • ${previewTemplate.columns} ${
+                previewTemplate.columns === 1 ? 'Column' : 'Columns'
+              } • Calibrated A4 (210mm × 297mm)`
+            : undefined
+        }
+        config={previewTemplate?.config || null}
+        isDownloading={Boolean(previewTemplate && downloadingId === previewTemplate.id)}
+        unofficialNote={
+          previewTemplate?.isUnofficialPractice
+            ? 'Unofficial practice template for self-study only.'
+            : undefined
+        }
+        onClose={() => setPreviewTemplate(null)}
+        onDownloadPdf={
+          previewTemplate
+            ? () =>
+                triggerDownload(
+                  previewTemplate.id,
+                  previewTemplate.config,
+                  `OMRWallah-${previewTemplate.id}-${previewTemplate.questions}Q.pdf`,
+                  {
+                    examType: previewTemplate.examTag || previewTemplate.category,
+                    sourcePage: 'templates-modal',
+                  }
+                )
+            : undefined
+        }
+        onStartPractice={
+          previewTemplate
+            ? () => {
+                const tmpl = previewTemplate;
+                setPreviewTemplate(null);
+                handleLaunchPractice(tmpl);
+              }
+            : undefined
+        }
+        onCustomize={
+          previewTemplate
+            ? () => {
+                const id = previewTemplate.id;
+                setPreviewTemplate(null);
+                onSelectTemplate(id);
+              }
+            : undefined
+        }
+      />
+
+      {pdfRenderHost}
     </div>
   );
 };

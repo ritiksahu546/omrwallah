@@ -259,7 +259,11 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
     onClose();
   };
 
-  const countFilled = Object.keys(answers).length;
+  const countFilled = Array.from({ length: qCount }, (_, i) => i + 1).filter((qNo) => {
+    const val = answers[qNo]?.trim().toUpperCase();
+    return Boolean(val && currentOptionsList.includes(val));
+  }).length;
+  const missingAnswersCount = Math.max(0, qCount - countFilled);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
@@ -678,14 +682,19 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
         {/* Footer Actions */}
         <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-3">
           <div className="text-xs text-slate-500">
-            {countFilled > 0 ? (
+            {missingAnswersCount === 0 ? (
               <span className="font-bold text-emerald-600 flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                {countFilled} of {qCount} answers configured
+                All {qCount} answers configured (Complete)
+              </span>
+            ) : countFilled > 0 ? (
+              <span className="font-bold text-amber-600 flex items-center gap-1">
+                <AlertCircle className="w-3.5 h-3.5" />
+                {countFilled}/{qCount} set • {missingAnswersCount} missing
               </span>
             ) : (
-              <span className="text-slate-400">
-                Koi answer set nahi hai (Empty Key)
+              <span className="text-amber-600 font-semibold">
+                {qCount} of {qCount} answers missing (Empty Key)
               </span>
             )}
           </div>

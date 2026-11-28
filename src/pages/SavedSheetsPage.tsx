@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { OMRConfig } from '../types/omr';
 import { OMRSheetRenderer } from '../components/omr/OMRSheetRenderer';
-import { downloadOMRPdf, printOMRSheet } from '../utils/pdfGenerator';
 import {
   FileText,
   Plus,

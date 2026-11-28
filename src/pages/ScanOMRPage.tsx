@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import {
   Camera,
   Upload,
@@ -84,10 +84,13 @@ export const ScanOMRPage: React.FC<ScanOMRPageProps> = ({
   const activeConfig: OMRConfig = selectedTemplate?.config || DEFAULT_OMR_CONFIG;
   const totalQuestions = selectedTemplate?.questions || activeConfig.questionsCount || 30;
   const optionsCount = activeConfig.optionsCount || 4;
-  const optionLabels =
-    activeConfig.optionLabels && activeConfig.optionLabels.length >= optionsCount
-      ? activeConfig.optionLabels.slice(0, optionsCount)
-      : ['A', 'B', 'C', 'D', 'E'].slice(0, optionsCount);
+  const optionLabels = useMemo(
+    () =>
+      activeConfig.optionLabels && activeConfig.optionLabels.length >= optionsCount
+        ? activeConfig.optionLabels.slice(0, optionsCount)
+        : ['A', 'B', 'C', 'D', 'E'].slice(0, optionsCount),
+    [activeConfig.optionLabels, optionsCount]
+  );
 
   // Answer key state persisted per template (no synthetic/random fallback)
   const [answerKey, setAnswerKey] = useState<Record<number, string>>(() => {
@@ -97,6 +100,27 @@ export const ScanOMRPage: React.FC<ScanOMRPageProps> = ({
     } catch {}
     return {};
   });
+
+  const { validAnswerKey, configuredKeyCount, missingKeyQuestions } = useMemo(() => {
+    const valid: Record<number, string> = {};
+    const missing: number[] = [];
+    for (let qNum = 1; qNum <= totalQuestions; qNum++) {
+      const val = answerKey[qNum]?.trim().toUpperCase();
+      if (val && optionLabels.includes(val)) {
+        valid[qNum] = val;
+      } else {
+        missing.push(qNum);
+      }
+    }
+    return {
+      validAnswerKey: valid,
+      configuredKeyCount: Object.keys(valid).length,
+      missingKeyQuestions: missing,
+    };
+  }, [answerKey, totalQuestions, optionLabels]);
+
+  const missingKeyCount = missingKeyQuestions.length;
+  const isAnswerKeyComplete = missingKeyCount === 0;
 
   const [showAnswerKeyEditor, setShowAnswerKeyEditor] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -325,22 +349,30 @@ export const ScanOMRPage: React.FC<ScanOMRPageProps> = ({
 
   // Finalize evaluation and compute scorecard with selected marking scheme
   const handleCompleteEvaluation = () => {
-    const validKey: Record<number, string> = {};
-    for (let qNum = 1; qNum <= totalQuestions; qNum++) {
-      const val = answerKey[qNum]?.trim().toUpperCase();
-      if (val && optionLabels.includes(val)) {
-        validKey[qNum] = val;
-      }
-    }
-
-    if (Object.keys(validKey).length === 0) {
+    if (configuredKeyCount === 0) {
       setShowAnswerKeyEditor(true);
       showToast(
-        'Answer Key is empty! Please configure the official Answer Key above before evaluating the scanned sheet.',
+        `Answer Key is empty (${totalQuestions} of ${totalQuestions} answers missing). Please configure all ${totalQuestions} official answers before generating a final score.`,
         'error'
       );
       return;
     }
+
+    if (missingKeyCount > 0) {
+      setShowAnswerKeyEditor(true);
+      const missingPreview = missingKeyQuestions
+        .slice(0, 5)
+        .map((q) => `Q.${q}`)
+        .join(', ');
+      const suffix = missingKeyCount > 5 ? ', ...' : '';
+      showToast(
+        `Incomplete Answer Key: ${missingKeyCount} of ${totalQuestions} answer${missingKeyCount === 1 ? '' : 's'} missing (${missingPreview}${suffix}). Fill all missing answers to prevent a misleading final score.`,
+        'error'
+      );
+      return;
+    }
+
+    const validKey = validAnswerKey;
 
     const scheme =
       MARKING_SCHEMES.find((s) => s.id === markingSchemeId) || MARKING_SCHEMES[0];
@@ -484,25 +516,20 @@ export const ScanOMRPage: React.FC<ScanOMRPageProps> = ({
                 Configure Official Answer Key ({totalQuestions} Questions)
               </h3>
               <p className="text-xs text-slate-500">
-                Set the correct options ({optionLabels.join('–')}) before or after scanning. A configured Answer Key is required to calculate a score.
+                Set the correct options ({optionLabels.join('–')}) for all {totalQuestions} questions before finalizing. A complete Answer Key is required to calculate an accurate final score.
               </p>
             </div>
             <div className="flex items-center gap-2 self-start sm:self-auto">
               <span
                 className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
-                  Object.keys(answerKey).filter(
-                    (q) => Number(q) >= 1 && Number(q) <= totalQuestions && optionLabels.includes(answerKey[Number(q)])
-                  ).length > 0
+                  isAnswerKeyComplete
                     ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
                     : 'text-amber-700 bg-amber-50 border-amber-200'
                 }`}
               >
-                {
-                  Object.keys(answerKey).filter(
-                    (q) => Number(q) >= 1 && Number(q) <= totalQuestions && optionLabels.includes(answerKey[Number(q)])
-                  ).length
-                }
-                /{totalQuestions} Set
+                {isAnswerKeyComplete
+                  ? `${configuredKeyCount}/${totalQuestions} Complete`
+                  : `${configuredKeyCount}/${totalQuestions} Set • ${missingKeyCount} Missing`}
               </span>
               {Object.keys(answerKey).length > 0 && (
                 <button
@@ -522,13 +549,31 @@ export const ScanOMRPage: React.FC<ScanOMRPageProps> = ({
             </div>
           </div>
 
+          {missingKeyCount > 0 && (
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2 text-xs text-amber-900">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <span>
+                <strong>Incomplete Answer Key:</strong> {missingKeyCount} of {totalQuestions} answer{missingKeyCount === 1 ? '' : 's'} missing
+                {missingKeyCount <= 8
+                  ? ` (${missingKeyQuestions.map((q) => `Q.${q}`).join(', ')})`
+                  : ` (e.g., ${missingKeyQuestions.slice(0, 6).map((q) => `Q.${q}`).join(', ')}...)`}
+                . Complete all {totalQuestions} answers to prevent a misleading final score.
+              </span>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-10 gap-2.5 max-h-64 overflow-y-auto p-1">
             {Array.from({ length: totalQuestions }).map((_, idx) => {
               const qNum = idx + 1;
+              const hasValidKey = Boolean(validAnswerKey[qNum]);
               return (
                 <div
                   key={qNum}
-                  className="bg-slate-50 border border-slate-200 rounded-lg p-2 flex flex-col items-center gap-1.5"
+                  className={`border rounded-lg p-2 flex flex-col items-center gap-1.5 ${
+                    hasValidKey
+                      ? 'bg-emerald-50/40 border-emerald-200'
+                      : 'bg-amber-50/30 border-amber-200'
+                  }`}
                 >
                   <span className="text-[11px] font-mono font-bold text-slate-600">
                     Q.{qNum}
@@ -1236,6 +1281,24 @@ export const ScanOMRPage: React.FC<ScanOMRPageProps> = ({
                   );
                 })}
               </div>
+
+              {missingKeyCount > 0 && (
+                <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-900">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span>
+                      <strong>{missingKeyCount} of {totalQuestions} answer{missingKeyCount === 1 ? '' : 's'} missing</strong> in the Answer Key. Complete all answers before generating a final scorecard.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowAnswerKeyEditor(true)}
+                    className="font-bold text-amber-800 underline shrink-0 self-start sm:self-auto cursor-pointer"
+                  >
+                    Complete Answer Key
+                  </button>
+                </div>
+              )}
 
               <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
                 <span className="text-xs text-slate-500 font-medium">

@@ -167,21 +167,21 @@ export const OMREditorAdvancedTab: React.FC<OMREditorAdvancedTabProps> = ({
           type="text"
           value={config.footerText}
           onChange={(e) => onChange({ footerText: e.target.value })}
-          placeholder="e.g. OMRWallah • Verified Scanner Compatible Sheet"
+          placeholder="e.g. OMRWallah • Printable A4 OMR Answer Sheet"
           className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
         />
       </div>
 
-      {/* 3. Machine Readable Codes */}
+      {/* 3. Sheet Identification Codes */}
       <div className="space-y-2 border border-slate-200 rounded-xl p-3 bg-white">
         <span className="block text-xs font-bold text-slate-800 mb-1">
-          Machine Readable Codes
+          Sheet Identification Codes
         </span>
 
         <label className="flex items-center justify-between py-1 px-1 hover:bg-slate-50 rounded-lg cursor-pointer">
           <div className="flex items-center gap-2">
             <Barcode className="w-4 h-4 text-slate-600" />
-            <span className="text-xs font-semibold text-slate-700">OMR Barcode Identifier</span>
+            <span className="text-xs font-semibold text-slate-700">Code 128 Sheet Barcode</span>
           </div>
           <input
             type="checkbox"
@@ -194,7 +194,7 @@ export const OMREditorAdvancedTab: React.FC<OMREditorAdvancedTabProps> = ({
         <label className="flex items-center justify-between py-1 px-1 hover:bg-slate-50 rounded-lg cursor-pointer">
           <div className="flex items-center gap-2">
             <QrCode className="w-4 h-4 text-slate-600" />
-            <span className="text-xs font-semibold text-slate-700">Verification QR Security Seal</span>
+            <span className="text-xs font-semibold text-slate-700">Sheet Metadata QR Code</span>
           </div>
           <input
             type="checkbox"
@@ -205,14 +205,14 @@ export const OMREditorAdvancedTab: React.FC<OMREditorAdvancedTabProps> = ({
         </label>
       </div>
 
-      {/* 4. Scanner Notice */}
+      {/* 4. Print & Scanning Notice */}
       <div className="bg-slate-100 border border-slate-200 rounded-xl p-3 text-xs text-slate-700">
         <div className="flex items-center gap-1.5 font-bold text-slate-900 mb-1">
           <ShieldAlert className="w-4 h-4 text-blue-600" />
-          <span>Evaluation Compatibility</span>
+          <span>A4 Printing &amp; Scanning Notes</span>
         </div>
         <p className="text-[11px] text-slate-600 leading-relaxed">
-          These sheets follow universal optical mark standards and are compatible with both manual grading, ADF document scanners, flatbed scanners, and mobile smartphone camera scanning in OMRWallah.
+          Exported PDFs use vector shapes and text calibrated to A4 (210 × 297 mm) dimensions. Print at 100% Actual Size on plain white A4 paper for clean pen marking, manual grading, or camera evaluation in OMRWallah.
         </p>
       </div>
 
