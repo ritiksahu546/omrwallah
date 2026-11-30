@@ -14,6 +14,11 @@ import {
   loadAppSettings,
   saveAppSettings,
 } from '../utils/appSettings';
+import {
+  getAnalyticsConsent,
+  setAnalyticsConsent,
+  isBrowserPrivacySignalEnabled,
+} from '../utils/analytics';
 
 interface SettingsPageProps {
   showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
@@ -21,6 +26,10 @@ interface SettingsPageProps {
 
 export const SettingsPage: React.FC<SettingsPageProps> = ({ showToast }) => {
   const [settings, setSettings] = useState<AppSettings>(() => loadAppSettings());
+  const [analyticsEnabled, setAnalyticsEnabled] = useState<boolean>(
+    () => getAnalyticsConsent() === 'granted'
+  );
+  const browserPrivacySignal = isBrowserPrivacySignalEnabled();
 
   const handleUpdate = <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => {
     setSettings((prev) => ({
@@ -29,15 +38,30 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ showToast }) => {
     }));
   };
 
+  const handleToggleAnalytics = (checked: boolean) => {
+    setAnalyticsEnabled(checked);
+    setAnalyticsConsent(checked ? 'granted' : 'denied');
+    showToast(
+      checked
+        ? 'Usage analytics enabled. No personal info or student answers are ever sent.'
+        : 'Usage analytics disabled on this browser.',
+      'info'
+    );
+  };
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     saveAppSettings(settings);
+    setAnalyticsConsent(analyticsEnabled ? 'granted' : 'denied');
     showToast('Application preferences saved and applied!', 'success');
   };
 
   const handleReset = () => {
     setSettings(DEFAULT_APP_SETTINGS);
     saveAppSettings(DEFAULT_APP_SETTINGS);
+    const defaultAnalytics = !isBrowserPrivacySignalEnabled();
+    setAnalyticsEnabled(defaultAnalytics);
+    setAnalyticsConsent(defaultAnalytics ? 'granted' : 'denied');
     showToast('Preferences restored to default settings.', 'info');
   };
 
@@ -218,6 +242,39 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ showToast }) => {
               />
             </label>
           </div>
+        </div>
+
+        {/* Privacy & Analytics Preferences */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-2xs space-y-4">
+          <div className="flex items-center gap-2.5 border-b border-slate-200 pb-3">
+            <Shield className="w-5 h-5 text-blue-600" />
+            <h3 className="font-extrabold text-base text-slate-900">
+              Privacy &amp; Usage Analytics
+            </h3>
+          </div>
+
+          <label className="flex items-center justify-between p-3.5 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer gap-3">
+            <div>
+              <div className="text-xs font-bold text-slate-900">
+                Allow Anonymous Usage Analytics (Google Analytics 4)
+              </div>
+              <div className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                Helps improve OMR templates, PDF layouts, and practice tools. Personal details,
+                emails, roll numbers, and student answer selections are never transmitted.
+                {browserPrivacySignal && (
+                  <span className="block text-blue-700 font-semibold mt-1">
+                    Browser privacy signal (Do Not Track / Global Privacy Control) detected — analytics defaults to off unless you opt in.
+                  </span>
+                )}
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={analyticsEnabled}
+              onChange={(e) => handleToggleAnalytics(e.target.checked)}
+              className="w-4 h-4 accent-blue-600 rounded shrink-0"
+            />
+          </label>
         </div>
 
         <div className="flex items-center justify-between pt-2">

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Shield,
   Cookie,
@@ -10,6 +10,11 @@ import {
   FileText,
   Server,
 } from 'lucide-react';
+import {
+  getAnalyticsConsent,
+  setAnalyticsConsent,
+  GA_MEASUREMENT_ID,
+} from '../../utils/analytics';
 
 interface PrivacyPolicyPageProps {
   onNavigate: (route: string) => void;
@@ -18,6 +23,16 @@ interface PrivacyPolicyPageProps {
 const OFFICIAL_EMAIL = 'omrwallah@gmail.com';
 
 export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate }) => {
+  const [analyticsAllowed, setAnalyticsAllowed] = useState<boolean>(
+    () => getAnalyticsConsent() === 'granted'
+  );
+
+  const handleToggleAnalyticsConsent = () => {
+    const next = !analyticsAllowed;
+    setAnalyticsAllowed(next);
+    setAnalyticsConsent(next ? 'granted' : 'denied');
+  };
+
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, route: string) => {
     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
       e.preventDefault();
@@ -58,7 +73,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate
             <strong>Guest Access Without Registration:</strong> You can design custom A4 OMR sheets, download print-ready PDFs, and practice online without creating an account or submitting personal identification details.
           </p>
           <p>
-            <strong>Website Hosting &amp; Basic Technical Logs:</strong> OMRWallah is hosted on Google Firebase Hosting. We do not currently run third-party behavioral analytics scripts on the website. Standard web hosting infrastructure automatically processes basic technical request data (such as IP address, browser user-agent, requested URL path, and timestamp) strictly to deliver web pages and maintain platform security.
+            <strong>Website Hosting &amp; Privacy-Safe Analytics:</strong> OMRWallah uses privacy-configured Google Analytics 4 (<code className="bg-slate-100 px-1 py-0.5 rounded font-mono text-xs">{GA_MEASUREMENT_ID}</code>) with advertising signals disabled to understand aggregated page visits and non-personal tool interactions (such as PDF downloads, template selections, and practice sessions). Standard web hosting infrastructure also processes basic technical request data (such as IP address, browser user-agent, requested URL path, and timestamp) strictly to deliver web pages and maintain platform security.
           </p>
         </section>
 
@@ -122,6 +137,29 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate
           <p>
             Our Cloud Firestore security rules enforce strict owner-level access (<code className="bg-slate-100 px-1 py-0.5 rounded font-mono text-xs">request.auth.uid == userId</code>) so your private profile and test history cannot be accessed by other users.
           </p>
+          <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+            <div className="text-xs sm:text-sm font-bold text-slate-900">
+              Google Analytics 4 &amp; Your Consent Choice
+            </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              We use Google Analytics 4 (<code className="bg-white px-1 py-0.5 rounded font-mono border border-slate-200">{GA_MEASUREMENT_ID}</code>) with Google Consent Mode v2 and ad personalization disabled. We never send student answers, answer keys, emails, names, roll numbers, or uploaded OMR sheet images to Google Analytics. Browser Global Privacy Control (GPC) and Do Not Track (DNT) signals are respected automatically.
+            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span className="text-xs font-semibold text-slate-700">
+                Current browser preference:{' '}
+                <strong className={analyticsAllowed ? 'text-emerald-700' : 'text-slate-900'}>
+                  {analyticsAllowed ? 'Analytics Enabled' : 'Analytics Opted Out'}
+                </strong>
+              </span>
+              <button
+                type="button"
+                onClick={handleToggleAnalyticsConsent}
+                className="px-3.5 py-1.5 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold text-xs rounded-lg transition-colors cursor-pointer"
+              >
+                {analyticsAllowed ? 'Opt Out of Analytics' : 'Enable Analytics'}
+              </button>
+            </div>
+          </div>
         </section>
 
         {/* 4. Camera Permissions & Local Image Processing */}

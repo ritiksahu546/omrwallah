@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import {
   saveOMRSheetToFirestore,
@@ -81,7 +81,7 @@ import { TermsPage } from './pages/legal/TermsPage';
 // SEO Metadata & Analytics Utilities
 import { updatePageSEO } from './utils/seo';
 import { getRouteSEO } from './utils/seoConfig';
-import { trackOMREvent } from './utils/analytics';
+import { trackOMREvent, trackPageView } from './utils/analytics';
 
 import { OMRConfig, PracticeLaunchConfig, TestResult, SectionPerformance } from './types/omr';
 import { DEFAULT_OMR_CONFIG, TEMPLATES_DATA } from './data/templates';
@@ -362,11 +362,33 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Update Document Title, Meta tags, and Structured JSON-LD on route change
+  // Update Document Title, Meta tags, Structured JSON-LD, and GA4 SPA page_view on route change
   useEffect(() => {
     const seo = getRouteSEO(currentRoute);
     updatePageSEO(seo);
+    const pagePath =
+      seo.canonicalPath || (currentRoute === 'home' ? '/' : `/${currentRoute}`);
+    trackPageView(pagePath, seo.title);
   }, [currentRoute]);
+
+  // Track result_viewed when a visitor opens or switches to a test scorecard on /results
+  const lastViewedResultIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (currentRoute !== 'results') {
+      lastViewedResultIdRef.current = null;
+      return;
+    }
+    if (!activeResult || lastViewedResultIdRef.current === activeResult.id) {
+      return;
+    }
+    lastViewedResultIdRef.current = activeResult.id;
+    trackOMREvent('result_viewed', {
+      question_count: activeResult.totalQuestions,
+      attempted_count: activeResult.attempted,
+      accuracy_pct: activeResult.accuracy,
+      source_page: activeResult.sheetId === 'practice-omr' ? 'practice_result' : 'scan_result',
+    });
+  }, [currentRoute, activeResult]);
 
   const showToast = (message: string, type: 'success' | 'error' | 'info' = 'info') => {
     setToast({ message, type });
@@ -702,6 +724,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       question_count: totalQuestions,
       attempted_count: attemptedCount,
       accuracy_pct: accuracy,
+      source_page: 'practice',
     });
     handleNavigate('results');
   };

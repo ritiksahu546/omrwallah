@@ -29,6 +29,7 @@ import {
   OMRScanAnalysisOutput,
 } from '../utils/omrImageProcessor';
 import { loadAppSettings, saveAppSettings } from '../utils/appSettings';
+import { trackOMREvent } from '../utils/analytics';
 
 interface ScanOMRPageProps {
   onScanComplete: (result: TestResult) => void;
@@ -308,6 +309,16 @@ export const ScanOMRPage: React.FC<ScanOMRPageProps> = ({
       if (!bounds) {
         setCustomBounds(output.detectedBounds);
       }
+
+      trackOMREvent('scanner_used', {
+        template_id: selectedTemplateId,
+        exam_type: selectedTemplate?.examTag || selectedTemplate?.category,
+        question_count: totalQuestions,
+        options_count: optionsCount,
+        attempted_count: output.filledCount,
+        source_page: 'scan',
+        action_type: scanMode,
+      });
 
       const uncertainMsg =
         output.uncertainQuestions.length > 0

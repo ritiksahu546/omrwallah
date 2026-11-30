@@ -724,7 +724,24 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
               <span>{formatTimer(secondsLeft)}</span>
               <button
                 type="button"
-                onClick={() => setTimerRunning((p) => !p)}
+                onClick={() => {
+                  const nextRunning = !timerRunning;
+                  setTimerRunning(nextRunning);
+                  if (
+                    nextRunning &&
+                    secondsLeft > 0 &&
+                    (secondsLeft < totalDurationSeconds || attemptedCount > 0)
+                  ) {
+                    trackOMREvent('practice_resumed', {
+                      template_id: activePresetId,
+                      question_count: questionsCount,
+                      options_count: optionsCount,
+                      attempted_count: attemptedCount,
+                      source_page: 'practice',
+                      action_type: 'timer_resume',
+                    });
+                  }
+                }}
                 className="p-0.5 hover:bg-white/20 rounded cursor-pointer ml-0.5"
                 title={timerRunning ? 'Pause Timer' : 'Resume Timer'}
               >

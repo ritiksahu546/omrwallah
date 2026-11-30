@@ -132,10 +132,11 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
     if (saved && saved.id) {
       setConfig(saved);
     }
-    trackOMREvent('omr_generated', {
+    trackOMREvent('omr_created', {
       question_count: config.questionsCount,
       options_count: config.optionsCount,
-      source_page: 'creator_save',
+      source_page: 'creator',
+      action_type: 'save',
     });
   };
 
@@ -152,10 +153,11 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
       );
 
       if (success) {
-        trackOMREvent('omr_generated', {
+        trackOMREvent('omr_created', {
           question_count: config.questionsCount,
           options_count: config.optionsCount,
-          source_page: 'creator_pdf',
+          source_page: 'creator',
+          action_type: 'pdf',
         });
         trackOMREvent('pdf_downloaded', {
           question_count: config.questionsCount,
@@ -177,10 +179,11 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
   };
 
   const handlePrint = () => {
-    trackOMREvent('omr_generated', {
+    trackOMREvent('omr_created', {
       question_count: config.questionsCount,
       options_count: config.optionsCount,
-      source_page: 'creator_print',
+      source_page: 'creator',
+      action_type: 'print',
     });
     showToast('Opening print dialog...', 'info');
     printOMRSheet();

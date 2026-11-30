@@ -17,7 +17,7 @@ export function useInstantOMRPdfDownload(
       id: string,
       config: OMRConfig,
       filename: string,
-      meta?: { examType?: string; sourcePage?: string }
+      meta?: { examType?: string; sourcePage?: string; isTemplate?: boolean }
     ) => {
       if (downloadingId) return;
       setDownloadingId(id);
@@ -32,13 +32,17 @@ export function useInstantOMRPdfDownload(
         };
         const ok = await downloadOMRVectorPdf(monoConfig, safeName);
         if (ok) {
-          trackOMREvent('pdf_downloaded', {
+          const eventParams = {
             template_id: id,
             exam_type: meta?.examType,
             question_count: config.questionsCount,
             options_count: config.optionsCount,
             source_page: meta?.sourcePage,
-          });
+          };
+          trackOMREvent('pdf_downloaded', eventParams);
+          if (meta?.isTemplate !== false) {
+            trackOMREvent('template_downloaded', eventParams);
+          }
           showToast?.(`Downloaded ${safeName} (A4 vector print-ready)`, 'success');
         } else {
           showToast?.('Could not generate PDF. Please try opening the sheet in Creator.', 'error');
