@@ -101,7 +101,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
                 2. {TEMPLATES_DATA.length} Pre-Built Exam Templates
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Browse and customize {TEMPLATES_DATA.length} ready-to-use templates designed for common practice formats, including 180-question and 200-question NEET mock layouts, 75-question and 90-question JEE practice sheets, 100-question SSC/UPSC sheets, 150-question CTET layouts, 50-question CUET sheets, and 20–30 question classroom quiz sheets.
+                Browse and customize {TEMPLATES_DATA.length} ready-to-use templates designed for common practice formats, including 180-question (and legacy 200-question) NEET mock layouts, 75-question (and legacy 90-question) JEE practice sheets, 100-question SSC/UPSC sheets, 150-question CTET layouts, 50-question CUET sheets, and 20–30 question classroom quiz sheets.
               </p>
               <a
                 href="https://omrwallah.in/templates"

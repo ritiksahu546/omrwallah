@@ -122,12 +122,25 @@ export const EXAM_PRESETS: ExamPreset[] = [
     description: 'Standard 150 questions competitive examination layout',
   },
   {
+    id: 'jee-75',
+    name: 'JEE Main Paper 1 Pattern (75 Qs)',
+    badge: '75 Qs • 3 Hrs',
+    questionsCount: 75,
+    durationMinutes: 180,
+    description: 'Physics (1-25), Chemistry (26-50), Mathematics (51-75) • 300 Marks (2025+ pattern)',
+    sections: [
+      { id: 'phy', name: 'Physics', startQ: 1, endQ: 25, startQuestion: 1, endQuestion: 25 },
+      { id: 'chem', name: 'Chemistry', startQ: 26, endQ: 50, startQuestion: 26, endQuestion: 50 },
+      { id: 'math', name: 'Mathematics', startQ: 51, endQ: 75, startQuestion: 51, endQuestion: 75 },
+    ],
+  },
+  {
     id: 'jee-90',
-    name: 'JEE Main Pattern',
-    badge: '90 Qs • 3 Hrs',
+    name: 'JEE Main Legacy Coaching Mock (90 Qs)',
+    badge: 'Legacy 90Q • 3 Hrs',
     questionsCount: 90,
     durationMinutes: 180,
-    description: 'Physics (1-30), Chemistry (31-60), Mathematics (61-90) • 360 Marks',
+    description: 'Legacy coaching format: Physics (1-30), Chemistry (31-60), Mathematics (61-90)',
     sections: [
       { id: 'phy', name: 'Physics', startQ: 1, endQ: 30, startQuestion: 1, endQuestion: 30 },
       { id: 'chem', name: 'Chemistry', startQ: 31, endQ: 60, startQuestion: 31, endQuestion: 60 },
@@ -1017,7 +1030,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
                   Interactive Online OMR Sheet Practice with Exam Timer &amp; Instant Evaluation
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Practice filling OMR bubbles digitally under realistic examination time limits. Select from pre-configured national entrance formats—including NEET UG (180 &amp; 200 questions), JEE Main (90 questions), UPSC &amp; SSC CGL (100 questions), CTET &amp; Police SI (150 questions), or CUET (50 questions)—or set any custom question count between 5 and 200. Enter your official answer key using the <strong>Key</strong> button above to evaluate net score (+4 / -1 negative marking), accuracy percentage, and subject-wise performance immediately upon submission.
+                  Practice filling OMR bubbles digitally under realistic examination time limits. Select from pre-configured national entrance formats—including NEET UG (180 compulsory &amp; legacy 200 questions), JEE Main (75 compulsory &amp; legacy 90 questions), UPSC &amp; SSC CGL (100 questions), CTET &amp; Police SI (150 questions), or CUET (50 questions)—or set any custom question count between 5 and 200. Enter your official answer key using the <strong>Key</strong> button above to evaluate net score (+4 / -1 negative marking), accuracy percentage, and subject-wise performance immediately upon submission.
                 </p>
               </div>
 

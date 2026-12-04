@@ -494,9 +494,9 @@ export const TEMPLATES_DATA: OMRTemplate[] = [
   },
   {
     id: 'jee-style-90',
-    name: 'JEE Coaching Mock OMR (90 Qs)',
+    name: 'JEE Main Legacy Coaching OMR (90 Qs)',
     description:
-      'Unofficial 90-question 3-column offline practice sheet divided into Physics, Chemistry, and Mathematics for coaching test series.',
+      'Unofficial legacy 90-question (30+30+30) 3-column offline practice sheet for older coaching test series. Official NTA JEE Main Paper 1 uses 75 compulsory questions (25 each in Physics, Chemistry, and Mathematics) from 2025 onwards.',
     category: 'Competitive',
     examTag: 'General',
     durationMinutes: 180,
@@ -504,11 +504,11 @@ export const TEMPLATES_DATA: OMRTemplate[] = [
     questions: 90,
     options: 4,
     columns: 3,
-    badge: 'JEE 90Q',
+    badge: 'Legacy 90Q',
     config: {
       ...DEFAULT_OMR_CONFIG,
       id: 'jee-style-90',
-      title: 'JEE Coaching Mock OMR Sheet (90 Qs)',
+      title: 'JEE Main Legacy Coaching Mock OMR (90 Qs)',
       questionsCount: 90,
       layoutColumns: '3',
       printMode: 'monochrome',
@@ -520,12 +520,13 @@ export const TEMPLATES_DATA: OMRTemplate[] = [
       ],
       header: {
         ...DEFAULT_OMR_CONFIG.header,
-        schoolName: 'ENGINEERING MOCK PRACTICE OMR (90 Qs)',
-        tagline: 'Physics, Chemistry & Mathematics 3-Column Sheet',
-        examName: 'JEE Coaching Offline Mock Test',
+        schoolName: 'JEE LEGACY MOCK PRACTICE OMR (90 Qs)',
+        tagline: 'Unofficial Legacy 3-Column PCM Coaching Sheet (Not Affiliated with NTA)',
+        examName: 'JEE Coaching Offline Mock (Legacy 90Q)',
         subjectName: 'Physics, Chemistry, Mathematics',
         timeDuration: '180 Mins',
       },
+      footerText: 'Unofficial Practice Sheet by OMRWallah • For Self-Study Only (Not Affiliated with NTA)',
     },
   },
   {

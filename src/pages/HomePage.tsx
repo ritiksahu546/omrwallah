@@ -852,7 +852,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               { label: 'OMR for Schools', route: 'omr-sheet-for-schools', path: 'omr-sheet-for-schools', desc: 'Classroom & term exam sheets' },
               { label: 'Competitive Exam Hub', route: 'omr-exams', path: 'omr-exams', desc: 'All national entrance exam OMR formats' },
               { label: 'NEET 200Q OMR Sheet', route: 'neet-omr-sheet', path: 'neet-omr-sheet', desc: 'Physics, Chemistry, Botany & Zoology' },
-              { label: 'JEE Mock OMR Sheet', route: 'jee-omr-sheet', path: 'jee-omr-sheet', desc: '75Q & 90Q PCM engineering layouts' },
+              { label: 'JEE Mock OMR Sheet', route: 'jee-omr-sheet', path: 'jee-omr-sheet', desc: '75Q compulsory & legacy 90Q PCM layouts' },
               { label: 'SSC & PSC 100Q OMR Sheet', route: 'ssc-omr-sheet', path: 'ssc-omr-sheet', desc: '4-column government exam format' },
               { label: 'CUET 50Q OMR Sheet', route: 'cuet-omr-sheet', path: 'cuet-omr-sheet', desc: 'University domain subject practice' },
               { label: 'CTET 150Q OMR Sheet', route: 'ctet-omr-sheet', path: 'ctet-omr-sheet', desc: 'Teacher eligibility Paper 1 & 2 layout' },

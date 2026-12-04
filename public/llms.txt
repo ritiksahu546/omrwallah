@@ -15,17 +15,28 @@
 - [Custom OMR Sheet Creator](https://omrwallah.in/creator): Live browser-based designer for 5 to 200 questions, roll number grids, subject sections, custom headers, and A4 PDF export.
 - [OMR Sheet Generator](https://omrwallah.in/omr-sheet-generator): Feature guide and entry point for generating custom A4 OMR sheets online.
 - [OMR Sheet Maker](https://omrwallah.in/omr-sheet-maker): Guide to custom bubble grids, roll matrices, and 2-up A4 sheet layouts.
-- [Blank OMR Sheet PDF Download](https://omrwallah.in/omr-sheet-pdf): Direct black-and-white printable A4 OMR sheet PDFs for 50, 100, 150, and 200 questions without login.
+- [Blank OMR Sheet PDF Download](https://omrwallah.in/omr-sheet-pdf): Direct black-and-white printable A4 OMR sheet PDFs and verified sheet previews for 25, 50, 100, 150, 180, and 200 questions without login.
 - [Free OMR Sheet Templates](https://omrwallah.in/templates): Filterable library of unofficial printable practice OMR PDFs for CTET, NEET, UPSC, MPPSC, UPTET, MP TET, REET (5-option), and blank sheets.
 - [Online OMR Sheet Simulator Guide](https://omrwallah.in/online-omr-sheet): Overview of digital OMR bubbling on mobile and desktop with timers and custom answer key scoring.
 - [Online OMR Practice Portal](https://omrwallah.in/practice): Interactive timed OMR practice simulator supporting 5 to 200 questions, keyboard shortcuts, and PDF scorecards.
 - [OMR Practice & Speed Training](https://omrwallah.in/omr-practice): Bubbling time management, row-drift prevention, and batch bubbling strategies.
 
+## Direct Downloadable Static A4 OMR PDFs & Previews
+All static PDFs below are single-page, black-and-white A4 (210mm x 297mm) vector sheets generated with verified bubble coordinates and no watermarks. Exam-specific sheets are unofficial self-study practice resources.
+- [25 Questions Blank OMR Sheet PDF](https://omrwallah.in/pdfs/omr-sheet-25-questions.pdf) ([Preview Image](https://omrwallah.in/images/omr/omr-sheet-25-questions-preview.png)): 2-column A–D monochrome A4 sheet for classroom quizzes and DPPs.
+- [50 Questions Blank OMR Sheet PDF](https://omrwallah.in/pdfs/omr-sheet-50-questions.pdf) ([Preview Image](https://omrwallah.in/images/omr/omr-sheet-50-questions-preview.png)): 2-column x 25-row monochrome A4 sheet for CUET 50Q drills and weekly tests.
+- [100 Questions Blank OMR Sheet PDF](https://omrwallah.in/pdfs/omr-sheet-100-questions.pdf) ([Preview Image](https://omrwallah.in/images/omr/omr-sheet-100-questions-preview.png)): 4-column x 25-row monochrome A4 sheet for UPSC Prelims, SSC, and State PSC practice.
+- [150 Questions Blank OMR Sheet PDF](https://omrwallah.in/pdfs/omr-sheet-150-questions.pdf) ([Preview Image](https://omrwallah.in/images/omr/omr-sheet-150-questions-preview.png)): 5-column x 30-row single-page monochrome A4 sheet for TET and Police SI practice.
+- [180 Questions Blank OMR Sheet PDF](https://omrwallah.in/pdfs/omr-sheet-180-questions.pdf) ([Preview Image](https://omrwallah.in/images/omr/omr-sheet-180-questions-preview.png)): 4-column x 45-row single-page monochrome A4 sheet suitable for NEET UG 180-question unofficial practice.
+- [200 Questions Blank OMR Sheet PDF](https://omrwallah.in/pdfs/omr-sheet-200-questions.pdf) ([Preview Image](https://omrwallah.in/images/omr/omr-sheet-200-questions-preview.png)): 5-column x 40-row single-page monochrome A4 sheet for full-syllabus grand mocks.
+- [CTET Paper 1 OMR Sheet PDF — Unofficial Practice](https://omrwallah.in/pdfs/ctet-paper-1-omr-sheet.pdf) ([Preview Image](https://omrwallah.in/images/omr/ctet-paper-1-omr-sheet-preview.png)): Unofficial 150-question Classes I–V practice sheet with 1–4 bubbles (Not Affiliated with CBSE).
+- [CTET Paper 2 OMR Sheet PDF — Unofficial Practice](https://omrwallah.in/pdfs/ctet-paper-2-omr-sheet.pdf) ([Preview Image](https://omrwallah.in/images/omr/ctet-paper-2-omr-sheet-preview.png)): Unofficial 150-question Classes VI–VIII practice sheet with 1–4 bubbles (Not Affiliated with CBSE).
+
 ## Competitive Exam Practice Guides (Unofficial)
 - [Competitive Exam OMR Hub](https://omrwallah.in/omr-exams): Directory of exam-specific mock OMR sheet guides.
 - [CTET OMR Sheet (150 Questions)](https://omrwallah.in/ctet-omr-sheet): Unofficial Paper 1 and Paper 2 practice PDFs and online practice matching the 150-question, 150-minute, zero negative marking CBSE CTET offline OMR pattern.
 - [NEET UG OMR Sheet Guide](https://omrwallah.in/neet-omr-sheet): Unofficial practice sheets and guide aligned to the current NTA NEET UG pattern of 180 compulsory questions (Physics 45, Chemistry 45, Biology 90; 720 marks; 180 minutes; +4/-1; pen-and-paper OMR), plus 200-question legacy mock templates.
-- [JEE Main OMR Practice Guide](https://omrwallah.in/jee-omr-sheet): Offline paper mock practice sheets for coaching test series; notes that official NTA JEE Main Paper 1 is CBT mode with 75 compulsory questions (20 MCQs + 5 compulsory numericals per subject; 300 marks; 3 hours).
+- [JEE Main OMR Practice Guide](https://omrwallah.in/jee-omr-sheet): Offline paper mock practice sheets for coaching test series (75Q current & legacy 90Q formats); notes that official NTA JEE Main Paper 1 is CBT mode with 75 compulsory questions (20 MCQs + 5 compulsory numericals per subject; 300 marks; 3 hours).
 - [SSC & State PSC 100Q OMR Guide](https://omrwallah.in/ssc-omr-sheet): 100-question 4-column A4 mock sheets for offline State PSCs and SSC practice (notes official SSC CGL/CHSL Tier 1 is Computer-Based Examination).
 - [CUET UG 50Q OMR Practice Guide](https://omrwallah.in/cuet-omr-sheet): 50-question offline mock practice sheets; notes official NTA CUET UG is CBT mode with 50 compulsory questions per subject paper in 60 minutes (+5/-1 marking).
 

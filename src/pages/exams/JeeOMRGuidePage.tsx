@@ -55,7 +55,7 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
     },
     {
       title: 'Free OMR Sheet Templates',
-      desc: 'Preview ready-made JEE 90Q, NEET 180Q, coaching 100Q, and school A4 OMR layouts.',
+      desc: 'Preview ready-made JEE Legacy 90Q, NEET 180Q, coaching 100Q, and school A4 OMR layouts.',
       route: 'templates',
       path: 'templates',
       tag: 'Templates',
@@ -95,7 +95,7 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
             JEE Mock OMR Sheet &amp; Practice Guide
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            Format your PCM engineering mock test series with customized 75-90 question A4 OMR answer sheets using our{' '}
+            Format your PCM engineering mock test series with customized 75-question (current NTA pattern) or legacy 90-question A4 OMR answer sheets using our{' '}
             <a
               href="https://omrwallah.in/omr-sheet-generator"
               onClick={(e) => {
@@ -183,7 +183,7 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
             </div>
           </div>
           <p className="text-xs text-slate-600 leading-relaxed">
-            <strong>Official Mode Note:</strong> NTA conducts JEE Main in online Computer-Based Test (CBT) mode for 3 hours (180 minutes) and discontinued optional choices in Section B from 2025 onwards. Offline 75Q and 90Q paper OMR sheets on OMRWallah are designed for classroom coaching test series and written practice.
+            <strong>Official Mode Note:</strong> NTA conducts JEE Main in online Computer-Based Test (CBT) mode for 3 hours (180 minutes) with 75 compulsory questions (discontinuing optional Section B choices from 2025 onwards). Offline 75Q and legacy 90Q paper OMR sheets on OMRWallah are unofficial study tools designed for classroom coaching test series and written practice.
           </p>
         </div>
 

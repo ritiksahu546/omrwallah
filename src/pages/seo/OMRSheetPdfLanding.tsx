@@ -7,17 +7,20 @@ import {
   HelpCircle,
   Eye,
   Play,
-  Loader2,
   Sliders,
   ShieldCheck,
 } from 'lucide-react';
 import { RelatedToolsSection } from '../../components/common/RelatedToolsSection';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
-import { TemplateMiniPreview } from '../../components/omr/TemplateMiniPreview';
 import { TemplatePreviewModal } from '../../components/omr/TemplatePreviewModal';
 import { useInstantOMRPdfDownload } from '../../hooks/useInstantOMRPdfDownload';
-import { DEFAULT_OMR_CONFIG, TEMPLATES_DATA } from '../../data/templates';
-import { OMRConfig, PracticeLaunchConfig } from '../../types/omr';
+import {
+  BLANK_STATIC_OMR_PDFS,
+  CTET_STATIC_OMR_PDFS,
+  StaticOMRPdfItem,
+} from '../../data/staticPdfs';
+import { PracticeLaunchConfig } from '../../types/omr';
+import { trackOMREvent } from '../../utils/analytics';
 
 interface OMRSheetPdfLandingProps {
   onNavigate: (route: string) => void;
@@ -26,55 +29,6 @@ interface OMRSheetPdfLandingProps {
   showToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
 
-interface BlankPdfOption {
-  id: string;
-  templateId?: string;
-  badge: string;
-  title: string;
-  questions: number;
-  columns: number;
-  durationMinutes: number;
-  filename: string;
-  description: string;
-  bestFor: string;
-  config: OMRConfig;
-}
-
-const buildBlankMonochromeConfig = (
-  id: string,
-  questionsCount: number,
-  columns: '2' | '4',
-  title: string,
-  subtitle: string
-): OMRConfig => ({
-  ...DEFAULT_OMR_CONFIG,
-  id,
-  title,
-  category: 'Blank',
-  questionsCount,
-  optionsCount: 4,
-  optionLabels: ['A', 'B', 'C', 'D'],
-  layoutColumns: columns,
-  gridDensity: questionsCount >= 150 ? 'compact' : 'standard',
-  rollNumberDigits: questionsCount >= 150 ? 8 : 7,
-  rollNumberStyle: questionsCount >= 180 ? 'boxes' : 'both',
-  enableSections: false,
-  sections: undefined,
-  enableInstructions: questionsCount <= 150,
-  enableWatermark: false,
-  printMode: 'monochrome',
-  header: {
-    ...DEFAULT_OMR_CONFIG.header,
-    schoolName: 'BLANK OMR ANSWER SHEET',
-    tagline: subtitle,
-    examName: `${questionsCount} Questions • A4 Black & White Printable`,
-    subjectName: 'General Practice / Mock Test',
-    timeDuration: questionsCount === 50 ? '45 Mins' : questionsCount === 100 ? '120 Mins' : questionsCount === 150 ? '150 Mins' : '180 Mins',
-    setSeries: 'A',
-  },
-  footerText: 'Free Printable Blank A4 OMR Sheet • OMRWallah.in',
-});
-
 export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
   onNavigate,
   onSelectTemplate,
@@ -82,97 +36,12 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
   showToast,
 }) => {
   const { downloadingId, triggerDownload, pdfRenderHost } = useInstantOMRPdfDownload(showToast);
-  const [previewItem, setPreviewItem] = useState<BlankPdfOption | null>(null);
-
-  const blankPdfOptions: BlankPdfOption[] = [
-    {
-      id: 'blank-50-pdf',
-      templateId: 'school-exam-50',
-      badge: '50 QUESTIONS',
-      title: '50 Questions Blank OMR Sheet PDF',
-      questions: 50,
-      columns: 2,
-      durationMinutes: 45,
-      filename: 'OMRWallah-Blank-50-Questions-A4.pdf',
-      description:
-        'Clean 2-column black-and-white A4 sheet with roll number bubbles, candidate signature box, and spacious A–D circles.',
-      bestFor: 'CUET domain tests, school chapter quizzes, coaching weekly drills',
-      config: buildBlankMonochromeConfig(
-        'blank-50-pdf',
-        50,
-        '2',
-        'Blank 50 Questions OMR Sheet (A4)',
-        'Standard 2-Column Monochrome Practice Layout'
-      ),
-    },
-    {
-      id: 'blank-100-pdf',
-      templateId: 'ssc-style-100',
-      badge: '100 QUESTIONS',
-      title: '100 Questions Blank OMR Sheet PDF',
-      questions: 100,
-      columns: 4,
-      durationMinutes: 120,
-      filename: 'OMRWallah-Blank-100-Questions-A4.pdf',
-      description:
-        'Balanced 4-column A4 format (25 questions per column) with 4-corner alignment marks and crisp monochrome bubble borders.',
-      bestFor: 'UPSC Prelims GS, SSC CGL/CHSL, MPPSC & State PSC mock papers',
-      config: buildBlankMonochromeConfig(
-        'blank-100-pdf',
-        100,
-        '4',
-        'Blank 100 Questions OMR Sheet (A4)',
-        'Standard 4-Column Competitive Mock Layout'
-      ),
-    },
-    {
-      id: 'blank-150-pdf',
-      templateId: 'ctet-paper1-150',
-      badge: '150 QUESTIONS',
-      title: '150 Questions Blank OMR Sheet PDF',
-      questions: 150,
-      columns: 4,
-      durationMinutes: 150,
-      filename: 'OMRWallah-Blank-150-Questions-A4.pdf',
-      description:
-        'Single-page A4 high-contrast 150-question answer grid engineered for zero toner bleed and comfortable pen bubbling.',
-      bestFor: 'CTET Paper 1 & 2, UPTET, MP TET, Police SI & state teaching exams',
-      config: buildBlankMonochromeConfig(
-        'blank-150-pdf',
-        150,
-        '4',
-        'Blank 150 Questions OMR Sheet (A4)',
-        'Single-Page 150Q Monochrome Practice Grid'
-      ),
-    },
-    {
-      id: 'blank-200-pdf',
-      templateId: 'blank-200-sheet',
-      badge: '200 QUESTIONS',
-      title: '200 Questions Blank OMR Sheet PDF',
-      questions: 200,
-      columns: 4,
-      durationMinutes: 180,
-      filename: 'OMRWallah-Blank-200-Questions-A4.pdf',
-      description:
-        'Full 4-column × 50-row monochrome A4 grid calibrated to fit all 200 questions cleanly on one sheet without clipping.',
-      bestFor: 'Full-length entrance test series, medical/state mega mocks',
-      config:
-        TEMPLATES_DATA.find((t) => t.id === 'blank-200-sheet')?.config ||
-        buildBlankMonochromeConfig(
-          'blank-200-pdf',
-          200,
-          '4',
-          'Blank 200 Questions OMR Sheet (A4)',
-          'Full 4-Column × 50-Row A4 Mock Sheet'
-        ),
-    },
-  ];
+  const [previewItem, setPreviewItem] = useState<StaticOMRPdfItem | null>(null);
 
   const faqs = [
     {
-      q: 'Can I download blank 50, 100, 150, and 200 question OMR sheet PDFs without login?',
-      a: 'Yes. All blank black-and-white A4 OMR sheet PDFs (50, 100, 150, and 200 questions) can be previewed and downloaded directly without creating an account.',
+      q: 'Can I download blank 25, 50, 100, 150, 180, and 200 question OMR sheet PDFs without login?',
+      a: 'Yes. All blank black-and-white A4 OMR sheet PDFs (25, 50, 100, 150, 180, and 200 questions) can be previewed and downloaded directly without creating an account.',
     },
     {
       q: 'What paper size and printer scale should I use to print an OMR PDF?',
@@ -226,15 +95,32 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
     },
   ];
 
-  const handleLaunchPractice = (item: BlankPdfOption) => {
+  const handleStaticDownloadClick = (item: StaticOMRPdfItem, sourcePage: string) => {
+    const eventParams = {
+      template_id: item.templateId,
+      exam_type: item.examType,
+      question_count: item.questions,
+      options_count: item.options,
+      source_page: sourcePage,
+      action_type: 'static_pdf',
+    };
+    trackOMREvent('pdf_downloaded', eventParams);
+    trackOMREvent('template_downloaded', eventParams);
+    showToast?.(`Downloading ${item.pdfFilename} (A4 print-ready PDF)`, 'success');
+  };
+
+  const handleLaunchPractice = (item: StaticOMRPdfItem) => {
     if (onStartPractice) {
       onStartPractice({
         id: item.id,
-        name: `Blank ${item.questions}Q Practice Sheet`,
+        name: item.isUnofficialExamPractice
+          ? item.shortTitle
+          : `Blank ${item.questions}Q Practice Sheet`,
         questionsCount: item.questions,
         durationMinutes: item.durationMinutes,
-        optionsCount: 4,
-        examType: 'General',
+        optionsCount: item.options,
+        sections: item.config.sections,
+        examType: item.examType,
       });
     } else {
       onNavigate('practice');
@@ -259,10 +145,10 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
             <span>NO LOGIN REQUIRED • A4 BLACK &amp; WHITE PRINTABLE</span>
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
-            Free OMR Sheet PDF Download – 50, 100, 150 &amp; 200 Questions
+            Free OMR Sheet PDF Download – 25, 50, 100, 150, 180 &amp; 200 Questions
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
-            Download free, watermark-free black-and-white A4 (210 × 297 mm) blank OMR sheet PDFs for 50, 100, 150, and 200 questions without login — calibrated for 100% Actual Size printing on 70–80 GSM paper. Preview layouts below, explore exam-specific sheets in our{' '}
+            Download free, watermark-free black-and-white A4 (210 × 297 mm) blank OMR sheet PDFs for 25, 50, 100, 150, 180, and 200 questions without login — calibrated for 100% Actual Size printing on 70–80 GSM paper. Preview every verified layout below, explore exam-specific sheets in our{' '}
             <a
               href="https://omrwallah.in/templates"
               onClick={(e) => {
@@ -311,7 +197,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
           </div>
         </header>
 
-        {/* Direct Download Blank OMR PDF Cards (50, 100, 150, 200 Questions) */}
+        {/* Direct Download Blank OMR PDF Cards (25, 50, 100, 150, 180, 200 Questions) */}
         <section aria-labelledby="blank-pdf-downloads-heading" className="space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
@@ -322,7 +208,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                 Blank Printable A4 OMR Sheet PDFs (Instant Download)
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                Click any sheet preview to inspect the full A4 page or download the black-and-white PDF directly.
+                Click any verified A4 preview image to inspect the full layout or download the ready-to-print black-and-white PDF directly.
               </p>
             </div>
             <a
@@ -342,131 +228,117 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {blankPdfOptions.map((item) => {
-              const isThisDownloading = downloadingId === item.id;
-              return (
-                <article
-                  key={item.id}
-                  className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col sm:flex-row"
-                >
-                  {/* Visual Preview Column */}
-                  <div className="sm:w-48 bg-slate-100/80 border-b sm:border-b-0 sm:border-r border-slate-200 p-4 flex flex-col items-center justify-center relative shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setPreviewItem(item)}
-                      className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-cyan-600 rounded-sm transition-transform hover:scale-[1.03]"
-                      aria-label={`Preview full A4 ${item.title}`}
-                    >
-                      <TemplateMiniPreview
-                        config={item.config}
-                        columns={item.columns}
-                        options={4}
-                        questions={item.questions}
-                        compact
-                      />
-                    </button>
-                    <span className="mt-2.5 text-[10px] font-bold text-slate-600">
-                      1 Page A4 • {item.columns} Columns
-                    </span>
+            {BLANK_STATIC_OMR_PDFS.map((item, idx) => (
+              <article
+                key={item.id}
+                className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col sm:flex-row"
+              >
+                {/* Real PDF Preview Image Column */}
+                <div className="sm:w-48 bg-slate-100/80 border-b sm:border-b-0 sm:border-r border-slate-200 p-4 flex flex-col items-center justify-center relative shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewItem(item)}
+                    className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-cyan-600 rounded-sm transition-transform hover:scale-[1.03]"
+                    aria-label={`Preview full A4 ${item.title}`}
+                  >
+                    <img
+                      src={item.previewImage}
+                      alt={item.imageAlt}
+                      width={item.imageWidth}
+                      height={item.imageHeight}
+                      loading={idx < 2 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      className="w-[136px] h-auto rounded-xs border border-slate-300 bg-white shadow-xs"
+                    />
+                  </button>
+                  <span className="mt-2.5 text-[10px] font-bold text-slate-600">
+                    1 Page A4 • {item.columns} Columns
+                  </span>
+                </div>
+
+                {/* Card Details & Actions */}
+                <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-black tracking-wider bg-cyan-50 text-cyan-800 border border-cyan-200 px-2 py-0.5 rounded-md">
+                        {item.badge}
+                      </span>
+                      <span className="text-[11px] font-bold text-slate-500">
+                        A–D Bubbles • B&amp;W
+                      </span>
+                    </div>
+                    <h3 className="font-black text-base sm:text-lg text-slate-900">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      {item.description}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      <strong className="text-slate-700">Ideal for:</strong> {item.bestFor}
+                    </p>
                   </div>
 
-                  {/* Card Details & Actions */}
-                  <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-black tracking-wider bg-cyan-50 text-cyan-800 border border-cyan-200 px-2 py-0.5 rounded-md">
-                          {item.badge}
-                        </span>
-                        <span className="text-[11px] font-bold text-slate-500">
-                          A–D Bubbles • B&amp;W
-                        </span>
-                      </div>
-                      <h3 className="font-black text-base sm:text-lg text-slate-900">
-                        {item.title}
-                      </h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">
-                        {item.description}
-                      </p>
-                      <p className="text-[11px] text-slate-500">
-                        <strong className="text-slate-700">Ideal for:</strong> {item.bestFor}
-                      </p>
-                    </div>
+                  <div className="space-y-2">
+                    <a
+                      href={item.pdfPath}
+                      download={item.pdfFilename}
+                      onClick={() => handleStaticDownloadClick(item, 'omr-sheet-pdf')}
+                      className="w-full py-2.5 px-4 bg-cyan-700 hover:bg-cyan-800 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-2"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>Download {item.questions}Q Blank PDF</span>
+                    </a>
 
-                    <div className="space-y-2">
+                    <div className="grid grid-cols-3 gap-1.5">
                       <button
                         type="button"
-                        disabled={Boolean(downloadingId)}
-                        onClick={() =>
-                          triggerDownload(item.id, item.config, item.filename, {
-                            examType: 'General',
-                            sourcePage: 'omr-sheet-pdf',
-                          })
-                        }
-                        className="w-full py-2.5 px-4 bg-cyan-700 hover:bg-cyan-800 disabled:opacity-60 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-2 cursor-pointer"
+                        onClick={() => setPreviewItem(item)}
+                        className="py-2 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] rounded-lg transition flex items-center justify-center gap-1 cursor-pointer"
                       >
-                        {isThisDownloading ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <Download className="w-4 h-4" />
-                        )}
-                        <span>
-                          {isThisDownloading
-                            ? 'Generating A4 PDF...'
-                            : `Download ${item.questions}Q Blank PDF`}
-                        </span>
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Preview</span>
                       </button>
-
-                      <div className="grid grid-cols-3 gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setPreviewItem(item)}
-                          className="py-2 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] rounded-lg transition flex items-center justify-center gap-1 cursor-pointer"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>Preview</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleLaunchPractice(item)}
-                          className="py-2 px-2 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 hover:border-emerald-600 font-bold text-[11px] rounded-lg transition flex items-center justify-center gap-1 cursor-pointer"
-                        >
-                          <Play className="w-3 h-3" />
-                          <span>Practice</span>
-                        </button>
-                        <a
-                          href="https://omrwallah.in/creator"
-                          onClick={(e) => {
-                            if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                              e.preventDefault();
-                              if (item.templateId && onSelectTemplate) {
-                                onSelectTemplate(item.templateId);
-                              } else {
-                                onNavigate('creator');
-                              }
+                      <button
+                        type="button"
+                        onClick={() => handleLaunchPractice(item)}
+                        className="py-2 px-2 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 hover:border-emerald-600 font-bold text-[11px] rounded-lg transition flex items-center justify-center gap-1 cursor-pointer"
+                      >
+                        <Play className="w-3 h-3" />
+                        <span>Practice</span>
+                      </button>
+                      <a
+                        href="https://omrwallah.in/creator"
+                        onClick={(e) => {
+                          if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                            e.preventDefault();
+                            if (item.templateId && onSelectTemplate) {
+                              onSelectTemplate(item.templateId);
+                            } else {
+                              onNavigate('creator');
                             }
-                          }}
-                          className="py-2 px-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-[11px] rounded-lg transition flex items-center justify-center gap-1"
-                        >
-                          <span>Customize</span>
-                        </a>
-                      </div>
+                          }
+                        }}
+                        className="py-2 px-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-[11px] rounded-lg transition flex items-center justify-center gap-1"
+                      >
+                        <span>Customize</span>
+                      </a>
                     </div>
                   </div>
-                </article>
-              );
-            })}
+                </div>
+              </article>
+            ))}
           </div>
         </section>
 
         {/* Exam-Specific Printable PDFs Strip */}
-        <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-4">
+        <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h2 className="text-lg sm:text-xl font-black text-slate-900">
                 Looking for Exam-Specific OMR Sheet PDFs?
               </h2>
               <p className="text-xs sm:text-sm text-slate-600">
-                Download unofficial practice layouts formatted for Indian competitive and teacher eligibility exams.
+                Download unofficial practice layouts formatted for Indian competitive and teacher eligibility exams. All exam-specific sheets are unofficial self-study practice resources.
               </p>
             </div>
             <a
@@ -483,10 +355,72 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
               <ArrowRight className="w-3.5 h-3.5" />
             </a>
           </div>
+
+          {/* Direct Static Unofficial CTET Paper 1 & Paper 2 PDF Downloads */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {CTET_STATIC_OMR_PDFS.map((item) => (
+              <article
+                key={item.id}
+                className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row gap-4 items-center sm:items-stretch"
+              >
+                <button
+                  type="button"
+                  onClick={() => setPreviewItem(item)}
+                  className="shrink-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-teal-600 rounded-sm transition-transform hover:scale-[1.03]"
+                  aria-label={`Preview full A4 ${item.title}`}
+                >
+                  <img
+                    src={item.previewImage}
+                    alt={item.imageAlt}
+                    width={item.imageWidth}
+                    height={item.imageHeight}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-[108px] h-auto rounded-xs border border-slate-300 bg-white shadow-xs"
+                  />
+                </button>
+                <div className="flex-1 flex flex-col justify-between gap-3 w-full">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[10px] font-black tracking-wider bg-teal-50 text-teal-800 border border-teal-200 px-2 py-0.5 rounded-md">
+                        {item.badge}
+                      </span>
+                      <span className="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-md">
+                        Unofficial Practice Sheet
+                      </span>
+                    </div>
+                    <h3 className="font-black text-sm sm:text-base text-slate-900">
+                      {item.shortTitle}
+                    </h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <a
+                      href={item.pdfPath}
+                      download={item.pdfFilename}
+                      onClick={() => handleStaticDownloadClick(item, 'omr-sheet-pdf-ctet')}
+                      className="flex-1 py-2 px-3 bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-xs rounded-lg transition flex items-center justify-center gap-1.5"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download PDF</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewItem(item)}
+                      className="py-2 px-3 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-xs rounded-lg transition cursor-pointer"
+                    >
+                      Preview
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
             {[
               {
-                title: 'CTET 150Q OMR PDF',
+                title: 'CTET 150Q OMR Guide',
                 desc: 'Paper 1 & Paper 2 unofficial practice sheets + 2.5h timer',
                 route: 'ctet-omr-sheet',
                 path: '/ctet-omr-sheet',
@@ -633,12 +567,14 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
         </div>
       </div>
 
-      {/* Full A4 Sheet Preview Modal */}
+      {/* Full A4 Sheet Preview Modal (preserves dynamic vector PDF download & customization) */}
       <TemplatePreviewModal
         title={previewItem ? `${previewItem.title} — Full A4 Preview` : ''}
         subtitle={
           previewItem
-            ? `${previewItem.questions} Questions • 4 Options (A–D) • ${previewItem.columns} Columns • Monochrome A4`
+            ? `${previewItem.questions} Questions • ${
+                previewItem.examType === 'CTET' ? '4 Options (1–4)' : '4 Options (A–D)'
+              } • ${previewItem.columns} Columns • Monochrome A4`
             : undefined
         }
         config={previewItem?.config || null}
@@ -647,8 +583,8 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
         onDownloadPdf={
           previewItem
             ? () =>
-                triggerDownload(previewItem.id, previewItem.config, previewItem.filename, {
-                  examType: 'General',
+                triggerDownload(previewItem.id, previewItem.config, previewItem.pdfFilename, {
+                  examType: previewItem.examType,
                   sourcePage: 'omr-sheet-pdf-modal',
                 })
             : undefined

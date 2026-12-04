@@ -5,7 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
-    "build": "vite build && tsx scripts/prerender.tsx",
+    "prebuild": "npm run generate:static-assets && npm run validate:static-assets",
+    "build": "vite build && tsx scripts/prerender.tsx && tsx scripts/validateStaticAssets.ts --dir=dist",
+    "generate:static-assets": "tsx scripts/generateStaticPdfs.ts && tsx scripts/prerender.tsx --sitemap-only",
+    "validate:static-assets": "tsx scripts/validateStaticAssets.ts",
+    "validate:dist-assets": "tsx scripts/validateStaticAssets.ts --dir=dist",
     "prerender": "tsx scripts/prerender.tsx",
     "generate:sitemap": "tsx scripts/prerender.tsx --sitemap-only",
     "preview": "vite preview",

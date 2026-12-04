@@ -61,7 +61,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
     },
     {
       title: 'Free OMR Sheet Templates',
-      desc: 'Preview ready-made NEET 180Q, JEE 90Q, SSC 100Q, and school exam A4 OMR templates.',
+      desc: 'Preview ready-made NEET 180Q, JEE 75Q (Legacy 90Q), SSC 100Q, and school exam A4 OMR templates.',
       route: 'templates',
       path: 'templates',
       tag: 'Templates',

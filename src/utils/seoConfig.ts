@@ -196,10 +196,11 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   },
 
   'omr-sheet-pdf': {
-    title: 'Free OMR Sheet PDF Download – 50, 100, 150 & 200 Questions',
+    title: 'Free OMR Sheet PDF Download – 25, 50, 100, 150, 180 & 200 Questions',
     description:
-      'Download free blank black-and-white printable A4 OMR sheet PDFs for 50, 100, 150, and 200 questions without login. Preview layouts and print cleanly at 100% scale.',
+      'Download free blank black-and-white printable A4 OMR sheet PDFs for 25, 50, 100, 150, 180, and 200 questions without login. Preview verified sheets and print at 100% scale.',
     canonicalPath: '/omr-sheet-pdf',
+    image: 'https://omrwallah.in/images/omr/omr-sheet-100-questions-preview.png',
     type: 'website',
     breadcrumbs: [
       { name: 'Home', path: '/' },
@@ -207,9 +208,9 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     ],
     faqs: [
       {
-        question: 'Can I download blank 50, 100, 150, and 200 question OMR sheet PDFs without login?',
+        question: 'Can I download blank 25, 50, 100, 150, 180, and 200 question OMR sheet PDFs without login?',
         answer:
-          'Yes. All blank black-and-white A4 OMR sheet PDFs (50, 100, 150, and 200 questions) can be previewed and downloaded directly without creating an account.',
+          'Yes. All blank black-and-white A4 OMR sheet PDFs (25, 50, 100, 150, 180, and 200 questions) can be previewed and downloaded directly without creating an account.',
       },
       {
         question: 'What paper size and printer scale should I use to print an OMR PDF?',
@@ -508,6 +509,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     description:
       'Download free unofficial 150-question CTET Paper 1 and Paper 2 practice OMR sheet PDFs in black-and-white A4 format or practice online with a 2.5-hour timer.',
     canonicalPath: '/ctet-omr-sheet',
+    image: 'https://omrwallah.in/images/omr/ctet-paper-1-omr-sheet-preview.png',
     type: 'website',
     breadcrumbs: [
       { name: 'Home', path: '/' },

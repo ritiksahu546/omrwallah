@@ -8,17 +8,17 @@ import {
   CheckCircle2,
   Eye,
   Play,
-  Loader2,
   ClipboardCheck,
   Clock,
 } from 'lucide-react';
 import { RelatedToolsSection } from '../../components/common/RelatedToolsSection';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
-import { TemplateMiniPreview } from '../../components/omr/TemplateMiniPreview';
 import { TemplatePreviewModal } from '../../components/omr/TemplatePreviewModal';
 import { useInstantOMRPdfDownload } from '../../hooks/useInstantOMRPdfDownload';
 import { TEMPLATES_DATA } from '../../data/templates';
+import { CTET_STATIC_OMR_PDFS } from '../../data/staticPdfs';
 import { OMRTemplate, PracticeLaunchConfig } from '../../types/omr';
+import { trackOMREvent } from '../../utils/analytics';
 
 interface CtetOMRGuidePageProps {
   onNavigate: (route: string) => void;
@@ -38,12 +38,14 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
 
   const paper1Template = TEMPLATES_DATA.find((t) => t.id === 'ctet-paper1-150')!;
   const paper2Template = TEMPLATES_DATA.find((t) => t.id === 'ctet-paper2-150')!;
+  const paper1Static = CTET_STATIC_OMR_PDFS.find((p) => p.templateId === 'ctet-paper1-150')!;
+  const paper2Static = CTET_STATIC_OMR_PDFS.find((p) => p.templateId === 'ctet-paper2-150')!;
 
   const ctetPapers = [
     {
       template: paper1Template,
+      staticPdf: paper1Static,
       paperLabel: 'PAPER 1 • CLASSES I–V (PRIMARY)',
-      filename: 'OMRWallah-CTET-Paper-1-150Q-Unofficial-Practice.pdf',
       highlights: [
         'Q1–30: Child Development & Pedagogy (30 Qs)',
         'Q31–60: Language I — Compulsory (30 Qs)',
@@ -54,8 +56,8 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
     },
     {
       template: paper2Template,
+      staticPdf: paper2Static,
       paperLabel: 'PAPER 2 • CLASSES VI–VIII (ELEMENTARY)',
-      filename: 'OMRWallah-CTET-Paper-2-150Q-Unofficial-Practice.pdf',
       highlights: [
         'Q1–30: Child Development & Pedagogy (30 Qs)',
         'Q31–60: Language I — Compulsory (30 Qs)',
@@ -86,8 +88,8 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
 
   const relatedExamsAndTools = [
     {
-      title: 'Blank OMR Sheet PDF (50–200 Qs)',
-      desc: 'Download plain black-and-white A4 blank OMR sheets for 50, 100, 150, and 200 questions.',
+      title: 'Blank OMR Sheet PDF (25–200 Qs)',
+      desc: 'Download plain black-and-white A4 blank OMR sheets for 25, 50, 100, 150, 180, and 200 questions.',
       route: 'omr-sheet-pdf',
       path: 'omr-sheet-pdf',
       tag: 'Printable PDF',
@@ -197,26 +199,30 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
           </p>
 
           <div className="flex flex-wrap justify-center gap-3 pt-2">
-            <button
-              type="button"
-              disabled={Boolean(downloadingId)}
-              onClick={() =>
-                triggerDownload(
-                  paper1Template.id,
-                  paper1Template.config,
-                  'OMRWallah-CTET-Paper-1-150Q-Unofficial-Practice.pdf',
-                  { examType: 'CTET', sourcePage: 'ctet-omr-sheet' }
-                )
-              }
-              className="px-5 py-3 bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white font-extrabold text-sm rounded-xl shadow-md transition flex items-center gap-2 cursor-pointer"
+            <a
+              href={paper1Static.pdfPath}
+              download={paper1Static.pdfFilename}
+              onClick={() => {
+                const eventParams = {
+                  template_id: paper1Template.id,
+                  exam_type: 'CTET',
+                  question_count: paper1Static.questions,
+                  options_count: paper1Static.options,
+                  source_page: 'ctet-omr-sheet-hero',
+                  action_type: 'static_pdf',
+                };
+                trackOMREvent('pdf_downloaded', eventParams);
+                trackOMREvent('template_downloaded', eventParams);
+                showToast?.(
+                  `Downloading ${paper1Static.pdfFilename} (Unofficial Practice PDF)`,
+                  'success'
+                );
+              }}
+              className="px-5 py-3 bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-sm rounded-xl shadow-md transition flex items-center gap-2"
             >
-              {downloadingId === paper1Template.id ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Download className="w-4 h-4" />
-              )}
+              <Download className="w-4 h-4" />
               <span>Download CTET 150Q PDF (Paper 1)</span>
-            </button>
+            </a>
             <button
               type="button"
               onClick={() => handleLaunchPractice(paper1Template)}
@@ -251,14 +257,13 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {ctetPapers.map(({ template, paperLabel, filename, highlights }) => {
-              const isDownloading = downloadingId === template.id;
+            {ctetPapers.map(({ template, staticPdf, paperLabel, highlights }) => {
               return (
                 <article
                   key={template.id}
                   className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col sm:flex-row"
                 >
-                  {/* Mini A4 Preview */}
+                  {/* Real A4 PDF Preview Image */}
                   <div className="sm:w-48 bg-slate-100/80 border-b sm:border-b-0 sm:border-r border-slate-200 p-4 flex flex-col items-center justify-center shrink-0">
                     <button
                       type="button"
@@ -266,12 +271,14 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
                       className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-teal-600 rounded-sm transition-transform hover:scale-[1.03]"
                       aria-label={`Preview full A4 layout for ${template.name}`}
                     >
-                      <TemplateMiniPreview
-                        config={template.config}
-                        columns={template.columns}
-                        options={template.options}
-                        questions={template.questions}
-                        compact
+                      <img
+                        src={staticPdf.previewImage}
+                        alt={staticPdf.imageAlt}
+                        width={staticPdf.imageWidth}
+                        height={staticPdf.imageHeight}
+                        loading="eager"
+                        decoding="async"
+                        className="w-[136px] h-auto rounded-xs border border-slate-300 bg-white shadow-xs"
                       />
                     </button>
                     <span className="mt-2 text-[10px] font-bold text-slate-600">
@@ -287,7 +294,7 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
                           {paperLabel}
                         </span>
                         <span className="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-md">
-                          Unofficial Practice
+                          Unofficial Practice Sheet
                         </span>
                       </div>
 
@@ -307,24 +314,30 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
 
                     <div className="space-y-2">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          disabled={Boolean(downloadingId)}
-                          onClick={() =>
-                            triggerDownload(template.id, template.config, filename, {
-                              examType: 'CTET',
-                              sourcePage: 'ctet-omr-sheet',
-                            })
-                          }
-                          className="py-2.5 px-3 bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                        <a
+                          href={staticPdf.pdfPath}
+                          download={staticPdf.pdfFilename}
+                          onClick={() => {
+                            const eventParams = {
+                              template_id: template.id,
+                              exam_type: 'CTET',
+                              question_count: staticPdf.questions,
+                              options_count: staticPdf.options,
+                              source_page: 'ctet-omr-sheet',
+                              action_type: 'static_pdf',
+                            };
+                            trackOMREvent('pdf_downloaded', eventParams);
+                            trackOMREvent('template_downloaded', eventParams);
+                            showToast?.(
+                              `Downloading ${staticPdf.pdfFilename} (Unofficial Practice PDF)`,
+                              'success'
+                            );
+                          }}
+                          className="py-2.5 px-3 bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5"
                         >
-                          {isDownloading ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <Download className="w-3.5 h-3.5" />
-                          )}
-                          <span>{isDownloading ? 'Generating...' : 'Download PDF'}</span>
-                        </button>
+                          <Download className="w-3.5 h-3.5" />
+                          <span>Download PDF</span>
+                        </a>
 
                         <button
                           type="button"

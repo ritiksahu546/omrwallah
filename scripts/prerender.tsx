@@ -5,6 +5,7 @@ import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { BASE_URL, DEFAULT_OG_IMAGE, PUBLIC_SITEMAP_ROUTES, buildStructuredDataJson } from '../src/utils/seo';
 import { getRouteSEO } from '../src/utils/seoConfig';
+import { STATIC_OMR_PDFS, CTET_STATIC_OMR_PDFS, StaticOMRPdfItem } from '../src/data/staticPdfs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -90,27 +91,53 @@ function escapeHtmlAttr(str: string): string {
     .replace(/>/g, '&gt;');
 }
 
+function escapeXml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
 // ---------------------------------------------------------------------------
-// 2. Automated Sitemap XML Generator
+// 2. Automated Sitemap XML Generator (with Google Image Sitemap entries)
 // ---------------------------------------------------------------------------
 export function generateSitemapXml(): string {
   const today = new Date().toISOString().split('T')[0];
 
+  const routeImagesMap: Record<string, StaticOMRPdfItem[]> = {
+    '/omr-sheet-pdf': STATIC_OMR_PDFS,
+    '/ctet-omr-sheet': CTET_STATIC_OMR_PDFS,
+  };
+
   const urlNodes = PUBLIC_SITEMAP_ROUTES.map((route) => {
     const loc = route.path === '/' ? `${BASE_URL}/` : `${BASE_URL}${route.path}`;
+    const pageImages = routeImagesMap[route.path] || [];
+    const imageNodes = pageImages.map((img) =>
+      [
+        '    <image:image>',
+        `      <image:loc>${escapeXml(`${BASE_URL}${img.previewImage}`)}</image:loc>`,
+        `      <image:title>${escapeXml(img.imageTitle)}</image:title>`,
+        `      <image:caption>${escapeXml(img.imageCaption)}</image:caption>`,
+        '    </image:image>',
+      ].join('\n')
+    );
+
     return [
       '  <url>',
       `    <loc>${loc}</loc>`,
       `    <lastmod>${today}</lastmod>`,
       `    <changefreq>${route.changefreq}</changefreq>`,
       `    <priority>${route.priority}</priority>`,
+      ...imageNodes,
       '  </url>',
     ].join('\n');
   }).join('\n');
 
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
     urlNodes,
     '</urlset>',
     '',
