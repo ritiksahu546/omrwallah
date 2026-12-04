@@ -180,7 +180,7 @@ export const MOCK_BLOG_ARTICLES = [
   },
   {
     id: 'art-4',
-    title: '5 Golden Printing Rules for High-Accuracy OMR Sheets',
+    title: '5 Golden Printing Rules for Print-Calibrated OMR Sheets',
     excerpt: 'Paper GSM, print contrast, margins, and scanner alignment tips for coaching directors and teachers.',
     category: 'Printing Guide',
     date: '20 Aug 2025',
@@ -199,7 +199,7 @@ export const MOCK_FAQS = [
       },
       {
         q: 'Is OMRWallah free to use?',
-        a: 'Yes! You can create unlimited custom OMR sheets, preview them, and download print-ready PDFs completely free. Pro and Institute plans offer advanced features like bulk evaluations, mobile scanner AI, and student performance tracking.',
+        a: 'Yes! You can create custom OMR sheets (5 to 200 questions), preview them, download print-ready A4 PDFs, practice online, and use the browser-based OMR image scanner (Beta) completely free.',
       },
       {
         q: 'Can I use OMRWallah without logging in?',
@@ -246,11 +246,11 @@ export const MOCK_FAQS = [
     items: [
       {
         q: 'How does the OMR phone scanner work?',
-        a: 'The scanner uses corner reticle alignment to detect the four corners of the sheet, correct perspective distortion, and scan dark bubble values against an uploaded answer key in seconds.',
+        a: 'The browser-based OMR scanner (Beta) processes uploaded photos or camera frames locally using HTML5 Canvas pixel darkness detection and 4-corner alignment marks, then lets you manually verify flagged bubbles against your answer key.',
       },
       {
         q: 'What if a student makes a faint mark or double bubbles?',
-        a: 'The evaluation engine detects ambiguous or multiple marks and flags them with an alert so teachers or students can review and verify manually.',
+        a: 'Faint, smudged, or multiple marks are flagged for review in the verification grid so teachers or students can confirm or adjust them manually before calculating the final score.',
       },
     ],
   },

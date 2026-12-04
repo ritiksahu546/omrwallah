@@ -487,13 +487,16 @@ export const ScanOMRPage: React.FC<ScanOMRPageProps> = ({
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold mb-2">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Optical Pixel Darkness & Registration Mark Scanner</span>
+            <span>Optical Pixel Darkness Scanner (Beta)</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
             Scan & Evaluate OMR Sheet
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-            Upload a photo or capture via camera to detect darkened bubbles, review uncertain marks, and grade against your answer key.
+            Upload a photo or capture via camera to detect darkened bubbles locally in your browser, review flagged marks, and grade against your answer key.
+          </p>
+          <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5 mt-2 inline-block">
+            <strong>Beta Notice:</strong> Browser-based optical detection depends on lighting, focus, alignment, and ink contrast. Always review flagged or uncertain bubbles in the verification grid before finalizing scores.
           </p>
         </div>
 
@@ -866,7 +869,7 @@ export const ScanOMRPage: React.FC<ScanOMRPageProps> = ({
           <div className="bg-slate-900 text-white rounded-2xl p-5 space-y-3">
             <h4 className="font-bold text-xs uppercase tracking-wider text-blue-400 flex items-center gap-1.5">
               <AlertCircle className="w-4 h-4" />
-              <span>Tips for 99%+ Detection Accuracy</span>
+              <span>Tips for Reliable Bubble Detection</span>
             </h4>
             <ul className="text-xs text-slate-300 space-y-2 leading-relaxed">
               <li className="flex items-start gap-2">

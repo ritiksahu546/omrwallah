@@ -167,7 +167,7 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
             CTET OMR Sheet 150 Questions PDF – Free Practice for Paper 1 &amp; 2
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
-            Download print-ready black-and-white 150-question A4 practice OMR sheets for CTET Paper 1 (Classes 1–5) and Paper 2 (Classes 6–8), or start a timed 150-minute online mock test right in your browser. Looking for other TET formats? Browse{' '}
+            Both CTET Paper 1 (Classes 1–5) and Paper 2 (Classes 6–8) contain 150 compulsory MCQs for 150 marks in 2.5 hours (150 minutes) with no negative marking in offline pen-and-paper OMR mode. Download free black-and-white A4 practice PDFs or start a timed 150-minute online mock test without login, browse{' '}
             <a
               href="https://omrwallah.in/templates"
               onClick={(e) => {

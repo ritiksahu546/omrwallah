@@ -138,10 +138,10 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
                 <ScanLine className="w-5 h-5" />
               </div>
               <h3 className="text-base font-extrabold text-slate-900">
-                4. Browser-Based OMR Image &amp; Camera Scanner
+                4. Browser-Based OMR Image &amp; Camera Scanner (Beta)
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Upload a photo or capture a frame of a filled OMR sheet to detect darkened bubbles directly inside your browser using HTML5 Canvas pixel analysis. Includes an interactive review grid to verify or adjust detected marks before grading against your answer key.
+                Upload a photo or capture a frame of a filled OMR sheet to detect darkened bubbles directly inside your browser using HTML5 Canvas pixel analysis. Because camera scanning is in Beta and depends on lighting and alignment, it includes an interactive review grid to verify or adjust detected marks before grading against your answer key.
               </p>
               <a
                 href="https://omrwallah.in/scan"

@@ -62,6 +62,54 @@ const DEDUPE_WINDOW_MS = 1200;
 
 let lastTrackedPagePath: string | null = null;
 let lastTrackedPageAt = 0;
+let hasSentInitialPageView = false;
+
+const AI_REFERRER_DOMAINS: Array<{ match: string; source: string }> = [
+  { match: 'chatgpt.com', source: 'chatgpt' },
+  { match: 'chat.openai.com', source: 'chatgpt' },
+  { match: 'openai.com', source: 'openai' },
+  { match: 'perplexity.ai', source: 'perplexity' },
+  { match: 'claude.ai', source: 'claude' },
+  { match: 'gemini.google.com', source: 'gemini' },
+  { match: 'copilot.microsoft.com', source: 'copilot' },
+  { match: 'meta.ai', source: 'meta_ai' },
+  { match: 'grok.com', source: 'grok' },
+  { match: 'you.com', source: 'you' },
+  { match: 'phind.com', source: 'phind' },
+];
+
+/**
+ * Identifies known AI search/answer engine referrals from a referrer URL
+ * without reading or transmitting any query strings or personal data.
+ */
+export function detectAIReferrer(referrerUrl?: string): {
+  aiReferrer?: string;
+  cleanReferrer?: string;
+} {
+  const raw =
+    typeof referrerUrl === 'string'
+      ? referrerUrl
+      : typeof document !== 'undefined'
+      ? document.referrer || ''
+      : '';
+  if (!raw) return {};
+
+  try {
+    const parsed = new URL(raw);
+    const host = parsed.hostname.toLowerCase();
+    // Strip path/query/hash to avoid leaking any PII from external referrer URLs
+    const cleanReferrer = `${parsed.protocol}//${host}/`;
+    const matched = AI_REFERRER_DOMAINS.find(
+      (entry) => host === entry.match || host.endsWith(`.${entry.match}`)
+    );
+    return {
+      aiReferrer: matched?.source,
+      cleanReferrer,
+    };
+  } catch {
+    return {};
+  }
+}
 
 /**
  * Checks whether the visitor's browser has Global Privacy Control (GPC) or
@@ -196,13 +244,28 @@ export function trackPageView(pagePath: string, pageTitle?: string): void {
     120
   );
 
+  const isInitialLanding = !hasSentInitialPageView;
+  hasSentInitialPageView = true;
+
+  const referralMeta = isInitialLanding ? detectAIReferrer() : {};
+  const pageViewParams: Record<string, string | number | boolean> = {
+    send_to: GA_MEASUREMENT_ID,
+    page_path: cleanPath,
+    page_location: `${origin}${cleanPath}`,
+    ...(safeTitle ? { page_title: safeTitle } : {}),
+  };
+
+  // Attach sanitized landing referrer & AI engine label directly to the existing initial page_view
+  // (never fires a separate or duplicate analytics event)
+  if (isInitialLanding && referralMeta.cleanReferrer) {
+    pageViewParams.page_referrer = referralMeta.cleanReferrer;
+  }
+  if (isInitialLanding && referralMeta.aiReferrer) {
+    pageViewParams.ai_referrer = referralMeta.aiReferrer;
+  }
+
   try {
-    window.gtag('event', 'page_view', {
-      send_to: GA_MEASUREMENT_ID,
-      page_path: cleanPath,
-      page_location: `${origin}${cleanPath}`,
-      ...(safeTitle ? { page_title: safeTitle } : {}),
-    });
+    window.gtag('event', 'page_view', pageViewParams);
   } catch {
     // Never interrupt navigation if analytics fails
   }
@@ -280,4 +343,5 @@ export function resetAnalyticsTrackerState(): void {
   recentEvents.clear();
   lastTrackedPagePath = null;
   lastTrackedPageAt = 0;
+  hasSentInitialPageView = false;
 }

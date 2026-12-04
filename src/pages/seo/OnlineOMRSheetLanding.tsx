@@ -33,7 +33,7 @@ export const OnlineOMRSheetLanding: React.FC<SEOPageProps> = ({ onNavigate }) =>
     },
     {
       q: 'Is my test progress saved if I accidentally close the tab?',
-      a: 'Yes, ongoing practice responses are preserved in local state so you never lose your answers during an active session.',
+      a: 'Your selected exam preset, custom answer key, and submitted scorecards are saved in browser localStorage, while active marked bubbles stay in session memory until you submit or clear the test.',
     },
   ];
 
@@ -110,7 +110,7 @@ export const OnlineOMRSheetLanding: React.FC<SEOPageProps> = ({ onNavigate }) =>
             Online OMR Sheet – Practice &amp; Evaluate Digitally
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            Experience realistic OMR bubbling directly on your phone, tablet, or desktop with zero signup. Practice time management with countdown timers and instant automated scoring using our{' '}
+            Fill an interactive digital OMR sheet (5 to 200 questions, 4 or 5 options) directly on mobile, tablet, or desktop with no login required. Set a live exam countdown timer, enter your official answer key, and calculate negative marking (+4/-1) instantly using our{' '}
             <a
               href="https://omrwallah.in/practice"
               onClick={(e) => {

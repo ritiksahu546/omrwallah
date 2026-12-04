@@ -22,19 +22,19 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
       a: 'JEE Main is officially conducted in Computer Based Test (CBT) mode. However, most leading coaching institutes (such as in Kota, Hyderabad, and Delhi) administer regular offline paper-based mock tests with OMR answer sheets to build problem-solving stamina and evaluate students in physical exam environments.',
     },
     {
-      q: 'What is the question format for JEE mock practice sheets?',
-      a: 'A typical JEE practice sheet covers Physics, Chemistry, and Mathematics with multiple-choice questions (MCQs) and numerical value sections, totaling 75 to 90 questions.',
+      q: 'What is the official question format for JEE Main Paper 1?',
+      a: 'Under the current NTA JEE Main Paper 1 (B.E./B.Tech) pattern (2025 onwards), there are 75 compulsory questions (300 marks, 3 hours, CBT mode): 25 each in Physics, Chemistry, and Mathematics (20 MCQs + 5 compulsory numerical value questions, with optional Section B choices removed).',
     },
     {
       q: 'How does OMRWallah help JEE aspirants?',
-      a: 'OMRWallah enables students and coaching centers to download customized 75-90 question practice sheets formatted for Physics, Chemistry, and Math with +4 / -1 negative marking indicators.',
+      a: 'OMRWallah enables students and coaching centers to download customized 75-question (or legacy 90-question) offline practice sheets formatted for Physics, Chemistry, and Math with +4 / -1 negative marking indicators.',
     },
   ];
 
   const relatedExamsAndTools = [
     {
       title: 'NEET OMR Sheet Guide',
-      desc: '200-question medical entrance mock format with Physics, Chemistry, Botany, and Zoology sections.',
+      desc: '180-question compulsory medical entrance format with Physics, Chemistry, Botany, and Zoology sections.',
       route: 'neet-omr-sheet',
       path: 'neet-omr-sheet',
       tag: 'Related Exam',
@@ -163,25 +163,28 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
         {/* JEE PCM Pattern Breakdown */}
         <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
-            JEE Coaching Mock OMR Pattern (75Q &amp; 90Q Formats)
+            JEE Main Paper 1 Pattern (75 Compulsory Questions • 300 Marks)
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
               <span className="text-xs font-bold text-blue-600 uppercase">Part I: Physics</span>
-              <h3 className="font-bold text-slate-900 text-base">25 to 30 Questions</h3>
-              <p className="text-xs text-slate-600">20 Single-Choice MCQs (+4 / -1) + 5 to 10 Numerical Value questions in coaching test series.</p>
+              <h3 className="font-bold text-slate-900 text-base">25 Compulsory Questions</h3>
+              <p className="text-xs text-slate-600">20 Single-Choice MCQs + 5 compulsory Numerical Value questions (+4 / -1 marking, 100 marks).</p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
               <span className="text-xs font-bold text-blue-600 uppercase">Part II: Chemistry</span>
-              <h3 className="font-bold text-slate-900 text-base">25 to 30 Questions</h3>
-              <p className="text-xs text-slate-600">Physical, Organic, and Inorganic Chemistry sections formatted for rapid 35–40 minute completion.</p>
+              <h3 className="font-bold text-slate-900 text-base">25 Compulsory Questions</h3>
+              <p className="text-xs text-slate-600">20 MCQs + 5 compulsory Numerical Value questions across Physical, Organic, and Inorganic Chemistry (100 marks).</p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
               <span className="text-xs font-bold text-blue-600 uppercase">Part III: Mathematics</span>
-              <h3 className="font-bold text-slate-900 text-base">25 to 30 Questions</h3>
-              <p className="text-xs text-slate-600">High-weightage calculus, coordinate geometry, and algebra blocks with clear column separation.</p>
+              <h3 className="font-bold text-slate-900 text-base">25 Compulsory Questions</h3>
+              <p className="text-xs text-slate-600">20 MCQs + 5 compulsory Numerical Value questions covering calculus, coordinate geometry, and algebra (100 marks).</p>
             </div>
           </div>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            <strong>Official Mode Note:</strong> NTA conducts JEE Main in online Computer-Based Test (CBT) mode for 3 hours (180 minutes) and discontinued optional choices in Section B from 2025 onwards. Offline 75Q and 90Q paper OMR sheets on OMRWallah are designed for classroom coaching test series and written practice.
+          </p>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-4">

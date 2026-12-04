@@ -20,8 +20,8 @@ interface ExamPageProps {
 export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectTemplate }) => {
   const faqs = [
     {
-      q: 'What is the structure of the NEET practice OMR sheet?',
-      a: 'The NEET mock practice format consists of 200 questions divided into Physics, Chemistry, Botany, and Zoology. Each subject features Section A (35 mandatory questions) and Section B (15 questions where candidates choose 10 to attempt).',
+      q: 'What is the structure of the NEET UG OMR sheet?',
+      a: 'Under the current NTA NEET UG pattern (2025 onwards), the exam contains 180 compulsory multiple-choice questions for 720 marks in 180 minutes (3 hours) — Physics (45), Chemistry (45), and Biology (90: Botany and Zoology), with +4 for correct answers, -1 for wrong answers, and no optional Section B.',
     },
     {
       q: 'Which pen should be used for NEET OMR bubbling?',
@@ -102,7 +102,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
             NEET OMR Sheet Format &amp; Practice Guide
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            A comprehensive guide to practicing the 200-question medical entrance mock pattern. Learn time-saving bubbling techniques, Section A/B strategies, and print practice sheets using our{' '}
+            Practice the official 180-question NEET UG pen-and-paper OMR format (45 Physics, 45 Chemistry, 90 Biology; 720 marks; 180 minutes; +4/-1; no optional Section B). Customize 180Q or legacy 200Q mock sheets using our{' '}
             <a
               href="https://omrwallah.in/omr-sheet-generator"
               onClick={(e) => {
@@ -155,7 +155,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
               }}
               className="px-6 py-3 bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center gap-2"
             >
-              <span>Download NEET 200Q Practice Sheet</span>
+              <span>Download NEET 180Q Practice Sheet</span>
               <Download className="w-4 h-4" />
             </a>
             <a
@@ -184,30 +184,46 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
         {/* Structure Breakdown */}
         <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
-            NEET Mock Exam Pattern Breakdown
+            NEET UG Exam Pattern Breakdown (180 Compulsory Questions)
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
               <span className="text-xs font-bold text-rose-600 uppercase">Physics</span>
-              <h3 className="font-bold text-slate-900 text-base">50 Questions</h3>
-              <p className="text-xs text-slate-600">Section A (Q1-35) + Section B (Q36-50, attempt 10).</p>
+              <h3 className="font-bold text-slate-900 text-base">45 Questions</h3>
+              <p className="text-xs text-slate-600">Q1–45 (All compulsory • 180 Marks • +4 / -1 marking).</p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
               <span className="text-xs font-bold text-rose-600 uppercase">Chemistry</span>
-              <h3 className="font-bold text-slate-900 text-base">50 Questions</h3>
-              <p className="text-xs text-slate-600">Section A (Q51-85) + Section B (Q86-100, attempt 10).</p>
+              <h3 className="font-bold text-slate-900 text-base">45 Questions</h3>
+              <p className="text-xs text-slate-600">Q46–90 (All compulsory • 180 Marks • +4 / -1 marking).</p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <span className="text-xs font-bold text-rose-600 uppercase">Botany</span>
-              <h3 className="font-bold text-slate-900 text-base">50 Questions</h3>
-              <p className="text-xs text-slate-600">Section A (Q101-135) + Section B (Q136-150, attempt 10).</p>
+              <span className="text-xs font-bold text-rose-600 uppercase">Botany (Biology I)</span>
+              <h3 className="font-bold text-slate-900 text-base">45 Questions</h3>
+              <p className="text-xs text-slate-600">Q91–135 (All compulsory • part of 90-question Biology block).</p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <span className="text-xs font-bold text-rose-600 uppercase">Zoology</span>
-              <h3 className="font-bold text-slate-900 text-base">50 Questions</h3>
-              <p className="text-xs text-slate-600">Section A (Q151-185) + Section B (Q186-200, attempt 10).</p>
+              <span className="text-xs font-bold text-rose-600 uppercase">Zoology (Biology II)</span>
+              <h3 className="font-bold text-slate-900 text-base">45 Questions</h3>
+              <p className="text-xs text-slate-600">Q136–180 (All compulsory • 360 Marks total for Biology).</p>
             </div>
           </div>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            <strong>Pattern Update Note:</strong> NTA discontinued the optional Section B (200-question) format from NEET UG 2025 onwards, restoring 180 compulsory questions in 180 minutes (3 hours). Legacy 200-question sheets remain available in our{' '}
+            <a
+              href="https://omrwallah.in/omr-sheet-pdf"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  onNavigate('omr-sheet-pdf');
+                }
+              }}
+              className="text-rose-700 font-bold hover:underline"
+            >
+              Blank OMR Sheet PDF library
+            </a>{' '}
+            for older test series.
+          </p>
         </div>
 
         {/* Actionable Bubbling Strategies */}
@@ -218,11 +234,11 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-slate-600">
             <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
               <h3 className="font-bold text-slate-900">1. Adopt the Subject Batch Method</h3>
-              <p className="text-xs leading-relaxed">Solve Botany completely in your question booklet, then bubble Botany all at once. This protects cognitive momentum and avoids row confusion.</p>
+              <p className="text-xs leading-relaxed">Solve Biology completely in your question booklet, then bubble Biology all at once. This protects cognitive momentum and avoids row confusion.</p>
             </div>
             <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
-              <h3 className="font-bold text-slate-900">2. Section B Strategy (Count 10 Only)</h3>
-              <p className="text-xs leading-relaxed">In Section B, only 10 questions are evaluated. Mark your chosen 10 in your booklet before placing any ink on the sheet.</p>
+              <h3 className="font-bold text-slate-900">2. Verify Subject Boundary Numbers</h3>
+              <p className="text-xs leading-relaxed">Double-check question numbers at every transition (Q45, Q90, Q135, Q180) so an unattempted question never shifts the remaining rows in the 180-minute exam.</p>
             </div>
             <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
               <h3 className="font-bold text-slate-900">3. Spiral Inward or Outward</h3>

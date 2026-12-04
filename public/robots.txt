@@ -1,3 +1,15 @@
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /login
+Disallow: /signup
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /settings
+Disallow: /saved
+Disallow: /tests
+Disallow: /results
+Disallow: /scan
+
 User-agent: *
 Allow: /
 

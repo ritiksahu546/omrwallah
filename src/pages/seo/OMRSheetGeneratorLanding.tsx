@@ -59,7 +59,7 @@ export const OMRSheetGeneratorLanding: React.FC<SEOPageProps> = ({ onNavigate })
   const faqs = [
     {
       q: 'How does the online OMR sheet generator work?',
-      a: 'The OMR sheet generator allows you to configure question counts (from 10 to 300), select bubble options (A-D, A-E), add custom institute branding, set roll number formats, and generate a print-ready vector PDF in seconds.',
+      a: 'The OMR sheet generator allows you to configure question counts (from 5 to 200), select bubble options (A-D, A-E), add custom institute branding, set roll number formats, and generate a print-ready vector PDF in seconds.',
     },
     {
       q: 'Can I download the generated OMR sheet in A4 PDF format?',

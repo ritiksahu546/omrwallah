@@ -1,153 +1,146 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <!-- Core Home & Apps -->
   <url>
     <loc>https://omrwallah.in/</loc>
-    <lastmod>2026-09-17</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>daily</changefreq>
-    <priority>1.0</priority>
+    <priority>1</priority>
   </url>
   <url>
     <loc>https://omrwallah.in/omr-sheet-generator</loc>
-    <lastmod>2026-09-17</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://omrwallah.in/omr-sheet-maker</loc>
-    <lastmod>2026-09-17</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://omrwallah.in/omr-sheet-pdf</loc>
-    <lastmod>2026-09-17</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://omrwallah.in/online-omr-sheet</loc>
-    <lastmod>2026-09-17</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://omrwallah.in/creator</loc>
-    <lastmod>2026-09-17</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://omrwallah.in/templates</loc>
-    <lastmod>2026-09-17</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://omrwallah.in/omr-practice</loc>
-    <lastmod>2026-09-17</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
     <loc>https://omrwallah.in/practice</loc>
-    <lastmod>2026-09-17</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
-
-  <!-- Audience Solutions -->
   <url>
     <loc>https://omrwallah.in/omr-sheet-for-coaching</loc>
-    <lastmod>2026-09-17</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://omrwallah.in/omr-sheet-for-schools</loc>
-    <lastmod>2026-09-17</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
-
-  <!-- Exam Guides Hub & Specific Guides -->
   <url>
     <loc>https://omrwallah.in/omr-exams</loc>
-    <lastmod>2026-09-17</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
     <loc>https://omrwallah.in/neet-omr-sheet</loc>
-    <lastmod>2026-09-17</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
     <loc>https://omrwallah.in/jee-omr-sheet</loc>
-    <lastmod>2026-09-17</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
     <loc>https://omrwallah.in/ssc-omr-sheet</loc>
-    <lastmod>2026-09-17</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
     <loc>https://omrwallah.in/cuet-omr-sheet</loc>
-    <lastmod>2026-09-17</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
     <loc>https://omrwallah.in/ctet-omr-sheet</loc>
-    <lastmod>2026-09-17</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
-
-  <!-- Knowledge Base, Pricing & FAQ -->
   <url>
     <loc>https://omrwallah.in/blog</loc>
-    <lastmod>2026-09-17</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://omrwallah.in/faq</loc>
-    <lastmod>2026-09-17</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://omrwallah.in/pricing</loc>
-    <lastmod>2026-09-17</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://omrwallah.in/about</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://omrwallah.in/contact</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://omrwallah.in/privacy-policy</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://omrwallah.in/terms</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>

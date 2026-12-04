@@ -1,0 +1,41 @@
+# OMRWallah
+
+> OMRWallah (https://omrwallah.in/) is a free, browser-based OMR (Optical Mark Recognition) platform for students, teachers, schools, and coaching institutes in India. Users can create custom A4 OMR answer sheets (5 to 200 questions), download black-and-white print-ready vector PDFs without login or watermarks, practice filling OMR sheets online with timers and negative marking, and test browser-based OMR image/camera scanning (Beta).
+
+## Key Facts
+- **Website:** https://omrwallah.in/
+- **Cost & Access:** Core OMR sheet creator, template gallery, blank A4 PDF downloads, and online OMR practice simulator are free to use without registration.
+- **Print Format:** Standard A4 (210mm x 297mm) vector PDFs with 4-corner optical registration marks; print at 100% "Actual Size" scale on 70-80 GSM white paper.
+- **Scanner Status (Beta):** The in-browser OMR image/camera scanner analyzes sheets locally via HTML5 Canvas pixel darkness detection. Because results depend on lighting, focus, alignment, and ink contrast, flagged bubbles should always be reviewed manually before finalizing scores.
+- **Independence Notice:** OMRWallah is an independent educational study tool and is not affiliated with, endorsed by, or authorized by NTA, CBSE, UPSC, SSC, or any official examination board.
+- **Official Contact:** omrwallah@gmail.com
+
+## Core OMR Tools
+- [Home](https://omrwallah.in/): Overview of OMRWallah's sheet creator, printable PDFs, practice simulator, and scanner.
+- [Custom OMR Sheet Creator](https://omrwallah.in/creator): Live browser-based designer for 5 to 200 questions, roll number grids, subject sections, custom headers, and A4 PDF export.
+- [OMR Sheet Generator](https://omrwallah.in/omr-sheet-generator): Feature guide and entry point for generating custom A4 OMR sheets online.
+- [OMR Sheet Maker](https://omrwallah.in/omr-sheet-maker): Guide to custom bubble grids, roll matrices, and 2-up A4 sheet layouts.
+- [Blank OMR Sheet PDF Download](https://omrwallah.in/omr-sheet-pdf): Direct black-and-white printable A4 OMR sheet PDFs for 50, 100, 150, and 200 questions without login.
+- [Free OMR Sheet Templates](https://omrwallah.in/templates): Filterable library of unofficial printable practice OMR PDFs for CTET, NEET, UPSC, MPPSC, UPTET, MP TET, REET (5-option), and blank sheets.
+- [Online OMR Sheet Simulator Guide](https://omrwallah.in/online-omr-sheet): Overview of digital OMR bubbling on mobile and desktop with timers and custom answer key scoring.
+- [Online OMR Practice Portal](https://omrwallah.in/practice): Interactive timed OMR practice simulator supporting 5 to 200 questions, keyboard shortcuts, and PDF scorecards.
+- [OMR Practice & Speed Training](https://omrwallah.in/omr-practice): Bubbling time management, row-drift prevention, and batch bubbling strategies.
+
+## Competitive Exam Practice Guides (Unofficial)
+- [Competitive Exam OMR Hub](https://omrwallah.in/omr-exams): Directory of exam-specific mock OMR sheet guides.
+- [CTET OMR Sheet (150 Questions)](https://omrwallah.in/ctet-omr-sheet): Unofficial Paper 1 and Paper 2 practice PDFs and online practice matching the 150-question, 150-minute, zero negative marking CBSE CTET offline OMR pattern.
+- [NEET UG OMR Sheet Guide](https://omrwallah.in/neet-omr-sheet): Unofficial practice sheets and guide aligned to the current NTA NEET UG pattern of 180 compulsory questions (Physics 45, Chemistry 45, Biology 90; 720 marks; 180 minutes; +4/-1; pen-and-paper OMR), plus 200-question legacy mock templates.
+- [JEE Main OMR Practice Guide](https://omrwallah.in/jee-omr-sheet): Offline paper mock practice sheets for coaching test series; notes that official NTA JEE Main Paper 1 is CBT mode with 75 compulsory questions (20 MCQs + 5 compulsory numericals per subject; 300 marks; 3 hours).
+- [SSC & State PSC 100Q OMR Guide](https://omrwallah.in/ssc-omr-sheet): 100-question 4-column A4 mock sheets for offline State PSCs and SSC practice (notes official SSC CGL/CHSL Tier 1 is Computer-Based Examination).
+- [CUET UG 50Q OMR Practice Guide](https://omrwallah.in/cuet-omr-sheet): 50-question offline mock practice sheets; notes official NTA CUET UG is CBT mode with 50 compulsory questions per subject paper in 60 minutes (+5/-1 marking).
+
+## Audience Solutions, Help & Legal
+- [OMR Sheets for Coaching Institutes](https://omrwallah.in/omr-sheet-for-coaching): Branded mock test series layouts and batch printing guidance.
+- [OMR Sheets for Schools & Teachers](https://omrwallah.in/omr-sheet-for-schools): 20-50 question classroom unit tests and 2-up paper-saving layouts.
+- [OMR Knowledge Hub (Blog)](https://omrwallah.in/blog): Educational articles on OMR sheet creation, bubbling technique, printing rules, and optical evaluation.
+- [Frequently Asked Questions](https://omrwallah.in/faq): Answers on OMR creation, A4 printing, paper GSM, scanning limitations, and guest access.
+- [Pricing & Free Features](https://omrwallah.in/pricing): Details of free core tools and upcoming institutional workflow plans.
+- [About OMRWallah](https://omrwallah.in/about): Platform overview and mission.
+- [Contact Us](https://omrwallah.in/contact): Support contact via omrwallah@gmail.com.
+- [Privacy Policy](https://omrwallah.in/privacy-policy): Disclosures on localStorage, Firebase, local camera processing, and privacy-safe GA4 analytics.
+- [Terms & Conditions](https://omrwallah.in/terms): Terms of use, educational disclaimers, and optical scanner limitations.

@@ -109,6 +109,7 @@ export const FAQPage: React.FC<FAQPageProps> = ({ showToast, onNavigate }) => {
             >
               <button
                 type="button"
+                aria-expanded={isOpen}
                 onClick={() => toggleItem(item.key)}
                 className="w-full p-4 sm:p-5 text-left font-extrabold text-sm text-slate-900 flex items-center justify-between gap-4 cursor-pointer"
               >
@@ -125,11 +126,15 @@ export const FAQPage: React.FC<FAQPageProps> = ({ showToast, onNavigate }) => {
                 )}
               </button>
 
-              {isOpen && (
-                <div className="p-4 sm:p-5 pt-0 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100">
-                  {item.a}
-                </div>
-              )}
+              <div
+                className={
+                  isOpen
+                    ? 'p-4 sm:p-5 pt-0 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100'
+                    : 'hidden'
+                }
+              >
+                {item.a}
+              </div>
             </div>
           );
         })}

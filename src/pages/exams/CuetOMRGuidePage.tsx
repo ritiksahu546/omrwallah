@@ -17,12 +17,12 @@ interface ExamPageProps {
 export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectTemplate }) => {
   const faqs = [
     {
-      q: 'How many questions are typically in a CUET domain subject mock test?',
-      a: 'A standard CUET domain subject test comprises 50 questions, where students are generally expected to attempt 40 questions within the stipulated time limit.',
+      q: 'How many questions are in each CUET UG subject paper?',
+      a: 'Under the current NTA CUET UG pattern (2025 onwards), every Language, Domain Subject, and General Aptitude Test paper has 50 compulsory multiple-choice questions to be completed in 60 minutes (+5 for correct, -1 for wrong), conducted in Computer-Based Test (CBT) mode.',
     },
     {
-      q: 'Can I generate a 50-question OMR sheet for CUET practice?',
-      a: 'Yes, OMRWallah has a dedicated 50-question template with double-column layout, perfect for CUET domain mock evaluations.',
+      q: 'Can I generate a 50-question OMR sheet for CUET offline mock practice?',
+      a: 'Yes, OMRWallah has a dedicated 50-question template with a double-column A4 layout for offline classroom tests and self-study mock drills.',
     },
     {
       q: 'Is OMRWallah officially affiliated with CUET or NTA?',
@@ -33,7 +33,7 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
   const relatedExamsAndTools = [
     {
       title: 'NEET OMR Sheet Guide',
-      desc: '200-question medical entrance mock format with Physics, Chemistry, Botany, and Zoology sections.',
+      desc: '180-question compulsory medical entrance format with Physics, Chemistry, Botany, and Zoology sections.',
       route: 'neet-omr-sheet',
       path: 'neet-omr-sheet',
       tag: 'Related Exam',
@@ -162,27 +162,27 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
         {/* CUET Domain & General Test Pattern Breakdown */}
         <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
-            CUET Mock OMR Sheet Formats (Domain Subjects &amp; General Test)
+            CUET UG Exam Pattern (50 Compulsory Questions per Paper • 60 Minutes)
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <span className="text-xs font-bold text-violet-700 uppercase">Section IA / IB: Languages</span>
-              <h3 className="font-bold text-slate-900 text-base">50 Questions (Attempt 40)</h3>
-              <p className="text-xs text-slate-600">Reading comprehension, literary aptitude, and vocabulary tested in a 45-minute window (+5 / -1 marking).</p>
+              <span className="text-xs font-bold text-violet-700 uppercase">Section I: Languages</span>
+              <h3 className="font-bold text-slate-900 text-base">50 Compulsory Questions</h3>
+              <p className="text-xs text-slate-600">Reading comprehension, literary aptitude, and vocabulary in 60 minutes (+5 / -1 marking, 250 marks).</p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
               <span className="text-xs font-bold text-violet-700 uppercase">Section II: Domain Subjects</span>
-              <h3 className="font-bold text-slate-900 text-base">50 Questions (Attempt 40)</h3>
-              <p className="text-xs text-slate-600">NCERT Class 12 syllabus subjects (Physics, Economics, Accountancy, History, Biology) in 45–60 minutes.</p>
+              <h3 className="font-bold text-slate-900 text-base">50 Compulsory Questions</h3>
+              <p className="text-xs text-slate-600">Class 12 NCERT syllabus subjects (Physics, Economics, Accountancy, History, Biology, etc.) in 60 minutes (+5 / -1).</p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <span className="text-xs font-bold text-violet-700 uppercase">Section III: General Test</span>
-              <h3 className="font-bold text-slate-900 text-base">60 Questions (Attempt 50)</h3>
-              <p className="text-xs text-slate-600">Quantitative reasoning, logical &amp; analytical reasoning, general knowledge, and current affairs in 60 minutes.</p>
+              <span className="text-xs font-bold text-violet-700 uppercase">Section III: General Aptitude</span>
+              <h3 className="font-bold text-slate-900 text-base">50 Compulsory Questions</h3>
+              <p className="text-xs text-slate-600">Quantitative reasoning, logical &amp; analytical reasoning, general knowledge, and current affairs in 60 minutes (+5 / -1).</p>
             </div>
           </div>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            Because CUET hybrid offline sessions require rapid selection of 40 out of 50 questions on physical OMR sheets, practicing on a 50-question double-column A4 sheet prevents accidental extra attempts and row-shift errors. Teachers can also generate classroom test sheets via our{' '}
+            <strong>Official Mode Note:</strong> NTA conducts CUET UG in online Computer-Based Test (CBT) mode with 50 compulsory questions per test paper and a 60-minute uniform duration (up to 5 subjects). Our printable 50-question double-column A4 OMR sheet is an unofficial offline practice format for schools, coaching mock drills, and timed self-study. Teachers can also generate classroom test sheets via our{' '}
             <a
               href="https://omrwallah.in/omr-sheet-for-schools"
               onClick={(e) => {

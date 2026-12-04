@@ -48,7 +48,7 @@ Traditional pre-printed stationery is rigid and expensive. When educators and co
 ## Step-by-Step Guide Using OMRWallah
 
 ### Step 1: Choose Your Layout & Questions Count
-Navigate to the [OMR Creator](/creator) and select your target question count (from 10 up to 300 questions). Choose whether you need a single-column, two-column, or multi-column layout.
+Navigate to the [OMR Creator](/creator) and select your target question count (from 5 up to 200 questions). Choose whether you need a single-column, two-column, or multi-column layout.
 
 ### Step 2: Configure Header & Branding
 Add your institution or school name, exam title, subject, test date, and series booklet code (e.g. Set A/B/C/D). You can even toggle your logo alignment.
@@ -98,7 +98,7 @@ Bubbling 180 to 200 bubbles takes between 25 and 35 minutes of actual exam time.
   {
     id: 'art-4',
     slug: 'how-omr-sheet-checking-works',
-    title: 'How OMR Sheet Checking Works: Inside Optical Scanning & AI Evaluation',
+    title: 'How OMR Sheet Checking Works: Inside Optical Scanning & Evaluation',
     excerpt: 'Understand how optical recognition hardware and camera-based scanning software process thousands of sheets per hour accurately.',
     category: 'Technology',
     date: '04 Sep 2025',

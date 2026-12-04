@@ -262,7 +262,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
             Free OMR Sheet PDF Download – 50, 100, 150 &amp; 200 Questions
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
-            Preview and download blank, black-and-white A4 printable OMR sheet PDFs instantly with zero signup. Choose 50, 100, 150, or 200 question formats below, explore exam-specific sheets in our{' '}
+            Download free, watermark-free black-and-white A4 (210 × 297 mm) blank OMR sheet PDFs for 50, 100, 150, and 200 questions without login — calibrated for 100% Actual Size printing on 70–80 GSM paper. Preview layouts below, explore exam-specific sheets in our{' '}
             <a
               href="https://omrwallah.in/templates"
               onClick={(e) => {

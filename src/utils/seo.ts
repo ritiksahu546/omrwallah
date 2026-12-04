@@ -120,8 +120,12 @@ export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): stri
       '@id': `${BASE_URL}/#organization`,
       name: 'OMRWallah',
       url: BASE_URL,
-      logo: `${BASE_URL}/images/omrwallah-logo.png`,
-      description: 'India’s premier online OMR sheet generator, maker, and practice platform.',
+      email: 'omrwallah@gmail.com',
+      logo: {
+        '@type': 'ImageObject',
+        url: `${BASE_URL}/images/omrwallah-logo.png`,
+      },
+      description: 'Free browser-based A4 OMR sheet creator, printable exam templates, timed online OMR practice simulator, and Beta image scanner.',
     },
     // WebSite schema
     {

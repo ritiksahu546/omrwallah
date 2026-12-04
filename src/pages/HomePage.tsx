@@ -66,8 +66,8 @@ export const HomePage: React.FC<HomePageProps> = ({
       color: 'bg-cyan-50 text-cyan-600',
     },
     {
-      title: 'Mobile Phone Scanner',
-      desc: 'Smart camera alignment reticle automatically detects corners and validates filled bubbles instantly.',
+      title: 'Camera & Image Scanner (Beta)',
+      desc: 'Browser-based pixel darkness detection with 4-corner alignment and manual verification before scoring.',
       icon: ScanLine,
       color: 'bg-emerald-50 text-emerald-600',
     },
@@ -535,7 +535,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     Branded Mock Tests for 1000+ Students
                   </h3>
                   <p className="text-slate-600 text-sm leading-relaxed">
-                    Embed your academy logo, watermark, and set series codes. Print high-volume sheets on standard copier paper with 100% scanning reliability.
+                    Embed your academy logo, watermark, and set series codes. Print high-volume A4 sheets on standard copier paper with 4-corner optical registration marks.
                   </p>
                   <a
                     href="https://omrwallah.in/pricing"

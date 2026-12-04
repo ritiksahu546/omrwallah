@@ -167,7 +167,7 @@ export const SscOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
             </div>
           </div>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            State Civil Services (UPPSC, BPSC, MPPSC, RPSC) and offline police recruitment tests rely heavily on 100-question and 150-question paper OMR sheets. You can also explore our{' '}
+            <strong>Official Mode Note:</strong> SSC CGL and CHSL Tier-1 exams are officially conducted in online Computer-Based Examination (CBE) mode (100 MCQs, 200 marks, 60 minutes, +2 / -0.5 marking), while State Civil Services (UPPSC, BPSC, MPPSC, RPSC) and many police recruitment tests use offline 100-question or 150-question paper OMR sheets. You can also explore our{' '}
             <a
               href="https://omrwallah.in/ctet-omr-sheet"
               onClick={(e) => {

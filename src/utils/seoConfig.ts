@@ -20,23 +20,6 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       { name: 'Home', path: '/' },
       { name: 'OMR Creator', path: '/creator' },
     ],
-    faqs: [
-      {
-        question: 'How do I create a custom OMR sheet in the OMRWallah Creator?',
-        answer:
-          'Select your total question count (from 5 to 200 questions), choose column layout and bubble labels (A-D, A-E, or 1-4), customize your school or coaching header, and click Download PDF to get a print-ready A4 sheet.',
-      },
-      {
-        question: 'Can I add Section A and Section B subjects in the OMR Creator?',
-        answer:
-          'Yes, enable the Sections toggle in the Basic tab to divide your OMR sheet into subject blocks such as Physics, Chemistry, Botany, Zoology, or Mathematics with custom question ranges.',
-      },
-      {
-        question: 'Does the OMR Creator include corner optical registration marks?',
-        answer:
-          'Yes, every OMR sheet generated includes 4-corner black calibration squares so completed sheets can be evaluated accurately with the OMRWallah Optical Camera Scanner.',
-      },
-    ],
   },
 
   templates: {
@@ -49,18 +32,6 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       { name: 'Home', path: '/' },
       { name: 'Template Gallery', path: '/templates' },
     ],
-    faqs: [
-      {
-        question: 'Which OMR sheet templates are available for free PDF download?',
-        answer:
-          'OMRWallah offers free printable A4 black-and-white practice templates for CTET Paper 1 & 2 (150Q), NEET UG (180Q), UPSC Prelims (100Q & 80Q CSAT), MPPSC (100Q), UPTET (150Q), MP TET (150Q), REET 5-option (150Q A–E), and blank 25, 50, 100, 150, and 200-question sheets.',
-      },
-      {
-        question: 'Do I need to sign in to download OMR sheet PDFs or practice online?',
-        answer:
-          'No login is required. You can preview any template, download a print-ready black-and-white A4 PDF, customize it in the OMR Creator, or start timed online OMR practice immediately.',
-      },
-    ],
   },
 
   practice: {
@@ -72,18 +43,6 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     breadcrumbs: [
       { name: 'Home', path: '/' },
       { name: 'Practice Online', path: '/practice' },
-    ],
-    faqs: [
-      {
-        question: 'How does the interactive Online OMR Practice Simulator work?',
-        answer:
-          'Choose an exam preset (NEET 180Q/200Q, JEE 90Q, SSC 100Q, Police/CTET 150Q, or custom 5-200 questions), set your answer key, and fill bubbles using touch, mouse, or keyboard shortcuts while tracking time on the countdown clock.',
-      },
-      {
-        question: 'Can I download a scorecard PDF after submitting my online OMR practice test?',
-        answer:
-          'Yes, upon submitting your practice sheet, OMRWallah computes your net score, accuracy, and subject-wise breakdown and lets you download a complete vector PDF scorecard.',
-      },
     ],
   },
 
@@ -101,12 +60,12 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       {
         question: 'Do I need a paid subscription to create 180 or 200 question NEET OMR PDFs?',
         answer:
-          'No! High-density 180Q and 200Q A4 OMR sheet creation, custom institute branding, and high-resolution PDF exports are 100% free and unlocked.',
+          'No! High-density 180Q and 200Q A4 OMR sheet creation, custom institute branding, and high-resolution PDF exports are 100% free and unlocked right now in our OMR Sheet Creator.',
       },
       {
         question: 'Can I print OMR sheets on regular A4 printer paper?',
         answer:
-          'Yes! Every OMR sheet includes 4-corner optical registration marks and monochrome contrast modes optimized for standard 75–80 GSM A4 laser or inkjet paper.',
+          'Yes! Every OMR sheet includes 4-corner optical registration marks and monochrome contrast modes optimized for standard 75–80 GSM A4 laser or inkjet paper. Read our OMR Sheet PDF Printing Guide for best results.',
       },
     ],
   },
@@ -120,18 +79,6 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     breadcrumbs: [
       { name: 'Home', path: '/' },
       { name: 'Knowledge Hub', path: '/blog' },
-    ],
-    faqs: [
-      {
-        question: 'What is the best pen for filling paper OMR answer sheets?',
-        answer:
-          'Always use a dark black or blue ballpoint pen with a 0.7mm to 1.0mm tip for rapid, opaque bubble darkening without ink smudge or paper bleed-through.',
-      },
-      {
-        question: 'How can students avoid row-shift bubbling mistakes in NEET and SSC exams?',
-        answer:
-          'Use the "Solve 10, Bubble 10" batching technique and verify the question number aloud before darkening each circle on your OMR sheet.',
-      },
     ],
   },
 
@@ -154,7 +101,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       {
         question: 'Is OMRWallah free to use?',
         answer:
-          'Yes! You can create unlimited custom OMR sheets, preview them, and download print-ready PDFs completely free. Pro and Institute plans offer advanced features like bulk evaluations, mobile scanner AI, and student performance tracking.',
+          'Yes! You can create custom OMR sheets (5 to 200 questions), preview them, download print-ready A4 PDFs, practice online, and use the browser-based OMR image scanner (Beta) completely free.',
       },
       {
         question: 'Can I use OMRWallah without logging in?',
@@ -194,7 +141,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       {
         question: 'How does the online OMR sheet generator work?',
         answer:
-          'The OMR sheet generator allows you to configure question counts (from 10 to 300), select bubble options (A-D, A-E), add custom institute branding, set roll number formats, and generate a print-ready vector PDF in seconds.',
+          'The OMR sheet generator allows you to configure question counts (from 5 to 200), select bubble options (A-D, A-E), add custom institute branding, set roll number formats, and generate a print-ready vector PDF in seconds.',
       },
       {
         question: 'Can I download the generated OMR sheet in A4 PDF format?',
@@ -311,7 +258,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       {
         question: 'Is my test progress saved if I accidentally close the tab?',
         answer:
-          'Yes, ongoing practice responses are preserved in local state so you never lose your answers during an active session.',
+          'Your selected exam preset, custom answer key, and submitted scorecards are saved in browser localStorage, while active marked bubbles stay in session memory until you submit or clear the test.',
       },
     ],
   },
@@ -432,9 +379,9 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   },
 
   'neet-omr-sheet': {
-    title: 'NEET OMR Sheet 200 Questions PDF & Mock Practice Guide - OMRWallah',
+    title: 'NEET OMR Sheet 180 Questions PDF & Mock Practice Guide - OMRWallah',
     description:
-      'Download 200-question NEET mock practice OMR sheets with Section A & Section B layouts for Physics, Chemistry, and Biology. Master bubble timing and negative marking.',
+      'Download 180-question NEET UG mock practice OMR sheets aligned with Physics (45), Chemistry (45), and Biology (90) in 180 minutes (+4/-1). Includes legacy 200Q formats.',
     canonicalPath: '/neet-omr-sheet',
     type: 'website',
     breadcrumbs: [
@@ -444,9 +391,9 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     ],
     faqs: [
       {
-        question: 'What is the structure of the NEET practice OMR sheet?',
+        question: 'What is the structure of the NEET UG OMR sheet?',
         answer:
-          'The NEET mock practice format consists of 200 questions divided into Physics, Chemistry, Botany, and Zoology. Each subject features Section A (35 mandatory questions) and Section B (15 questions where candidates choose 10 to attempt).',
+          'Under the current NTA NEET UG pattern (2025 onwards), the exam contains 180 compulsory multiple-choice questions for 720 marks in 180 minutes (3 hours) — Physics (45), Chemistry (45), and Biology (90: Botany and Zoology), with +4 for correct answers, -1 for wrong answers, and no optional Section B.',
       },
       {
         question: 'Which pen should be used for NEET OMR bubbling?',
@@ -469,7 +416,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   'jee-omr-sheet': {
     title: 'JEE Main OMR Practice Sheet PDF & Offline Mock Guide - OMRWallah',
     description:
-      'Download JEE Main offline mock OMR answer sheets with Physics, Chemistry, and Math sections. Build test endurance and accurate bubbling habits.',
+      'Download JEE Main offline mock OMR answer sheets for Physics, Chemistry, and Math coaching tests. Covers the official 75-question compulsory CBT pattern and offline stamina drills.',
     canonicalPath: '/jee-omr-sheet',
     type: 'website',
     breadcrumbs: [
@@ -484,14 +431,14 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
           'JEE Main is officially conducted in Computer Based Test (CBT) mode. However, most leading coaching institutes (such as in Kota, Hyderabad, and Delhi) administer regular offline paper-based mock tests with OMR answer sheets to build problem-solving stamina and evaluate students in physical exam environments.',
       },
       {
-        question: 'What is the question format for JEE mock practice sheets?',
+        question: 'What is the official question format for JEE Main Paper 1?',
         answer:
-          'A typical JEE practice sheet covers Physics, Chemistry, and Mathematics with multiple-choice questions (MCQs) and numerical value sections, totaling 75 to 90 questions.',
+          'Under the current NTA JEE Main Paper 1 (B.E./B.Tech) pattern (2025 onwards), there are 75 compulsory questions (300 marks, 3 hours, CBT mode): 25 each in Physics, Chemistry, and Mathematics (20 MCQs + 5 compulsory numerical value questions, with optional Section B choices removed).',
       },
       {
         question: 'How does OMRWallah help JEE aspirants?',
         answer:
-          'OMRWallah enables students and coaching centers to download customized 75-90 question practice sheets formatted for Physics, Chemistry, and Math with +4 / -1 negative marking indicators.',
+          'OMRWallah enables students and coaching centers to download customized 75-question (or legacy 90-question) offline practice sheets formatted for Physics, Chemistry, and Math with +4 / -1 negative marking indicators.',
       },
     ],
   },
@@ -529,7 +476,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   'cuet-omr-sheet': {
     title: 'CUET 50-Question OMR Practice Sheet PDF & Mock Guide - OMRWallah',
     description:
-      'Download 50-question mock OMR answer sheets for CUET UG domain subjects and general test practice. Two-column print-ready A4 PDF format.',
+      'Download 50-question offline mock OMR answer sheets for CUET UG Languages, Domain Subjects, and General Aptitude Test (official NTA pattern: 50 compulsory questions, 60 minutes, CBT).',
     canonicalPath: '/cuet-omr-sheet',
     type: 'website',
     breadcrumbs: [
@@ -539,14 +486,14 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     ],
     faqs: [
       {
-        question: 'How many questions are typically in a CUET domain subject mock test?',
+        question: 'How many questions are in each CUET UG subject paper?',
         answer:
-          'A standard CUET domain subject test comprises 50 questions, where students are generally expected to attempt 40 questions within the stipulated time limit.',
+          'Under the current NTA CUET UG pattern (2025 onwards), every Language, Domain Subject, and General Aptitude Test paper has 50 compulsory multiple-choice questions to be completed in 60 minutes (+5 for correct, -1 for wrong), conducted in Computer-Based Test (CBT) mode.',
       },
       {
-        question: 'Can I generate a 50-question OMR sheet for CUET practice?',
+        question: 'Can I generate a 50-question OMR sheet for CUET offline mock practice?',
         answer:
-          'Yes, OMRWallah has a dedicated 50-question template with double-column layout, perfect for CUET domain mock evaluations.',
+          'Yes, OMRWallah has a dedicated 50-question template with a double-column A4 layout for offline classroom tests and self-study mock drills.',
       },
       {
         question: 'Is OMRWallah officially affiliated with CUET or NTA?',
