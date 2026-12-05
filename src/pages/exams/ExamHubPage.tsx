@@ -191,7 +191,7 @@ export const ExamHubPage: React.FC<ExamHubPageProps> = ({ onNavigate }) => {
                   }}
                   className="text-blue-600 hover:text-blue-700 font-bold text-xs flex items-center gap-1.5"
                 >
-                  <span>Read {exam.title} Guide</span>
+                  <span>{`Read ${exam.title} Guide`}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </a>
                 <a

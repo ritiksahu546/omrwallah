@@ -1,6 +1,11 @@
 import React, { useState } from 'react';
 import { OMRConfig, RollNumberStyle, OMRCustomField } from '../../types/omr';
-import { Plus, Trash2, Sliders, Hash } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
+import {
+  getTodayFormattedDate,
+  formatDisplayToDateInput,
+  formatDateInputToDisplay,
+} from '../../data/templates';
 
 interface OMREditorFieldsTabProps {
   config: OMRConfig;
@@ -212,18 +217,63 @@ export const OMREditorFieldsTab: React.FC<OMREditorFieldsTabProps> = ({
           ].map((item) => {
             const isChecked = Boolean((config as any)[item.key]);
             return (
-              <label
-                key={item.key}
-                className="flex items-center justify-between py-1 px-1 hover:bg-slate-50 rounded-lg cursor-pointer"
-              >
-                <span className="text-xs font-semibold text-slate-700">{item.label}</span>
-                <input
-                  type="checkbox"
-                  checked={isChecked}
-                  onChange={(e) => onChange({ [item.key]: e.target.checked } as any)}
-                  className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
-                />
-              </label>
+              <div key={item.key} className="space-y-1.5">
+                <label className="flex items-center justify-between py-1 px-1 hover:bg-slate-50 rounded-lg cursor-pointer">
+                  <span className="text-xs font-semibold text-slate-700">{item.label}</span>
+                  <input
+                    type="checkbox"
+                    checked={isChecked}
+                    onChange={(e) => onChange({ [item.key]: e.target.checked } as any)}
+                    className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+                  />
+                </label>
+                {item.key === 'enableDateField' && isChecked && (
+                  <div className="flex items-center gap-1.5 pl-1 pb-1">
+                    <input
+                      type="date"
+                      aria-label="Exam Date"
+                      value={formatDisplayToDateInput(config.header.date)}
+                      onChange={(e) =>
+                        onChange({
+                          header: {
+                            ...config.header,
+                            date: formatDateInputToDisplay(e.target.value),
+                          },
+                        })
+                      }
+                      className="flex-1 px-2.5 py-1 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onChange({
+                          header: {
+                            ...config.header,
+                            date: getTodayFormattedDate(),
+                          },
+                        })
+                      }
+                      className="px-2 py-1 text-[10px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg cursor-pointer"
+                    >
+                      Today
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onChange({
+                          header: {
+                            ...config.header,
+                            date: '',
+                          },
+                        })
+                      }
+                      className="px-2 py-1 text-[10px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg cursor-pointer"
+                    >
+                      Blank
+                    </button>
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>

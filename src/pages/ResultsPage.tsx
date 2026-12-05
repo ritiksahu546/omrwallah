@@ -50,8 +50,10 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
   useEffect(() => {
     if (initialResult) {
       setLocalResult(initialResult);
-    } else if (testResults.length > 0 && !localResult) {
-      setLocalResult(testResults[0]);
+    } else if (testResults.length > 0) {
+      setLocalResult((prev) => prev || testResults[0]);
+    } else {
+      setLocalResult(null);
     }
   }, [initialResult, testResults]);
 

@@ -144,7 +144,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate, showToast 
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
               <h2 className="text-lg font-black text-slate-900">Official Contact Email</h2>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                For technical support, template requests, bug reports, or privacy and legal inquiries regarding <span className="font-semibold text-slate-800">https://omrwallah.in/</span>, email us directly:
+                For technical support, template requests, bug reports, or privacy and legal inquiries regarding https://omrwallah.in/, email us directly:
               </p>
 
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">

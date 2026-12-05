@@ -1,12 +1,38 @@
 import { OMRConfig, OMRTemplate } from '../types/omr';
 
+export function getTodayFormattedDate(now: Date = new Date()): string {
+  const day = String(now.getDate()).padStart(2, '0');
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const year = now.getFullYear();
+  return `${day}-${month}-${year}`;
+}
+
+export function formatDisplayToDateInput(displayDate?: string): string {
+  if (!displayDate) return '';
+  const trimmed = displayDate.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+  const dmy = trimmed.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
+  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+  return '';
+}
+
+export function formatDateInputToDisplay(isoDate?: string): string {
+  if (!isoDate) return '';
+  const trimmed = isoDate.trim();
+  const ymd = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (ymd) return `${ymd[3]}-${ymd[2]}-${ymd[1]}`;
+  return trimmed;
+}
+
+const INITIAL_TODAY_ISO = new Date().toISOString().split('T')[0];
+
 export const DEFAULT_OMR_CONFIG: OMRConfig = {
   id: 'omr-default-1',
   title: 'OMRWallah Demo Institute - 50 Questions',
   description: 'Standard 50 Questions OMR sheet suitable for tests and coaching evaluations',
   category: 'Coaching',
-  createdAt: '2025-09-12',
-  updatedAt: '2025-09-12',
+  createdAt: INITIAL_TODAY_ISO,
+  updatedAt: INITIAL_TODAY_ISO,
 
   questionsCount: 50,
   optionsCount: 4,
@@ -38,7 +64,7 @@ export const DEFAULT_OMR_CONFIG: OMRConfig = {
     tagline: 'Know Today, Grow Tomorrow',
     examName: 'All India Scholarship Test 2026',
     subjectName: 'Physics, Chemistry & Biology',
-    date: '15-09-2025',
+    date: getTodayFormattedDate(),
     timeDuration: '180 Mins',
     setSeries: 'A',
     logoUrl: '',

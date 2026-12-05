@@ -19,7 +19,7 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { OMRConfig } from '../types/omr';
-import { DEFAULT_OMR_CONFIG } from '../data/templates';
+import { DEFAULT_OMR_CONFIG, getTodayFormattedDate } from '../data/templates';
 import { OMRSheetRenderer } from '../components/omr/OMRSheetRenderer';
 import { OMREditorBasicTab } from '../components/omr/OMREditorBasicTab';
 import { OMREditorHeaderTab } from '../components/omr/OMREditorHeaderTab';
@@ -47,7 +47,13 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
   onNavigate,
 }) => {
   const [config, setConfig] = useState<OMRConfig>(() => {
-    const base = initialConfig || DEFAULT_OMR_CONFIG;
+    const base = initialConfig || {
+      ...DEFAULT_OMR_CONFIG,
+      header: {
+        ...DEFAULT_OMR_CONFIG.header,
+        date: getTodayFormattedDate(),
+      },
+    };
     return isSharedStaticSheetId(base.id)
       ? { ...base, id: generateUniqueSheetId() }
       : base;
@@ -190,16 +196,18 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
   };
 
   const handleReset = () => {
-    if (window.confirm('Reset this OMR sheet to default settings?')) {
-      const now = new Date().toISOString();
-      setConfig({
-        ...DEFAULT_OMR_CONFIG,
-        id: generateUniqueSheetId(),
-        createdAt: now,
-        updatedAt: now,
-      });
-      showToast('Reset to default configuration', 'info');
-    }
+    const now = new Date().toISOString();
+    setConfig({
+      ...DEFAULT_OMR_CONFIG,
+      id: generateUniqueSheetId(),
+      header: {
+        ...DEFAULT_OMR_CONFIG.header,
+        date: getTodayFormattedDate(),
+      },
+      createdAt: now,
+      updatedAt: now,
+    });
+    showToast('Reset to default configuration', 'info');
   };
 
   const tabs = [

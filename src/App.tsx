@@ -25,6 +25,7 @@ import { HomePage } from './pages/HomePage';
 import { OMRCreatorPage } from './pages/OMRCreatorPage';
 import { TemplatesPage } from './pages/TemplatesPage';
 import { PracticeOMRPage } from './pages/PracticeOMRPage';
+import { ResultsPage } from './pages/ResultsPage';
 import { PricingPage } from './pages/PricingPage';
 import { BlogPage } from './pages/BlogPage';
 import { FAQPage } from './pages/FAQPage';
@@ -41,9 +42,6 @@ const MyTestsPage = lazy(() =>
 );
 const ScanOMRPage = lazy(() =>
   import('./pages/ScanOMRPage').then((m) => ({ default: m.ScanOMRPage }))
-);
-const ResultsPage = lazy(() =>
-  import('./pages/ResultsPage').then((m) => ({ default: m.ResultsPage }))
 );
 const AnalyticsPage = lazy(() =>
   import('./pages/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage }))
@@ -84,7 +82,7 @@ import { getRouteSEO } from './utils/seoConfig';
 import { trackOMREvent, trackPageView } from './utils/analytics';
 
 import { OMRConfig, PracticeLaunchConfig, TestResult, SectionPerformance } from './types/omr';
-import { DEFAULT_OMR_CONFIG, TEMPLATES_DATA } from './data/templates';
+import { DEFAULT_OMR_CONFIG, TEMPLATES_DATA, getTodayFormattedDate } from './data/templates';
 
 const VALID_PUBLIC_ROUTES = [
   'home',
@@ -219,6 +217,10 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
   const [activeEditorConfig, setActiveEditorConfig] = useState<OMRConfig>(() => ({
     ...DEFAULT_OMR_CONFIG,
     id: generateUniqueSheetId(),
+    header: {
+      ...DEFAULT_OMR_CONFIG.header,
+      date: getTodayFormattedDate(),
+    },
   }));
 
   const [savedSheets, setSavedSheets] = useState<OMRConfig[]>(() => {
@@ -391,7 +393,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
   }, [currentRoute, activeResult]);
 
   const showToast = (message: string, type: 'success' | 'error' | 'info' = 'info') => {
-    setToast({ message, type });
+    setToast({ id: String(Date.now()), message, type });
   };
 
   const handleNavigate = (rawRoute: string) => {
@@ -425,6 +427,10 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       setActiveEditorConfig({
         ...tmpl.config,
         id: generateUniqueSheetId(user?.uid),
+        header: {
+          ...tmpl.config.header,
+          date: getTodayFormattedDate(),
+        },
         updatedAt: new Date().toISOString(),
       });
       handleNavigate('creator');
@@ -520,23 +526,32 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     showToast('Sheet duplicated successfully', 'success');
   };
 
-  const recordTestResult = async (result: TestResult) => {
+  const recordTestResult = (result: TestResult) => {
     setActiveResult(result);
-    setTestResults((prev) => [result, ...prev.filter((r) => r.id !== result.id)]);
+    setTestResults((prev) => {
+      const next = [result, ...prev.filter((r) => r.id !== result.id)];
+      try {
+        localStorage.setItem('omrwallah_test_results', JSON.stringify(next));
+      } catch (e) {
+        console.warn('Storage quota or disabled', e);
+      }
+      return next;
+    });
 
     if (user) {
-      try {
-        const savedResult = await saveTestResultToFirestore(result, user.uid);
-        if (savedResult.id !== result.id) {
-          setActiveResult(savedResult);
-          setTestResults((prev) => [
-            savedResult,
-            ...prev.filter((r) => r.id !== result.id && r.id !== savedResult.id),
-          ]);
-        }
-      } catch (err) {
-        console.error('Error saving test result to firestore:', err);
-      }
+      saveTestResultToFirestore(result, user.uid)
+        .then((savedResult) => {
+          if (savedResult.id !== result.id) {
+            setActiveResult((curr) => (curr?.id === result.id ? savedResult : curr));
+            setTestResults((prev) => [
+              savedResult,
+              ...prev.filter((r) => r.id !== result.id && r.id !== savedResult.id),
+            ]);
+          }
+        })
+        .catch((err) => {
+          console.error('Error saving test result to firestore:', err);
+        });
     }
   };
 
@@ -719,7 +734,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       sectionPerformance,
     };
 
-    await recordTestResult(newResult);
+    recordTestResult(newResult);
     trackOMREvent('practice_completed', {
       question_count: totalQuestions,
       attempted_count: attemptedCount,
@@ -858,22 +873,9 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
                     );
                     return;
                   }
-                  await recordTestResult(result);
+                  recordTestResult(result);
                   handleNavigate('results');
                 }}
-                showToast={showToast}
-              />
-            )}
-
-            {currentRoute === 'results' && (
-              <ResultsPage
-                result={activeResult}
-                testResults={testResults}
-                onSelectResult={(res) => setActiveResult(res)}
-                onUpdateResult={handleUpdateTestResult}
-                onDeleteResult={handleDeleteTestResult}
-                onRetake={() => handleNavigate('practice')}
-                onNavigate={handleNavigate}
                 showToast={showToast}
               />
             )}
@@ -894,6 +896,19 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
 
             {currentRoute === 'settings' && <SettingsPage showToast={showToast} />}
           </Suspense>
+
+          {currentRoute === 'results' && (
+            <ResultsPage
+              result={activeResult}
+              testResults={testResults}
+              onSelectResult={(res) => setActiveResult(res)}
+              onUpdateResult={handleUpdateTestResult}
+              onDeleteResult={handleDeleteTestResult}
+              onRetake={() => handleNavigate('practice')}
+              onNavigate={handleNavigate}
+              showToast={showToast}
+            />
+          )}
 
           {currentRoute === 'practice' && (
             <PracticeOMRPage
@@ -1109,13 +1124,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
         }}
       />
 
-      {toast && (
-        <Toast
-          message={toast.message}
-          type={toast.type}
-          onClose={() => setToast(null)}
-        />
-      )}
+      <Toast toast={toast} onClose={() => setToast(null)} />
 
       {/* Offline Connectivity Status */}
       <OfflineIndicator />

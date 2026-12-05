@@ -81,7 +81,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
                 1. OMR Sheet Generation &amp; A4 PDF Tools
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Our visual OMR Creator lets you configure any question count from 5 to 200 questions, choose 1 to 4 column layouts, select bubble labels (A–D, A–E, or 1–4), add roll number grids, divide questions into subject sections, and export a clean A4 (210mm × 297mm) PDF ready for standard home or office printers.
+                Our visual OMR Creator lets you configure any question count from 5 to 200 questions, choose 1 to 5 column layouts, select bubble labels (A–D, A–E, or 1–4), add roll number grids, divide questions into subject sections, and export a clean A4 (210mm × 297mm) PDF ready for standard home or office printers.
               </p>
               <a
                 href="https://omrwallah.in/creator"
@@ -98,10 +98,10 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
                 <Layers className="w-5 h-5" />
               </div>
               <h3 className="text-base font-extrabold text-slate-900">
-                2. {TEMPLATES_DATA.length} Pre-Built Exam Templates
+                {`2. ${TEMPLATES_DATA.length} Pre-Built Exam Templates`}
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Browse and customize {TEMPLATES_DATA.length} ready-to-use templates designed for common practice formats, including 180-question (and legacy 200-question) NEET mock layouts, 75-question (and legacy 90-question) JEE practice sheets, 100-question SSC/UPSC sheets, 150-question CTET layouts, 50-question CUET sheets, and 20–30 question classroom quiz sheets.
+                {`Browse and customize ${TEMPLATES_DATA.length} ready-to-use templates designed for common practice formats, including 180-question (and legacy 200-question) NEET mock layouts, 75-question (and legacy 90-question) JEE practice sheets, 100-question SSC/UPSC sheets, 150-question CTET layouts, 50-question CUET sheets, and 20–30 question classroom quiz sheets.`}
               </p>
               <a
                 href="https://omrwallah.in/templates"

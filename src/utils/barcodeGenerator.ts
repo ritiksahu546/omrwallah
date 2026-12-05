@@ -109,16 +109,32 @@ export function generateQRMatrix(payload: string): QRMatrixData {
  * Builds a concise, scannable Code 128B sheet identifier.
  */
 export function buildSheetBarcodeValue(config: OMRConfig, pageNumber: number = 1, totalPages: number = 1): string {
-  const rawId = (config.id || 'OMR')
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .slice(0, 6);
+  const idStr = (config.id || '').trim();
+  let idCode = 'SHEET';
+
+  if (
+    !idStr ||
+    /^sheet_/i.test(idStr) ||
+    /^omr-sheet-/i.test(idStr) ||
+    /^omr-default/i.test(idStr)
+  ) {
+    idCode = 'SHEET';
+  } else {
+    const firstSegment = idStr
+      .split(/[-_]+/)
+      .map((part) => part.toUpperCase().replace(/[^A-Z0-9]/g, ''))
+      .find((part) => part.length > 0 && part !== 'OMR');
+    idCode = (firstSegment || 'SHEET').slice(0, 6);
+  }
+
   const setCode = (config.header.setSeries || 'A')
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '')
     .slice(0, 2) || 'A';
   const pageSuffix = totalPages > 1 ? `-P${pageNumber}` : '';
-  return `OMR-${config.questionsCount}Q-${setCode}${rawId ? `-${rawId}` : ''}${pageSuffix}`.slice(0, 20);
+  const base = `OMR-${config.questionsCount}Q-${setCode}-${idCode}`;
+  const maxBaseLen = Math.max(8, 20 - pageSuffix.length);
+  return `${base.slice(0, maxBaseLen)}${pageSuffix}`;
 }
 
 /**

@@ -1,6 +1,11 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { OMRConfig } from '../../types/omr';
-import { AlignLeft, AlignCenter, AlignRight, Upload, X, Image as ImageIcon } from 'lucide-react';
+import { AlignLeft, AlignCenter, AlignRight, Upload, X, Calendar } from 'lucide-react';
+import {
+  getTodayFormattedDate,
+  formatDisplayToDateInput,
+  formatDateInputToDisplay,
+} from '../../data/templates';
 
 interface OMREditorHeaderTabProps {
   config: OMRConfig;
@@ -13,6 +18,7 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
 }) => {
   const { header } = config;
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [logoError, setLogoError] = useState<string | null>(null);
 
   const updateHeader = (fields: Partial<typeof header>) => {
     onChange({
@@ -27,9 +33,10 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 2 * 1024 * 1024) {
-        alert('Logo image should be less than 2MB.');
+        setLogoError('Logo image should be less than 2MB.');
         return;
       }
+      setLogoError(null);
       const reader = new FileReader();
       reader.onload = () => {
         updateHeader({ logoUrl: reader.result as string });
@@ -90,6 +97,9 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
               {header.logoUrl ? 'Change Logo Image' : 'Upload Institute Logo'}
             </button>
             <p className="text-[10px] text-slate-500">PNG, JPG, or SVG (max 2MB)</p>
+            {logoError && (
+              <p className="text-[10px] font-semibold text-rose-600">{logoError}</p>
+            )}
           </div>
         </div>
 
@@ -260,6 +270,51 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
             ))}
           </div>
         </div>
+      </div>
+
+      {/* Exam Date (Editable) */}
+      <div>
+        <div className="flex items-center justify-between mb-1">
+          <label
+            htmlFor="omr-header-exam-date"
+            className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1"
+          >
+            <Calendar className="w-3.5 h-3.5 text-blue-600" />
+            <span>Exam Date</span>
+          </label>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => updateHeader({ date: getTodayFormattedDate() })}
+              className="text-[10px] font-bold text-blue-600 hover:underline cursor-pointer"
+            >
+              Today
+            </button>
+            <span className="text-slate-300">•</span>
+            <button
+              type="button"
+              onClick={() => updateHeader({ date: '' })}
+              className="text-[10px] font-bold text-slate-500 hover:text-slate-800 hover:underline cursor-pointer"
+            >
+              Leave Blank
+            </button>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <input
+            id="omr-header-exam-date"
+            type="date"
+            value={formatDisplayToDateInput(header.date)}
+            onChange={(e) => updateHeader({ date: formatDateInputToDisplay(e.target.value) })}
+            className="flex-1 px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+          />
+          <span className="text-[11px] font-mono font-semibold text-slate-500 px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg shrink-0">
+            {header.date || '___/___/20__'}
+          </span>
+        </div>
+        <p className="text-[10px] text-slate-500 mt-1">
+          Printed in the Date field on the OMR sheet (clear to print a blank line)
+        </p>
       </div>
 
       {/* Exam Timing & Max Marks / Custom Note */}

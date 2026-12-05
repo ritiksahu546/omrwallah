@@ -86,11 +86,11 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         </button>
       )}
 
-      {/* 3. Global App Install Banner (dismissible, placed in global utility area away from content lists) */}
+      {/* 3. Global App Install Banner (dismissible, placed bottom-right clear of header controls and bottom bars) */}
       {variant === 'banner' && (
         <aside
           aria-label="App installation prompt"
-          className={`fixed top-18 right-3 sm:top-20 sm:right-6 z-50 max-w-sm bg-slate-900/95 backdrop-blur-md text-white p-3 rounded-2xl shadow-2xl border border-slate-700/80 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2 duration-300 ${className}`}
+          className={`fixed bottom-20 left-3 right-3 sm:left-auto sm:right-5 md:bottom-20 md:right-6 z-40 max-w-sm bg-slate-900/95 backdrop-blur-md text-white p-3 rounded-2xl shadow-2xl border border-slate-700/80 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-2 duration-300 ${className}`}
         >
           <div className="flex items-center gap-3 min-w-0">
             <img

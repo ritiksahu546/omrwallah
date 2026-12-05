@@ -184,6 +184,92 @@ interface PracticeOMRPageProps {
   onConsumePracticeConfig?: () => void;
 }
 
+const PRACTICE_SESSION_STORAGE_KEY = 'omrwallah_practice_session_v1';
+
+interface PersistedPracticeSession {
+  activePresetId: string;
+  examName: string;
+  questionsCount: number;
+  optionsCount: number;
+  totalDurationSeconds: number;
+  secondsLeft: number;
+  timerRunning: boolean;
+  currentActiveQ: number;
+  markedAnswers: Record<number, string>;
+  markedForReview: Record<number, boolean>;
+  customSections?: OMRSectionConfig[];
+  updatedAt: number;
+}
+
+function loadPersistedPracticeSession(): PersistedPracticeSession | null {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(PRACTICE_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PersistedPracticeSession>;
+    if (!parsed || typeof parsed !== 'object') return null;
+    const questionsCount =
+      typeof parsed.questionsCount === 'number' && parsed.questionsCount >= 5 && parsed.questionsCount <= 200
+        ? Math.round(parsed.questionsCount)
+        : 50;
+    const totalDurationSeconds =
+      typeof parsed.totalDurationSeconds === 'number' && parsed.totalDurationSeconds >= 60
+        ? Math.round(parsed.totalDurationSeconds)
+        : 45 * 60;
+    const secondsLeft =
+      typeof parsed.secondsLeft === 'number' && Number.isFinite(parsed.secondsLeft)
+        ? Math.max(0, Math.min(totalDurationSeconds, Math.round(parsed.secondsLeft)))
+        : totalDurationSeconds;
+    const currentActiveQ =
+      typeof parsed.currentActiveQ === 'number' && Number.isFinite(parsed.currentActiveQ)
+        ? Math.max(1, Math.min(questionsCount, Math.round(parsed.currentActiveQ)))
+        : 1;
+    const markedAnswers: Record<number, string> = {};
+    if (parsed.markedAnswers && typeof parsed.markedAnswers === 'object') {
+      for (const [k, v] of Object.entries(parsed.markedAnswers)) {
+        const q = Number(k);
+        if (Number.isInteger(q) && q >= 1 && q <= questionsCount && typeof v === 'string' && v.trim()) {
+          markedAnswers[q] = v.trim().toUpperCase();
+        }
+      }
+    }
+    const markedForReview: Record<number, boolean> = {};
+    if (parsed.markedForReview && typeof parsed.markedForReview === 'object') {
+      for (const [k, v] of Object.entries(parsed.markedForReview)) {
+        const q = Number(k);
+        if (Number.isInteger(q) && q >= 1 && q <= questionsCount && Boolean(v)) {
+          markedForReview[q] = true;
+        }
+      }
+    }
+    return {
+      activePresetId: typeof parsed.activePresetId === 'string' && parsed.activePresetId ? parsed.activePresetId : 'standard-50',
+      examName: typeof parsed.examName === 'string' && parsed.examName ? parsed.examName : 'Standard Practice Mock Drill',
+      questionsCount,
+      optionsCount: parsed.optionsCount === 5 ? 5 : 4,
+      totalDurationSeconds,
+      secondsLeft,
+      timerRunning: typeof parsed.timerRunning === 'boolean' ? parsed.timerRunning : true,
+      currentActiveQ,
+      markedAnswers,
+      markedForReview,
+      customSections: Array.isArray(parsed.customSections) ? parsed.customSections : undefined,
+      updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : Date.now(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function clearPersistedPracticeSession() {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
+  try {
+    localStorage.removeItem(PRACTICE_SESSION_STORAGE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
   onCompleteTest,
   showToast,
@@ -193,9 +279,16 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
   initialPracticeConfig,
   onConsumePracticeConfig,
 }) => {
+  const initialSavedSession = useMemo<PersistedPracticeSession | null>(
+    () => (initialPracticeConfig ? null : loadPersistedPracticeSession()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
   // Question count & Exam preset state
   const [questionsCount, setQuestionsCount] = useState<number>(() => {
     if (initialPracticeConfig?.questionsCount) return initialPracticeConfig.questionsCount;
+    if (initialSavedSession?.questionsCount) return initialSavedSession.questionsCount;
     try {
       const saved = localStorage.getItem('omrwallah_practice_q_count');
       return saved ? parseInt(saved, 10) || 50 : 50;
@@ -206,6 +299,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
 
   const [activePresetId, setActivePresetId] = useState<string>(() => {
     if (initialPracticeConfig?.id) return initialPracticeConfig.id;
+    if (initialSavedSession?.activePresetId) return initialSavedSession.activePresetId;
     try {
       const saved = localStorage.getItem('omrwallah_practice_preset_id');
       return saved || 'standard-50';
@@ -214,22 +308,35 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     }
   });
 
-  const [examName, setExamName] = useState<string>(
-    initialPracticeConfig?.name || 'Standard Practice Mock Drill'
-  );
-  const [totalDurationSeconds, setTotalDurationSeconds] = useState<number>(
-    (initialPracticeConfig?.durationMinutes || 45) * 60
-  );
-  const [optionsCount, setOptionsCount] = useState<number>(
-    initialPracticeConfig?.optionsCount === 5 ? 5 : 4
-  );
-  const [customSections, setCustomSections] = useState<OMRSectionConfig[] | undefined>(
-    initialPracticeConfig?.sections
-  );
+  const [examName, setExamName] = useState<string>(() => {
+    if (initialPracticeConfig?.name) return initialPracticeConfig.name;
+    if (initialSavedSession?.examName) return initialSavedSession.examName;
+    const preset = EXAM_PRESETS.find((p) => p.id === activePresetId);
+    return preset?.name || 'Standard Practice Mock Drill';
+  });
+  const [totalDurationSeconds, setTotalDurationSeconds] = useState<number>(() => {
+    if (initialPracticeConfig?.durationMinutes) return initialPracticeConfig.durationMinutes * 60;
+    if (initialSavedSession?.totalDurationSeconds) return initialSavedSession.totalDurationSeconds;
+    const preset = EXAM_PRESETS.find((p) => p.id === activePresetId);
+    return (preset?.durationMinutes || 45) * 60;
+  });
+  const [optionsCount, setOptionsCount] = useState<number>(() => {
+    if (initialPracticeConfig) return initialPracticeConfig.optionsCount === 5 ? 5 : 4;
+    if (initialSavedSession) return initialSavedSession.optionsCount === 5 ? 5 : 4;
+    return 4;
+  });
+  const [customSections, setCustomSections] = useState<OMRSectionConfig[] | undefined>(() => {
+    if (initialPracticeConfig) return initialPracticeConfig.sections;
+    return initialSavedSession?.customSections;
+  });
   const sessionTrackedRef = useRef<boolean>(false);
 
-  const [markedAnswers, setMarkedAnswers] = useState<Record<number, string>>({});
-  const [markedForReview, setMarkedForReview] = useState<Record<number, boolean>>({});
+  const [markedAnswers, setMarkedAnswers] = useState<Record<number, string>>(
+    () => initialSavedSession?.markedAnswers || {}
+  );
+  const [markedForReview, setMarkedForReview] = useState<Record<number, boolean>>(
+    () => initialSavedSession?.markedForReview || {}
+  );
   const [customAnswerKey, setCustomAnswerKey] = useState<Record<number, string>>(() => {
     const cached = localStorage.getItem('omrwallah_custom_answer_key');
     if (cached) {
@@ -244,11 +351,20 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
 
   const [showAnswerKeyModal, setShowAnswerKeyModal] = useState(false);
   const [showExamSelectorModal, setShowExamSelectorModal] = useState(false);
-  const [currentActiveQ, setCurrentActiveQ] = useState<number>(1);
-  const [secondsLeft, setSecondsLeft] = useState<number>(
-    (initialPracticeConfig?.durationMinutes || 45) * 60
+  const [currentActiveQ, setCurrentActiveQ] = useState<number>(
+    () => initialSavedSession?.currentActiveQ || 1
   );
-  const [timerRunning, setTimerRunning] = useState<boolean>(true);
+  const [secondsLeft, setSecondsLeft] = useState<number>(() => {
+    if (initialPracticeConfig?.durationMinutes) return initialPracticeConfig.durationMinutes * 60;
+    if (initialSavedSession && typeof initialSavedSession.secondsLeft === 'number') {
+      return initialSavedSession.secondsLeft;
+    }
+    const preset = EXAM_PRESETS.find((p) => p.id === activePresetId);
+    return (preset?.durationMinutes || 45) * 60;
+  });
+  const [timerRunning, setTimerRunning] = useState<boolean>(
+    () => (initialSavedSession ? initialSavedSession.timerRunning : true)
+  );
   const [showPalette, setShowPalette] = useState<boolean>(false);
   const [showShortcutsModal, setShowShortcutsModal] = useState<boolean>(false);
   const [showMoreMenu, setShowMoreMenu] = useState<boolean>(false);
@@ -256,6 +372,46 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
   const [paletteFilter, setPaletteFilter] = useState<'all' | 'answered' | 'flagged' | 'unanswered'>('all');
   const [customQInput, setCustomQInput] = useState<string>('100');
   const [customMinInput, setCustomMinInput] = useState<string>('90');
+  const sessionSubmittedRef = useRef<boolean>(false);
+
+  // Persist in-progress practice state (answers, review flags, active question, remaining timer) to localStorage
+  useEffect(() => {
+    if (sessionSubmittedRef.current) return;
+    if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
+    const payload: PersistedPracticeSession = {
+      activePresetId,
+      examName,
+      questionsCount,
+      optionsCount,
+      totalDurationSeconds,
+      secondsLeft,
+      timerRunning,
+      currentActiveQ,
+      markedAnswers,
+      markedForReview,
+      customSections,
+      updatedAt: Date.now(),
+    };
+    try {
+      localStorage.setItem(PRACTICE_SESSION_STORAGE_KEY, JSON.stringify(payload));
+      localStorage.setItem('omrwallah_practice_q_count', String(questionsCount));
+      localStorage.setItem('omrwallah_practice_preset_id', activePresetId);
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [
+    activePresetId,
+    examName,
+    questionsCount,
+    optionsCount,
+    totalDurationSeconds,
+    secondsLeft,
+    timerRunning,
+    currentActiveQ,
+    markedAnswers,
+    markedForReview,
+    customSections,
+  ]);
 
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -303,6 +459,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
   // Apply external template/landing-page practice launch config if provided
   useEffect(() => {
     if (!initialPracticeConfig) return;
+    sessionSubmittedRef.current = false;
     const newSecs = Math.max(5, initialPracticeConfig.durationMinutes) * 60;
     setQuestionsCount(initialPracticeConfig.questionsCount);
     setActivePresetId(initialPracticeConfig.id);
@@ -401,11 +558,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
 
   // Apply exam preset
   const handleSelectPreset = (preset: ExamPreset) => {
-    const hasMarked = Object.keys(markedAnswers).length > 0;
-    if (hasMarked && !window.confirm('Preset badalne par aapke abhi ke bhare hue bubbles reset ho jayenge. Kya aap aage badhna chahte hain?')) {
-      return;
-    }
-
+    sessionSubmittedRef.current = false;
     setQuestionsCount(preset.questionsCount);
     setActivePresetId(preset.id);
     setExamName(preset.name);
@@ -447,11 +600,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
       return;
     }
 
-    const hasMarked = Object.keys(markedAnswers).length > 0;
-    if (hasMarked && !window.confirm('Question count badalne par aapke abhi ke bhare hue bubbles reset ho jayenge. Aage badhein?')) {
-      return;
-    }
-
+    sessionSubmittedRef.current = false;
     setQuestionsCount(qNum);
     setActivePresetId('custom');
     setExamName(`Custom Mock Test (${qNum} Qs)`);
@@ -515,6 +664,8 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
         );
         return;
       }
+      sessionSubmittedRef.current = true;
+      clearPersistedPracticeSession();
       showToast('Time is up! Submitting test automatically...', 'info');
       onCompleteTest(markedAnswers, customAnswerKey, {
         totalQuestions: questionsCount,
@@ -635,34 +786,28 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
       return;
     }
 
-    const confirmMsg =
-      reviewCount > 0
-        ? `Aapne ${attemptedCount}/${questionsCount} questions attempt kiye hain (${reviewCount} flagged).\nKya aap test submit karna chahte hain?`
-        : `Aapne ${attemptedCount}/${questionsCount} questions attempt kiye hain.\nKya aap evaluation ke liye submit karna chahte hain?`;
-
-    if (window.confirm(confirmMsg)) {
-      setTimerRunning(false);
-      showToast('Test submit ho gaya! Evaluating scorecard with your Answer Key...', 'success');
-      const timeSpentSecs = totalDurationSeconds - secondsLeft;
-      onCompleteTest(markedAnswers, customAnswerKey, {
-        totalQuestions: questionsCount,
-        testName: examName,
-        timeTaken: formatTimer(timeSpentSecs),
-        sections: practiceConfig.sections?.map((s) => ({
-          name: s.name,
-          startQ: s.startQuestion || (s as any).startQ,
-          endQ: s.endQuestion || (s as any).endQ,
-        })),
-      });
-    }
+    setTimerRunning(false);
+    sessionSubmittedRef.current = true;
+    clearPersistedPracticeSession();
+    showToast('Test submitted! Generating your evaluated scorecard...', 'success');
+    const timeSpentSecs = Math.max(0, totalDurationSeconds - secondsLeft);
+    onCompleteTest(markedAnswers, customAnswerKey, {
+      totalQuestions: questionsCount,
+      testName: examName,
+      timeTaken: formatTimer(timeSpentSecs),
+      sections: practiceConfig.sections?.map((s) => ({
+        name: s.name,
+        startQ: s.startQuestion || (s as any).startQ,
+        endQ: s.endQuestion || (s as any).endQ,
+      })),
+    });
   };
 
   const handleClear = () => {
-    if (window.confirm('Sabhi bhare hue bubbles clear karein?')) {
-      setMarkedAnswers({});
-      setMarkedForReview({});
-      showToast('Sabhi answers clear kar diye gaye', 'info');
-    }
+    setMarkedAnswers({});
+    setMarkedForReview({});
+    setCurrentActiveQ(1);
+    showToast('All marked bubbles cleared.', 'info');
   };
 
   return (
@@ -686,15 +831,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
             {onNavigate && (
               <button
                 type="button"
-                onClick={() => {
-                  if (attemptedCount > 0) {
-                    if (window.confirm('Test chal raha hai. Kya aap sach me exit karna chahte hain?')) {
-                      onNavigate('dashboard');
-                    }
-                  } else {
-                    onNavigate('dashboard');
-                  }
-                }}
+                onClick={() => onNavigate('dashboard')}
                 className="p-1.5 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer shrink-0"
                 title="Exit Practice Mode"
               >
@@ -1332,9 +1469,9 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
               </span>
             </button>
 
-            {/* Uniform Option Bubbles A, B, C, D */}
+            {/* Uniform Option Bubbles */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              {['A', 'B', 'C', 'D'].map((opt) => {
+              {activeOptionLabels.map((opt) => {
                 const isSelected = markedAnswers[currentActiveQ] === opt;
                 return (
                   <button
@@ -1342,9 +1479,6 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
                     type="button"
                     onClick={() => {
                       handleBubbleClick(currentActiveQ, opt);
-                      if (!isSelected && currentActiveQ < questionsCount) {
-                        setTimeout(() => setCurrentActiveQ((p) => Math.min(questionsCount, p + 1)), 220);
-                      }
                     }}
                     style={{
                       width: '38px',

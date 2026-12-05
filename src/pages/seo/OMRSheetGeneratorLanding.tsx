@@ -147,7 +147,7 @@ export const OMRSheetGeneratorLanding: React.FC<SEOPageProps> = ({ onNavigate })
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
               <Sliders className="w-5 h-5 text-blue-600" />
               <h3 className="font-bold text-slate-900 text-sm">Custom Question Layouts</h3>
-              <p className="text-xs text-slate-600">Choose from 1 to 4 columns, question groupings, and custom numbering schemes.</p>
+              <p className="text-xs text-slate-600">Choose from 1 to 5 columns, question groupings, and custom numbering schemes.</p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
               <Printer className="w-5 h-5 text-indigo-600" />
