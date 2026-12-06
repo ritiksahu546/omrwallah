@@ -179,6 +179,50 @@ function readPngDimensions(filePath: string): { width: number; height: number } 
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
 }
 
+const OG_IMAGE_WIDTH = 1200;
+const OG_IMAGE_HEIGHT = 630;
+const OG_IMAGE_OUT_PATH = path.resolve(ROOT_DIR, 'public/og-image.png');
+const OG_IMAGE_SOURCE_PATH = path.resolve(
+  ROOT_DIR,
+  'src/assets/images/omrwallah_og_banner_1796545449291.jpg'
+);
+
+async function ensureOgImage() {
+  if (fs.existsSync(OG_IMAGE_OUT_PATH)) {
+    try {
+      const { width, height } = readPngDimensions(OG_IMAGE_OUT_PATH);
+      if (width === OG_IMAGE_WIDTH && height === OG_IMAGE_HEIGHT) {
+        const kb = (fs.statSync(OG_IMAGE_OUT_PATH).size / 1024).toFixed(1);
+        console.log(`  OK og-image.png (${kb} KB, ${width}x${height})`);
+        return;
+      }
+    } catch {
+      // Regenerate below if corrupted
+    }
+  }
+
+  if (!fs.existsSync(OG_IMAGE_SOURCE_PATH)) {
+    throw new Error(
+      `Missing public/og-image.png and source banner (${OG_IMAGE_SOURCE_PATH}) not found.`
+    );
+  }
+
+  const sharp = (await import('sharp')).default;
+  await sharp(OG_IMAGE_SOURCE_PATH)
+    .resize(OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT, { fit: 'cover', position: 'centre' })
+    .png({ compressionLevel: 9 })
+    .toFile(OG_IMAGE_OUT_PATH);
+
+  const { width, height } = readPngDimensions(OG_IMAGE_OUT_PATH);
+  if (width !== OG_IMAGE_WIDTH || height !== OG_IMAGE_HEIGHT) {
+    throw new Error(
+      `[og-image.png] Expected ${OG_IMAGE_WIDTH}x${OG_IMAGE_HEIGHT}, got ${width}x${height}`
+    );
+  }
+  const kb = (fs.statSync(OG_IMAGE_OUT_PATH).size / 1024).toFixed(1);
+  console.log(`  OK generated og-image.png (${kb} KB, ${width}x${height})`);
+}
+
 async function main() {
   fs.mkdirSync(PDF_OUT_DIR, { recursive: true });
   fs.mkdirSync(IMG_OUT_DIR, { recursive: true });
@@ -290,7 +334,9 @@ async function main() {
     );
   }
 
-  console.log('All static OMR PDFs and preview images generated and verified.');
+  await ensureOgImage();
+
+  console.log('All static OMR PDFs, preview images, and og-image.png generated and verified.');
 }
 
 main().catch((err) => {

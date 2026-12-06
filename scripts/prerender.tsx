@@ -302,7 +302,29 @@ async function runPrerender() {
     console.log(`[SSG] Pre-rendered ${route.path} (${ (Buffer.byteLength(fullPageHtml, 'utf8') / 1024).toFixed(1) } KB)`);
   }
 
-  console.log(`[SSG] Successfully pre-rendered ${renderedCount} static HTML pages into dist/`);
+  // Emit static SPA entry shells for interactive/private app routes (NOT in sitemap.xml, marked noindex)
+  // so direct loads on Vercel (cleanUrls + static hosting) always return HTTP 200 OK instead of NOT_FOUND.
+  const SPA_APP_ROUTES = [
+    'scan',
+    'results',
+    'dashboard',
+    'saved',
+    'tests',
+    'analytics',
+    'profile',
+    'settings',
+  ];
+
+  for (const routeKey of SPA_APP_ROUTES) {
+    const spaShellHtml = injectSeoAndHtml(baseTemplate, routeKey, '');
+    const routeDir = path.join(DIST_DIR, routeKey);
+    fs.mkdirSync(routeDir, { recursive: true });
+    fs.writeFileSync(path.join(routeDir, 'index.html'), spaShellHtml, 'utf-8');
+    fs.writeFileSync(path.join(DIST_DIR, `${routeKey}.html`), spaShellHtml, 'utf-8');
+    console.log(`[SSG] Emitted SPA shell /${routeKey} (noindex, ${(Buffer.byteLength(spaShellHtml, 'utf8') / 1024).toFixed(1)} KB)`);
+  }
+
+  console.log(`[SSG] Successfully pre-rendered ${renderedCount} static HTML pages and ${SPA_APP_ROUTES.length} SPA route shells into dist/`);
   process.exit(0);
 }
 

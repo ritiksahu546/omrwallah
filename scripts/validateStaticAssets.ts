@@ -115,6 +115,28 @@ export function validateStaticAssets(targetDirName: 'public' | 'dist' = 'public'
     }
   }
 
+  // 4. Validate social share Open Graph banner (og-image.png, 1200x630 PNG)
+  const ogImageAbs = path.join(baseDir, 'og-image.png');
+  if (!fs.existsSync(ogImageAbs)) {
+    errors.push(`Missing Open Graph image: ${targetDirName}/og-image.png`);
+  } else {
+    const ogBuf = fs.readFileSync(ogImageAbs);
+    if (ogBuf.length < MIN_PNG_BYTES) {
+      errors.push(
+        `Open Graph image too small/empty (${ogBuf.length} bytes): ${targetDirName}/og-image.png`
+      );
+    } else {
+      const dims = readPngDimensions(ogBuf);
+      if (!dims) {
+        errors.push(`Invalid PNG signature/IHDR: ${targetDirName}/og-image.png`);
+      } else if (dims.width !== 1200 || dims.height !== 630) {
+        errors.push(
+          `Unexpected og-image.png dimensions (${dims.width}x${dims.height}, expected 1200x630): ${targetDirName}/og-image.png`
+        );
+      }
+    }
+  }
+
   return {
     ok: errors.length === 0,
     errors,
