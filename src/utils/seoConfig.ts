@@ -128,9 +128,9 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
 
   // ================= High-Intent SEO Landing Pages =================
   'omr-sheet-generator': {
-    title: 'OMR Sheet Generator Online | Build Custom A4 Answer Sheets (10–200 Qs) - OMRWallah',
+    title: 'OMR Sheet Generator Online | Build Custom A4 Answer Sheets (5–200 Qs) - OMRWallah',
     description:
-      'Free online OMR sheet generator to build custom A4 answer sheets with 10 to 200 questions, roll number grids, subject sections, and print-ready vector PDF download.',
+      'Free online OMR sheet generator to build custom A4 answer sheets with 5 to 200 questions, roll number grids, subject sections, and print-ready vector PDF download.',
     canonicalPath: '/omr-sheet-generator',
     type: 'website',
     breadcrumbs: [

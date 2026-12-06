@@ -24,6 +24,32 @@ export interface AnswerKeyModalProps {
   showToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
 
+/**
+ * Generates a realistic, varied deterministic answer key with balanced option distribution
+ * (avoids long repeated runs or uniform single-letter defaults).
+ */
+export function generateVariedAnswerKey(
+  totalQuestions: number,
+  options: string[] = ['A', 'B', 'C', 'D']
+): Record<number, string> {
+  const validOptions = options.length > 0 ? options : ['A', 'B', 'C', 'D'];
+  const count = validOptions.length;
+  // Deterministic well-mixed index sequence (balanced across 4 or 5 options, no repetitive runs)
+  const mixedPattern = [
+    1, 3, 0, 2, 0, 3, 1, 2, 3, 0, 2, 1, 0, 2, 3, 1,
+    2, 0, 3, 1, 3, 1, 0, 2, 1, 0, 2, 3, 2, 3, 1, 0,
+    0, 2, 1, 3, 2, 1, 3, 0, 3, 2, 0, 1, 1, 3, 2, 0,
+  ];
+  const key: Record<number, string> = {};
+  for (let q = 1; q <= totalQuestions; q++) {
+    const base = mixedPattern[(q - 1) % mixedPattern.length];
+    const blockShift = Math.floor((q - 1) / mixedPattern.length);
+    const idx = (base + blockShift + (count === 5 ? (q * 2) % 5 : 0)) % count;
+    key[q] = validOptions[idx];
+  }
+  return key;
+}
+
 export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
   isOpen,
   onClose,
@@ -89,6 +115,20 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
     setAnswers(newAnswers);
     if (showToast) {
       showToast(`Baaki bache questions me option '${option}' fill kiya gaya`, 'info');
+    }
+  };
+
+  const handleQuickFillVaried = () => {
+    const varied = generateVariedAnswerKey(qCount, currentOptionsList);
+    const newAnswers = { ...answers };
+    for (let i = 1; i <= qCount; i++) {
+      if (!newAnswers[i]) {
+        newAnswers[i] = varied[i];
+      }
+    }
+    setAnswers(newAnswers);
+    if (showToast) {
+      showToast('Remaining empty questions filled with a varied, balanced answer mix.', 'info');
     }
   };
 
@@ -232,10 +272,11 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
   };
 
   const handleDownloadSampleCsv = () => {
+    const sampleCount = Math.min(qCount, 200);
+    const sampleKey = generateVariedAnswerKey(sampleCount, currentOptionsList);
     let csv = 'Question,CorrectOption\n';
-    for (let i = 1; i <= Math.min(qCount, 100); i++) {
-      const dummyOpt = currentOptionsList[(i - 1) % currentOptionsList.length];
-      csv += `${i},${dummyOpt}\n`;
+    for (let i = 1; i <= sampleCount; i++) {
+      csv += `${i},${sampleKey[i]}\n`;
     }
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
@@ -506,6 +547,13 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                 </span>
                 <div className="flex items-center gap-1 mt-1 sm:mt-0">
                   <span className="font-semibold">Fill Empty with:</span>
+                  <button
+                    type="button"
+                    onClick={handleQuickFillVaried}
+                    className="px-2 py-0.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold rounded border border-blue-200 cursor-pointer text-[10px]"
+                  >
+                    Varied
+                  </button>
                   {currentOptionsList.map((opt) => (
                     <button
                       key={opt}
@@ -685,16 +733,16 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
             {missingAnswersCount === 0 ? (
               <span className="font-bold text-emerald-600 flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                All {qCount} answers configured (Complete)
+                <span>{`All ${qCount} answers configured (Complete)`}</span>
               </span>
             ) : countFilled > 0 ? (
               <span className="font-bold text-amber-600 flex items-center gap-1">
                 <AlertCircle className="w-3.5 h-3.5" />
-                {countFilled}/{qCount} set • {missingAnswersCount} missing
+                <span>{`${countFilled}/${qCount} set • ${missingAnswersCount} missing`}</span>
               </span>
             ) : (
               <span className="text-amber-600 font-semibold">
-                {qCount} of {qCount} answers missing (Empty Key)
+                {`${qCount} of ${qCount} answers missing (Empty Key)`}
               </span>
             )}
           </div>

@@ -28,7 +28,7 @@ import {
 import { OMRSheetRenderer } from '../components/omr/OMRSheetRenderer';
 import { DEFAULT_OMR_CONFIG } from '../data/templates';
 import { OMRConfig, OMRSectionConfig, PracticeLaunchConfig, QuestionLayout } from '../types/omr';
-import { AnswerKeyModal } from '../components/omr/AnswerKeyModal';
+import { AnswerKeyModal, generateVariedAnswerKey } from '../components/omr/AnswerKeyModal';
 import { trackOMREvent } from '../utils/analytics';
 
 export interface ExamPreset {
@@ -337,17 +337,32 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
   const [markedForReview, setMarkedForReview] = useState<Record<number, boolean>>(
     () => initialSavedSession?.markedForReview || {}
   );
-  const [customAnswerKey, setCustomAnswerKey] = useState<Record<number, string>>(() => {
-    const cached = localStorage.getItem('omrwallah_custom_answer_key');
-    if (cached) {
-      try {
-        return JSON.parse(cached);
-      } catch (e) {
-        return {};
-      }
+  const [hasCustomSavedKey, setHasCustomSavedKey] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('omrwallah_custom_answer_key') !== null;
+    } catch {
+      return false;
     }
-    return {};
   });
+  const [customAnswerKey, setCustomAnswerKey] = useState<Record<number, string>>(() => {
+    try {
+      const cached = localStorage.getItem('omrwallah_custom_answer_key');
+      if (cached !== null) {
+        return JSON.parse(cached);
+      }
+    } catch {
+      // fall through to varied default practice key
+    }
+    const initialLabels = optionsCount === 5 ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
+    return generateVariedAnswerKey(questionsCount, initialLabels);
+  });
+
+  // Keep the default practice answer key aligned with question count / option labels until user saves a custom key
+  useEffect(() => {
+    if (hasCustomSavedKey) return;
+    const labels = optionsCount === 5 ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
+    setCustomAnswerKey(generateVariedAnswerKey(questionsCount, labels));
+  }, [hasCustomSavedKey, questionsCount, optionsCount]);
 
   const [showAnswerKeyModal, setShowAnswerKeyModal] = useState(false);
   const [showExamSelectorModal, setShowExamSelectorModal] = useState(false);
@@ -1810,6 +1825,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
         onClose={() => setShowAnswerKeyModal(false)}
         currentKey={customAnswerKey}
         onSaveKey={(newKey) => {
+          setHasCustomSavedKey(true);
           setCustomAnswerKey(newKey);
           try {
             localStorage.setItem('omrwallah_custom_answer_key', JSON.stringify(newKey));

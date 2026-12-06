@@ -410,7 +410,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
         <div className="mt-12 pt-8 border-t border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-400 text-center md:text-left">
           <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
-            <p className="text-slate-500">© {new Date().getFullYear()} OMRWallah (omrwallah.in). All rights reserved.</p>
+            <p className="text-slate-500">{`© ${new Date().getFullYear()} OMRWallah (omrwallah.in). All rights reserved.`}</p>
             <a
               href="mailto:omrwallah@gmail.com"
               className="text-slate-400 hover:text-amber-300 font-semibold transition-colors"

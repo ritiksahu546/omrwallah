@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   FileText,
   Printer,
@@ -38,6 +38,21 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [activeAudience, setActiveAudience] = useState<'students' | 'teachers' | 'coaching' | 'schools'>('students');
   const [faqCategory, setFaqCategory] = useState('General');
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
+  const heroPreviewRef = useRef<HTMLDivElement | null>(null);
+  const [heroPreviewScale, setHeroPreviewScale] = useState<number>(0.44);
+
+  useEffect(() => {
+    const el = heroPreviewRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const updateScale = () => {
+      const availWidth = Math.max(240, el.clientWidth - 8);
+      setHeroPreviewScale(Number(Math.min(0.45, Math.max(0.3, availWidth / 794)).toFixed(3)));
+    };
+    updateScale();
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const stats = [
     { label: 'Questions Per Sheet', value: '5 – 200' },
@@ -49,7 +64,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   const features = [
     {
       title: 'Fully Customizable',
-      desc: 'Customize question counts (10 to 200), options, roll number grids, school logos and subject headers in seconds.',
+      desc: 'Customize question counts (5 to 200), options, roll number grids, school logos and subject headers in seconds.',
       icon: Sparkles,
       color: 'bg-blue-50 text-blue-600',
     },
@@ -238,20 +253,18 @@ export const HomePage: React.FC<HomePageProps> = ({
             {/* Right Realistic A4 OMR Floating Card (from reference image #1) */}
             <div className="lg:col-span-5 flex justify-center relative">
               
-              {/* Decorative Tilt Sheet Wrapper */}
+              {/* Decorative Sheet Wrapper */}
               <div className="relative group max-w-sm w-full">
                 
                 {/* Background Shadow Effect */}
-                <div className="absolute inset-0 bg-blue-600/10 rounded-2xl filter blur-xl transform rotate-2 scale-105" />
-                
-                {/* Floating Stamp / Tag */}
-                <div className="absolute -bottom-4 -right-4 z-20 bg-amber-400 text-slate-900 px-4 py-2 rounded-2xl shadow-xl border-2 border-slate-900 font-black text-xs transform rotate-3 flex items-center gap-1.5 animate-bounce">
-                  <span>Ab Har Exam Hoga Easy! ✨</span>
-                </div>
+                <div className="absolute inset-0 bg-blue-600/10 rounded-2xl filter blur-xl transform rotate-2 scale-105 pointer-events-none" />
 
-                {/* Scaled-down realistic preview container */}
-                <div className="relative bg-white rounded-xl shadow-2xl border border-slate-300 overflow-hidden transform hover:scale-[1.02] transition-transform duration-300 p-2">
-                  <div className="h-[460px] overflow-hidden rounded-lg border border-slate-200 bg-white scale-[0.58] origin-top-left w-[172%]">
+                {/* Scaled-down realistic preview container (full A4 width visible, zero right clipping) */}
+                <div className="relative bg-white rounded-xl shadow-2xl border border-slate-300 overflow-hidden transform hover:scale-[1.01] transition-transform duration-300 p-2">
+                  <div
+                    ref={heroPreviewRef}
+                    className="w-full overflow-hidden rounded-lg border border-slate-200 bg-white flex justify-center py-1"
+                  >
                     <OMRSheetRenderer
                       config={{
                         ...DEFAULT_OMR_CONFIG,
@@ -259,28 +272,36 @@ export const HomePage: React.FC<HomePageProps> = ({
                         layoutColumns: '2',
                         header: {
                           ...DEFAULT_OMR_CONFIG.header,
-                          schoolName: 'ARC COACHING INSTITUTE',
-                          tagline: 'The Return One Quality',
+                          schoolName: DEFAULT_OMR_CONFIG.header.schoolName,
+                          tagline: DEFAULT_OMR_CONFIG.header.tagline,
                           examName: 'OMR ANSWER SHEET',
                         },
                       }}
+                      scale={heroPreviewScale}
                       interactive={false}
                     />
                   </div>
 
                   {/* Card bottom bar */}
-                  <div className="pt-2 px-2 flex items-center justify-between text-xs font-bold text-slate-600 border-t border-slate-100">
-                    <span className="flex items-center gap-1 text-emerald-600">
-                      <CheckCircle2 className="w-4 h-4" />
+                  <div className="pt-2.5 pb-0.5 px-2 flex items-center justify-between gap-2 text-xs font-bold text-slate-600 border-t border-slate-100 mt-1.5">
+                    <span className="flex items-center gap-1 text-emerald-600 whitespace-nowrap">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
                       <span>Print Ready A4 Format</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => onNavigate('creator')}
-                      className="text-blue-600 hover:underline text-xs font-extrabold cursor-pointer"
+                      className="text-blue-600 hover:underline text-xs font-extrabold cursor-pointer whitespace-nowrap"
                     >
                       Open in Editor →
                     </button>
+                  </div>
+                </div>
+
+                {/* Floating Stamp / Tag placed below card so it never overlaps labels or A4 preview */}
+                <div className="relative z-20 mt-3 flex justify-end">
+                  <div className="bg-amber-400 text-slate-900 px-4 py-2 rounded-2xl shadow-lg border-2 border-slate-900 font-black text-xs transform rotate-1 inline-flex items-center gap-1.5">
+                    <span>Ab Har Exam Hoga Easy! ✨</span>
                   </div>
                 </div>
 

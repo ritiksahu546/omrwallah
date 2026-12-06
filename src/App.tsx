@@ -25,6 +25,7 @@ import { HomePage } from './pages/HomePage';
 import { OMRCreatorPage } from './pages/OMRCreatorPage';
 import { TemplatesPage } from './pages/TemplatesPage';
 import { PracticeOMRPage } from './pages/PracticeOMRPage';
+import { ScanOMRPage } from './pages/ScanOMRPage';
 import { ResultsPage } from './pages/ResultsPage';
 import { PricingPage } from './pages/PricingPage';
 import { BlogPage } from './pages/BlogPage';
@@ -39,9 +40,6 @@ const SavedSheetsPage = lazy(() =>
 );
 const MyTestsPage = lazy(() =>
   import('./pages/MyTestsPage').then((m) => ({ default: m.MyTestsPage }))
-);
-const ScanOMRPage = lazy(() =>
-  import('./pages/ScanOMRPage').then((m) => ({ default: m.ScanOMRPage }))
 );
 const AnalyticsPage = lazy(() =>
   import('./pages/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage }))
@@ -853,33 +851,6 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
               />
             )}
 
-            {currentRoute === 'scan' && (
-              <ScanOMRPage
-                onScanComplete={async (result) => {
-                  if (!result) return;
-                  const { missingCount, missingQuestions } = validateAnswerKeyCompleteness(
-                    result.answerKey,
-                    result.totalQuestions
-                  );
-                  if (missingCount > 0) {
-                    const missingPreview = missingQuestions
-                      .slice(0, 5)
-                      .map((q) => `Q.${q}`)
-                      .join(', ');
-                    const suffix = missingCount > 5 ? ', ...' : '';
-                    showToast(
-                      `Incomplete Answer Key: ${missingCount} of ${result.totalQuestions} answer${missingCount === 1 ? '' : 's'} missing (${missingPreview}${suffix}). Complete the full Answer Key to avoid a misleading final score.`,
-                      'error'
-                    );
-                    return;
-                  }
-                  recordTestResult(result);
-                  handleNavigate('results');
-                }}
-                showToast={showToast}
-              />
-            )}
-
             {currentRoute === 'analytics' && (
               <AnalyticsPage
                 onNavigate={handleNavigate}
@@ -896,6 +867,33 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
 
             {currentRoute === 'settings' && <SettingsPage showToast={showToast} />}
           </Suspense>
+
+          {currentRoute === 'scan' && (
+            <ScanOMRPage
+              onScanComplete={async (result) => {
+                if (!result) return;
+                const { missingCount, missingQuestions } = validateAnswerKeyCompleteness(
+                  result.answerKey,
+                  result.totalQuestions
+                );
+                if (missingCount > 0) {
+                  const missingPreview = missingQuestions
+                    .slice(0, 5)
+                    .map((q) => `Q.${q}`)
+                    .join(', ');
+                  const suffix = missingCount > 5 ? ', ...' : '';
+                  showToast(
+                    `Incomplete Answer Key: ${missingCount} of ${result.totalQuestions} answer${missingCount === 1 ? '' : 's'} missing (${missingPreview}${suffix}). Complete the full Answer Key to avoid a misleading final score.`,
+                    'error'
+                  );
+                  return;
+                }
+                recordTestResult(result);
+                handleNavigate('results');
+              }}
+              showToast={showToast}
+            />
+          )}
 
           {currentRoute === 'results' && (
             <ResultsPage
@@ -1092,6 +1090,14 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
             </div>
           )}
 
+          {/* Non-blocking App Install Banner (in-flow below content, never overlays previews or questions) */}
+          {(!practiceZenMode || currentRoute !== 'practice') && (
+            <PWAInstallButton
+              variant="banner"
+              onInstalled={() => showToast('OMRWallah App added to device!', 'success')}
+            />
+          )}
+
           {/* Marketing Footer */}
           {!['creator', 'practice'].includes(currentRoute) && (
             <Footer onNavigate={handleNavigate} />
@@ -1128,12 +1134,6 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
 
       {/* Offline Connectivity Status */}
       <OfflineIndicator />
-
-      {/* Mobile App Install Prompt Banner */}
-      <PWAInstallButton
-        variant="banner"
-        onInstalled={() => showToast('OMRWallah App added to device!', 'success')}
-      />
 
       {/* Mobile Bottom Navigation Bar */}
       {(!practiceZenMode || currentRoute !== 'practice') && (

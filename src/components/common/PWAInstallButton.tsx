@@ -86,54 +86,56 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         </button>
       )}
 
-      {/* 3. Global App Install Banner (dismissible, placed bottom-right clear of header controls and bottom bars) */}
+      {/* 3. Global App Install Banner (non-blocking, in-flow dismissible bar that never overlays sheet previews or questions) */}
       {variant === 'banner' && (
         <aside
           aria-label="App installation prompt"
-          className={`fixed bottom-20 left-3 right-3 sm:left-auto sm:right-5 md:bottom-20 md:right-6 z-40 max-w-sm bg-slate-900/95 backdrop-blur-md text-white p-3 rounded-2xl shadow-2xl border border-slate-700/80 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-2 duration-300 ${className}`}
+          className={`w-full bg-slate-900 text-white border-t border-slate-800 px-4 py-2.5 ${className}`}
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <img
-              src="/pwa-192x192.png"
-              alt="OMRWallah App"
-              className="w-9 h-9 rounded-xl shadow-md border border-white/10 shrink-0"
-            />
-            <div className="min-w-0">
-              <h3 className="font-bold text-xs tracking-tight text-white truncate">
-                Install OMRWallah App
-              </h3>
-              <p className="text-xs text-slate-300 truncate">
-                Scan sheets faster & practice offline
-              </p>
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <img
+                src="/pwa-192x192.png"
+                alt="OMRWallah App"
+                className="w-8 h-8 rounded-lg shadow-sm border border-white/10 shrink-0"
+              />
+              <div className="min-w-0">
+                <h3 className="font-bold text-xs tracking-tight text-white truncate">
+                  Install OMRWallah App
+                </h3>
+                <p className="text-xs text-slate-300 truncate">
+                  Scan sheets faster &amp; practice offline
+                </p>
+              </div>
             </div>
-          </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={handleInstallClick}
-              disabled={installing}
-              className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-xs font-bold rounded-xl shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Install</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setDismissed(true);
-                try {
-                  sessionStorage.setItem('omr_pwa_banner_dismissed', 'true');
-                } catch {
-                  // ignore
-                }
-              }}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-              title="Dismiss banner"
-              aria-label="Dismiss banner"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleInstallClick}
+                disabled={installing}
+                className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-xs font-bold rounded-xl shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Install</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDismissed(true);
+                  try {
+                    sessionStorage.setItem('omr_pwa_banner_dismissed', 'true');
+                  } catch {
+                    // ignore
+                  }
+                }}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                title="Dismiss banner"
+                aria-label="Dismiss banner"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </aside>
       )}
