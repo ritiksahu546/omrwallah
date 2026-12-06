@@ -3,7 +3,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { BASE_URL, DEFAULT_OG_IMAGE, PUBLIC_SITEMAP_ROUTES, buildStructuredDataJson } from '../src/utils/seo';
+import {
+  ALL_PRERENDER_ROUTES,
+  BASE_URL,
+  DEFAULT_OG_IMAGE,
+  PUBLIC_SITEMAP_ROUTES,
+  buildStructuredDataJson,
+} from '../src/utils/seo';
 import { getRouteSEO } from '../src/utils/seoConfig';
 import { STATIC_OMR_PDFS, CTET_STATIC_OMR_PDFS, StaticOMRPdfItem } from '../src/data/staticPdfs';
 
@@ -178,6 +184,8 @@ function injectSeoAndHtml(templateHtml: string, routeKey: string, appHtml: strin
     `<link rel="canonical" href="${canonicalUrl}" />`
   );
 
+  const ogType = escapeHtmlAttr(seo.type || 'website');
+
   // Replace Open Graph tags
   html = html.replace(
     /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
@@ -188,12 +196,20 @@ function injectSeoAndHtml(templateHtml: string, routeKey: string, appHtml: strin
     `<meta property="og:description" content="${safeDesc}" />`
   );
   html = html.replace(
+    /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:type" content="${ogType}" />`
+  );
+  html = html.replace(
     /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
     `<meta property="og:url" content="${canonicalUrl}" />`
   );
   html = html.replace(
     /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
     `<meta property="og:image" content="${ogImage}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:image:alt" content="${safeTitle}" />`
   );
 
   // Replace Twitter tags
@@ -204,6 +220,10 @@ function injectSeoAndHtml(templateHtml: string, routeKey: string, appHtml: strin
   html = html.replace(
     /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
     `<meta name="twitter:description" content="${safeDesc}" />`
+  );
+  html = html.replace(
+    /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="twitter:image" content="${ogImage}" />`
   );
 
   // Inject robots meta & Schema.org JSON-LD right before </head>
@@ -257,7 +277,7 @@ async function runPrerender() {
 
   let renderedCount = 0;
 
-  for (const route of PUBLIC_SITEMAP_ROUTES) {
+  for (const route of ALL_PRERENDER_ROUTES) {
     setupBrowserShims(route.path);
 
     const appHtml = renderToString(React.createElement(App, { initialRoute: route.routeKey }));
@@ -273,7 +293,9 @@ async function runPrerender() {
       fs.writeFileSync(path.join(routeDir, 'index.html'), fullPageHtml, 'utf-8');
 
       // Also write dist/<route>.html (cleanUrls format for Firebase Hosting & Vercel)
-      fs.writeFileSync(path.join(DIST_DIR, `${cleanRoute}.html`), fullPageHtml, 'utf-8');
+      const flatHtmlPath = path.join(DIST_DIR, `${cleanRoute}.html`);
+      fs.mkdirSync(path.dirname(flatHtmlPath), { recursive: true });
+      fs.writeFileSync(flatHtmlPath, fullPageHtml, 'utf-8');
     }
 
     renderedCount++;

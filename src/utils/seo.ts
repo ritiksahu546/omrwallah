@@ -1,3 +1,5 @@
+import { BLOG_ARTICLES } from '../data/blogArticles';
+
 export interface SEOProps {
   title: string;
   description: string;
@@ -16,7 +18,7 @@ export interface SEOProps {
 }
 
 export const BASE_URL = 'https://omrwallah.in';
-export const DEFAULT_OG_IMAGE = `${BASE_URL}/images/omrwallah-logo.png`;
+export const DEFAULT_OG_IMAGE = `${BASE_URL}/og-image.png`;
 
 export function updatePageSEO(seo: SEOProps) {
   // Title
@@ -44,7 +46,7 @@ export function updatePageSEO(seo: SEOProps) {
   }
 
   // Canonical link
-  const canonicalUrl = seo.canonicalPath 
+  const canonicalUrl = seo.canonicalPath
     ? (seo.canonicalPath.startsWith('http') ? seo.canonicalPath : `${BASE_URL}${seo.canonicalPath}`)
     : BASE_URL;
 
@@ -56,19 +58,25 @@ export function updatePageSEO(seo: SEOProps) {
   }
   canonicalLink.setAttribute('href', canonicalUrl);
 
+  const resolvedImage = seo.image || DEFAULT_OG_IMAGE;
+
   // Open Graph
   setMeta('property', 'og:title', seo.title);
   setMeta('property', 'og:description', seo.description);
   setMeta('property', 'og:url', canonicalUrl);
   setMeta('property', 'og:type', seo.type || 'website');
   setMeta('property', 'og:site_name', 'OMRWallah');
-  setMeta('property', 'og:image', seo.image || DEFAULT_OG_IMAGE);
+  setMeta('property', 'og:image', resolvedImage);
+  setMeta('property', 'og:image:width', '1200');
+  setMeta('property', 'og:image:height', '630');
+  setMeta('property', 'og:image:type', 'image/png');
+  setMeta('property', 'og:image:alt', seo.title);
 
   // Twitter
   setMeta('name', 'twitter:card', 'summary_large_image');
   setMeta('name', 'twitter:title', seo.title);
   setMeta('name', 'twitter:description', seo.description);
-  setMeta('name', 'twitter:image', seo.image || DEFAULT_OG_IMAGE);
+  setMeta('name', 'twitter:image', resolvedImage);
 
   // Structured Data (JSON-LD)
   updateStructuredData(seo, canonicalUrl);
@@ -81,20 +89,34 @@ export interface SitemapRouteEntry {
   priority: number;
 }
 
+const BLOG_SITEMAP_ROUTES: SitemapRouteEntry[] = BLOG_ARTICLES.map((art) => ({
+  routeKey: `blog/${art.slug}`,
+  path: `/blog/${art.slug}`,
+  changefreq: 'monthly',
+  priority: 0.75,
+}));
+
 /**
- * Canonical list of all public indexable routes (Home + 18 internal pages + 4 legal pages)
- * used by both automated sitemap.xml generation and build-time SSG pre-rendering.
+ * Secondary landing routes that remain live and pre-rendered for direct visitors,
+ * but canonicalize to their primary tool URL (/creator or /practice) to avoid keyword cannibalization.
+ */
+export const CANONICALIZED_SECONDARY_ROUTES: SitemapRouteEntry[] = [
+  { routeKey: 'omr-sheet-generator', path: '/omr-sheet-generator', changefreq: 'weekly', priority: 0.8 },
+  { routeKey: 'omr-sheet-maker', path: '/omr-sheet-maker', changefreq: 'weekly', priority: 0.8 },
+  { routeKey: 'online-omr-sheet', path: '/online-omr-sheet', changefreq: 'weekly', priority: 0.8 },
+  { routeKey: 'omr-practice', path: '/omr-practice', changefreq: 'weekly', priority: 0.8 },
+];
+
+/**
+ * Primary canonical indexable routes included in sitemap.xml
+ * (excludes canonicalized secondary routes so search engines receive clean canonical signals).
  */
 export const PUBLIC_SITEMAP_ROUTES: SitemapRouteEntry[] = [
   { routeKey: 'home', path: '/', changefreq: 'daily', priority: 1.0 },
-  { routeKey: 'omr-sheet-generator', path: '/omr-sheet-generator', changefreq: 'weekly', priority: 0.9 },
-  { routeKey: 'omr-sheet-maker', path: '/omr-sheet-maker', changefreq: 'weekly', priority: 0.9 },
-  { routeKey: 'omr-sheet-pdf', path: '/omr-sheet-pdf', changefreq: 'weekly', priority: 0.9 },
-  { routeKey: 'online-omr-sheet', path: '/online-omr-sheet', changefreq: 'weekly', priority: 0.9 },
   { routeKey: 'creator', path: '/creator', changefreq: 'weekly', priority: 0.9 },
   { routeKey: 'templates', path: '/templates', changefreq: 'weekly', priority: 0.9 },
-  { routeKey: 'omr-practice', path: '/omr-practice', changefreq: 'weekly', priority: 0.85 },
-  { routeKey: 'practice', path: '/practice', changefreq: 'weekly', priority: 0.85 },
+  { routeKey: 'omr-sheet-pdf', path: '/omr-sheet-pdf', changefreq: 'weekly', priority: 0.9 },
+  { routeKey: 'practice', path: '/practice', changefreq: 'weekly', priority: 0.9 },
   { routeKey: 'omr-sheet-for-coaching', path: '/omr-sheet-for-coaching', changefreq: 'monthly', priority: 0.8 },
   { routeKey: 'omr-sheet-for-schools', path: '/omr-sheet-for-schools', changefreq: 'monthly', priority: 0.8 },
   { routeKey: 'omr-exams', path: '/omr-exams', changefreq: 'weekly', priority: 0.85 },
@@ -104,12 +126,22 @@ export const PUBLIC_SITEMAP_ROUTES: SitemapRouteEntry[] = [
   { routeKey: 'cuet-omr-sheet', path: '/cuet-omr-sheet', changefreq: 'weekly', priority: 0.85 },
   { routeKey: 'ctet-omr-sheet', path: '/ctet-omr-sheet', changefreq: 'weekly', priority: 0.85 },
   { routeKey: 'blog', path: '/blog', changefreq: 'weekly', priority: 0.8 },
+  ...BLOG_SITEMAP_ROUTES,
   { routeKey: 'faq', path: '/faq', changefreq: 'monthly', priority: 0.7 },
   { routeKey: 'pricing', path: '/pricing', changefreq: 'monthly', priority: 0.7 },
   { routeKey: 'about', path: '/about', changefreq: 'monthly', priority: 0.7 },
   { routeKey: 'contact', path: '/contact', changefreq: 'monthly', priority: 0.7 },
   { routeKey: 'privacy-policy', path: '/privacy-policy', changefreq: 'monthly', priority: 0.6 },
   { routeKey: 'terms', path: '/terms', changefreq: 'monthly', priority: 0.6 },
+];
+
+/**
+ * Full list of public routes pre-rendered to static HTML at build time
+ * (all canonical sitemap routes + canonicalized secondary routes so every URL serves full HTML with proper canonical tags).
+ */
+export const ALL_PRERENDER_ROUTES: SitemapRouteEntry[] = [
+  ...PUBLIC_SITEMAP_ROUTES,
+  ...CANONICALIZED_SECONDARY_ROUTES,
 ];
 
 export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): string {

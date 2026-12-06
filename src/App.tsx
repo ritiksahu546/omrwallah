@@ -81,6 +81,7 @@ import { trackOMREvent, trackPageView } from './utils/analytics';
 
 import { OMRConfig, PracticeLaunchConfig, TestResult, SectionPerformance } from './types/omr';
 import { DEFAULT_OMR_CONFIG, TEMPLATES_DATA, getTodayFormattedDate } from './data/templates';
+import { BLOG_ARTICLES } from './data/blogArticles';
 
 const VALID_PUBLIC_ROUTES = [
   'home',
@@ -126,17 +127,26 @@ const normalizeRouteAlias = (raw: string): string => {
   return raw;
 };
 
+const isValidAppRoute = (route: string): boolean => {
+  if (VALID_PUBLIC_ROUTES.includes(route)) return true;
+  if (route.startsWith('blog/')) {
+    const slug = route.slice('blog/'.length);
+    return BLOG_ARTICLES.some((art) => art.slug === slug);
+  }
+  return false;
+};
+
 const getInitialRoute = (overrideRoute?: string): string => {
   if (overrideRoute) {
-    const normalizedOverride = normalizeRouteAlias(overrideRoute);
-    if (VALID_PUBLIC_ROUTES.includes(normalizedOverride)) {
+    const normalizedOverride = normalizeRouteAlias(overrideRoute.replace(/^\/+|\/+$/g, ''));
+    if (isValidAppRoute(normalizedOverride)) {
       return normalizedOverride;
     }
   }
   if (typeof window === 'undefined') return 'home';
   const rawPath = normalizeRouteAlias(window.location.pathname.replace(/^\/+|\/+$/g, ''));
   if (!rawPath || rawPath === 'index.html') return 'home';
-  if (VALID_PUBLIC_ROUTES.includes(rawPath)) {
+  if (isValidAppRoute(rawPath)) {
     return rawPath;
   }
   return 'not-found';
@@ -366,8 +376,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
   useEffect(() => {
     const seo = getRouteSEO(currentRoute);
     updatePageSEO(seo);
-    const pagePath =
-      seo.canonicalPath || (currentRoute === 'home' ? '/' : `/${currentRoute}`);
+    const pagePath = currentRoute === 'home' ? '/' : `/${currentRoute}`;
     trackPageView(pagePath, seo.title);
   }, [currentRoute]);
 
@@ -927,8 +936,14 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
             />
           )}
 
-          {currentRoute === 'blog' && (
-            <BlogPage showToast={showToast} onNavigate={handleNavigate} />
+          {(currentRoute === 'blog' || currentRoute.startsWith('blog/')) && (
+            <BlogPage
+              showToast={showToast}
+              onNavigate={handleNavigate}
+              initialArticleSlug={
+                currentRoute.startsWith('blog/') ? currentRoute.slice('blog/'.length) : undefined
+              }
+            />
           )}
 
           {currentRoute === 'faq' && <FAQPage showToast={showToast} onNavigate={handleNavigate} />}

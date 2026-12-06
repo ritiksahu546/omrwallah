@@ -1,4 +1,13 @@
 import { SEOProps } from './seo';
+import { BLOG_ARTICLES } from '../data/blogArticles';
+
+function parseBlogDateToIso(dateStr: string): string {
+  const parsed = Date.parse(dateStr);
+  if (!Number.isNaN(parsed)) {
+    return new Date(parsed).toISOString();
+  }
+  return '2025-09-12T00:00:00.000Z';
+}
 
 export const SEO_CONFIG: Record<string, SEOProps> = {
   home: {
@@ -131,7 +140,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     title: 'OMR Sheet Generator Online | Build Custom A4 Answer Sheets (5–200 Qs) - OMRWallah',
     description:
       'Free online OMR sheet generator to build custom A4 answer sheets with 5 to 200 questions, roll number grids, subject sections, and print-ready vector PDF download.',
-    canonicalPath: '/omr-sheet-generator',
+    canonicalPath: '/creator',
     type: 'website',
     breadcrumbs: [
       { name: 'Home', path: '/' },
@@ -165,7 +174,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     title: 'OMR Sheet Maker Online | Custom Bubble Grid & Roll Matrix Designer - OMRWallah',
     description:
       'Make custom OMR answer sheets with precise bubble sizing, multi-digit roll matrices, custom section titles, and 2-up per A4 page paper-saving options.',
-    canonicalPath: '/omr-sheet-maker',
+    canonicalPath: '/creator',
     type: 'website',
     breadcrumbs: [
       { name: 'Home', path: '/' },
@@ -200,7 +209,6 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     description:
       'Download free blank black-and-white printable A4 OMR sheet PDFs for 25, 50, 100, 150, 180, and 200 questions without login. Preview verified sheets and print at 100% scale.',
     canonicalPath: '/omr-sheet-pdf',
-    image: 'https://omrwallah.in/images/omr/omr-sheet-100-questions-preview.png',
     type: 'website',
     breadcrumbs: [
       { name: 'Home', path: '/' },
@@ -234,7 +242,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     title: 'Online OMR Sheet Simulator | Interactive Digital Test Platform - OMRWallah',
     description:
       'Practice on an interactive digital OMR sheet on your phone or laptop. Features live countdown timer, realistic bubble darkening, and instant automated grading.',
-    canonicalPath: '/online-omr-sheet',
+    canonicalPath: '/creator',
     type: 'website',
     breadcrumbs: [
       { name: 'Home', path: '/' },
@@ -336,7 +344,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     title: 'Online OMR Practice & Speed Training | Timed Exam Bubbling Drills - OMRWallah',
     description:
       'Boost exam bubbling speed and eliminate misaligned bubble marks. Practice timed OMR answer filling with realistic countdowns and negative marking calculation.',
-    canonicalPath: '/omr-practice',
+    canonicalPath: '/practice',
     type: 'website',
     breadcrumbs: [
       { name: 'Home', path: '/' },
@@ -399,12 +407,32 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       {
         question: 'Which pen should be used for NEET OMR bubbling?',
         answer:
-          'A ballpoint pen (blue or black) with a medium tip is standard. Gel pens and fountain pens should never be used as ink bleeds through the paper.',
+          'A blue or black ballpoint pen with a medium tip (0.7mm to 1.0mm) is standard for OMR exams. Never use gel pens, ink pens, sketch pens, or pencils because liquid ink bleeds through paper fibers and light pencil marks can fall below optical scanner thresholds.',
       },
       {
         question: 'How much time should I reserve for bubbling in NEET?',
         answer:
-          'Experienced educators recommend allocating 25 to 30 minutes for bubbling, using a batch strategy (e.g. solving and bubbling 20-30 questions per subject block) rather than leaving all 180 questions for the last 15 minutes.',
+          'Experienced educators recommend allocating 20 to 25 minutes across the 3-hour exam for bubbling, using a subject-batch strategy (such as solving and bubbling Biology first, then Chemistry, then Physics, or every 20–30 questions) rather than leaving all 180 bubbles for the last 15 minutes.',
+      },
+      {
+        question: 'What happens if I darken two bubbles for the same question in NEET?',
+        answer:
+          'Marking more than one bubble in a single question row is treated as an incorrect response by optical evaluation scanners and attracts a -1 negative mark. Never use whitener fluid, blades, or erasers on an OMR sheet, as damaged paper can jam scanners or invalidate the response.',
+      },
+      {
+        question: 'How is the NEET UG final score calculated with +4/-1 marking?',
+        answer:
+          'Your NEET UG raw score equals (Number of Correct Answers × 4) minus (Number of Incorrect Answers × 1). Unattempted questions carry 0 marks. For example, 155 correct, 15 incorrect, and 10 unattempted questions yields (155 × 4) - 15 = 605 out of 720 marks.',
+      },
+      {
+        question: 'Are 200-question NEET OMR sheets still relevant for practice?',
+        answer:
+          'NTA removed the optional Section B (200-question) layout starting with NEET UG 2025 and restored 180 compulsory questions in 180 minutes. However, legacy 200-question blank OMR PDFs remain available on OMRWallah for students solving 2021–2024 previous-year question papers and older coaching test series.',
+      },
+      {
+        question: 'How should I print the 180-question NEET OMR PDF at home?',
+        answer:
+          'Print on standard white A4 paper (210mm × 297mm, 75–80 GSM) using monochrome black-and-white settings and select "Actual Size" (100% scale) in your print dialog. Avoid "Fit to Page" scaling so the 4-corner optical registration marks and bubble rows remain crisp and accurately aligned.',
       },
       {
         question: 'Is this an official NTA NEET OMR sheet?',
@@ -437,9 +465,34 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
           'Under the current NTA JEE Main Paper 1 (B.E./B.Tech) pattern (2025 onwards), there are 75 compulsory questions (300 marks, 3 hours, CBT mode): 25 each in Physics, Chemistry, and Mathematics (20 MCQs + 5 compulsory numerical value questions, with optional Section B choices removed).',
       },
       {
+        question: 'Is there negative marking in JEE Main numerical value questions?',
+        answer:
+          'Yes. In JEE Main Paper 1, both Section A (20 single-choice MCQs) and Section B (5 compulsory numerical value questions) carry +4 marks for a correct answer, -1 mark for an incorrect answer, and 0 marks for unattempted questions.',
+      },
+      {
+        question: 'Why do coaching institutes still use 75-question and legacy 90-question JEE OMR sheets?',
+        answer:
+          'Offline classroom weekly tests and All India Test Series (AITS) batches rely on printed A4 OMR sheets because running simultaneous computer labs for thousands of students is costly. Physical OMR tests also eliminate screen glare while training students to manage 3-hour rough work discipline.',
+      },
+      {
+        question: 'How should I practice numerical value questions on a paper OMR sheet?',
+        answer:
+          'For Section A (Q1–20 per subject), darken the A/B/C/D option bubbles as usual. For the 5 compulsory numerical questions per subject, record your rounded integer answer in the designated response margin or customize a 75-question test sheet with clear Physics, Chemistry, and Mathematics blocks in our OMR Creator.',
+      },
+      {
+        question: 'How should I divide 180 minutes across Physics, Chemistry, and Mathematics in JEE Main?',
+        answer:
+          'Many high-percentile candidates allocate 35–40 minutes to Chemistry first to build early momentum, 55–60 minutes to Physics, and 70–75 minutes to Mathematics, keeping 10–15 minutes at the end to verify calculation-heavy numericals and skipped questions.',
+      },
+      {
+        question: 'Can I also use OMRWallah sheets for JEE Advanced or BITSAT offline practice?',
+        answer:
+          'Yes. You can configure custom question counts (from 5 to 200 questions), section headings, and 4-option or 5-option bubble grids inside our OMR Sheet Creator to match coaching part-tests, full-syllabus JEE Main mocks, or single-choice sections of engineering entrance exams.',
+      },
+      {
         question: 'How does OMRWallah help JEE aspirants?',
         answer:
-          'OMRWallah enables students and coaching centers to download customized 75-question (or legacy 90-question) offline practice sheets formatted for Physics, Chemistry, and Math with +4 / -1 negative marking indicators.',
+          'OMRWallah enables students and coaching centers to download customized 75-question (or legacy 90-question) offline practice sheets formatted for Physics, Chemistry, and Math with +4 / -1 negative marking indicators, plus run timed digital practice sessions with instant scorecards.',
       },
     ],
   },
@@ -459,17 +512,42 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       {
         question: 'What is the standard 100-question format used for SSC and State PSC practice?',
         answer:
-          'A 100-question layout is typically arranged in 4 clean columns of 25 questions each, covering Quantitative Aptitude, Reasoning, General Awareness, and English.',
+          'A 100-question layout is typically arranged in 4 clean columns of 25 questions each (Q1–25, Q26–50, Q51–75, Q76–100), aligning directly with the four 25-question sections of SSC CGL and CHSL Tier-1: General Intelligence & Reasoning, General Awareness, Quantitative Aptitude, and English Comprehension.',
       },
       {
-        question: 'Can I download the 100-question practice sheet in A4 PDF?',
+        question: 'Are SSC CGL and CHSL conducted online or on paper OMR sheets?',
         answer:
-          'Yes, OMRWallah provides a free, instant 100-question A4 vector PDF format ready to print on any home or office printer.',
+          'Official SSC CGL, CHSL, CPO, and MTS exams are conducted in online Computer-Based Examination (CBE) mode. However, State Civil Services (UPPSC, BPSC, MPPSC, RPSC, HPSC), police constable/SI recruitment exams, and thousands of offline coaching test series across India use physical 100-question and 150-question paper OMR sheets.',
+      },
+      {
+        question: 'What is the marking scheme for SSC CGL Tier-1 vs State PSC Prelims?',
+        answer:
+          'SSC CGL and CHSL Tier-1 award +2 marks for each correct answer and deduct -0.50 marks (one-fourth negative marking) for each wrong answer across 100 MCQs (200 marks in 60 minutes). State PSC exams vary by commission — for example, UPSC/UPPSC/BPSC typically use 1/3rd negative marking, while MPPSC Prelims carries no negative marking.',
+      },
+      {
+        question: 'Can I download the 100-question practice sheet in A4 PDF without login?',
+        answer:
+          'Yes, OMRWallah provides a free, instant 100-question black-and-white A4 vector PDF format ready to download and print on any home, office, or Xerox printer with zero watermarks or signup.',
+      },
+      {
+        question: 'How do I complete 100 questions in 60 minutes without bubbling errors?',
+        answer:
+          'Keep your speed high by solving General Awareness and English first (together taking 16–20 minutes for 50 questions), followed by Reasoning (16–18 minutes) and Quantitative Aptitude (22–25 minutes). In offline 100Q OMR mocks, bubble each 25-question column right after completing that subject so you never lose track of rows.',
+      },
+      {
+        question: 'Can I create a 5-option (A–E) OMR sheet for State PSC or RPSC exams?',
+        answer:
+          'Yes. Commissions like RPSC and certain State PSC exams include a mandatory 5th option (Option E for unattempted questions). You can switch from 4 options (A–D) to 5 options (A–E) in one click inside the OMRWallah Creator.',
+      },
+      {
+        question: 'What printer settings keep 100-question OMR sheets crisp for scanning?',
+        answer:
+          'Always print on standard 70–80 GSM white A4 paper at "Actual Size" (100% scale) in black-and-white mode. Avoid shrinking or "Fit to Page" so the 4-column spacing, roll number grid, and corner alignment markers remain accurate.',
       },
       {
         question: 'Is OMRWallah associated with the Staff Selection Commission (SSC)?',
         answer:
-          'No. OMRWallah is an independent educational tool for student preparation and has no affiliation with SSC or government recruitment boards.',
+          'No. OMRWallah is an independent educational tool for student preparation and has no affiliation with SSC, UPSC, State PSCs, or government recruitment boards.',
       },
     ],
   },
@@ -492,14 +570,39 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
           'Under the current NTA CUET UG pattern (2025 onwards), every Language, Domain Subject, and General Aptitude Test paper has 50 compulsory multiple-choice questions to be completed in 60 minutes (+5 for correct, -1 for wrong), conducted in Computer-Based Test (CBT) mode.',
       },
       {
+        question: 'What is the maximum score and marking scheme for CUET UG?',
+        answer:
+          'Each CUET UG test paper carries 250 maximum marks (50 compulsory questions × 5 marks). Every correct answer earns +5 marks, every incorrect answer deducts -1 mark, and unattempted questions carry 0 marks.',
+      },
+      {
+        question: 'How many subjects can a candidate choose in CUET UG?',
+        answer:
+          'Candidates can appear for up to 5 subjects across Languages, Class 12 Domain Subjects (such as Physics, Chemistry, Economics, Accountancy, Business Studies, Political Science, or History), and the General Aptitude Test, aligned with their target university eligibility requirements.',
+      },
+      {
+        question: 'Is CUET UG held on paper OMR or online CBT?',
+        answer:
+          'Starting from 2025, NTA conducts CUET UG exclusively in online Computer-Based Test (CBT) mode with a uniform 60-minute duration per paper. Printable 50-question OMR sheets remain widely used by CBSE schools and coaching institutes for Class 12 chapter drills and offline full-syllabus mock exams.',
+      },
+      {
         question: 'Can I generate a 50-question OMR sheet for CUET offline mock practice?',
         answer:
-          'Yes, OMRWallah has a dedicated 50-question template with a double-column A4 layout for offline classroom tests and self-study mock drills.',
+          'Yes, OMRWallah provides both an instant downloadable 50-question black-and-white A4 PDF and a customizable double-column 50-question template in our OMR Creator where teachers can add school names, subject titles, and roll number grids.',
+      },
+      {
+        question: 'How should I pace 50 questions in 60 minutes during a CUET mock test?',
+        answer:
+          'With 60 minutes for 50 questions, you average 72 seconds per question. Finish direct NCERT factual questions in the first 25–30 minutes (around 30–35 questions), spend the next 20 minutes on numerical, case-study, or reading comprehension items, and reserve the final 10 minutes to verify marked rows and review flagged questions.',
+      },
+      {
+        question: 'Can schools print two 50-question CUET practice sheets on a single A4 page?',
+        answer:
+          'For 25–30 question chapter quizzes, OMRWallah supports 2-up printing (two sheets per A4 page) in the Creator to cut paper costs in half. For full 50-question CUET mocks, a single double-column A4 sheet provides spacious, legible bubbles for quick evaluation.',
       },
       {
         question: 'Is OMRWallah officially affiliated with CUET or NTA?',
         answer:
-          'No, OMRWallah is an independent educational tool designed solely for candidate practice and self-study.',
+          'No, OMRWallah is an independent educational tool designed solely for candidate practice, school unit assessments, and self-study.',
       },
     ],
   },
@@ -509,7 +612,6 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     description:
       'Download free unofficial 150-question CTET Paper 1 and Paper 2 practice OMR sheet PDFs in black-and-white A4 format or practice online with a 2.5-hour timer.',
     canonicalPath: '/ctet-omr-sheet',
-    image: 'https://omrwallah.in/images/omr/ctet-paper-1-omr-sheet-preview.png',
     type: 'website',
     breadcrumbs: [
       { name: 'Home', path: '/' },
@@ -609,6 +711,32 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
 export function getRouteSEO(route: string): SEOProps {
   if (SEO_CONFIG[route]) {
     return SEO_CONFIG[route];
+  }
+
+  // Individual Blog Article routes (/blog/<slug>)
+  if (route.startsWith('blog/')) {
+    const slug = route.slice('blog/'.length);
+    const article = BLOG_ARTICLES.find((a) => a.slug === slug);
+    if (article) {
+      const isoDate = parseBlogDateToIso(article.date);
+      return {
+        title: `${article.title} | OMRWallah`,
+        description: article.excerpt,
+        canonicalPath: `/blog/${article.slug}`,
+        type: 'article',
+        breadcrumbs: [
+          { name: 'Home', path: '/' },
+          { name: 'Knowledge Hub', path: '/blog' },
+          { name: article.title, path: `/blog/${article.slug}` },
+        ],
+        article: {
+          publishedTime: isoDate,
+          modifiedTime: isoDate,
+          author: 'OMRWallah Editorial Team',
+          category: article.category,
+        },
+      };
+    }
   }
 
   // Private / Authenticated routes
