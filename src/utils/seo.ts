@@ -15,6 +15,14 @@ export interface SEOProps {
     author?: string;
     category?: string;
   };
+  learningResource?: {
+    name: string;
+    educationalLevel?: string;
+    about?: string;
+    timeRequiredMinutes?: number;
+    numberOfQuestions?: number;
+    isAccessibleForFree?: boolean;
+  };
 }
 
 export const BASE_URL = 'https://omrwallah.in';
@@ -117,6 +125,30 @@ export const PUBLIC_SITEMAP_ROUTES: SitemapRouteEntry[] = [
   { routeKey: 'templates', path: '/templates', changefreq: 'weekly', priority: 0.9 },
   { routeKey: 'omr-sheet-pdf', path: '/omr-sheet-pdf', changefreq: 'weekly', priority: 0.9 },
   { routeKey: 'practice', path: '/practice', changefreq: 'weekly', priority: 0.9 },
+  { routeKey: 'pyq', path: '/pyq', changefreq: 'weekly', priority: 0.9 },
+  { routeKey: 'pyq/ctet', path: '/pyq/ctet', changefreq: 'weekly', priority: 0.85 },
+  {
+    routeKey: 'pyq/ctet/ctet-paper-1-demonstration-sample-30q',
+    path: '/pyq/ctet/ctet-paper-1-demonstration-sample-30q',
+    changefreq: 'monthly',
+    priority: 0.8,
+  },
+  { routeKey: 'cbt', path: '/cbt', changefreq: 'weekly', priority: 0.9 },
+  { routeKey: 'cbt/ssc-cgl', path: '/cbt/ssc-cgl', changefreq: 'weekly', priority: 0.85 },
+  {
+    routeKey: 'cbt/ssc-cgl/ssc-cgl-demonstration-sample-cbt-24q',
+    path: '/cbt/ssc-cgl/ssc-cgl-demonstration-sample-cbt-24q',
+    changefreq: 'monthly',
+    priority: 0.8,
+  },
+  { routeKey: 'mock-tests', path: '/mock-tests', changefreq: 'daily', priority: 0.9 },
+  { routeKey: 'mock-tests/ssc-cgl', path: '/mock-tests/ssc-cgl', changefreq: 'weekly', priority: 0.85 },
+  {
+    routeKey: 'mock-tests/ssc-cgl/ssc-cgl-demonstration-full-length-mock-24q',
+    path: '/mock-tests/ssc-cgl/ssc-cgl-demonstration-full-length-mock-24q',
+    changefreq: 'monthly',
+    priority: 0.8,
+  },
   { routeKey: 'omr-sheet-for-coaching', path: '/omr-sheet-for-coaching', changefreq: 'monthly', priority: 0.8 },
   { routeKey: 'omr-sheet-for-schools', path: '/omr-sheet-for-schools', changefreq: 'monthly', priority: 0.8 },
   { routeKey: 'omr-exams', path: '/omr-exams', changefreq: 'weekly', priority: 0.85 },
@@ -157,7 +189,7 @@ export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): stri
         '@type': 'ImageObject',
         url: `${BASE_URL}/images/omrwallah-logo.png`,
       },
-      description: 'Free browser-based A4 OMR sheet creator, printable exam templates, timed online OMR practice simulator, and Beta image scanner.',
+      description: 'Practice Today. Perform Better Tomorrow. Free browser-based A4 OMR sheet creator, printable exam templates, and timed online OMR practice simulator.',
     },
     // WebSite schema
     {
@@ -245,6 +277,30 @@ export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): stri
       mainEntityOfPage: {
         '@type': 'WebPage',
         '@id': currentUrl,
+      },
+    });
+  }
+
+  // LearningResource schema for PYQ & practice papers
+  if (seo.learningResource) {
+    graphs.push({
+      '@type': 'LearningResource',
+      '@id': `${currentUrl}#learning-resource`,
+      name: seo.learningResource.name,
+      description: seo.description,
+      url: currentUrl,
+      isAccessibleForFree: seo.learningResource.isAccessibleForFree !== false,
+      educationalUse: 'Practice',
+      learningResourceType: 'Practice Exam Paper',
+      ...(seo.learningResource.educationalLevel
+        ? { educationalLevel: seo.learningResource.educationalLevel }
+        : {}),
+      ...(seo.learningResource.about ? { about: seo.learningResource.about } : {}),
+      ...(seo.learningResource.timeRequiredMinutes
+        ? { timeRequired: `PT${Math.round(seo.learningResource.timeRequiredMinutes)}M` }
+        : {}),
+      provider: {
+        '@id': `${BASE_URL}/#organization`,
       },
     });
   }

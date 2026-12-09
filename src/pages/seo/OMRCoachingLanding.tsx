@@ -31,8 +31,8 @@ export const OMRCoachingLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
       a: 'Yes! Our sheets are mathematically formatted for standard A4 paper, allowing coaching centers to print test batches using standard office printers without expensive specialized OMR paper.',
     },
     {
-      q: 'How does OMRWallah help coaching centers evaluate bulk mock tests?',
-      a: 'Our platform pairs printable test sheets with an integrated mobile camera scanner and digital evaluation pipeline, allowing faculty to scan and evaluate batches quickly.',
+      q: 'How does OMRWallah help coaching centers run mock test series?',
+      a: 'Our platform pairs print-calibrated A4 vector test sheets with an interactive timed digital OMR practice mode and automated answer-key scorecard evaluation so students can practice both offline and online.',
     },
   ];
 
@@ -75,15 +75,15 @@ export const OMRCoachingLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
   ];
 
   return (
-    <div className="bg-slate-50 min-h-screen py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl mx-auto space-y-12">
+    <div className="bg-[#F8FAFC] min-h-screen py-10 sm:py-14 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-5xl mx-auto space-y-12 sm:space-y-14">
         {/* Hero Section */}
         <div className="text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-100 text-blue-700 text-xs font-extrabold">
+          <div className="ow-kicker inline-flex items-center gap-2">
             <Building2 className="w-3.5 h-3.5" />
             <span>FOR COACHING INSTITUTES &amp; ACADEMIES</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
             OMR Sheet for Coaching Institutes
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
@@ -96,7 +96,7 @@ export const OMRCoachingLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
                   onNavigate('omr-sheet-generator');
                 }
               }}
-              className="text-blue-600 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold underline decoration-indigo-300 underline-offset-2 hover:decoration-[#1E1B4B]"
             >
               OMR Sheet Generator
             </a>
@@ -111,7 +111,7 @@ export const OMRCoachingLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
                   onNavigate('creator');
                 }
               }}
-              className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center gap-2"
+              className="px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center gap-2"
             >
               <span>Design Institute OMR Sheet</span>
               <ArrowRight className="w-4 h-4" />
@@ -124,7 +124,7 @@ export const OMRCoachingLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
                   onNavigate('templates');
                 }
               }}
-              className="px-6 py-3 bg-white hover:bg-slate-100 text-slate-800 font-bold text-sm rounded-xl border border-slate-300 shadow-xs transition"
+              className="px-6 py-3 bg-white hover:bg-indigo-50 text-[#1E1B4B] font-bold text-sm rounded-xl border border-indigo-200 transition"
             >
               Explore Ready Templates
             </a>
@@ -132,31 +132,31 @@ export const OMRCoachingLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
         </div>
 
         {/* Benefits for Coaching */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
+        <div className="ow-card p-6 sm:p-8 space-y-6">
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
             Engineered for High-Volume Test Series
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <Sparkles className="w-5 h-5 text-blue-600" />
+            <div className="p-5 bg-[#F8FAFC] border border-slate-200/90 rounded-xl space-y-2">
+              <Sparkles className="w-5 h-5 text-[#1E1B4B]" />
               <h3 className="font-bold text-slate-900 text-sm">Full Institute Branding</h3>
-              <p className="text-xs text-slate-600">Add your academy name, tagline, branch locator, and test series code on every sheet.</p>
+              <p className="text-xs text-slate-600 leading-relaxed">Add your academy name, tagline, branch locator, and test series code on every sheet.</p>
             </div>
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <FileSpreadsheet className="w-5 h-5 text-indigo-600" />
+            <div className="p-5 bg-[#F8FAFC] border border-slate-200/90 rounded-xl space-y-2">
+              <FileSpreadsheet className="w-5 h-5 text-[#1E1B4B]" />
               <h3 className="font-bold text-slate-900 text-sm">Batch &amp; Roll Number Grids</h3>
-              <p className="text-xs text-slate-600">Customizable 4 to 12 digit roll number bubbles tailored to your student ERP IDs.</p>
+              <p className="text-xs text-slate-600 leading-relaxed">Customizable 4 to 12 digit roll number bubbles tailored to your student ERP IDs.</p>
             </div>
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <Printer className="w-5 h-5 text-emerald-600" />
+            <div className="p-5 bg-[#F8FAFC] border border-slate-200/90 rounded-xl space-y-2">
+              <Printer className="w-5 h-5 text-[#1E1B4B]" />
               <h3 className="font-bold text-slate-900 text-sm">Massive Cost Savings</h3>
-              <p className="text-xs text-slate-600">Print on standard 75 GSM A4 paper using regular office printers. No expensive OMR stationery required.</p>
+              <p className="text-xs text-slate-600 leading-relaxed">Print on standard 75 GSM A4 paper using regular office printers. No expensive OMR stationery required.</p>
             </div>
           </div>
         </div>
 
         {/* Exam Patterns Supported */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-4">
+        <div className="ow-card p-6 sm:p-8 space-y-4">
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
             Supported Competitive Exam Formats
           </h2>
@@ -170,7 +170,7 @@ export const OMRCoachingLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
                   onNavigate('templates');
                 }
               }}
-              className="text-blue-600 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold underline decoration-indigo-300 underline-offset-2 hover:decoration-[#1E1B4B]"
             >
               free OMR sheet templates
             </a>{' '}
@@ -183,27 +183,27 @@ export const OMRCoachingLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
                   onNavigate('omr-practice');
                 }
               }}
-              className="text-blue-600 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold underline decoration-indigo-300 underline-offset-2 hover:decoration-[#1E1B4B]"
             >
               OMR practice speed training
             </a>
             .
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-center">
-              <span className="font-black text-slate-900 text-sm">NEET 200Q</span>
+            <div className="p-3.5 bg-[#F8FAFC] border border-slate-200/90 rounded-xl text-center">
+              <span className="font-extrabold text-slate-900 text-sm">NEET 200Q</span>
               <p className="text-[11px] text-slate-500 mt-0.5">Section A + B</p>
             </div>
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-center">
-              <span className="font-black text-slate-900 text-sm">JEE Main 75Q</span>
+            <div className="p-3.5 bg-[#F8FAFC] border border-slate-200/90 rounded-xl text-center">
+              <span className="font-extrabold text-slate-900 text-sm">JEE Main 75Q</span>
               <p className="text-[11px] text-slate-500 mt-0.5">PCM Grid</p>
             </div>
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-center">
-              <span className="font-black text-slate-900 text-sm">UPSC / SSC 100Q</span>
+            <div className="p-3.5 bg-[#F8FAFC] border border-slate-200/90 rounded-xl text-center">
+              <span className="font-extrabold text-slate-900 text-sm">UPSC / SSC 100Q</span>
               <p className="text-[11px] text-slate-500 mt-0.5">General Studies</p>
             </div>
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-center">
-              <span className="font-black text-slate-900 text-sm">Custom 20-300Q</span>
+            <div className="p-3.5 bg-[#F8FAFC] border border-slate-200/90 rounded-xl text-center">
+              <span className="font-extrabold text-slate-900 text-sm">Custom 20-300Q</span>
               <p className="text-[11px] text-slate-500 mt-0.5">Modular</p>
             </div>
           </div>
@@ -212,14 +212,14 @@ export const OMRCoachingLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
         {/* Visible FAQs */}
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <HelpCircle className="w-5 h-5 text-blue-600" />
+            <HelpCircle className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               Frequently Asked Questions for Coaching Institutes
             </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {faqs.map((faq, idx) => (
-              <div key={idx} className="bg-white border border-slate-200 rounded-xl p-5 space-y-2 shadow-xs">
+              <div key={idx} className="ow-card p-5 space-y-2">
                 <h3 className="font-bold text-slate-900 text-sm sm:text-base">{faq.q}</h3>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{faq.a}</p>
               </div>
@@ -236,9 +236,9 @@ export const OMRCoachingLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
         />
 
         {/* CTA */}
-        <div className="p-6 sm:p-8 bg-blue-700 rounded-2xl text-white text-center space-y-4 shadow-md">
-          <h2 className="text-2xl sm:text-3xl font-black">Upgrade Your Coaching Test Series Today</h2>
-          <p className="text-sm sm:text-base text-blue-100 max-w-xl mx-auto">
+        <div className="ow-card bg-indigo-50/60 border-indigo-200/80 p-7 sm:p-10 text-center space-y-4">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Upgrade Your Coaching Test Series Today</h2>
+          <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto">
             Design branded test papers that provide students with genuine exam-hall practice.
           </p>
           <a
@@ -249,7 +249,7 @@ export const OMRCoachingLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
                 onNavigate('creator');
               }
             }}
-            className="inline-block px-6 py-3 bg-white text-blue-700 hover:bg-blue-50 font-bold text-sm rounded-xl transition shadow-xs"
+            className="inline-block px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-sm rounded-xl transition shadow-xs"
           >
             Create Institute OMR Sheet
           </a>

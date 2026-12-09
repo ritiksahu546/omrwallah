@@ -119,11 +119,11 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
         />
 
         <div className="text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-100 text-blue-800 text-xs font-extrabold">
+          <div className="ow-kicker inline-flex items-center gap-2">
             <Sparkles className="w-3.5 h-3.5" />
             <span>ENGINEERING PRACTICE GUIDE • 75 COMPULSORY QUESTIONS</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
             JEE Main Mock OMR Sheet &amp; Offline Practice Guide
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
@@ -136,7 +136,7 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
                   onNavigate('creator');
                 }
               }}
-              className="text-blue-600 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold hover:underline"
             >
               OMR Sheet Creator
             </a>{' '}
@@ -149,7 +149,7 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
                   onNavigate('templates');
                 }
               }}
-              className="text-blue-600 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold hover:underline"
             >
               free OMR sheet templates
             </a>
@@ -165,7 +165,7 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
                   else onNavigate('creator');
                 }
               }}
-              className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center gap-2"
+              className="px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center gap-2"
             >
               <span>Customize JEE Practice Sheet</span>
               <Download className="w-4 h-4" />
@@ -173,7 +173,7 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
             <a
               href="/pdfs/omr-sheet-100-questions.pdf"
               download="omr-sheet-100-questions.pdf"
-              className="px-6 py-3 bg-white hover:bg-slate-100 text-blue-700 font-bold text-sm rounded-xl border border-blue-200 shadow-xs transition"
+              className="px-6 py-3 bg-white hover:bg-indigo-50 text-[#1E1B4B] font-bold text-sm rounded-xl border border-indigo-200 shadow-xs transition"
             >
               Download 100Q Blank PDF
             </a>
@@ -205,7 +205,7 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               JEE Main Paper 1 Pattern (75 Compulsory Questions • 300 Marks)
             </h2>
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-800 bg-blue-50 border border-blue-200 px-3 py-1 rounded-lg">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E1B4B] bg-indigo-50 border border-indigo-200/80 px-3 py-1 rounded-lg">
               <Clock className="w-3.5 h-3.5" />
               <span>180 Minutes (3 Hours) • 300 Marks • Official Mode: CBT</span>
             </span>
@@ -248,7 +248,7 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
                   <td className="py-2.5 px-4">25 Questions</td>
                   <td className="py-2.5 px-4 font-semibold">100 Marks</td>
                 </tr>
-                <tr className="bg-blue-50/60 font-bold text-slate-900">
+                <tr className="bg-indigo-50/60 font-bold text-slate-900">
                   <td className="py-3 px-4">Total (Paper 1)</td>
                   <td className="py-3 px-4">60 MCQs</td>
                   <td className="py-3 px-4">15 Numericals</td>
@@ -261,17 +261,17 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <span className="text-xs font-bold text-blue-600 uppercase">Part I: Physics</span>
+              <span className="text-xs font-bold text-[#1E1B4B] uppercase">Part I: Physics</span>
               <h3 className="font-bold text-slate-900 text-base">25 Compulsory Questions</h3>
               <p className="text-xs text-slate-600">20 Single-Choice MCQs + 5 compulsory Numerical Value questions (+4 / -1 marking, 100 marks).</p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <span className="text-xs font-bold text-blue-600 uppercase">Part II: Chemistry</span>
+              <span className="text-xs font-bold text-[#1E1B4B] uppercase">Part II: Chemistry</span>
               <h3 className="font-bold text-slate-900 text-base">25 Compulsory Questions</h3>
               <p className="text-xs text-slate-600">20 MCQs + 5 compulsory Numerical Value questions across Physical, Organic, and Inorganic Chemistry (100 marks).</p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <span className="text-xs font-bold text-blue-600 uppercase">Part III: Mathematics</span>
+              <span className="text-xs font-bold text-[#1E1B4B] uppercase">Part III: Mathematics</span>
               <h3 className="font-bold text-slate-900 text-base">25 Compulsory Questions</h3>
               <p className="text-xs text-slate-600">20 MCQs + 5 compulsory Numerical Value questions covering Calculus, Coordinate Geometry, Vectors &amp; Algebra (100 marks).</p>
             </div>
@@ -281,7 +281,7 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
         {/* Marking Scheme & Score Calculation */}
         <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5">
           <div className="flex items-center gap-2.5">
-            <Calculator className="w-5 h-5 text-blue-600" />
+            <Calculator className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               JEE Main Marking Scheme &amp; Percentile Strategy (+4 / -1)
             </h2>
@@ -319,7 +319,7 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
                     onNavigate('practice');
                   }
                 }}
-                className="text-blue-600 font-bold hover:underline"
+                className="text-[#1E1B4B] font-bold hover:underline"
               >
                 Online OMR Practice Simulator
               </a>{' '}
@@ -331,7 +331,7 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
         {/* 3-Hour Pacing & Offline Coaching Best Practices */}
         <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5">
           <div className="flex items-center gap-2.5">
-            <ClipboardCheck className="w-5 h-5 text-blue-600" />
+            <ClipboardCheck className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               Why Engineering Aspirants &amp; Coaching Institutes Practice with Paper OMRs
             </h2>
@@ -383,14 +383,14 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm text-slate-600">
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
               <h3 className="font-bold text-slate-900 flex items-center gap-1.5">
-                <Printer className="w-4 h-4 text-blue-600" />
+                <Printer className="w-4 h-4 text-[#1E1B4B]" />
                 <span>Customizing 75Q vs Legacy 90Q Sheets</span>
               </h3>
               <p className="leading-relaxed">Open the JEE template in our Creator and set the question count to 75 for current-pattern 2025+ mocks, or keep 90 questions when administering 2021–2024 past papers or institute revision booklets.</p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
               <h3 className="font-bold text-slate-900 flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-blue-600" />
+                <CheckCircle2 className="w-4 h-4 text-[#1E1B4B]" />
                 <span>Coaching Batch Grading &amp; Branding</span>
               </h3>
               <p className="leading-relaxed">
@@ -403,7 +403,7 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
                       onNavigate('omr-sheet-for-coaching');
                     }
                   }}
-                  className="text-blue-600 font-bold hover:underline"
+                  className="text-[#1E1B4B] font-bold hover:underline"
                 >
                   OMR Sheet for Coaching Institutes
                 </a>{' '}
@@ -416,7 +416,7 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
                       onNavigate('neet-omr-sheet');
                     }
                   }}
-                  className="text-blue-600 font-bold hover:underline"
+                  className="text-[#1E1B4B] font-bold hover:underline"
                 >
                   NEET OMR Guide
                 </a>{' '}
@@ -429,7 +429,7 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
                       onNavigate('cuet-omr-sheet');
                     }
                   }}
-                  className="text-blue-600 font-bold hover:underline"
+                  className="text-[#1E1B4B] font-bold hover:underline"
                 >
                   CUET 50Q Guide
                 </a>
@@ -441,7 +441,7 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
 
         <section className="space-y-4">
           <div className="flex items-center gap-2">
-            <HelpCircle className="w-5 h-5 text-blue-600" />
+            <HelpCircle className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               Frequently Asked Questions About JEE Mock OMR Sheets
             </h2>
@@ -464,9 +464,9 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
           onNavigate={onNavigate}
         />
 
-        <div className="p-6 sm:p-8 bg-blue-700 rounded-2xl text-white text-center space-y-4 shadow-md">
-          <h2 className="text-2xl sm:text-3xl font-black">Generate Custom JEE Practice Sheet</h2>
-          <p className="text-sm sm:text-base text-blue-100 max-w-xl mx-auto">
+        <div className="ow-card bg-indigo-50/60 border-indigo-200/80 p-6 sm:p-8 text-center space-y-4">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Generate Custom JEE Practice Sheet</h2>
+          <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto">
             Design your 75-question or 90-question PCM layout with custom institute headers and download a crisp A4 vector PDF in seconds.
           </p>
           <a
@@ -478,7 +478,7 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
                 else onNavigate('creator');
               }
             }}
-            className="inline-block px-6 py-3 bg-white text-blue-700 hover:bg-blue-50 font-bold text-sm rounded-xl transition shadow-xs"
+            className="inline-block px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-sm rounded-xl transition shadow-xs"
           >
             Create Engineering Mock Sheet
           </a>

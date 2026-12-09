@@ -565,18 +565,18 @@ function drawMetaFieldsBox(
       });
       rows.push({
         items: [
-          { label: 'SUBJECT:', value: config.header.subjectName || '', weight: 1.3 },
-          { label: 'DATE:', value: config.header.date || '___/___/20__', weight: 0.9 },
+          { label: 'SUBJECT:', value: config.header.subjectName || '', weight: 1.65 },
+          { label: 'DATE:', value: config.header.date || '___/___/20__', weight: 0.65 },
         ],
       });
     } else {
       const rowItems: FieldRow['items'] = [];
       if (config.enableSubjectExam) {
-        rowItems.push({ label: 'EXAM:', value: config.header.examName || '', weight: 1.3 });
-        rowItems.push({ label: 'SUBJECT:', value: config.header.subjectName || '', weight: 1.1 });
+        rowItems.push({ label: 'EXAM:', value: config.header.examName || '', weight: 1.35 });
+        rowItems.push({ label: 'SUBJECT:', value: config.header.subjectName || '', weight: 1.35 });
       }
       if (config.enableDateField) {
-        rowItems.push({ label: 'DATE:', value: config.header.date || '___/___/20__', weight: 0.75 });
+        rowItems.push({ label: 'DATE:', value: config.header.date || '___/___/20__', weight: 0.55 });
       }
       rows.push({ items: rowItems });
     }
@@ -652,11 +652,18 @@ function drawMetaFieldsBox(
         }
       } else {
         if (item.value && item.value.trim()) {
+          const maxValW = Math.max(8, valEndX - valStartX - 0.6);
+          const cleanVal = pdfText(item.value);
           pdf.setFont(fontFamily, 'normal');
-          pdf.setFontSize(labelFontPt);
+          let valFontPt = labelFontPt;
+          pdf.setFontSize(valFontPt);
+          while (valFontPt > 5.2 && pdf.getTextWidth(cleanVal) > maxValW) {
+            valFontPt = Number((valFontPt - 0.3).toFixed(1));
+            pdf.setFontSize(valFontPt);
+          }
           pdf.setTextColor(30, 41, 59);
-          const truncVal = truncateTextToWidth(pdf, item.value, Math.max(8, valEndX - valStartX - 0.6));
-          pdf.text(truncVal, valStartX + 0.4, baseY - 0.25, { align: 'left' });
+          const fittedVal = truncateTextToWidth(pdf, cleanVal, maxValW);
+          pdf.text(fittedVal, valStartX + 0.4, baseY - 0.25, { align: 'left' });
         }
         drawDottedLine(pdf, valStartX, baseY + 0.65, valEndX, primaryRgb);
       }

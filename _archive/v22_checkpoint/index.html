@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Google tag (gtag.js) - GA4 (G-BRCKWGNR3M) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-BRCKWGNR3M"></script>
+    <script>
+      (function () {
+        if (typeof window === 'undefined' || window.__OMRWALLAH_GA4_INITIALIZED__) return;
+        window.__OMRWALLAH_GA4_INITIALIZED__ = true;
+        var MEASUREMENT_ID = 'G-BRCKWGNR3M';
+        var CONSENT_KEY = 'omrwallah_analytics_consent';
+        var consentState = 'granted';
+        try {
+          var saved = window.localStorage && window.localStorage.getItem(CONSENT_KEY);
+          var gpc = Boolean(window.navigator && window.navigator.globalPrivacyControl);
+          var dnt =
+            (window.navigator && (window.navigator.doNotTrack === '1' || window.navigator.doNotTrack === 'yes')) ||
+            window.doNotTrack === '1';
+          if (saved === 'denied' || (saved !== 'granted' && (gpc || dnt))) {
+            consentState = 'denied';
+          }
+        } catch (e) {
+          // Ignore storage access errors in restricted browsing contexts
+        }
+        window['ga-disable-' + MEASUREMENT_ID] = consentState === 'denied';
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = window.gtag || function () {
+          window.dataLayer.push(arguments);
+        };
+        window.gtag('consent', 'default', {
+          ad_storage: 'denied',
+          ad_user_data: 'denied',
+          ad_personalization: 'denied',
+          analytics_storage: consentState,
+        });
+        window.gtag('js', new Date());
+        window.gtag('config', MEASUREMENT_ID, {
+          send_page_view: false,
+          anonymize_ip: true,
+          allow_google_signals: false,
+          allow_ad_personalization_signals: false,
+        });
+      })();
+    </script>
+    <title>OMRWallah — Free Online OMR Sheet Creator, Templates, Scanner &amp; Practice Portal</title>
+    <meta name="description" content="India's complete OMR platform for students, schools, and coaching institutes. Create custom A4 OMR sheets, download print-ready PDFs, scan answer sheets, and practice online with timers." />
+    <meta property="og:title" content="OMRWallah — Free Online OMR Sheet Creator, Templates, Scanner &amp; Practice Portal" />
+    <meta property="og:description" content="India's complete OMR platform for students, schools, and coaching institutes. Create custom A4 OMR sheets, download print-ready PDFs, scan answer sheets, and practice online with timers." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://omrwallah.in/" />
+    <meta property="og:image" content="https://omrwallah.in/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:alt" content="OMRWallah — Free OMR Sheet Creator, Printable PDFs &amp; Online Practice" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="OMRWallah — Free Online OMR Sheet Creator &amp; Practice Portal" />
+    <meta name="twitter:description" content="Create custom A4 OMR sheets, download print-ready PDFs, scan answer sheets, and practice online with timers." />
+    <meta name="twitter:image" content="https://omrwallah.in/og-image.png" />
+    <meta name="theme-color" content="#1d4ed8" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="OMRWallah" />
+    <link rel="canonical" href="https://omrwallah.in/" />
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="alternate icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased font-sans">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

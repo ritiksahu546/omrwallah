@@ -1,0 +1,414 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Search,
+  Monitor,
+  Clock,
+  CheckCircle2,
+  ArrowRight,
+  AlertTriangle,
+  BookOpen,
+  Languages,
+  ChevronRight,
+  Layers,
+  Filter,
+} from 'lucide-react';
+import { listExams } from '../../services/adminDataService';
+import { listPublishedCBTPapers } from '../../services/cbtDataService';
+
+interface CBTLibraryPageProps {
+  examSlug?: string;
+  initialSearchQuery?: string;
+  onNavigate: (route: string) => void;
+}
+
+const PAGE_SIZE = 9;
+
+export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
+  examSlug,
+  initialSearchQuery = '',
+  onNavigate,
+}) => {
+  const [search, setSearch] = useState(initialSearchQuery);
+  const [selectedExamSlug, setSelectedExamSlug] = useState<string>(examSlug || 'all');
+  const [yearFilter, setYearFilter] = useState<string>('all');
+  const [languageFilter, setLanguageFilter] = useState<string>('all');
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setSearch(initialSearchQuery);
+    setPage(1);
+  }, [initialSearchQuery]);
+
+  useEffect(() => {
+    setSelectedExamSlug(examSlug || 'all');
+    setPage(1);
+  }, [examSlug]);
+
+  const activeExamSlug = examSlug || (selectedExamSlug === 'all' ? undefined : selectedExamSlug);
+
+  const allPublishedPapers = useMemo(() => listPublishedCBTPapers(), []);
+  const exams = useMemo(() => listExams().filter((e) => e.status === 'published'), []);
+  const currentExam = useMemo(
+    () => (examSlug ? exams.find((e) => e.slug === examSlug) || null : null),
+    [examSlug, exams]
+  );
+
+  const availableYears = useMemo(() => {
+    const years = new Set<number>();
+    allPublishedPapers.forEach((p) => years.add(p.year));
+    return Array.from(years).sort((a, b) => b - a);
+  }, [allPublishedPapers]);
+
+  const filteredPapers = useMemo(() => {
+    return listPublishedCBTPapers({
+      examSlug: activeExamSlug,
+      year: yearFilter === 'all' ? undefined : Number(yearFilter),
+      language: languageFilter === 'all' ? undefined : languageFilter,
+      search: search.trim() || undefined,
+    });
+  }, [activeExamSlug, yearFilter, languageFilter, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredPapers.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedPapers = filteredPapers.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] pb-20">
+      {/* Header Section */}
+      <section className="bg-white border-b border-slate-200/90">
+        <div className="ow-container py-10 sm:py-14">
+          {/* Breadcrumbs */}
+          <nav
+            aria-label="Breadcrumb"
+            className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500 mb-5"
+          >
+            <button
+              type="button"
+              onClick={() => onNavigate('')}
+              className="hover:text-[#1E1B4B] transition cursor-pointer"
+            >
+              Home
+            </button>
+            <ChevronRight size={13} />
+            {currentExam ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('cbt')}
+                  className="hover:text-[#1E1B4B] transition cursor-pointer"
+                >
+                  CBT Practice Library
+                </button>
+                <ChevronRight size={13} />
+                <span className="text-slate-900 font-semibold">{currentExam.name}</span>
+              </>
+            ) : (
+              <span className="text-slate-900 font-semibold">CBT Practice Library</span>
+            )}
+          </nav>
+
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+            <div className="max-w-3xl">
+              <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B] mb-2.5">
+                <Monitor size={15} className="text-[#C2410C]" />
+                <span>Authentic Indian CBT Simulator • 100% FREE</span>
+              </div>
+              <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+                {currentExam
+                  ? `${currentExam.name} Online CBT Practice Tests`
+                  : 'Free Online CBT Practice & Exam Simulator'}
+              </h1>
+              <p className="text-slate-600 text-sm sm:text-base mt-3.5 leading-relaxed">
+                {currentExam
+                  ? `Practice ${currentExam.name} in an authentic SSC / IBPS / NTA Computer-Based Test interface with 5-state Question Palette, bilingual English & Hindi switching, live wall-clock countdown, and instant unified scorecard.`
+                  : 'Experience real Indian competitive exam Computer-Based Tests (SSC, Banking, Railway, Defence) with authentic 5-state palette navigation, bilingual question switching, section tabs, auto-save resume, and detailed PDF scorecards — completely free for students.'}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => onNavigate('pyq')}
+                className="ow-btn-secondary px-4 py-2.5 text-xs sm:text-sm"
+              >
+                <BookOpen size={15} />
+                Switch to OMR PYQ Library
+              </button>
+            </div>
+          </div>
+
+          {/* Transparency & Independent Platform Banner */}
+          <div className="mt-7 p-4 rounded-xl bg-amber-50/90 border border-amber-200/90 flex items-start gap-2.5 text-xs sm:text-sm text-amber-950">
+            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <div>
+              <strong>Academic Integrity &amp; Independent Platform Notice:</strong> OMRWallah is an
+              independent educational platform not affiliated with CBSE, NTA, SSC, UPSC, IBPS, RRB,
+              or any government body. Original practice mocks and demonstration sets are clearly
+              distinguished from official previous year papers. All CBT tests are 100% free with no
+              paywalls or ads.{' '}
+              <button
+                type="button"
+                onClick={() => onNavigate('copyright-policy')}
+                className="underline font-bold text-[#1E1B4B] hover:text-[#C2410C] cursor-pointer"
+              >
+                Copyright &amp; Content Removal Policy
+              </button>
+              .
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Main Content */}
+      <div className="ow-container pt-8 space-y-7">
+        {/* Search & Filters */}
+        <div className="ow-card p-4 flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
+          <div className="relative flex-1 max-w-md">
+            <Search
+              size={16}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search CBT papers by title, exam, subject, or code..."
+              className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 mr-1">
+              <Filter size={13} /> Filter:
+            </span>
+            {!examSlug && (
+              <select
+                aria-label="Filter by exam"
+                value={selectedExamSlug}
+                onChange={(e) => {
+                  setSelectedExamSlug(e.target.value);
+                  setPage(1);
+                }}
+                className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-[#1E1B4B]"
+              >
+                <option value="all">All Exams</option>
+                {exams.map((ex) => (
+                  <option key={ex.id} value={ex.slug}>
+                    {ex.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <select
+              aria-label="Filter by year"
+              value={yearFilter}
+              onChange={(e) => {
+                setYearFilter(e.target.value);
+                setPage(1);
+              }}
+              className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-[#1E1B4B]"
+            >
+              <option value="all">All Years</option>
+              {availableYears.map((y) => (
+                <option key={y} value={String(y)}>
+                  {y}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Filter by language"
+              value={languageFilter}
+              onChange={(e) => {
+                setLanguageFilter(e.target.value);
+                setPage(1);
+              }}
+              className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-[#1E1B4B]"
+            >
+              <option value="all">All Languages</option>
+              <option value="Bilingual">Bilingual (EN + HI)</option>
+              <option value="English">English</option>
+              <option value="Hindi">Hindi</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Paper Grid or Helpful Empty State */}
+        {pagedPapers.length === 0 ? (
+          <div className="ow-card p-10 text-center max-w-2xl mx-auto">
+            <Monitor className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+            <h2 className="text-lg font-extrabold text-slate-900">
+              {currentExam
+                ? `No published CBT papers for ${currentExam.name} yet`
+                : 'No matching CBT papers found'}
+            </h2>
+            <p className="text-sm text-slate-600 mt-1.5">
+              {currentExam
+                ? `Verified ${currentExam.name} CBT sets will appear here as soon as they are published. Meanwhile, try our SSC-style Demonstration CBT or practice with custom OMR sheets.`
+                : 'Clear your filters to browse all published CBT papers, or explore the OMR PYQ Library.'}
+            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('');
+                  setSelectedExamSlug('all');
+                  setYearFilter('all');
+                  setLanguageFilter('all');
+                  if (examSlug) onNavigate('cbt');
+                }}
+                className="ow-btn-primary px-4 py-2.5 text-xs sm:text-sm"
+              >
+                Browse All Published CBT Tests
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('practice')}
+                className="ow-btn-secondary px-4 py-2.5 text-xs sm:text-sm"
+              >
+                Open Digital OMR Practice
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {pagedPapers.map((paper) => {
+              const isDemo = paper.isDemonstration || paper.paperType === 'demonstration';
+              return (
+                <article
+                  key={paper.id}
+                  className="ow-card-interactive p-5 sm:p-6 flex flex-col justify-between"
+                >
+                  <div className="space-y-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#1E1B4B]">
+                        {paper.examName} • {paper.year}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-indigo-50 text-[#1E1B4B] border border-indigo-200/80 text-[10px] font-extrabold uppercase">
+                        100% FREE
+                      </span>
+                    </div>
+
+                    {isDemo ? (
+                      <div className="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">
+                        Demonstration / Sample — Not an Official PYQ
+                      </div>
+                    ) : paper.paperType === 'mock' ? (
+                      <div className="px-2.5 py-1 rounded-lg bg-indigo-50/90 border border-indigo-200 text-[#1E1B4B] text-[11px] font-bold">
+                        Original Practice Mock — Not an Official PYQ
+                      </div>
+                    ) : null}
+
+                    <div>
+                      <h2 className="text-base font-extrabold text-slate-900 leading-snug">
+                        {paper.title}
+                      </h2>
+                      {paper.hindiTitle && (
+                        <p className="text-xs text-slate-500 mt-1">{paper.hindiTitle}</p>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 pt-1 text-center text-xs ow-tabular">
+                      <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
+                        <div className="text-[10px] text-slate-500 font-semibold">Questions</div>
+                        <div className="font-extrabold text-slate-900">{paper.totalQuestions}</div>
+                      </div>
+                      <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
+                        <div className="text-[10px] text-slate-500 font-semibold">Marks</div>
+                        <div className="font-extrabold text-slate-900">{paper.totalMarks}</div>
+                      </div>
+                      <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
+                        <div className="text-[10px] text-slate-500 font-semibold">Duration</div>
+                        <div className="font-extrabold text-slate-900">{paper.durationMinutes}m</div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+                      <span className="inline-flex items-center gap-1">
+                        <Languages size={13} className="text-[#1E1B4B]" /> {paper.language}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Layers size={13} className="text-[#1E1B4B]" /> {paper.sections.length}{' '}
+                        Sections
+                      </span>
+                      <span className="inline-flex items-center gap-1 ow-tabular">
+                        <CheckCircle2 size={13} className="text-[#15803D]" /> +{paper.marksPerCorrect}{' '}
+                        / {paper.negativeMarks < 0 ? `-${Math.abs(paper.negativeMarks)}` : '0'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 pt-4 border-t border-slate-100 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(`cbt/${paper.examSlug}/${paper.slug}`)}
+                      className="flex-1 ow-btn-secondary px-3 py-2 text-xs"
+                    >
+                      Paper Details
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(`cbt/${paper.examSlug}/${paper.slug}/attempt`)}
+                      className="flex-1 ow-btn-primary px-3 py-2 text-xs"
+                    >
+                      Start CBT <ArrowRight size={13} />
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-center gap-2 pt-2">
+            {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setPage(n)}
+                className={`w-9 h-9 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                  n === safePage
+                    ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Quick Exam Hub Links */}
+        <section className="ow-card p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+            <h2 className="text-sm font-extrabold text-slate-900">Explore CBT Exam Hubs</h2>
+            <span className="text-xs text-slate-500">
+              <Clock size={12} className="inline mr-1" />
+              All published CBT tests are 100% free
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {['ssc-cgl', 'ssc-chsl', 'rrb-ntpc', 'ibps-po', 'sbi-po', 'ctet'].map((slug) => {
+              const ex = exams.find((e) => e.slug === slug);
+              if (!ex) return null;
+              return (
+                <button
+                  key={slug}
+                  type="button"
+                  onClick={() => onNavigate(`cbt/${slug}`)}
+                  className="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 text-xs font-semibold text-slate-700 hover:text-[#1E1B4B] transition cursor-pointer"
+                >
+                  {ex.name} CBT
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+};

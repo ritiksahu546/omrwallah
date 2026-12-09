@@ -240,7 +240,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
               <h1 className="text-sm sm:text-base font-black text-slate-900 tracking-tight whitespace-nowrap">
                 Create Your OMR Sheet
               </h1>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-[#1E1B4B] border border-indigo-200/80 shrink-0">
                 Live Editor
               </span>
             </div>
@@ -251,7 +251,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto w-full lg:w-auto scrollbar-none py-0.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full lg:w-auto lg:justify-end py-0.5 shrink-0">
           
           {/* Mobile Preview Toggle */}
           <button
@@ -259,7 +259,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
             onClick={() => setMobilePreviewOpen(!mobilePreviewOpen)}
             className="lg:hidden px-2.5 py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg flex items-center gap-1 shrink-0 cursor-pointer whitespace-nowrap"
           >
-            <Eye className="w-3.5 h-3.5 text-blue-600" />
+            <Eye className="w-3.5 h-3.5 text-[#1E1B4B]" />
             <span>{mobilePreviewOpen ? 'Editor' : 'Preview'}</span>
           </button>
 
@@ -275,7 +275,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
             title="Browse Ready OMR Templates"
             className="px-2.5 sm:px-3 py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors flex items-center gap-1 shrink-0 cursor-pointer whitespace-nowrap"
           >
-            <Layout className="w-3.5 h-3.5 text-blue-600" />
+            <Layout className="w-3.5 h-3.5 text-[#1E1B4B]" />
             <span className="hidden sm:inline">Templates</span>
           </a>
 
@@ -305,7 +305,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
             type="button"
             disabled={isDownloadingPdf}
             onClick={handleDownloadPdf}
-            className="px-3 sm:px-4 py-1.5 text-xs font-extrabold bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-sm shadow-blue-500/25 transition-all flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap disabled:opacity-50"
+            className="px-3 sm:px-4 py-1.5 text-xs font-extrabold bg-[#C2410C] hover:bg-[#9A3412] text-white rounded-lg shadow-xs transition-all flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5 shrink-0" />
             <span>{isDownloadingPdf ? 'Generating...' : 'Download PDF'}</span>
@@ -316,10 +316,10 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
             type="button"
             onClick={handlePrint}
             title="Print OMR"
-            className="px-2.5 sm:px-3.5 py-1.5 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg shadow-xs transition-colors flex items-center gap-1 shrink-0 cursor-pointer whitespace-nowrap"
+            className="px-2.5 sm:px-3.5 py-1.5 text-xs font-bold bg-[#1E1B4B] hover:bg-[#312E81] text-white rounded-lg shadow-xs transition-colors flex items-center gap-1 shrink-0 cursor-pointer whitespace-nowrap"
           >
-            <Printer className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Print</span>
+            <Printer className="w-3.5 h-3.5 shrink-0" />
+            <span>Print</span>
           </button>
         </div>
       </div>
@@ -342,7 +342,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
                 onClick={() => setActiveTab(tab.id as any)}
                 className={`px-3 py-1.5 text-xs font-bold rounded-lg whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                   activeTab === tab.id
-                    ? 'bg-white text-blue-600 shadow-xs border border-slate-200/80 font-black'
+                    ? 'bg-white text-[#1E1B4B] shadow-xs border border-indigo-200/80 font-black'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
@@ -387,7 +387,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
           <div className="bg-white/80 backdrop-blur-xs border-b border-slate-300 px-3 sm:px-4 py-2 flex items-center justify-between text-xs text-slate-700">
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
               <span className="font-extrabold text-slate-900 flex items-center gap-1.5 shrink-0">
-                <FileText className="w-4 h-4 text-blue-600" />
+                <FileText className="w-4 h-4 text-[#1E1B4B]" />
                 <span className="text-[11px] sm:text-xs font-bold">Live Preview</span>
               </span>
               <span className="text-[10px] text-slate-500 hidden sm:inline">
@@ -422,7 +422,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
               <button
                 type="button"
                 onClick={() => setZoomLevel(calculateFitScale('width'))}
-                className="px-2 py-0.5 text-[10px] font-bold text-blue-700 bg-white hover:bg-blue-50 border border-slate-200 rounded cursor-pointer shadow-2xs whitespace-nowrap"
+                className="px-2 py-0.5 text-[10px] font-bold text-[#1E1B4B] bg-white hover:bg-indigo-50 border border-slate-200 rounded cursor-pointer shadow-2xs whitespace-nowrap"
                 title="Fit sheet width horizontally to screen without scrolling"
               >
                 Fit Width
@@ -451,14 +451,14 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
             {/* Crawlable SEO Specifications & Internal Links (Hidden during Print) */}
             <section
               aria-label="Custom OMR Sheet Designer Guide & Related Tools"
-              className="no-print w-full max-w-4xl bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-5 text-slate-700"
+              className="no-print w-full max-w-4xl ow-card p-5 sm:p-6 space-y-5 text-slate-700"
             >
               <div className="space-y-2">
                 <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
                   How to Design &amp; Print Custom A4 OMR Answer Sheets
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                  The OMRWallah Live OMR Sheet Creator renders print-calibrated A4 (210mm × 297mm) optical mark recognition sheets directly in your browser. Configure between 5 and 200 multiple-choice questions, select 2, 3, or 4 column layouts, customize option labels (A–D, A–E, 1–4, or अ–द), and add roll number grids, test booklet codes, and subject sections. Every exported PDF includes 4-corner black calibration markers compatible with our optical camera scanner.
+                  The OMRWallah Live OMR Sheet Creator renders print-calibrated A4 (210mm × 297mm) optical mark recognition sheets directly in your browser. Configure between 5 and 200 multiple-choice questions, select 2, 3, or 4 column layouts, customize option labels (A–D, A–E, 1–4, or अ–द), and add roll number grids, test booklet codes, and subject sections. Every exported PDF includes 4-corner black calibration markers for crisp A4 laser and inkjet printing alignment.
                 </p>
               </div>
 
@@ -475,7 +475,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
                           onNavigate('templates');
                         }
                       }}
-                      className="text-blue-600 font-bold hover:underline"
+                      className="text-[#1E1B4B] font-bold hover:underline"
                     >
                       OMR Template Gallery
                     </a>
@@ -500,7 +500,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
                           onNavigate('practice');
                         }
                       }}
-                      className="text-blue-600 font-bold hover:underline"
+                      className="text-[#1E1B4B] font-bold hover:underline"
                     >
                       Online OMR Practice Simulator
                     </a>
@@ -536,7 +536,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
                           onNavigate(item.route);
                         }
                       }}
-                      className="px-2.5 py-1 bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 font-semibold rounded-lg border border-slate-200 transition-colors"
+                      className="px-2.5 py-1 bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-[#1E1B4B] font-semibold rounded-lg border border-slate-200 transition-colors"
                     >
                       {item.label}
                     </a>
@@ -558,7 +558,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
             <button
               type="button"
               onClick={handleDownloadPdf}
-              className="flex-1 py-2.5 bg-blue-600 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-1.5"
+              className="flex-1 py-2.5 bg-[#C2410C] hover:bg-[#9A3412] text-white rounded-xl font-bold text-xs flex items-center justify-center gap-1.5"
             >
               <Download className="w-4 h-4" />
               <span>Download PDF</span>

@@ -8,6 +8,8 @@
  *   personal info, student answers, emails, and roll numbers are never sent to GA4.
  */
 
+import { isProductionHost } from '../config/platformConfig';
+
 export const GA_MEASUREMENT_ID = 'G-BRCKWGNR3M';
 export const GA_STREAM_ID = '15780011611';
 export const ANALYTICS_CONSENT_STORAGE_KEY = 'omrwallah_analytics_consent';
@@ -22,9 +24,19 @@ export type OMRAnalyticsEvent =
   | 'practice_resumed'
   | 'practice_completed'
   | 'result_viewed'
-  | 'scanner_used'
   | 'omr_generated'
-  | 'template_selected';
+  | 'template_selected'
+  | 'pyq_viewed'
+  | 'pyq_started'
+  | 'pyq_completed'
+  | 'cbt_viewed'
+  | 'cbt_started'
+  | 'cbt_completed'
+  | 'mock_viewed'
+  | 'mock_started'
+  | 'mock_completed'
+  | 'custom_test_created'
+  | 'homepage_interaction';
 
 export interface OMRAnalyticsParams {
   exam_type?: string;
@@ -35,6 +47,27 @@ export interface OMRAnalyticsParams {
   accuracy_pct?: number;
   source_page?: string;
   action_type?: string;
+  // Phase 2, 3 & 4 PYQ / CBT / Mock privacy-safe whitelisted parameters
+  exam_id?: string;
+  exam_slug?: string;
+  exam_category?: string;
+  paper_id?: string;
+  paper_type?: string;
+  mock_type?: string;
+  subject_count?: number;
+  difficulty_mix?: string;
+  exam_mode?: string;
+  score_percentage?: number;
+  score_pct?: number;
+  duration_seconds?: number;
+  is_demo?: string;
+  resumed?: string;
+  reason?: string;
+  // Phase 5 Homepage privacy-safe section interaction parameters
+  section_name?: string;
+  target_route?: string;
+  /** Internal-only deduplication key (NEVER transmitted to GA4) */
+  attempt_id?: string;
 }
 
 type GtagCommand = 'event' | 'config' | 'js' | 'consent' | 'set';
@@ -58,6 +91,7 @@ declare global {
 }
 
 const recentEvents = new Map<string, number>();
+const completedAttemptEventIds = new Set<string>();
 const DEDUPE_WINDOW_MS = 1200;
 
 let lastTrackedPagePath: string | null = null;
@@ -146,6 +180,9 @@ export function getAnalyticsConsent(): AnalyticsConsentStatus {
  */
 export function hasAnalyticsConsent(): boolean {
   if (typeof window === 'undefined') return false;
+  if (!isProductionHost()) {
+    return false;
+  }
   if (window[`ga-disable-${GA_MEASUREMENT_ID}`] === true) {
     return false;
   }
@@ -317,6 +354,84 @@ export function trackOMREvent(
     const val = sanitizeSafeLabel(params.action_type, 40);
     if (val) safeParams.action_type = val;
   }
+  if (params.exam_id) {
+    const val = sanitizeSafeLabel(params.exam_id, 60);
+    if (val) safeParams.exam_id = val;
+  }
+  if (params.exam_slug) {
+    const val = sanitizeSafeLabel(params.exam_slug, 60);
+    if (val) safeParams.exam_slug = val;
+  }
+  if (params.exam_category) {
+    const val = sanitizeSafeLabel(params.exam_category, 60);
+    if (val) safeParams.exam_category = val;
+  }
+  if (params.paper_id) {
+    const val = sanitizeSafeLabel(params.paper_id, 80);
+    if (val) safeParams.paper_id = val;
+  }
+  if (params.paper_type) {
+    const val = sanitizeSafeLabel(params.paper_type, 30);
+    if (val) safeParams.paper_type = val;
+  }
+  if (params.mock_type) {
+    const val = sanitizeSafeLabel(params.mock_type, 30);
+    if (val) safeParams.mock_type = val;
+  }
+  if (typeof params.subject_count === 'number' && Number.isFinite(params.subject_count)) {
+    safeParams.subject_count = Math.max(0, Math.round(params.subject_count));
+  }
+  if (params.difficulty_mix) {
+    const val = sanitizeSafeLabel(params.difficulty_mix, 30);
+    if (val) safeParams.difficulty_mix = val;
+  }
+  if (params.exam_mode) {
+    const val = sanitizeSafeLabel(params.exam_mode, 20);
+    if (val) safeParams.exam_mode = val;
+  }
+  if (typeof params.score_percentage === 'number' && Number.isFinite(params.score_percentage)) {
+    safeParams.score_percentage = Math.round(params.score_percentage * 100) / 100;
+  }
+  if (typeof params.score_pct === 'number' && Number.isFinite(params.score_pct)) {
+    safeParams.score_pct = Math.round(params.score_pct);
+  }
+  if (typeof params.duration_seconds === 'number' && Number.isFinite(params.duration_seconds)) {
+    safeParams.duration_seconds = Math.max(0, Math.round(params.duration_seconds));
+  }
+  if (params.is_demo) {
+    const val = sanitizeSafeLabel(params.is_demo, 10);
+    if (val) safeParams.is_demo = val;
+  }
+  if (params.resumed) {
+    const val = sanitizeSafeLabel(params.resumed, 10);
+    if (val) safeParams.resumed = val;
+  }
+  if (params.reason) {
+    const val = sanitizeSafeLabel(params.reason, 20);
+    if (val) safeParams.reason = val;
+  }
+  if (params.section_name) {
+    const val = sanitizeSafeLabel(params.section_name, 50);
+    if (val) safeParams.section_name = val;
+  }
+  if (params.target_route) {
+    const val = sanitizeSafeLabel(params.target_route, 80);
+    if (val) safeParams.target_route = val;
+  }
+
+  // Strict permanent dedupe for completion events per attempt_id (attempt_id itself is NEVER sent to GA4)
+  if (
+    (eventName === 'pyq_completed' ||
+      eventName === 'cbt_completed' ||
+      eventName === 'mock_completed') &&
+    params.attempt_id
+  ) {
+    const completionKey = `${eventName}:${params.attempt_id}`;
+    if (completedAttemptEventIds.has(completionKey)) {
+      return;
+    }
+    completedAttemptEventIds.add(completionKey);
+  }
 
   const dedupeKey = `${eventName}:${JSON.stringify(safeParams)}`;
   const now = Date.now();
@@ -336,11 +451,14 @@ export function trackOMREvent(
   }
 }
 
+export const trackEvent = trackOMREvent;
+
 /**
  * Resets internal deduplication memory (intended for automated verification tests).
  */
 export function resetAnalyticsTrackerState(): void {
   recentEvents.clear();
+  completedAttemptEventIds.clear();
   lastTrackedPagePath = null;
   lastTrackedPageAt = 0;
   hasSentInitialPageView = false;

@@ -14,6 +14,7 @@ import {
   sanitizeFooterText,
 } from '../../utils/omrLayoutEngine';
 import {
+  buildQrPngDataUrl,
   buildSheetBarcodeValue,
   buildSheetQrPayload,
   encodeCode128B,
@@ -121,16 +122,14 @@ const QrCodeSvg: React.FC<{ payload: string; sizeMm: number; borderColor: string
   sizeMm,
   borderColor,
 }) => {
-  const qr = useMemo(() => generateQRMatrix(payload), [payload]);
-  const rects = useMemo(() => {
-    const out: Array<{ r: number; c: number }> = [];
-    for (let r = 0; r < qr.size; r++) {
-      for (let c = 0; c < qr.size; c++) {
-        if (qr.modules[r * qr.size + c]) out.push({ r, c });
-      }
-    }
-    return out;
-  }, [qr]);
+  const qrDataUrl = useMemo(() => {
+    const qr = generateQRMatrix(payload);
+    return buildQrPngDataUrl(qr, 5, 1);
+  }, [payload]);
+
+  const padMm = 0.8;
+  const innerMm = Math.max(6, Number((sizeMm - padMm * 2).toFixed(2)));
+  const innerPx = Math.max(24, Math.round(innerMm * MM_TO_PX));
 
   return (
     <div
@@ -139,23 +138,28 @@ const QrCodeSvg: React.FC<{ payload: string; sizeMm: number; borderColor: string
         height: mm(sizeMm),
         backgroundColor: '#ffffff',
         border: `0.9px solid ${borderColor}`,
-        padding: '1.1mm',
+        padding: mm(padMm),
         boxSizing: 'border-box',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
+        display: 'block',
+        lineHeight: 0,
       }}
     >
-      <svg
-        viewBox={`0 0 ${qr.size} ${qr.size}`}
-        style={{ width: '100%', height: '100%', display: 'block', shapeRendering: 'crispEdges' }}
+      <img
+        src={qrDataUrl}
+        width={innerPx}
+        height={innerPx}
+        alt="Sheet QR Code"
         aria-label="Sheet QR Code"
-      >
-        <rect x={0} y={0} width={qr.size} height={qr.size} fill="#ffffff" />
-        {rects.map(({ r, c }, i) => (
-          <rect key={i} x={c} y={r} width={1.03} height={1.03} fill="#000000" />
-        ))}
-      </svg>
+        decoding="sync"
+        draggable={false}
+        style={{
+          width: mm(innerMm),
+          height: mm(innerMm),
+          maxWidth: 'none',
+          display: 'block',
+          imageRendering: 'pixelated',
+        }}
+      />
     </div>
   );
 };
@@ -335,18 +339,18 @@ export const OMRSheetRenderer: React.FC<OMRSheetRendererProps> = ({
         });
         rows.push({
           items: [
-            { label: 'SUBJECT:', value: config.header.subjectName || '', weight: 1.3 },
-            { label: 'DATE:', value: config.header.date || '___/___/20__', weight: 0.9 },
+            { label: 'SUBJECT:', value: config.header.subjectName || '', weight: 1.65 },
+            { label: 'DATE:', value: config.header.date || '___/___/20__', weight: 0.65 },
           ],
         });
       } else {
         const rowItems: FieldRow['items'] = [];
         if (config.enableSubjectExam) {
-          rowItems.push({ label: 'EXAM:', value: config.header.examName || '', weight: 1.3 });
-          rowItems.push({ label: 'SUBJECT:', value: config.header.subjectName || '', weight: 1.1 });
+          rowItems.push({ label: 'EXAM:', value: config.header.examName || '', weight: 1.35 });
+          rowItems.push({ label: 'SUBJECT:', value: config.header.subjectName || '', weight: 1.35 });
         }
         if (config.enableDateField) {
-          rowItems.push({ label: 'DATE:', value: config.header.date || '___/___/20__', weight: 0.75 });
+          rowItems.push({ label: 'DATE:', value: config.header.date || '___/___/20__', weight: 0.55 });
         }
         rows.push({ items: rowItems });
       }
@@ -459,12 +463,18 @@ export const OMRSheetRenderer: React.FC<OMRSheetRendererProps> = ({
                       flex: 1,
                       minWidth: 0,
                       borderBottom: `1px dotted ${primaryColor}`,
-                      fontSize: `${labelFontPt}pt`,
+                      fontSize: `${
+                        (item.value || '').trim().length > 26
+                          ? Math.max(5.2, labelFontPt - 1.3)
+                          : (item.value || '').trim().length > 18
+                          ? Math.max(5.6, labelFontPt - 0.8)
+                          : labelFontPt
+                      }pt`,
                       fontWeight: 500,
                       color: '#1e293b',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
+                      lineHeight: 1.15,
+                      whiteSpace: 'normal',
+                      overflowWrap: 'break-word',
                       paddingBottom: '0.2mm',
                     }}
                   >

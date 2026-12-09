@@ -74,7 +74,7 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
           ) : (
             <div
               onClick={() => fileInputRef.current?.click()}
-              className="w-14 h-14 border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-lg flex flex-col items-center justify-center text-slate-400 hover:text-blue-600 bg-white cursor-pointer transition-colors"
+              className="w-14 h-14 border-2 border-dashed border-slate-300 hover:border-[#1E1B4B] rounded-lg flex flex-col items-center justify-center text-slate-400 hover:text-[#1E1B4B] bg-white cursor-pointer transition-colors"
             >
               <Upload className="w-4 h-4 mb-0.5" />
               <span className="text-[9px] font-bold">Logo</span>
@@ -97,6 +97,10 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
               {header.logoUrl ? 'Change Logo Image' : 'Upload Institute Logo'}
             </button>
             <p className="text-[10px] text-slate-500">PNG, JPG, or SVG (max 2MB)</p>
+            <p className="text-[10px] text-amber-800 leading-snug">
+              Upload only logos you own or have permission to use. Do not upload government
+              emblems, exam-board logos (CBSE/NTA/SSC/UPSC), or third-party trademarks.
+            </p>
             {logoError && (
               <p className="text-[10px] font-semibold text-rose-600">{logoError}</p>
             )}
@@ -115,8 +119,8 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
                   onClick={() => updateHeader({ logoPosition: pos })}
                   className={`px-2 py-1 rounded text-xs font-bold capitalize border cursor-pointer ${
                     header.logoPosition === pos
-                      ? 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                      ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
+                      : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'
                   }`}
                 >
                   {pos}
@@ -135,8 +139,8 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
                   onClick={() => updateHeader({ logoSize: sz })}
                   className={`px-2 py-1 rounded text-xs font-bold capitalize border cursor-pointer ${
                     (header.logoSize || 'medium') === sz
-                      ? 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                      ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
+                      : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'
                   }`}
                 >
                   {sz}
@@ -157,7 +161,7 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
           value={header.schoolName}
           onChange={(e) => updateHeader({ schoolName: e.target.value })}
           placeholder="e.g. APEX ACADEMY OF EXCELLENCE"
-          className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+          className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
         />
       </div>
 
@@ -171,7 +175,7 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
           value={header.tagline}
           onChange={(e) => updateHeader({ tagline: e.target.value })}
           placeholder="e.g. Premier Institute for JEE & NEET Preparation"
-          className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+          className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
         />
       </div>
 
@@ -186,7 +190,7 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
             value={header.sessionYear || ''}
             onChange={(e) => updateHeader({ sessionYear: e.target.value })}
             placeholder="e.g. 2025-26"
-            className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+            className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
           />
         </div>
 
@@ -197,7 +201,7 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
           <select
             value={header.headerFontSize || 'medium'}
             onChange={(e) => updateHeader({ headerFontSize: e.target.value as any })}
-            className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 cursor-pointer"
+            className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B] cursor-pointer"
           >
             <option value="small">Small (Compact)</option>
             <option value="medium">Medium (Standard)</option>
@@ -216,7 +220,7 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
           value={header.contactInfo || ''}
           onChange={(e) => updateHeader({ contactInfo: e.target.value })}
           placeholder="e.g. Main Campus, Knowledge Park, New Delhi • Helpline: 1800-123-456"
-          className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+          className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
         />
       </div>
 
@@ -230,7 +234,7 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
           value={header.examName}
           onChange={(e) => updateHeader({ examName: e.target.value })}
           placeholder="e.g. All India Scholarship Test / Unit Assessment"
-          className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+          className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
         />
       </div>
 
@@ -245,7 +249,7 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
             value={header.subjectName}
             onChange={(e) => updateHeader({ subjectName: e.target.value })}
             placeholder="e.g. Science & Mathematics"
-            className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+            className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
           />
         </div>
 
@@ -261,7 +265,7 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
                 onClick={() => updateHeader({ setSeries: s })}
                 className={`flex-1 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
                   header.setSeries === s
-                    ? 'bg-blue-600 text-white border-blue-600'
+                    ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
                     : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
                 }`}
               >
@@ -279,14 +283,14 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
             htmlFor="omr-header-exam-date"
             className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1"
           >
-            <Calendar className="w-3.5 h-3.5 text-blue-600" />
+            <Calendar className="w-3.5 h-3.5 text-[#1E1B4B]" />
             <span>Exam Date</span>
           </label>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => updateHeader({ date: getTodayFormattedDate() })}
-              className="text-[10px] font-bold text-blue-600 hover:underline cursor-pointer"
+              className="text-[10px] font-bold text-[#1E1B4B] hover:underline cursor-pointer"
             >
               Today
             </button>
@@ -306,7 +310,7 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
             type="date"
             value={formatDisplayToDateInput(header.date)}
             onChange={(e) => updateHeader({ date: formatDateInputToDisplay(e.target.value) })}
-            className="flex-1 px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+            className="flex-1 px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
           />
           <span className="text-[11px] font-mono font-semibold text-slate-500 px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg shrink-0">
             {header.date || '___/___/20__'}
@@ -327,7 +331,7 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
           value={header.customNote || ''}
           onChange={(e) => updateHeader({ customNote: e.target.value })}
           placeholder="e.g. Time: 3 Hours • Max Marks: 720 • Negative Marking (-1)"
-          className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+          className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
         />
         <p className="text-[10px] text-slate-500 mt-1">Appears right beneath the header title on the printed sheet</p>
       </div>
@@ -351,7 +355,7 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
                 onClick={() => updateHeader({ textAlignment: align.id as any })}
                 className={`py-1.5 px-2 rounded-lg text-xs font-bold border flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                   header.textAlignment === align.id
-                    ? 'bg-blue-600 text-white border-blue-600'
+                    ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
                     : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
                 }`}
               >
@@ -371,7 +375,7 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
             type="checkbox"
             checked={header.showDivider}
             onChange={(e) => updateHeader({ showDivider: e.target.checked })}
-            className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+            className="rounded accent-[#1E1B4B] text-[#1E1B4B] focus:ring-[#1E1B4B] w-4 h-4 cursor-pointer"
           />
         </label>
 
@@ -381,7 +385,7 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
             type="checkbox"
             checked={header.showBorder}
             onChange={(e) => updateHeader({ showBorder: e.target.checked })}
-            className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+            className="rounded accent-[#1E1B4B] text-[#1E1B4B] focus:ring-[#1E1B4B] w-4 h-4 cursor-pointer"
           />
         </label>
       </div>

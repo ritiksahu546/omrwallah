@@ -1,0 +1,320 @@
+import React, { useEffect, useMemo } from 'react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ChevronRight,
+  Clock,
+  ExternalLink,
+  Languages,
+  Layers,
+  Monitor,
+  Play,
+  ShieldCheck,
+  CheckCircle2,
+  Info,
+} from 'lucide-react';
+import { getPublishedCBTPaperBySlug } from '../../services/cbtDataService';
+import { describeDroppedPolicy } from '../../utils/unifiedScoringEngine';
+import { trackEvent } from '../../utils/analytics';
+import { BookmarkButton } from '../../components/common/BookmarkButton';
+
+interface CBTPaperDetailPageProps {
+  examSlug: string;
+  paperSlug: string;
+  onNavigate: (route: string) => void;
+}
+
+export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
+  examSlug,
+  paperSlug,
+  onNavigate,
+}) => {
+  const paper = useMemo(
+    () => getPublishedCBTPaperBySlug(examSlug, paperSlug),
+    [examSlug, paperSlug]
+  );
+
+  useEffect(() => {
+    if (!paper) return;
+    trackEvent('cbt_viewed', {
+      exam_slug: paper.examSlug,
+      paper_id: paper.id,
+      paper_type: paper.paperType,
+      is_demo: paper.isDemonstration ? 'true' : 'false',
+    });
+  }, [paper]);
+
+  if (!paper) {
+    return (
+      <div className="min-h-[65vh] flex items-center justify-center p-6 bg-[#F8FAFC]">
+        <div className="max-w-lg w-full ow-card p-8 text-center space-y-4">
+          <Monitor className="w-10 h-10 text-slate-300 mx-auto" />
+          <h1 className="text-xl font-extrabold text-slate-900">CBT Paper Not Available</h1>
+          <p className="text-sm text-slate-600">
+            This CBT paper is either unpublished, archived, or does not exist. Only verified
+            published CBT papers are visible in the public library.
+          </p>
+          <div className="flex items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => onNavigate('cbt')}
+              className="ow-btn-primary px-4 py-2.5 text-sm"
+            >
+              <ArrowLeft size={15} /> Back to CBT Library
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const isDemo = paper.isDemonstration || paper.paperType === 'demonstration';
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] pb-20">
+      {/* Header Banner */}
+      <section className="bg-white border-b border-slate-200/90">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-12">
+          {/* Breadcrumbs */}
+          <nav
+            aria-label="Breadcrumb"
+            className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500 mb-5"
+          >
+            <button type="button" onClick={() => onNavigate('')} className="hover:text-[#1E1B4B] cursor-pointer">
+              Home
+            </button>
+            <ChevronRight size={13} />
+            <button type="button" onClick={() => onNavigate('cbt')} className="hover:text-[#1E1B4B] cursor-pointer">
+              CBT Library
+            </button>
+            <ChevronRight size={13} />
+            <button
+              type="button"
+              onClick={() => onNavigate(`cbt/${paper.examSlug}`)}
+              className="hover:text-[#1E1B4B] cursor-pointer"
+            >
+              {paper.examName}
+            </button>
+            <ChevronRight size={13} />
+            <span className="text-slate-900 font-semibold truncate max-w-xs">{paper.title}</span>
+          </nav>
+
+          {isDemo && (
+            <div className="mb-5 p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2.5 text-xs sm:text-sm text-amber-950">
+              <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+              <div>
+                <strong>Demonstration / Sample — Not an Official PYQ:</strong> This CBT paper
+                contains original bilingual demonstration questions built to mirror the{' '}
+                {paper.examName} exam interface and marking scheme. OMRWallah is an independent
+                educational platform not affiliated with any exam authority.
+              </div>
+            </div>
+          )}
+          {!isDemo && paper.paperType === 'mock' && (
+            <div className="mb-5 p-4 rounded-xl bg-indigo-50/80 border border-indigo-200 flex items-start gap-2.5 text-xs sm:text-sm text-[#1E1B4B]">
+              <Info className="w-4 h-4 text-[#1E1B4B] shrink-0 mt-0.5" />
+              <div>
+                <strong>Original Practice Mock — Not an Official PYQ:</strong> Built for independent
+                practice aligned with the {paper.examName} pattern. OMRWallah is not affiliated with
+                CBSE, NTA, SSC, UPSC, or any government authority.
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
+            <div className="space-y-2.5 max-w-3xl">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-wider">
+                <span className="text-[#1E1B4B]">{paper.examName}</span>
+                <span className="text-slate-300">•</span>
+                <span className="text-slate-600">{paper.year}</span>
+                {paper.paperCode && (
+                  <>
+                    <span className="text-slate-300">•</span>
+                    <span className="font-mono text-slate-600">{paper.paperCode}</span>
+                  </>
+                )}
+                <span className="px-2 py-0.5 rounded bg-indigo-50 text-[#1E1B4B] border border-indigo-200/80">
+                  100% FREE
+                </span>
+              </div>
+
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                {paper.title}
+              </h1>
+              {paper.hindiTitle && (
+                <p className="text-sm text-slate-600 font-medium">{paper.hindiTitle}</p>
+              )}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 pt-1">
+                <span className="inline-flex items-center gap-1">
+                  <Languages size={13} className="text-[#1E1B4B]" /> {paper.language}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Layers size={13} className="text-[#1E1B4B]" /> {paper.sections.length} Sections
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <ShieldCheck size={13} className="text-[#1E1B4B]" /> Published Snapshot v
+                  {paper.publishedVersionNumber || paper.currentVersion}
+                </span>
+              </div>
+            </div>
+
+            <div className="shrink-0 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigate(`cbt/${paper.examSlug}/${paper.slug}/attempt`)}
+                className="w-full sm:w-auto ow-btn-primary px-6 py-3.5 text-sm shadow-sm"
+              >
+                <Play size={16} />
+                Start Free CBT Exam
+              </button>
+              <BookmarkButton
+                itemType="cbt"
+                itemId={paper.id}
+                examSlug={paper.examSlug}
+                examName={paper.examName}
+                slug={paper.slug}
+                title={paper.title}
+                route={`cbt/${paper.examSlug}/${paper.slug}`}
+                attemptRoute={`cbt/${paper.examSlug}/${paper.slug}/attempt`}
+                questionCount={paper.totalQuestions}
+                durationMinutes={paper.durationMinutes}
+                language={paper.language}
+                isDemonstration={isDemo}
+                className="w-full"
+              />
+              <p className="text-[11px] text-slate-500 text-center">
+                No login required • Auto-saves progress
+              </p>
+            </div>
+          </div>
+
+          {/* Exam Specs Grid */}
+          <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3.5 ow-tabular">
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/90">
+              <div className="text-xs text-slate-500 font-semibold">Total Questions</div>
+              <div className="text-2xl font-extrabold text-slate-900 mt-1">
+                {paper.totalQuestions}
+              </div>
+            </div>
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/90">
+              <div className="text-xs text-slate-500 font-semibold">Maximum Marks</div>
+              <div className="text-2xl font-extrabold text-slate-900 mt-1">{paper.totalMarks}</div>
+            </div>
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/90">
+              <div className="text-xs text-slate-500 font-semibold flex items-center gap-1">
+                <Clock size={12} className="text-[#1E1B4B]" /> Duration
+              </div>
+              <div className="text-2xl font-extrabold text-slate-900 mt-1">
+                {paper.durationMinutes} min
+              </div>
+            </div>
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/90">
+              <div className="text-xs text-slate-500 font-semibold">Marking Scheme</div>
+              <div className="text-xl font-extrabold text-slate-900 mt-1">
+                +{paper.marksPerCorrect} /{' '}
+                {paper.negativeMarks < 0 ? `-${Math.abs(paper.negativeMarks)}` : '0'}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Body Sections */}
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-6">
+        {/* Section Breakdown */}
+        <section className="ow-card overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200/90">
+            <h2 className="text-base font-extrabold text-slate-900">Section-Wise Structure</h2>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase">
+                  <th className="py-3 px-6">Section</th>
+                  <th className="py-3 px-4">Subject</th>
+                  <th className="py-3 px-4">Questions</th>
+                  <th className="py-3 px-6 text-right">Marking</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {paper.sections.map((sec) => {
+                  const count = Math.max(0, sec.endQ - sec.startQ + 1);
+                  return (
+                    <tr key={sec.id}>
+                      <td className="py-3.5 px-6 font-bold text-slate-900">{sec.name}</td>
+                      <td className="py-3.5 px-4 text-slate-600">{sec.subject}</td>
+                      <td className="py-3.5 px-4 font-mono text-xs text-slate-700">
+                        Q{sec.startQ}–Q{sec.endQ} ({count} {count === 1 ? 'Q' : 'Qs'})
+                      </td>
+                      <td className="py-3.5 px-6 text-right text-xs font-bold ow-tabular">
+                        <span className="text-[#15803D]">+{sec.marksPerCorrect}</span>
+                        <span className="text-slate-400 mx-1">/</span>
+                        <span className="text-rose-600">
+                          {sec.negativeMarks < 0 ? `-${Math.abs(sec.negativeMarks)}` : '0'}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* Exam Instructions */}
+        <section className="ow-card p-6 space-y-3.5">
+          <h2 className="text-base font-extrabold text-slate-900">
+            CBT Interface &amp; Examination Instructions
+          </h2>
+          <ul className="space-y-2.5 text-sm text-slate-700">
+            {paper.instructions.map((line, i) => (
+              <li key={i} className="flex items-start gap-2.5">
+                <CheckCircle2 size={15} className="text-[#1E1B4B] shrink-0 mt-0.5" />
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 p-4 rounded-xl bg-slate-50 border border-slate-200/90 text-xs text-slate-700 flex items-start gap-2">
+            <Info size={15} className="text-[#1E1B4B] shrink-0 mt-0.5" />
+            <div>
+              <strong>Dropped Question Policy:</strong> {describeDroppedPolicy(paper.droppedPolicy)}
+            </div>
+          </div>
+        </section>
+
+        {/* Source Attribution & Independent Platform Note */}
+        <section className="ow-card p-6 space-y-2 text-xs text-slate-600">
+          <h2 className="text-sm font-extrabold text-slate-900">Source &amp; Content Rights Reference</h2>
+          {paper.sourceAttribution && <p>{paper.sourceAttribution}</p>}
+          {paper.officialSourceUrl && (
+            <a
+              href={paper.officialSourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-[#1E1B4B] font-bold hover:underline"
+            >
+              Official Exam Board Portal ({paper.officialSourceUrl})
+              <ExternalLink size={12} />
+            </a>
+          )}
+          <p className="text-[11px] text-slate-500 pt-1">
+            OMRWallah is an independent educational platform not affiliated with CBSE, NTA, SSC,
+            UPSC, IBPS, RRB, or any government authority. Report content or copyright concerns via{' '}
+            <button
+              type="button"
+              onClick={() => onNavigate('copyright-policy')}
+              className="text-[#1E1B4B] font-bold hover:underline cursor-pointer"
+            >
+              Copyright &amp; Content Removal Policy
+            </button>{' '}
+            or email{' '}
+            <a href="mailto:omrwallah@gmail.com" className="text-[#1E1B4B] font-bold hover:underline">
+              omrwallah@gmail.com
+            </a>
+            .
+          </p>
+        </section>
+      </div>
+    </div>
+  );
+};

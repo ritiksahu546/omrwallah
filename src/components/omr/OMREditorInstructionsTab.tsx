@@ -79,7 +79,7 @@ export const OMREditorInstructionsTab: React.FC<OMREditorInstructionsTabProps> =
           type="checkbox"
           checked={config.enableInstructions !== false}
           onChange={(e) => onChange({ enableInstructions: e.target.checked })}
-          className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+          className="rounded accent-[#1E1B4B] w-4 h-4 cursor-pointer"
         />
       </div>
 
@@ -101,7 +101,7 @@ export const OMREditorInstructionsTab: React.FC<OMREditorInstructionsTabProps> =
                   key={p.id}
                   type="button"
                   onClick={() => applyPreset(p.id as any)}
-                  className="px-2.5 py-1.5 bg-white border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 rounded-lg text-xs font-semibold text-slate-700 text-left transition-colors cursor-pointer"
+                  className="px-2.5 py-1.5 bg-white border border-slate-200 hover:border-[#1E1B4B] hover:bg-indigo-50/50 rounded-lg text-xs font-semibold text-slate-700 text-left transition-colors cursor-pointer"
                 >
                   {p.label}
                 </button>
@@ -116,7 +116,7 @@ export const OMREditorInstructionsTab: React.FC<OMREditorInstructionsTabProps> =
             <button
               type="button"
               onClick={() => applyPreset('standard')}
-              className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 cursor-pointer"
+              className="text-xs font-bold text-[#1E1B4B] hover:text-[#312E81] flex items-center gap-1 cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
               <span>Reset</span>
@@ -139,7 +139,7 @@ export const OMREditorInstructionsTab: React.FC<OMREditorInstructionsTabProps> =
                     updated[idx] = e.target.value;
                     onChange({ instructions: updated });
                   }}
-                  className="flex-1 text-slate-800 font-medium focus:outline-none focus:border-b focus:border-blue-500"
+                  className="flex-1 text-slate-800 font-medium focus:outline-none focus:border-b focus:border-[#1E1B4B]"
                 />
                 <button
                   type="button"
@@ -161,12 +161,12 @@ export const OMREditorInstructionsTab: React.FC<OMREditorInstructionsTabProps> =
               onChange={(e) => setNewInstruction(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
               placeholder="Add custom rule..."
-              className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+              className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
             />
             <button
               type="button"
               onClick={handleAdd}
-              className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
+              className="px-3 py-2 bg-[#1E1B4B] hover:bg-[#312E81] text-white rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add</span>

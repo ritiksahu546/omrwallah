@@ -1,6 +1,6 @@
 {
   "name": "OMRWallah",
-  "description": "India's premier OMR platform - Create, Practice, Scan, and Evaluate A4 print-ready OMR sheets.",
-  "requestFramePermissions": ["camera"],
+  "description": "Practice Today. Perform Better Tomorrow. Create, download, and practice A4 print-ready OMR sheets and competitive exam drills.",
+  "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

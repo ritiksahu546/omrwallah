@@ -305,7 +305,6 @@ async function runPrerender() {
   // Emit static SPA entry shells for interactive/private app routes (NOT in sitemap.xml, marked noindex)
   // so direct loads on Vercel (cleanUrls + static hosting) always return HTTP 200 OK instead of NOT_FOUND.
   const SPA_APP_ROUTES = [
-    'scan',
     'results',
     'dashboard',
     'saved',

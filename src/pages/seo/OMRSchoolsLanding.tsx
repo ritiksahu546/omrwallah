@@ -30,8 +30,8 @@ export const OMRSchoolsLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
       a: 'Yes, you can format multiple-choice question sheets matching CBSE Class 10 and 12 term assessment structures as well as Olympiad formats.',
     },
     {
-      q: 'Do teachers need special scanning machines to check these sheets?',
-      a: 'No. Teachers can check sheets visually with an answer overlay or use our built-in camera scanner on a smartphone or tablet.',
+      q: 'How can teachers evaluate OMRWallah sheets without special hardware?',
+      a: 'Teachers can print a punched answer-key overlay on standard A4 paper for fast classroom checking, or assign digital OMR practice sessions that grade automatically against your answer key.',
     },
   ];
 
@@ -74,15 +74,15 @@ export const OMRSchoolsLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
   ];
 
   return (
-    <div className="bg-slate-50 min-h-screen py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl mx-auto space-y-12">
+    <div className="bg-[#F8FAFC] min-h-screen py-10 sm:py-14 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-5xl mx-auto space-y-12 sm:space-y-14">
         {/* Hero Section */}
         <div className="text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">
+          <div className="ow-kicker inline-flex items-center gap-2">
             <School className="w-3.5 h-3.5" />
             <span>FOR SCHOOLS &amp; EDUCATORS</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
             OMR Sheet for Schools &amp; Teachers
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
@@ -95,7 +95,7 @@ export const OMRSchoolsLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
                   onNavigate('omr-sheet-generator');
                 }
               }}
-              className="text-amber-800 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold underline decoration-indigo-300 underline-offset-2 hover:decoration-[#1E1B4B]"
             >
               OMR Sheet Generator
             </a>
@@ -110,7 +110,7 @@ export const OMRSchoolsLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
                   onNavigate('creator');
                 }
               }}
-              className="px-6 py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center gap-2"
+              className="px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center gap-2"
             >
               <span>Design School OMR Sheet</span>
               <ArrowRight className="w-4 h-4" />
@@ -123,7 +123,7 @@ export const OMRSchoolsLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
                   onNavigate('templates');
                 }
               }}
-              className="px-6 py-3 bg-white hover:bg-slate-100 text-slate-800 font-bold text-sm rounded-xl border border-slate-300 shadow-xs transition"
+              className="px-6 py-3 bg-white hover:bg-indigo-50 text-[#1E1B4B] font-bold text-sm rounded-xl border border-indigo-200 transition"
             >
               Classroom Templates
             </a>
@@ -131,25 +131,25 @@ export const OMRSchoolsLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
         </div>
 
         {/* Benefits for Schools */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
+        <div className="ow-card p-6 sm:p-8 space-y-6">
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
             Why Schools Choose OMRWallah
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <GraduationCap className="w-5 h-5 text-amber-600" />
+            <div className="p-5 bg-[#F8FAFC] border border-slate-200/90 rounded-xl space-y-2">
+              <GraduationCap className="w-5 h-5 text-[#1E1B4B]" />
               <h3 className="font-bold text-slate-900 text-sm">Prepares Students Early</h3>
-              <p className="text-xs text-slate-600">Train middle and high school students to bubble accurately before high-stakes board and entrance exams.</p>
+              <p className="text-xs text-slate-600 leading-relaxed">Train middle and high school students to bubble accurately before high-stakes board and entrance exams.</p>
             </div>
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <BookOpen className="w-5 h-5 text-blue-600" />
+            <div className="p-5 bg-[#F8FAFC] border border-slate-200/90 rounded-xl space-y-2">
+              <BookOpen className="w-5 h-5 text-[#1E1B4B]" />
               <h3 className="font-bold text-slate-900 text-sm">Save Grading Hours</h3>
-              <p className="text-xs text-slate-600">Objective grading eliminates manual paper checking, freeing up valuable teacher preparation time.</p>
+              <p className="text-xs text-slate-600 leading-relaxed">Objective grading eliminates manual paper checking, freeing up valuable teacher preparation time.</p>
             </div>
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <Sparkles className="w-5 h-5 text-emerald-600" />
+            <div className="p-5 bg-[#F8FAFC] border border-slate-200/90 rounded-xl space-y-2">
+              <Sparkles className="w-5 h-5 text-[#1E1B4B]" />
               <h3 className="font-bold text-slate-900 text-sm">Custom School Headers</h3>
-              <p className="text-xs text-slate-600">Include School Name, Class, Section, Roll Number, and Subject on every student sheet.</p>
+              <p className="text-xs text-slate-600 leading-relaxed">Include School Name, Class, Section, Roll Number, and Subject on every student sheet.</p>
             </div>
           </div>
           <p className="text-xs sm:text-sm text-slate-600 pt-2 leading-relaxed">
@@ -162,7 +162,7 @@ export const OMRSchoolsLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
                   onNavigate('practice');
                 }
               }}
-              className="text-amber-800 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold underline decoration-indigo-300 underline-offset-2 hover:decoration-[#1E1B4B]"
             >
               online OMR practice tool
             </a>{' '}
@@ -173,14 +173,14 @@ export const OMRSchoolsLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
         {/* FAQs */}
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <HelpCircle className="w-5 h-5 text-amber-600" />
+            <HelpCircle className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               Frequently Asked Questions for Schools
             </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {faqs.map((faq, idx) => (
-              <div key={idx} className="bg-white border border-slate-200 rounded-xl p-5 space-y-2 shadow-xs">
+              <div key={idx} className="ow-card p-5 space-y-2">
                 <h3 className="font-bold text-slate-900 text-sm sm:text-base">{faq.q}</h3>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{faq.a}</p>
               </div>
@@ -197,9 +197,9 @@ export const OMRSchoolsLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
         />
 
         {/* CTA */}
-        <div className="p-6 sm:p-8 bg-amber-600 rounded-2xl text-white text-center space-y-4 shadow-md">
-          <h2 className="text-2xl sm:text-3xl font-black">Empower Your School Assessments</h2>
-          <p className="text-sm sm:text-base text-amber-100 max-w-xl mx-auto">
+        <div className="ow-card bg-indigo-50/60 border-indigo-200/80 p-7 sm:p-10 text-center space-y-4">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Empower Your School Assessments</h2>
+          <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto">
             Design, print, and administer standardized classroom evaluations with zero hassle.
           </p>
           <a
@@ -210,7 +210,7 @@ export const OMRSchoolsLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
                 onNavigate('creator');
               }
             }}
-            className="inline-block px-6 py-3 bg-white text-amber-800 hover:bg-amber-50 font-bold text-sm rounded-xl transition shadow-xs"
+            className="inline-block px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-sm rounded-xl transition shadow-xs"
           >
             Create Free School OMR
           </a>

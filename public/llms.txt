@@ -1,17 +1,17 @@
 # OMRWallah
 
-> OMRWallah (https://omrwallah.in/) is a free, browser-based OMR (Optical Mark Recognition) platform for students, teachers, schools, and coaching institutes in India. Users can create custom A4 OMR answer sheets (5 to 200 questions), download black-and-white print-ready vector PDFs without login or watermarks, practice filling OMR sheets online with timers and negative marking, and test browser-based OMR image/camera scanning (Beta).
+> OMRWallah (https://omrwallah.in/) — "Practice Today. Perform Better Tomorrow." — is a 100% free, browser-based OMR (Optical Mark Recognition) and competitive exam practice platform for students, teachers, schools, and coaching institutes in India. Users can create custom A4 OMR answer sheets (5 to 200 questions), download black-and-white print-ready vector PDFs without login or watermarks, and practice filling OMR sheets online with timers, configurable negative marking, and instant answer key scorecards.
 
 ## Key Facts
 - **Website:** https://omrwallah.in/
-- **Cost & Access:** Core OMR sheet creator, template gallery, blank A4 PDF downloads, and online OMR practice simulator are free to use without registration.
-- **Print Format:** Standard A4 (210mm x 297mm) vector PDFs with 4-corner optical registration marks; print at 100% "Actual Size" scale on 70-80 GSM white paper.
-- **Scanner Status (Beta):** The in-browser OMR image/camera scanner analyzes sheets locally via HTML5 Canvas pixel darkness detection. Because results depend on lighting, focus, alignment, and ink contrast, flagged bubbles should always be reviewed manually before finalizing scores.
+- **Cost & Access:** All student features — OMR sheet creator, template gallery, blank A4 PDF downloads, and online OMR practice simulator — are 100% free without subscription walls or watermarks.
+- **Print Format:** Standard A4 (210mm x 297mm) vector PDFs with 4-corner print registration marks; print at 100% "Actual Size" scale on 70-80 GSM white paper.
+- **Digital Evaluation:** Interactive online OMR practice evaluates user responses against custom answer keys with configurable marking schemes (+4/-1, +2/-0.5, +1/-0.25, +1/0) and exports PDF scorecards.
 - **Independence Notice:** OMRWallah is an independent educational study tool and is not affiliated with, endorsed by, or authorized by NTA, CBSE, UPSC, SSC, or any official examination board.
 - **Official Contact:** omrwallah@gmail.com
 
 ## Core OMR Tools
-- [Home](https://omrwallah.in/): Overview of OMRWallah's sheet creator, printable PDFs, practice simulator, and scanner.
+- [Home](https://omrwallah.in/): Overview of OMRWallah's sheet creator, printable PDFs, and timed online practice simulator.
 - [Custom OMR Sheet Creator](https://omrwallah.in/creator): Live browser-based designer for 5 to 200 questions, roll number grids, subject sections, custom headers, and A4 PDF export.
 - [OMR Sheet Generator](https://omrwallah.in/omr-sheet-generator): Feature guide and entry point for generating custom A4 OMR sheets online.
 - [OMR Sheet Maker](https://omrwallah.in/omr-sheet-maker): Guide to custom bubble grids, roll matrices, and 2-up A4 sheet layouts.
@@ -44,9 +44,9 @@ All static PDFs below are single-page, black-and-white A4 (210mm x 297mm) vector
 - [OMR Sheets for Coaching Institutes](https://omrwallah.in/omr-sheet-for-coaching): Branded mock test series layouts and batch printing guidance.
 - [OMR Sheets for Schools & Teachers](https://omrwallah.in/omr-sheet-for-schools): 20-50 question classroom unit tests and 2-up paper-saving layouts.
 - [OMR Knowledge Hub (Blog)](https://omrwallah.in/blog): Educational articles on OMR sheet creation, bubbling technique, printing rules, and optical evaluation.
-- [Frequently Asked Questions](https://omrwallah.in/faq): Answers on OMR creation, A4 printing, paper GSM, scanning limitations, and guest access.
-- [Pricing & Free Features](https://omrwallah.in/pricing): Details of free core tools and upcoming institutional workflow plans.
+- [Frequently Asked Questions](https://omrwallah.in/faq): Answers on OMR creation, A4 printing, paper GSM, online practice, and guest access.
+- [Free Platform Details](https://omrwallah.in/pricing): Overview of OMRWallah's 100% free student and educator OMR tools.
 - [About OMRWallah](https://omrwallah.in/about): Platform overview and mission.
 - [Contact Us](https://omrwallah.in/contact): Support contact via omrwallah@gmail.com.
-- [Privacy Policy](https://omrwallah.in/privacy-policy): Disclosures on localStorage, Firebase, local camera processing, and privacy-safe GA4 analytics.
-- [Terms & Conditions](https://omrwallah.in/terms): Terms of use, educational disclaimers, and optical scanner limitations.
+- [Privacy Policy](https://omrwallah.in/privacy-policy): Disclosures on localStorage, Firebase, and privacy-safe GA4 analytics.
+- [Terms & Conditions](https://omrwallah.in/terms): Terms of use, educational disclaimers, and automated digital scoring details.

@@ -13,7 +13,7 @@ export const FAQPage: React.FC<FAQPageProps> = ({ showToast, onNavigate }) => {
   const [openItems, setOpenItems] = useState<Record<string, boolean>>({ 'General-0': true, 'Printing-0': true });
   const [supportMessage, setSupportMessage] = useState('');
 
-  const categories = ['All', 'General', 'Creation', 'Printing', 'Scanning', 'Pricing'];
+  const categories = ['All', 'General', 'OMR Creator', 'Printing & PDF', 'Online Practice', 'Free Access'];
 
   const toggleItem = (key: string) => {
     setOpenItems((prev) => ({
@@ -53,18 +53,18 @@ export const FAQPage: React.FC<FAQPageProps> = ({ showToast, onNavigate }) => {
   });
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-8 w-full max-w-full overflow-x-hidden">
+    <div className="ow-container max-w-5xl py-6 sm:py-8 lg:py-10 space-y-8 w-full max-w-full overflow-x-hidden">
       
-      {/* Top Header (matching reference image #9) */}
-      <div className="text-center max-w-2xl mx-auto space-y-2 w-full">
-        <span className="text-xs font-black uppercase tracking-wider text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-200">
+      {/* Top Header */}
+      <div className="text-center max-w-2xl mx-auto space-y-2.5 w-full">
+        <span className="ow-kicker">
           HELP CENTER
         </span>
-        <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
           Frequently Asked Questions
         </h1>
         <p className="text-sm text-slate-600">
-          Find answers to common questions about sheet creation, printing, and automated scanning
+          Find answers to common questions about sheet creation, A4 printing, and online practice evaluation
         </p>
 
         {/* Search */}
@@ -72,15 +72,15 @@ export const FAQPage: React.FC<FAQPageProps> = ({ showToast, onNavigate }) => {
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-6.5" />
           <input
             type="text"
-            placeholder="Search questions (e.g. A4 size, camera scanning, printing)..."
+            placeholder="Search questions (e.g. A4 size, answer key, negative marking, printing)..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-2xl shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+            className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-2xl shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
           />
         </div>
       </div>
 
-      {/* Category Filter Pills (matching reference image #9) */}
+      {/* Category Filter Pills */}
       <div className="flex items-center justify-start sm:justify-center gap-1.5 overflow-x-auto pb-2 scrollbar-none w-full max-w-full">
         {categories.map((cat) => (
           <button
@@ -89,7 +89,7 @@ export const FAQPage: React.FC<FAQPageProps> = ({ showToast, onNavigate }) => {
             onClick={() => setSelectedCategory(cat)}
             className={`px-4 py-2 text-xs font-bold rounded-xl border transition-all whitespace-nowrap cursor-pointer ${
               selectedCategory === cat
-                ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                ? 'bg-[#1E1B4B] text-white border-[#1E1B4B] shadow-xs'
                 : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
             }`}
           >
@@ -98,14 +98,14 @@ export const FAQPage: React.FC<FAQPageProps> = ({ showToast, onNavigate }) => {
         ))}
       </div>
 
-      {/* FAQ Accordion List (matching reference image #9) */}
+      {/* FAQ Accordion List */}
       <div className="space-y-3">
         {filteredItems.map((item) => {
           const isOpen = Boolean(openItems[item.key]);
           return (
             <div
               key={item.key}
-              className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs transition-colors hover:border-slate-300"
+              className="ow-card overflow-hidden transition-colors hover:border-indigo-200"
             >
               <button
                 type="button"
@@ -114,13 +114,13 @@ export const FAQPage: React.FC<FAQPageProps> = ({ showToast, onNavigate }) => {
                 className="w-full p-4 sm:p-5 text-left font-extrabold text-sm text-slate-900 flex items-center justify-between gap-4 cursor-pointer"
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 uppercase">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-[#1E1B4B] uppercase shrink-0">
                     {item.category}
                   </span>
                   <span>{item.q}</span>
                 </div>
                 {isOpen ? (
-                  <ChevronUp className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                  <ChevronUp className="w-4 h-4 text-[#1E1B4B] flex-shrink-0" />
                 ) : (
                   <ChevronDown className="w-4 h-4 text-slate-400 flex-shrink-0" />
                 )}
@@ -141,11 +141,11 @@ export const FAQPage: React.FC<FAQPageProps> = ({ showToast, onNavigate }) => {
       </div>
 
       {/* Still Have Questions Box */}
-      <div className="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 space-y-6">
+      <div className="ow-card bg-indigo-50/50 border-indigo-200/80 p-6 sm:p-8 space-y-6">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
-            <h3 className="text-xl font-black">Still have questions?</h3>
-            <p className="text-xs sm:text-sm text-slate-300 mt-1">
+            <h3 className="text-xl font-extrabold text-slate-900">Still have questions?</h3>
+            <p className="text-xs sm:text-sm text-slate-600 mt-1">
               Can't find what you're looking for? Reach out to our exam technology specialists.
             </p>
           </div>
@@ -153,10 +153,10 @@ export const FAQPage: React.FC<FAQPageProps> = ({ showToast, onNavigate }) => {
           <div className="flex flex-wrap items-center gap-3 text-xs font-bold">
             <a
               href="mailto:omrwallah@gmail.com"
-              className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl border border-slate-700 transition-colors"
+              className="flex items-center gap-1.5 bg-white hover:bg-indigo-50 text-slate-800 px-3 py-2 rounded-xl border border-slate-200 transition-colors"
               title="Opens your default email application"
             >
-              <Mail className="w-4 h-4 text-blue-400" />
+              <Mail className="w-4 h-4 text-[#1E1B4B]" />
               <span>omrwallah@gmail.com</span>
             </a>
             <a
@@ -167,9 +167,9 @@ export const FAQPage: React.FC<FAQPageProps> = ({ showToast, onNavigate }) => {
                   onNavigate('contact');
                 }
               }}
-              className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl border border-slate-700 transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 bg-white hover:bg-indigo-50 text-[#1E1B4B] px-3 py-2 rounded-xl border border-indigo-200 transition-colors cursor-pointer"
             >
-              <MessageCircle className="w-4 h-4 text-emerald-400" />
+              <MessageCircle className="w-4 h-4 text-[#1E1B4B]" />
               <span>Contact Us Page →</span>
             </a>
           </div>
@@ -182,16 +182,16 @@ export const FAQPage: React.FC<FAQPageProps> = ({ showToast, onNavigate }) => {
               placeholder="Type your question to open an email draft to omrwallah@gmail.com..."
               value={supportMessage}
               onChange={(e) => setSupportMessage(e.target.value)}
-              className="flex-1 px-4 py-2.5 text-xs sm:text-sm bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
+              className="flex-1 px-4 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
             />
             <button
               type="submit"
-              className="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-black rounded-xl cursor-pointer shrink-0"
+              className="px-6 py-2.5 bg-[#C2410C] hover:bg-[#9A3412] text-white text-xs font-extrabold rounded-xl cursor-pointer shrink-0 transition-colors"
             >
               Open in Email App
             </button>
           </div>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-slate-500">
             Note: Clicking &ldquo;Open in Email App&rdquo; opens your device&apos;s email application addressed to <strong>omrwallah@gmail.com</strong> so you can send your query directly.
           </p>
         </form>

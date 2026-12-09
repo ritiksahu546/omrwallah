@@ -121,17 +121,17 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate, showToast 
   };
 
   return (
-    <div className="bg-slate-50 min-h-screen">
+    <div className="bg-[#F8FAFC] min-h-screen">
       {/* Header Banner */}
-      <section className="bg-gradient-to-br from-[#0b132b] via-[#101b3b] to-blue-950 text-white py-12 sm:py-14 border-b border-slate-800">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-sky-300 text-xs font-extrabold uppercase tracking-wider">
+      <section className="bg-white border-b border-slate-200/80 py-10 sm:py-12">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3.5">
+          <div className="ow-kicker">
             <span>Contact &amp; Support</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-black tracking-tight">
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
             Contact Us
           </h1>
-          <p className="text-slate-300 text-sm sm:text-base max-w-2xl leading-relaxed">
+          <p className="text-slate-600 text-sm sm:text-base max-w-2xl leading-relaxed">
             Have a question about OMR sheet generation, A4 PDF printing, online practice evaluation, or website policies? Reach us directly via our official contact email below.
           </p>
         </div>
@@ -141,28 +141,38 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate, showToast 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Column: Official Email & Help Links */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
-              <h2 className="text-lg font-black text-slate-900">Official Contact Email</h2>
+            <div className="ow-card p-6 space-y-4">
+              <h2 className="text-lg font-extrabold text-slate-900">Official Contact Email</h2>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                For technical support, template requests, bug reports, or privacy and legal inquiries regarding https://omrwallah.in/, email us directly:
+                For technical support, template requests, bug reports, copyright/content removal
+                notices, or privacy and grievance inquiries regarding https://omrwallah.in/, email
+                us directly:
               </p>
+
+              <div className="p-3.5 bg-amber-50/80 border border-amber-200 rounded-xl text-xs text-amber-950 leading-relaxed">
+                <strong>Grievance &amp; Copyright Redressal SLA:</strong> Formal privacy,
+                copyright removal, and user grievance notices sent to{' '}
+                <strong>{OFFICIAL_EMAIL}</strong> are{' '}
+                <strong>acknowledged within 24 hours</strong> and{' '}
+                <strong>resolved within 15 days</strong>.
+              </div>
 
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-bold text-slate-500 uppercase tracking-wider">
-                    <Mail className="w-4 h-4 text-blue-600" />
+                    <Mail className="w-4 h-4 text-[#1E1B4B]" />
                     <span>Official Email</span>
                   </div>
                   <button
                     type="button"
                     onClick={handleCopyOfficialEmail}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-300 text-[11px] font-bold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-50 text-slate-700 hover:text-[#1E1B4B] border border-slate-300 text-[11px] font-bold transition-colors cursor-pointer"
                     title="Copy official email address"
                   >
                     {emailCopied ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
-                        <span className="text-emerald-700">Copied!</span>
+                        <Check className="w-3.5 h-3.5 text-[#15803D]" />
+                        <span className="text-[#15803D]">Copied!</span>
                       </>
                     ) : (
                       <>
@@ -175,7 +185,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate, showToast 
 
                 <a
                   href={`mailto:${OFFICIAL_EMAIL}`}
-                  className="text-base sm:text-lg font-black text-blue-600 hover:underline break-all inline-flex items-center gap-1.5"
+                  className="text-base sm:text-lg font-extrabold text-[#1E1B4B] hover:text-[#C2410C] hover:underline break-all inline-flex items-center gap-1.5"
                 >
                   <span>{OFFICIAL_EMAIL}</span>
                   <ExternalLink className="w-4 h-4 shrink-0" />
@@ -186,9 +196,9 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate, showToast 
                 </p>
               </div>
 
-              <div className="p-4 bg-blue-50/60 border border-blue-200/80 rounded-xl space-y-1.5 text-xs text-slate-700">
+              <div className="p-4 bg-indigo-50/60 border border-indigo-200/80 rounded-xl space-y-1.5 text-xs text-slate-700">
                 <div className="font-extrabold text-slate-900 flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
+                  <ShieldCheck className="w-4 h-4 text-[#1E1B4B] shrink-0" />
                   <span>Helpful Details to Include in Your Email</span>
                 </div>
                 <ul className="list-disc list-inside space-y-1 text-slate-600">
@@ -200,9 +210,9 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate, showToast 
             </div>
 
             {/* Quick Self-Help Links */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-3">
-              <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
-                <HelpCircle className="w-4 h-4 text-blue-600" />
+            <div className="ow-card p-6 space-y-3">
+              <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <HelpCircle className="w-4 h-4 text-[#1E1B4B]" />
                 <span>Quick Help &amp; Legal Pages</span>
               </h2>
               <p className="text-xs text-slate-600 leading-relaxed">
@@ -212,7 +222,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate, showToast 
                 <a
                   href="https://omrwallah.in/faq"
                   onClick={(e) => handleLinkClick(e, 'faq')}
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-800 hover:text-blue-700 border border-slate-200 transition-colors"
+                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-800 hover:text-[#1E1B4B] border border-slate-200 transition-colors"
                 >
                   <span>Frequently Asked Questions (FAQ)</span>
                   <span>→</span>
@@ -220,7 +230,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate, showToast 
                 <a
                   href="https://omrwallah.in/about"
                   onClick={(e) => handleLinkClick(e, 'about')}
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-800 hover:text-blue-700 border border-slate-200 transition-colors"
+                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-800 hover:text-[#1E1B4B] border border-slate-200 transition-colors"
                 >
                   <span>About OMRWallah</span>
                   <span>→</span>
@@ -228,7 +238,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate, showToast 
                 <a
                   href="https://omrwallah.in/privacy-policy"
                   onClick={(e) => handleLinkClick(e, 'privacy-policy')}
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-800 hover:text-blue-700 border border-slate-200 transition-colors"
+                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-800 hover:text-[#1E1B4B] border border-slate-200 transition-colors"
                 >
                   <span>Privacy Policy</span>
                   <span>→</span>
@@ -236,9 +246,17 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate, showToast 
                 <a
                   href="https://omrwallah.in/terms"
                   onClick={(e) => handleLinkClick(e, 'terms')}
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-800 hover:text-blue-700 border border-slate-200 transition-colors"
+                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-800 hover:text-[#1E1B4B] border border-slate-200 transition-colors"
                 >
                   <span>Terms &amp; Conditions</span>
+                  <span>→</span>
+                </a>
+                <a
+                  href="https://omrwallah.in/copyright-policy"
+                  onClick={(e) => handleLinkClick(e, 'copyright-policy')}
+                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-800 hover:text-[#1E1B4B] border border-slate-200 transition-colors"
+                >
+                  <span>Copyright &amp; Content Removal Policy</span>
                   <span>→</span>
                 </a>
               </div>
@@ -247,13 +265,13 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate, showToast 
 
           {/* Right Column: Honest Email Composer Helper */}
           <div className="lg:col-span-7">
-            <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6">
+            <div className="ow-card p-6 sm:p-8 space-y-6">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 text-[#1E1B4B] flex items-center justify-center shrink-0">
                   <MessageSquare className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-lg sm:text-xl font-black text-slate-900">
+                  <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
                     Compose an Email Inquiry
                   </h2>
                   <p className="text-xs text-slate-500">
@@ -271,9 +289,9 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate, showToast 
               </div>
 
               {preparedDraft && (
-                <div className="p-4 bg-blue-50/80 border border-blue-200 rounded-2xl space-y-3 text-xs text-slate-800">
+                <div className="p-4 bg-indigo-50/80 border border-indigo-200 rounded-2xl space-y-3 text-xs text-slate-800">
                   <div className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-5 h-5 text-[#1E1B4B] shrink-0 mt-0.5" />
                     <div className="space-y-1">
                       <p className="font-extrabold text-sm text-slate-900">
                         Email Draft Prepared — Please Send via Your Email Application
@@ -286,7 +304,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate, showToast 
                   <div className="flex flex-wrap items-center gap-2.5 pt-1">
                     <a
                       href={buildMailtoHref(preparedDraft)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-extrabold rounded-xl shadow-xs transition-colors"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#C2410C] hover:bg-[#9A3412] text-white font-extrabold rounded-xl shadow-xs transition-colors"
                     >
                       <Mail className="w-3.5 h-3.5" />
                       <span>Open Email App ({OFFICIAL_EMAIL})</span>
@@ -333,7 +351,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate, showToast 
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="e.g., Rahul Sharma"
-                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
                     />
                   </div>
 
@@ -348,7 +366,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate, showToast 
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="name@example.com"
-                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
                     />
                   </div>
                 </div>
@@ -362,13 +380,14 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate, showToast 
                       id="contact-category"
                       value={category}
                       onChange={(e) => setCategory(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 font-medium text-slate-800"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B] font-medium text-slate-800"
                     >
                       <option value="Technical Support">Technical Support &amp; Bug Report</option>
                       <option value="OMR Creator & PDF Printing">OMR Creator &amp; PDF Printing</option>
-                      <option value="Online Practice & Answer Key">Online Practice &amp; Answer Key</option>
+                      <option value="Online Practice, PYQ, CBT & Mock Tests">Online Practice, PYQ, CBT &amp; Mock Tests</option>
+                      <option value="Copyright / Content Removal / Grievance">Copyright / Content Removal / Grievance</option>
+                      <option value="Privacy & Data Deletion Request">Privacy &amp; Data Deletion Request</option>
                       <option value="Custom Template Request">Custom Exam Template Request</option>
-                      <option value="Privacy & Legal Inquiry">Privacy Policy &amp; Terms Inquiry</option>
                       <option value="General Feedback">General Feedback</option>
                     </select>
                   </div>
@@ -384,7 +403,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate, showToast 
                       value={subject}
                       onChange={(e) => setSubject(e.target.value)}
                       placeholder="e.g., Custom 120Q State PSC layout question"
-                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                      className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
                     />
                   </div>
                 </div>
@@ -400,7 +419,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate, showToast 
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Describe your question, custom OMR requirement, or feedback in detail..."
-                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
                   />
                 </div>
 
@@ -410,7 +429,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate, showToast 
                     <a
                       href="https://omrwallah.in/privacy-policy"
                       onClick={(e) => handleLinkClick(e, 'privacy-policy')}
-                      className="text-blue-600 font-bold hover:underline"
+                      className="text-[#1E1B4B] font-bold hover:underline"
                     >
                       Privacy Policy
                     </a>{' '}
@@ -418,7 +437,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate, showToast 
                   </p>
                   <button
                     type="submit"
-                    className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-md shadow-blue-500/20 flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                    className="px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
                   >
                     <Mail className="w-4 h-4" />
                     <span>Open in Email App to Send</span>

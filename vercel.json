@@ -92,11 +92,11 @@
   ],
   "rewrites": [
     {
-      "source": "/scan",
+      "source": "/admin",
       "destination": "/index.html"
     },
     {
-      "source": "/scan/:path*",
+      "source": "/admin/:path*",
       "destination": "/index.html"
     },
     {

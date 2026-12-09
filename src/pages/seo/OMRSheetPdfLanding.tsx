@@ -128,8 +128,8 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
   };
 
   return (
-    <div className="bg-slate-50 min-h-screen py-6 sm:py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto space-y-10 sm:space-y-12">
+    <div className="bg-[#F8FAFC] min-h-screen py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto space-y-12 sm:space-y-14">
         <Breadcrumbs
           items={[
             { label: 'Home', route: 'home', path: '/' },
@@ -140,11 +140,11 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
 
         {/* Hero Section */}
         <header className="text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-100 text-cyan-900 text-xs font-extrabold">
+          <div className="ow-kicker inline-flex items-center gap-2">
             <Download className="w-3.5 h-3.5" />
             <span>NO LOGIN REQUIRED • A4 BLACK &amp; WHITE PRINTABLE</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
             Free OMR Sheet PDF Download – 25, 50, 100, 150, 180 &amp; 200 Questions
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
@@ -157,7 +157,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                   onNavigate('templates');
                 }
               }}
-              className="text-cyan-700 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold underline decoration-indigo-300 underline-offset-2 hover:decoration-[#1E1B4B]"
             >
               OMR Sheet Template Library
             </a>
@@ -170,28 +170,28 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                   onNavigate('online-omr-sheet');
                 }
               }}
-              className="text-cyan-700 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold underline decoration-indigo-300 underline-offset-2 hover:decoration-[#1E1B4B]"
             >
               Online OMR Sheet
             </a>{' '}
             page.
           </p>
 
-          <div className="flex flex-wrap justify-center items-center gap-x-5 gap-y-2 text-xs font-bold text-slate-600 pt-1">
+          <div className="flex flex-wrap justify-center items-center gap-x-5 gap-y-2 text-xs font-semibold text-slate-600 pt-1">
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <CheckCircle2 className="w-4 h-4 text-[#1E1B4B]" />
               <span>A4 Size (210 × 297 mm)</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <CheckCircle2 className="w-4 h-4 text-[#1E1B4B]" />
               <span>Black &amp; White Xerox-Friendly</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <CheckCircle2 className="w-4 h-4 text-[#1E1B4B]" />
               <span>4-Corner Alignment Marks</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <CheckCircle2 className="w-4 h-4 text-[#1E1B4B]" />
               <span>100% Free • No Watermark</span>
             </span>
           </div>
@@ -203,7 +203,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
             <div>
               <h2
                 id="blank-pdf-downloads-heading"
-                className="text-xl sm:text-2xl font-black text-slate-900"
+                className="text-xl sm:text-2xl font-extrabold text-slate-900"
               >
                 Blank Printable A4 OMR Sheet PDFs (Instant Download)
               </h2>
@@ -219,7 +219,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                   onNavigate('creator');
                 }
               }}
-              className="inline-flex items-center gap-1.5 text-xs font-extrabold text-cyan-700 hover:text-cyan-800 hover:underline shrink-0"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E1B4B] hover:underline shrink-0"
             >
               <Sliders className="w-3.5 h-3.5" />
               <span>Need custom count (5–200 Qs)? Open Creator</span>
@@ -231,14 +231,14 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
             {BLANK_STATIC_OMR_PDFS.map((item, idx) => (
               <article
                 key={item.id}
-                className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col sm:flex-row"
+                className="ow-card-interactive overflow-hidden flex flex-col sm:flex-row"
               >
                 {/* Real PDF Preview Image Column */}
                 <div className="sm:w-48 bg-slate-100/80 border-b sm:border-b-0 sm:border-r border-slate-200 p-4 flex flex-col items-center justify-center relative shrink-0">
                   <button
                     type="button"
                     onClick={() => setPreviewItem(item)}
-                    className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-cyan-600 rounded-sm transition-transform hover:scale-[1.03]"
+                    className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1E1B4B] rounded-sm transition-transform hover:scale-[1.03]"
                     aria-label={`Preview full A4 ${item.title}`}
                   >
                     <img
@@ -260,14 +260,14 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                 <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-black tracking-wider bg-cyan-50 text-cyan-800 border border-cyan-200 px-2 py-0.5 rounded-md">
+                      <span className="text-[10px] font-extrabold tracking-wider bg-indigo-50 text-[#1E1B4B] border border-indigo-200/80 px-2 py-0.5 rounded-md">
                         {item.badge}
                       </span>
                       <span className="text-[11px] font-bold text-slate-500">
                         A–D Bubbles • B&amp;W
                       </span>
                     </div>
-                    <h3 className="font-black text-base sm:text-lg text-slate-900">
+                    <h3 className="font-extrabold text-base sm:text-lg text-slate-900">
                       {item.title}
                     </h3>
                     <p className="text-xs text-slate-600 leading-relaxed">
@@ -283,7 +283,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                       href={item.pdfPath}
                       download={item.pdfFilename}
                       onClick={() => handleStaticDownloadClick(item, 'omr-sheet-pdf')}
-                      className="w-full py-2.5 px-4 bg-cyan-700 hover:bg-cyan-800 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-2"
+                      className="w-full py-2.5 px-4 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-2"
                     >
                       <Download className="w-4 h-4" />
                       <span>Download {item.questions}Q Blank PDF</span>
@@ -301,7 +301,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                       <button
                         type="button"
                         onClick={() => handleLaunchPractice(item)}
-                        className="py-2 px-2 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 hover:border-emerald-600 font-bold text-[11px] rounded-lg transition flex items-center justify-center gap-1 cursor-pointer"
+                        className="py-2 px-2 bg-indigo-50 hover:bg-[#1E1B4B] text-[#1E1B4B] hover:text-white border border-indigo-200 hover:border-[#1E1B4B] font-bold text-[11px] rounded-lg transition flex items-center justify-center gap-1 cursor-pointer"
                       >
                         <Play className="w-3 h-3" />
                         <span>Practice</span>
@@ -318,7 +318,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                             }
                           }
                         }}
-                        className="py-2 px-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-[11px] rounded-lg transition flex items-center justify-center gap-1"
+                        className="py-2 px-2 bg-white hover:bg-indigo-50 text-[#1E1B4B] border border-slate-300 font-bold text-[11px] rounded-lg transition flex items-center justify-center gap-1"
                       >
                         <span>Customize</span>
                       </a>
@@ -331,10 +331,10 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
         </section>
 
         {/* Exam-Specific Printable PDFs Strip */}
-        <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
+        <section className="ow-card p-6 sm:p-8 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg sm:text-xl font-black text-slate-900">
+              <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
                 Looking for Exam-Specific OMR Sheet PDFs?
               </h2>
               <p className="text-xs sm:text-sm text-slate-600">
@@ -349,7 +349,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                   onNavigate('templates');
                 }
               }}
-              className="inline-flex items-center gap-1.5 text-xs font-extrabold text-blue-700 hover:underline shrink-0"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E1B4B] hover:underline shrink-0"
             >
               <span>View All Exam Templates</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -361,12 +361,12 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
             {CTET_STATIC_OMR_PDFS.map((item) => (
               <article
                 key={item.id}
-                className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row gap-4 items-center sm:items-stretch"
+                className="bg-[#F8FAFC] border border-slate-200/90 rounded-xl p-4 flex flex-col sm:flex-row gap-4 items-center sm:items-stretch"
               >
                 <button
                   type="button"
                   onClick={() => setPreviewItem(item)}
-                  className="shrink-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-teal-600 rounded-sm transition-transform hover:scale-[1.03]"
+                  className="shrink-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1E1B4B] rounded-sm transition-transform hover:scale-[1.03]"
                   aria-label={`Preview full A4 ${item.title}`}
                 >
                   <img
@@ -382,14 +382,14 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                 <div className="flex-1 flex flex-col justify-between gap-3 w-full">
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] font-black tracking-wider bg-teal-50 text-teal-800 border border-teal-200 px-2 py-0.5 rounded-md">
+                      <span className="text-[10px] font-extrabold tracking-wider bg-indigo-50 text-[#1E1B4B] border border-indigo-200/80 px-2 py-0.5 rounded-md">
                         {item.badge}
                       </span>
-                      <span className="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-md">
+                      <span className="text-[10px] font-bold bg-orange-50 text-[#9A3412] border border-orange-200/80 px-2 py-0.5 rounded-md">
                         Unofficial Practice Sheet
                       </span>
                     </div>
-                    <h3 className="font-black text-sm sm:text-base text-slate-900">
+                    <h3 className="font-extrabold text-sm sm:text-base text-slate-900">
                       {item.shortTitle}
                     </h3>
                     <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
@@ -399,7 +399,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                       href={item.pdfPath}
                       download={item.pdfFilename}
                       onClick={() => handleStaticDownloadClick(item, 'omr-sheet-pdf-ctet')}
-                      className="flex-1 py-2 px-3 bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-xs rounded-lg transition flex items-center justify-center gap-1.5"
+                      className="flex-1 py-2 px-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-xs rounded-lg transition flex items-center justify-center gap-1.5"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>Download PDF</span>
@@ -407,7 +407,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                     <button
                       type="button"
                       onClick={() => setPreviewItem(item)}
-                      className="py-2 px-3 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-xs rounded-lg transition cursor-pointer"
+                      className="py-2 px-3 bg-white hover:bg-indigo-50 text-[#1E1B4B] border border-indigo-200 font-bold text-xs rounded-lg transition cursor-pointer"
                     >
                       Preview
                     </button>
@@ -453,11 +453,11 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                     onNavigate(item.route);
                   }
                 }}
-                className="p-4 bg-slate-50 hover:bg-cyan-50/60 border border-slate-200 hover:border-cyan-300 rounded-xl transition space-y-1 block"
+                className="p-4 bg-[#F8FAFC] hover:bg-indigo-50/70 border border-slate-200 hover:border-indigo-300 rounded-xl transition space-y-1 block"
               >
-                <div className="font-extrabold text-slate-900 flex items-center justify-between">
+                <div className="font-bold text-slate-900 flex items-center justify-between">
                   <span>{item.title}</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-cyan-700 shrink-0" />
+                  <ArrowRight className="w-3.5 h-3.5 text-[#1E1B4B] shrink-0" />
                 </div>
                 <p className="text-slate-600 leading-relaxed">{item.desc}</p>
               </a>
@@ -466,34 +466,34 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
         </section>
 
         {/* Printing Best Practices */}
-        <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5">
+        <section className="ow-card p-6 sm:p-8 space-y-5">
           <div className="flex items-center gap-2.5">
-            <Printer className="w-5 h-5 text-cyan-700" />
+            <Printer className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               How to Print A4 OMR Sheet PDFs Correctly
             </h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-slate-600">
-            <div className="flex items-start gap-2.5 p-3.5 bg-slate-50 rounded-xl border border-slate-200/80">
-              <CheckCircle2 className="w-5 h-5 text-cyan-700 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 p-4 bg-[#F8FAFC] rounded-xl border border-slate-200/90">
+              <CheckCircle2 className="w-5 h-5 text-[#1E1B4B] shrink-0 mt-0.5" />
               <p>
                 <strong>Select &ldquo;Actual Size&rdquo; (100% Scale):</strong> Never use &ldquo;Fit to Page&rdquo; or &ldquo;Shrink to Printable Area&rdquo;, as scaling shifts corner registration marks.
               </p>
             </div>
-            <div className="flex items-start gap-2.5 p-3.5 bg-slate-50 rounded-xl border border-slate-200/80">
-              <CheckCircle2 className="w-5 h-5 text-cyan-700 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 p-4 bg-[#F8FAFC] rounded-xl border border-slate-200/90">
+              <CheckCircle2 className="w-5 h-5 text-[#1E1B4B] shrink-0 mt-0.5" />
               <p>
                 <strong>Use 70–80 GSM White A4 Paper:</strong> Standard A4 copier paper (210mm × 297mm) prevents ballpoint pen ink from bleeding through to the reverse side.
               </p>
             </div>
-            <div className="flex items-start gap-2.5 p-3.5 bg-slate-50 rounded-xl border border-slate-200/80">
-              <CheckCircle2 className="w-5 h-5 text-cyan-700 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 p-4 bg-[#F8FAFC] rounded-xl border border-slate-200/90">
+              <CheckCircle2 className="w-5 h-5 text-[#1E1B4B] shrink-0 mt-0.5" />
               <p>
                 <strong>Black-and-White / Grayscale Mode:</strong> Every sheet is designed for crisp monochrome printing so Xerox shops and home laser/inkjet printers keep bubble outlines sharp.
               </p>
             </div>
-            <div className="flex items-start gap-2.5 p-3.5 bg-slate-50 rounded-xl border border-slate-200/80">
-              <ShieldCheck className="w-5 h-5 text-cyan-700 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 p-4 bg-[#F8FAFC] rounded-xl border border-slate-200/90">
+              <ShieldCheck className="w-5 h-5 text-[#1E1B4B] shrink-0 mt-0.5" />
               <p>
                 <strong>Use a Blue or Black Ballpoint Pen:</strong> Practice darkening circles completely without stray ticks, crosses, or whitener fluid.
               </p>
@@ -504,7 +504,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
         {/* FAQs */}
         <section className="space-y-4">
           <div className="flex items-center gap-2">
-            <HelpCircle className="w-5 h-5 text-cyan-700" />
+            <HelpCircle className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               Frequently Asked Questions About OMR Sheet PDFs
             </h2>
@@ -513,7 +513,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
             {faqs.map((faq, idx) => (
               <div
                 key={idx}
-                className="bg-white border border-slate-200 rounded-xl p-5 space-y-2 shadow-xs"
+                className="ow-card p-5 space-y-2"
               >
                 <h3 className="font-bold text-slate-900 text-sm sm:text-base">{faq.q}</h3>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{faq.a}</p>
@@ -531,11 +531,11 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
         />
 
         {/* Bottom CTA */}
-        <div className="p-6 sm:p-8 bg-cyan-800 rounded-2xl text-white text-center space-y-4 shadow-md">
-          <h2 className="text-2xl sm:text-3xl font-black">
+        <div className="ow-card bg-indigo-50/60 border-indigo-200/80 p-7 sm:p-10 text-center space-y-4">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
             Need a Custom Header or Question Count?
           </h2>
-          <p className="text-sm sm:text-base text-cyan-100 max-w-xl mx-auto">
+          <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto">
             Add your coaching name, custom subject sections, or roll number grid in our browser-based OMR Creator—or start practicing online right away.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
@@ -547,7 +547,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                   onNavigate('creator');
                 }
               }}
-              className="inline-block px-6 py-3 bg-white text-cyan-900 hover:bg-cyan-50 font-bold text-sm rounded-xl transition shadow-xs"
+              className="inline-block px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-sm rounded-xl transition shadow-xs"
             >
               Open Custom OMR Creator
             </a>
@@ -559,7 +559,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                   onNavigate('practice');
                 }
               }}
-              className="inline-block px-6 py-3 bg-cyan-950/60 hover:bg-cyan-950 text-white border border-cyan-500/40 font-bold text-sm rounded-xl transition shadow-xs"
+              className="inline-block px-6 py-3 bg-white hover:bg-indigo-50 text-[#1E1B4B] border border-indigo-200 font-bold text-sm rounded-xl transition"
             >
               Start Online OMR Practice
             </a>

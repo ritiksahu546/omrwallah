@@ -1,401 +1,177 @@
 import React from 'react';
 import {
-  Check,
-  Sparkles,
-  Building2,
-  GraduationCap,
-  HelpCircle,
+  CheckCircle2,
+  ShieldCheck,
+  FileText,
+  Printer,
   Clock,
+  BarChart3,
+  Layers,
+  ArrowRight,
+  GraduationCap,
 } from 'lucide-react';
+import { PLATFORM_CONFIG } from '../config/platformConfig';
 
 interface PricingPageProps {
-  onNavigate: (route: string) => void;
-  onUpgradeClick: () => void;
+  onSelectPlan?: (planName: string) => void;
+  onNavigate?: (route: string) => void;
 }
 
-export const PricingPage: React.FC<PricingPageProps> = ({
-  onNavigate,
-  onUpgradeClick,
-}) => {
+export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
+  const freeCapabilities = [
+    {
+      title: 'Custom A4 OMR Sheet Creator (5–200 Questions)',
+      desc: 'Design custom layouts with 1–5 columns, roll number bubble grids, exam series codes, school headers, and subject sections.',
+      icon: FileText,
+    },
+    {
+      title: 'Unlimited Print-Ready Vector PDF Downloads',
+      desc: 'Download watermark-free A4 (210 × 297 mm) PDFs calibrated for monochrome laser, inkjet, and photocopy printers.',
+      icon: Printer,
+    },
+    {
+      title: 'Pre-Built Competitive Exam Templates',
+      desc: 'Instant printable PDFs and editable templates for NEET, JEE Main, CTET, SSC, UPSC, MPPSC, UPTET, and REET.',
+      icon: Layers,
+    },
+    {
+      title: 'Timed Online Digital OMR Practice',
+      desc: 'Practice bubbling on mobile or desktop with a persistent exam timer, review flags, and customizable auto-advance.',
+      icon: Clock,
+    },
+    {
+      title: 'Configurable Marking & Instant Scorecards',
+      desc: 'Evaluate answers against your official key with +4/-1, +2/-0.5, +1/-0.25, or +1/0 marking and export PDF scorecards.',
+      icon: BarChart3,
+    },
+    {
+      title: 'Guest Access & Optional Cloud Sync',
+      desc: 'Use every tool immediately without signing up, or sign in for free to sync saved sheets and scorecards across devices.',
+      icon: GraduationCap,
+    },
+  ];
+
+  const handleGo = (route: string) => {
+    if (onNavigate) {
+      onNavigate(route);
+    } else if (typeof window !== 'undefined') {
+      window.location.href = `/${route}`;
+    }
+  };
+
   return (
-    <div className="p-4 sm:p-6 lg:p-10 max-w-6xl mx-auto space-y-12">
-      {/* Header */}
-      <div className="text-center max-w-2xl mx-auto space-y-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>All Core OMR Creator, PDF & Scanner Features Are Free</span>
-        </div>
-        <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
-          Transparent Plans for Students & Coaching Institutes
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-          Start creating up to 200-question printable A4 OMR sheets, taking timed practice exams, and scanning OMR sheets for free. Multi-sheet batch ZIP grading and institute cloud portals are launching soon.
-        </p>
-      </div>
-
-      {/* 3 Pricing Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-        {/* Plan 1: Free Forever (Unlocked Now) */}
-        <div className="bg-white border-2 border-emerald-500 rounded-3xl p-6 sm:p-8 flex flex-col justify-between shadow-lg relative">
-          <div className="absolute -top-3.5 left-6 bg-emerald-600 text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full shadow-xs">
-            Active & Unlocked
+    <div className="bg-[#F8FAFC] min-h-screen py-12 sm:py-16">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        {/* Hero Card — Light Surface with Indigo Accent */}
+        <section className="ow-card p-6 sm:p-10 space-y-6">
+          <div className="flex items-center gap-2 ow-kicker">
+            <ShieldCheck className="w-4 h-4 text-[#C2410C]" />
+            <span>100% Free Student Platform</span>
           </div>
 
-          <div className="space-y-5">
-            <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <GraduationCap className="w-6 h-6" />
-            </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+            Every OMRWallah Student Feature Is Completely Free
+          </h1>
 
-            <div>
-              <h3 className="text-xl font-black text-slate-900">
-                Student & Educator Free
-              </h3>
-              <p className="text-xs text-slate-500 mt-1">
-                Everything you need to create, print, practice, and evaluate OMR sheets
-              </p>
-            </div>
+          <p className="text-sm sm:text-base text-slate-600 max-w-3xl leading-relaxed">
+            <strong className="text-slate-900">{PLATFORM_CONFIG.tagline}</strong> We believe competitive exam preparation should never be blocked by paywalls. There are no student subscriptions, no checkout walls, no locked question limits, and no watermarks on your A4 OMR PDFs.
+          </p>
 
-            <div className="flex items-baseline gap-1 pt-2">
-              <span className="text-4xl font-black text-slate-900">₹0</span>
-              <span className="text-xs text-slate-500 font-semibold">/ forever</span>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 pt-4 border-t border-slate-200">
+            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/90">
+              <div className="text-2xl font-extrabold text-[#1E1B4B] tabular-nums">₹0</div>
+              <div className="text-xs font-semibold text-slate-600 mt-0.5">Student Cost</div>
             </div>
-
-            <ul className="space-y-3 pt-4 border-t border-slate-100 text-xs text-slate-700">
-              <li className="flex items-center gap-2.5">
-                <Check className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                <span>Custom OMR Sheet Creator (5 to 200 Questions)</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Check className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                <span>High-Resolution A4 PDF Export & Direct Print</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Check className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                <span>Unlimited Timed Online OMR Practice & Presets</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Check className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                <span>Optical Pixel OMR Scanner (Camera & Image Upload)</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Check className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                <span>Cloud Sync for Saved Sheets & Test Scorecards</span>
-              </li>
-            </ul>
+            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/90">
+              <div className="text-2xl font-extrabold text-slate-900 tabular-nums">5–200</div>
+              <div className="text-xs font-semibold text-slate-600 mt-0.5">Questions / Sheet</div>
+            </div>
+            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/90">
+              <div className="text-2xl font-extrabold text-slate-900">A4 Vector</div>
+              <div className="text-xs font-semibold text-slate-600 mt-0.5">Zero Watermarks</div>
+            </div>
+            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/90">
+              <div className="text-2xl font-extrabold text-slate-900">No Ads</div>
+              <div className="text-xs font-semibold text-slate-600 mt-0.5">Distraction-Free</div>
+            </div>
           </div>
 
-          <a
-            href="https://omrwallah.in/creator"
-            onClick={(e) => {
-              if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                e.preventDefault();
-                onNavigate('creator');
-              }
-            }}
-            className="block text-center w-full mt-8 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl transition-colors cursor-pointer shadow-xs"
-          >
-            Open OMR Creator (Free)
-          </a>
-        </div>
-
-        {/* Plan 2: Educator Pro (Coming Soon) */}
-        <div className="bg-slate-900 text-white border-2 border-blue-500 rounded-3xl p-6 sm:p-8 flex flex-col justify-between shadow-xl relative">
-          <div className="absolute -top-3.5 right-6 bg-gradient-to-r from-blue-500 to-cyan-400 text-slate-950 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full shadow-md flex items-center gap-1">
-            <Clock className="w-3 h-3" />
-            <span>Coming Soon</span>
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => handleGo('creator')}
+              className="px-5 py-2.5 ow-btn-primary text-sm"
+            >
+              <span>Open Free OMR Creator</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleGo('practice')}
+              className="px-5 py-2.5 ow-btn-secondary text-sm"
+            >
+              Start Online OMR Practice
+            </button>
+            <button
+              type="button"
+              onClick={() => handleGo('templates')}
+              className="px-5 py-2.5 ow-btn-secondary text-sm"
+            >
+              Download Free Templates
+            </button>
           </div>
+        </section>
 
-          <div className="space-y-5">
-            <div className="w-11 h-11 rounded-2xl bg-blue-500/20 text-blue-400 border border-blue-400/30 flex items-center justify-center">
-              <Sparkles className="w-6 h-6" />
-            </div>
-
-            <div>
-              <h3 className="text-xl font-black text-white">Educator Pro</h3>
-              <p className="text-xs text-slate-300 mt-1">
-                Planned batch automation for independent teachers & test series creators
-              </p>
-            </div>
-
-            <div className="flex items-baseline gap-1 pt-2">
-              <span className="text-4xl font-black text-white">₹299</span>
-              <span className="text-xs text-slate-400 font-semibold">
-                / month (Planned)
-              </span>
-            </div>
-
-            <ul className="space-y-3 pt-4 border-t border-slate-800 text-xs text-slate-200">
-              <li className="flex items-center gap-2.5">
-                <Check className="w-4 h-4 text-cyan-400 flex-shrink-0" />
-                <span>Everything in Free Forever Plan</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Clock className="w-4 h-4 text-amber-400 flex-shrink-0" />
-                <span>Bulk ZIP / Multi-Page PDF Batch Scanner (Coming Soon)</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Clock className="w-4 h-4 text-amber-400 flex-shrink-0" />
-                <span>Class Rank List Excel & CSV Export (Coming Soon)</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Clock className="w-4 h-4 text-amber-400 flex-shrink-0" />
-                <span>Automated Student WhatsApp/Email Scorecards (Coming Soon)</span>
-              </li>
-            </ul>
-          </div>
-
-          <button
-            type="button"
-            onClick={onUpgradeClick}
-            className="w-full mt-8 py-3 bg-blue-600 hover:bg-blue-500 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-600/30 transition-all cursor-pointer"
-          >
-            View Early Access Details
-          </button>
-        </div>
-
-        {/* Plan 3: Coaching Institute (Coming Soon) */}
-        <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 flex flex-col justify-between shadow-2xs relative">
-          <div className="absolute -top-3.5 right-6 bg-slate-200 text-slate-700 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full">
-            Coming Soon
-          </div>
-
-          <div className="space-y-5">
-            <div className="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
-              <Building2 className="w-6 h-6" />
-            </div>
-
-            <div>
-              <h3 className="text-xl font-black text-slate-900">
-                Institute Enterprise
-              </h3>
-              <p className="text-xs text-slate-500 mt-1">
-                Planned multi-branch suite for schools, colleges & coaching centers
-              </p>
-            </div>
-
-            <div className="flex items-baseline gap-1 pt-2">
-              <span className="text-4xl font-black text-slate-900">₹1,499</span>
-              <span className="text-xs text-slate-500 font-semibold">
-                / month (Planned)
-              </span>
-            </div>
-
-            <ul className="space-y-3 pt-4 border-t border-slate-100 text-xs text-slate-700">
-              <li className="flex items-center gap-2.5">
-                <Check className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                <span>Custom Institute Logo, Header & Watermark (Available Free Now)</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Clock className="w-4 h-4 text-amber-500 flex-shrink-0" />
-                <span>Multi-Teacher Faculty Accounts (Coming Soon)</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Clock className="w-4 h-4 text-amber-500 flex-shrink-0" />
-                <span>High-Speed Flatbed Scanner Integration (Coming Soon)</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Clock className="w-4 h-4 text-amber-500 flex-shrink-0" />
-                <span>White-Label Student Parent Portal (Coming Soon)</span>
-              </li>
-            </ul>
-          </div>
-
-          <button
-            type="button"
-            onClick={onUpgradeClick}
-            className="w-full mt-8 py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
-          >
-            Join Institute Waitlist
-          </button>
-        </div>
-      </div>
-
-      {/* FAQ Section */}
-      <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xs">
-        <div className="flex items-center gap-2">
-          <HelpCircle className="w-5 h-5 text-blue-600" />
-          <h2 className="font-extrabold text-lg text-slate-900">
-            Frequently Asked Questions About Free &amp; Institutional Plans
+        {/* Included Free Capabilities Grid */}
+        <section className="space-y-5">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            What Is Included Free for Students &amp; Educators
           </h2>
-        </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {freeCapabilities.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="ow-card p-6 space-y-3"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-indigo-50 text-[#1E1B4B] border border-indigo-200/80 flex items-center justify-center">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-sm font-extrabold text-slate-900">{item.title}</h3>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-          <div className="space-y-1.5">
-            <h3 className="font-bold text-slate-900 text-sm">
-              Do I need a paid subscription to create 180 or 200 question NEET OMR PDFs?
-            </h3>
-            <p className="text-slate-600 leading-relaxed">
-              No! High-density 180Q and 200Q A4 OMR sheet creation, custom institute branding, and high-resolution PDF exports are 100% free and unlocked right now in our{' '}
-              <a
-                href="https://omrwallah.in/creator"
-                onClick={(e) => {
-                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                    e.preventDefault();
-                    onNavigate('creator');
-                  }
-                }}
-                className="text-blue-600 font-bold hover:underline"
-              >
-                OMR Sheet Creator
-              </a>
-              .
-            </p>
+        {/* Transparent FAQ */}
+        <section className="ow-card p-6 sm:p-8 space-y-5">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+            Frequently Asked Questions
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+            <div className="space-y-1.5">
+              <h3 className="font-bold text-slate-900 flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-[#1E1B4B] shrink-0" />
+                <span>Do I need a paid subscription to create 180 or 200 question NEET OMR PDFs?</span>
+              </h3>
+              <p className="text-slate-600 leading-relaxed text-xs sm:text-sm">
+                No. High-density 180Q and 200Q A4 OMR sheet creation, custom institute headers, and high-resolution vector PDF exports are 100% free and unlocked right now.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="font-bold text-slate-900 flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-[#1E1B4B] shrink-0" />
+                <span>Can I print OMR sheets on regular A4 printer paper?</span>
+              </h3>
+              <p className="text-slate-600 leading-relaxed text-xs sm:text-sm">
+                Yes. Every OMR sheet includes 4-corner print registration marks and monochrome contrast modes optimized for standard 75–80 GSM A4 laser or inkjet paper.
+              </p>
+            </div>
           </div>
-          <div className="space-y-1.5">
-            <h3 className="font-bold text-slate-900 text-sm">
-              Can I print OMR sheets on regular A4 printer paper?
-            </h3>
-            <p className="text-slate-600 leading-relaxed">
-              Yes! Every OMR sheet includes 4-corner optical registration marks and monochrome contrast modes optimized for standard 75–80 GSM A4 laser or inkjet paper. Read our{' '}
-              <a
-                href="https://omrwallah.in/omr-sheet-pdf"
-                onClick={(e) => {
-                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                    e.preventDefault();
-                    onNavigate('omr-sheet-pdf');
-                  }
-                }}
-                className="text-blue-600 font-bold hover:underline"
-              >
-                OMR Sheet PDF Printing Guide
-              </a>{' '}
-              for best results.
-            </p>
-          </div>
-          <div className="space-y-1.5">
-            <h3 className="font-bold text-slate-900 text-sm">
-              Are school and coaching institute headers free to customize?
-            </h3>
-            <p className="text-slate-600 leading-relaxed">
-              Yes, teachers and coaching faculties can add custom academy names, branch codes, exam titles, and watermarks at zero cost. Explore our{' '}
-              <a
-                href="https://omrwallah.in/omr-sheet-for-schools"
-                onClick={(e) => {
-                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                    e.preventDefault();
-                    onNavigate('omr-sheet-for-schools');
-                  }
-                }}
-                className="text-blue-600 font-bold hover:underline"
-              >
-                OMR for Schools
-              </a>{' '}
-              and{' '}
-              <a
-                href="https://omrwallah.in/omr-sheet-for-coaching"
-                onClick={(e) => {
-                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                    e.preventDefault();
-                    onNavigate('omr-sheet-for-coaching');
-                  }
-                }}
-                className="text-blue-600 font-bold hover:underline"
-              >
-                OMR for Coaching Institutes
-              </a>{' '}
-              pages for workflow details.
-            </p>
-          </div>
-          <div className="space-y-1.5">
-            <h3 className="font-bold text-slate-900 text-sm">
-              Is online timed OMR practice free for students?
-            </h3>
-            <p className="text-slate-600 leading-relaxed">
-              Yes, students preparing for{' '}
-              <a
-                href="https://omrwallah.in/neet-omr-sheet"
-                onClick={(e) => {
-                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                    e.preventDefault();
-                    onNavigate('neet-omr-sheet');
-                  }
-                }}
-                className="text-blue-600 font-bold hover:underline"
-              >
-                NEET
-              </a>
-              ,{' '}
-              <a
-                href="https://omrwallah.in/jee-omr-sheet"
-                onClick={(e) => {
-                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                    e.preventDefault();
-                    onNavigate('jee-omr-sheet');
-                  }
-                }}
-                className="text-blue-600 font-bold hover:underline"
-              >
-                JEE
-              </a>
-              ,{' '}
-              <a
-                href="https://omrwallah.in/ssc-omr-sheet"
-                onClick={(e) => {
-                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                    e.preventDefault();
-                    onNavigate('ssc-omr-sheet');
-                  }
-                }}
-                className="text-blue-600 font-bold hover:underline"
-              >
-                SSC
-              </a>
-              ,{' '}
-              <a
-                href="https://omrwallah.in/cuet-omr-sheet"
-                onClick={(e) => {
-                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                    e.preventDefault();
-                    onNavigate('cuet-omr-sheet');
-                  }
-                }}
-                className="text-blue-600 font-bold hover:underline"
-              >
-                CUET
-              </a>
-              , and{' '}
-              <a
-                href="https://omrwallah.in/ctet-omr-sheet"
-                onClick={(e) => {
-                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                    e.preventDefault();
-                    onNavigate('ctet-omr-sheet');
-                  }
-                }}
-                className="text-blue-600 font-bold hover:underline"
-              >
-                CTET
-              </a>{' '}
-              get unlimited access to the{' '}
-              <a
-                href="https://omrwallah.in/practice"
-                onClick={(e) => {
-                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                    e.preventDefault();
-                    onNavigate('practice');
-                  }
-                }}
-                className="text-blue-600 font-bold hover:underline"
-              >
-                Online OMR Practice Simulator
-              </a>{' '}
-              and{' '}
-              <a
-                href="https://omrwallah.in/templates"
-                onClick={(e) => {
-                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                    e.preventDefault();
-                    onNavigate('templates');
-                  }
-                }}
-                className="text-blue-600 font-bold hover:underline"
-              >
-                Free OMR Templates
-              </a>
-              .
-            </p>
-          </div>
-        </div>
+        </section>
       </div>
     </div>
   );

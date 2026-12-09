@@ -59,7 +59,7 @@ export const OMREditorFieldsTab: React.FC<OMREditorFieldsTabProps> = ({
             type="checkbox"
             checked={config.enableRollNumber}
             onChange={(e) => onChange({ enableRollNumber: e.target.checked })}
-            className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+            className="rounded accent-[#1E1B4B] w-4 h-4 cursor-pointer"
           />
         </div>
 
@@ -77,7 +77,7 @@ export const OMREditorFieldsTab: React.FC<OMREditorFieldsTabProps> = ({
                     onClick={() => onChange({ rollNumberDigits: d })}
                     className={`w-8 h-7 text-xs font-bold rounded-lg border transition-colors cursor-pointer ${
                       (config.rollNumberDigits || 7) === d
-                        ? 'bg-blue-600 text-white border-blue-600'
+                        ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
                         : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
                     }`}
                   >
@@ -103,7 +103,7 @@ export const OMREditorFieldsTab: React.FC<OMREditorFieldsTabProps> = ({
                     onClick={() => onChange({ rollNumberStyle: st.id as RollNumberStyle })}
                     className={`py-1.5 px-1 text-[11px] font-bold rounded-lg border text-center transition-colors cursor-pointer ${
                       config.rollNumberStyle === st.id
-                        ? 'bg-blue-600 text-white border-blue-600'
+                        ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
                         : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
                     }`}
                   >
@@ -129,7 +129,7 @@ export const OMREditorFieldsTab: React.FC<OMREditorFieldsTabProps> = ({
             type="checkbox"
             checked={Boolean(config.enableRegistrationNumber)}
             onChange={(e) => onChange({ enableRegistrationNumber: e.target.checked })}
-            className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+            className="rounded accent-[#1E1B4B] w-4 h-4 cursor-pointer"
           />
         </div>
 
@@ -146,7 +146,7 @@ export const OMREditorFieldsTab: React.FC<OMREditorFieldsTabProps> = ({
                   onClick={() => onChange({ registrationNumberDigits: d })}
                   className={`w-8 h-7 text-xs font-bold rounded-lg border transition-colors cursor-pointer ${
                     (config.registrationNumberDigits || 8) === d
-                      ? 'bg-blue-600 text-white border-blue-600'
+                      ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
                       : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
                   }`}
                 >
@@ -171,7 +171,7 @@ export const OMREditorFieldsTab: React.FC<OMREditorFieldsTabProps> = ({
             type="checkbox"
             checked={Boolean(config.enableCenterCode)}
             onChange={(e) => onChange({ enableCenterCode: e.target.checked })}
-            className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+            className="rounded accent-[#1E1B4B] w-4 h-4 cursor-pointer"
           />
         </div>
 
@@ -188,7 +188,7 @@ export const OMREditorFieldsTab: React.FC<OMREditorFieldsTabProps> = ({
                   onClick={() => onChange({ centerCodeDigits: d })}
                   className={`w-8 h-7 text-xs font-bold rounded-lg border transition-colors cursor-pointer ${
                     (config.centerCodeDigits || 5) === d
-                      ? 'bg-blue-600 text-white border-blue-600'
+                      ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
                       : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
                   }`}
                 >
@@ -224,7 +224,7 @@ export const OMREditorFieldsTab: React.FC<OMREditorFieldsTabProps> = ({
                     type="checkbox"
                     checked={isChecked}
                     onChange={(e) => onChange({ [item.key]: e.target.checked } as any)}
-                    className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+                    className="rounded accent-[#1E1B4B] w-4 h-4 cursor-pointer"
                   />
                 </label>
                 {item.key === 'enableDateField' && isChecked && (
@@ -241,7 +241,7 @@ export const OMREditorFieldsTab: React.FC<OMREditorFieldsTabProps> = ({
                           },
                         })
                       }
-                      className="flex-1 px-2.5 py-1 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                      className="flex-1 px-2.5 py-1 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
                     />
                     <button
                       type="button"
@@ -253,7 +253,7 @@ export const OMREditorFieldsTab: React.FC<OMREditorFieldsTabProps> = ({
                           },
                         })
                       }
-                      className="px-2 py-1 text-[10px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg cursor-pointer"
+                      className="px-2 py-1 text-[10px] font-bold text-[#1E1B4B] bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 rounded-lg cursor-pointer"
                     >
                       Today
                     </button>
@@ -296,7 +296,7 @@ export const OMREditorFieldsTab: React.FC<OMREditorFieldsTabProps> = ({
             placeholder="Field Label (e.g. Room No. or Student ID)"
             value={newFieldLabel}
             onChange={(e) => setNewFieldLabel(e.target.value)}
-            className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+            className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
           />
 
           <div className="grid grid-cols-3 gap-1.5">
@@ -311,7 +311,7 @@ export const OMREditorFieldsTab: React.FC<OMREditorFieldsTabProps> = ({
                 onClick={() => setNewFieldType(t.id as any)}
                 className={`py-1 text-xs font-bold rounded-lg border transition-all text-center cursor-pointer ${
                   newFieldType === t.id
-                    ? 'bg-blue-600 text-white border-blue-600'
+                    ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
                     : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
                 }`}
               >
@@ -331,7 +331,7 @@ export const OMREditorFieldsTab: React.FC<OMREditorFieldsTabProps> = ({
                     onClick={() => setNewFieldDigits(d)}
                     className={`w-7 h-6 text-xs font-bold rounded border cursor-pointer ${
                       newFieldDigits === d
-                        ? 'bg-blue-600 text-white border-blue-600'
+                        ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
                         : 'bg-white text-slate-700 border-slate-300'
                     }`}
                   >
@@ -346,7 +346,7 @@ export const OMREditorFieldsTab: React.FC<OMREditorFieldsTabProps> = ({
             type="button"
             onClick={addCustomField}
             disabled={!newFieldLabel.trim()}
-            className="w-full py-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+            className="w-full py-1.5 bg-[#1E1B4B] hover:bg-[#312E81] disabled:opacity-50 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
           >
             <Plus className="w-3.5 h-3.5" />
             Add Custom Field
@@ -393,7 +393,7 @@ export const OMREditorFieldsTab: React.FC<OMREditorFieldsTabProps> = ({
               type="checkbox"
               checked={config.enableSignatureBox}
               onChange={(e) => onChange({ enableSignatureBox: e.target.checked })}
-              className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+              className="rounded accent-[#1E1B4B] w-4 h-4 cursor-pointer"
             />
           </label>
 
@@ -403,7 +403,7 @@ export const OMREditorFieldsTab: React.FC<OMREditorFieldsTabProps> = ({
               type="checkbox"
               checked={config.enableInvigilatorSign}
               onChange={(e) => onChange({ enableInvigilatorSign: e.target.checked })}
-              className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+              className="rounded accent-[#1E1B4B] w-4 h-4 cursor-pointer"
             />
           </label>
 
@@ -413,7 +413,7 @@ export const OMREditorFieldsTab: React.FC<OMREditorFieldsTabProps> = ({
               type="checkbox"
               checked={config.enableBarcode}
               onChange={(e) => onChange({ enableBarcode: e.target.checked })}
-              className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+              className="rounded accent-[#1E1B4B] w-4 h-4 cursor-pointer"
             />
           </label>
 
@@ -423,7 +423,7 @@ export const OMREditorFieldsTab: React.FC<OMREditorFieldsTabProps> = ({
               type="checkbox"
               checked={config.enableQrCode}
               onChange={(e) => onChange({ enableQrCode: e.target.checked })}
-              className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+              className="rounded accent-[#1E1B4B] w-4 h-4 cursor-pointer"
             />
           </label>
         </div>

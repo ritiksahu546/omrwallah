@@ -1,0 +1,661 @@
+import { User } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '../lib/firebase';
+import { PLATFORM_CONFIG, isProductionHost } from '../config/platformConfig';
+import {
+  AdminDashboardStats,
+  AdminRecord,
+  AuditLogEntry,
+  CategoryRecord,
+  ExamRecord,
+  PlatformSettingsRecord,
+  PublicationStatus,
+} from '../types/admin';
+import { DEFAULT_PLATFORM_SETTINGS, SEED_CATEGORIES, SEED_EXAMS } from '../data/seedCatalog';
+
+const STORAGE_KEYS = {
+  categories: 'omrwallah_v23_isolated_admin_categories',
+  exams: 'omrwallah_v23_isolated_admin_exams',
+  auditLogs: 'omrwallah_v23_isolated_admin_audit_logs',
+  settings: 'omrwallah_v23_isolated_admin_settings',
+  isolatedAdmins: 'omrwallah_v23_isolated_admin_registry',
+} as const;
+
+export function isIsolatedAdminAdapterActive(): boolean {
+  return PLATFORM_CONFIG.useIsolatedAdminTestAdapter && !isProductionHost();
+}
+
+export function slugifyText(input: string): string {
+  return input
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+/**
+ * Typing-friendly slug sanitizer for controlled inputs (L8):
+ * allows hyphens as the user types (including trailing '-') while stripping
+ * disallowed characters and collapsing spaces/repeated hyphens.
+ * Final trimming of leading/trailing hyphens happens on blur and save via slugifyText().
+ */
+export function sanitizeSlugInput(input: string): string {
+  return input
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+/, '');
+}
+
+const ADMIN_LOGIN_AUDIT_SESSION_KEY = 'omrwallah_v23_admin_login_audit_session';
+const loggedAdminLoginSessions = new Set<string>();
+
+export function buildAdminLoginSessionKey(uid: string, lastSignInTime?: string | null): string {
+  return `${uid}::${lastSignInTime || 'active'}`;
+}
+
+export function claimAdminLoginAuditSlot(sessionKey: string): boolean {
+  if (loggedAdminLoginSessions.has(sessionKey)) return false;
+  if (typeof window !== 'undefined' && typeof sessionStorage !== 'undefined') {
+    try {
+      const existing = sessionStorage.getItem(ADMIN_LOGIN_AUDIT_SESSION_KEY);
+      if (existing === sessionKey) {
+        loggedAdminLoginSessions.add(sessionKey);
+        return false;
+      }
+      sessionStorage.setItem(ADMIN_LOGIN_AUDIT_SESSION_KEY, sessionKey);
+    } catch {
+      // Ignore storage access restrictions
+    }
+  }
+  loggedAdminLoginSessions.add(sessionKey);
+  return true;
+}
+
+export function clearAdminLoginAuditSlot(): void {
+  loggedAdminLoginSessions.clear();
+  if (typeof window !== 'undefined' && typeof sessionStorage !== 'undefined') {
+    try {
+      sessionStorage.removeItem(ADMIN_LOGIN_AUDIT_SESSION_KEY);
+    } catch {
+      // Ignore storage access restrictions
+    }
+  }
+}
+
+function readStorageJson<T>(key: string, fallback: T): T {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return fallback;
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStorageJson<T>(key: string, value: T): void {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (err) {
+    console.warn('Isolated admin storage write failed:', err);
+  }
+}
+
+function ensureIsolatedCatalogSeeded(): void {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
+  if (!localStorage.getItem(STORAGE_KEYS.categories)) {
+    writeStorageJson(STORAGE_KEYS.categories, SEED_CATEGORIES);
+  }
+  if (!localStorage.getItem(STORAGE_KEYS.exams)) {
+    writeStorageJson(STORAGE_KEYS.exams, SEED_EXAMS);
+  }
+  if (!localStorage.getItem(STORAGE_KEYS.settings)) {
+    writeStorageJson(STORAGE_KEYS.settings, DEFAULT_PLATFORM_SETTINGS);
+  }
+}
+
+export interface AdminAccessVerificationResult {
+  authorized: boolean;
+  source: 'firestore_admins' | 'isolated_dev_registry' | 'denied';
+  adminRecord?: AdminRecord;
+  reason?: string;
+}
+
+/**
+ * Verifies Super Admin authorization strictly via Firebase Auth + verified `admins/{uid}` role (`super_admin`).
+ * - NEVER allows unauthenticated access.
+ * - NEVER uses hardcoded passwords or public admin credentials.
+ * - NEVER self-assigns admin role in UI.
+ * - First performs a read-only check on Firestore `admins/{uid}`.
+ * - On isolated non-production preview/dev hosts only, also allows explicitly configured UIDs in
+ *   `VITE_DEV_ADMIN_UIDS` or the local isolated admin registry (`omrwallah_v23_isolated_admin_registry`).
+ */
+export async function verifySuperAdminAccess(
+  user: User | null
+): Promise<AdminAccessVerificationResult> {
+  if (!user) {
+    return {
+      authorized: false,
+      source: 'denied',
+      reason: 'Sign in with an authorized Firebase account to continue.',
+    };
+  }
+
+  // 1. Read-only check against Firestore admins/{uid} (does NOT write to production Firestore)
+  try {
+    const adminRef = doc(db, 'admins', user.uid);
+    const snap = await getDoc(adminRef);
+    if (snap.exists()) {
+      const data = snap.data() as Partial<AdminRecord>;
+      if (data.role === 'super_admin' && data.active !== false) {
+        return {
+          authorized: true,
+          source: 'firestore_admins',
+          adminRecord: {
+            uid: user.uid,
+            email: user.email || data.email || '',
+            displayName: user.displayName || data.displayName || 'Super Admin',
+            role: 'super_admin',
+            active: true,
+            createdAt: typeof data.createdAt === 'string' ? data.createdAt : new Date().toISOString(),
+          },
+        };
+      }
+      return {
+        authorized: false,
+        source: 'denied',
+        reason: 'Your admin record exists but is inactive or does not hold the super_admin role.',
+      };
+    }
+  } catch {
+    // Firestore rule denial or offline mode — fall through strictly to isolated dev registry if non-prod
+  }
+
+  // 2. Isolated local test/dev registry check (strictly disabled on production hosts)
+  if (isIsolatedAdminAdapterActive()) {
+    const envAllowedUids = ((import.meta as any).env?.VITE_DEV_ADMIN_UIDS || '')
+      .split(',')
+      .map((s: string) => s.trim())
+      .filter(Boolean);
+
+    if (envAllowedUids.includes(user.uid)) {
+      return {
+        authorized: true,
+        source: 'isolated_dev_registry',
+        adminRecord: {
+          uid: user.uid,
+          email: user.email || '',
+          displayName: user.displayName || 'Super Admin (Isolated Dev)',
+          role: 'super_admin',
+          active: true,
+          createdAt: new Date().toISOString(),
+        },
+      };
+    }
+
+    const localRegistry = readStorageJson<Record<string, AdminRecord>>(
+      STORAGE_KEYS.isolatedAdmins,
+      {}
+    );
+    const record = localRegistry[user.uid];
+    if (record && record.role === 'super_admin' && record.active) {
+      return {
+        authorized: true,
+        source: 'isolated_dev_registry',
+        adminRecord: record,
+      };
+    }
+  }
+
+  return {
+    authorized: false,
+    source: 'denied',
+    reason:
+      'Access denied. No active super_admin record was found in admins/{uid} for this authenticated account.',
+  };
+}
+
+// ============================================================================
+// Audit Logging (Isolated Test Adapter — Zero Production Firestore Writes)
+// ============================================================================
+
+const LOGIN_DEDUPE_WINDOW_MS = 5000;
+
+function deduplicateAdminLoginLogs(logs: AuditLogEntry[]): {
+  cleaned: AuditLogEntry[];
+  removedCount: number;
+} {
+  const cleaned: AuditLogEntry[] = [];
+  let removedCount = 0;
+
+  for (const entry of logs) {
+    if (entry.action === 'admin.login') {
+      const entryMs = Date.parse(entry.timestamp);
+      const isDuplicate = cleaned.some((kept) => {
+        if (kept.action !== 'admin.login') return false;
+        if (kept.actorUid !== entry.actorUid || kept.summary !== entry.summary) return false;
+        const keptMs = Date.parse(kept.timestamp);
+        if (!Number.isFinite(entryMs) || !Number.isFinite(keptMs)) {
+          return kept.timestamp === entry.timestamp;
+        }
+        return Math.abs(keptMs - entryMs) <= LOGIN_DEDUPE_WINDOW_MS;
+      });
+      if (isDuplicate) {
+        removedCount++;
+        continue;
+      }
+    }
+    cleaned.push(entry);
+  }
+
+  return { cleaned, removedCount };
+}
+
+export function listAuditLogs(): AuditLogEntry[] {
+  const raw = readStorageJson<AuditLogEntry[]>(STORAGE_KEYS.auditLogs, []);
+  const { cleaned, removedCount } = deduplicateAdminLoginLogs(raw);
+  if (removedCount > 0) {
+    writeStorageJson(STORAGE_KEYS.auditLogs, cleaned);
+  }
+  return cleaned;
+}
+
+export function appendAuditLog(entry: Omit<AuditLogEntry, 'id' | 'timestamp'>): AuditLogEntry {
+  const existing = listAuditLogs();
+  const nowMs = Date.now();
+
+  if (entry.action === 'admin.login') {
+    const recentMatch = existing.find((prev) => {
+      if (prev.action !== 'admin.login') return false;
+      if (prev.actorUid !== entry.actorUid || prev.summary !== entry.summary) return false;
+      const prevMs = Date.parse(prev.timestamp);
+      return Number.isFinite(prevMs) && Math.abs(nowMs - prevMs) <= LOGIN_DEDUPE_WINDOW_MS;
+    });
+    if (recentMatch) {
+      return recentMatch;
+    }
+  }
+
+  const full: AuditLogEntry = {
+    ...entry,
+    id: `log_${nowMs}_${Math.random().toString(36).slice(2, 7)}`,
+    timestamp: new Date(nowMs).toISOString(),
+  };
+  writeStorageJson(STORAGE_KEYS.auditLogs, [full, ...existing].slice(0, 250));
+  return full;
+}
+
+// ============================================================================
+// Categories CRUD (Isolated Test Adapter)
+// ============================================================================
+
+export function listCategories(): CategoryRecord[] {
+  ensureIsolatedCatalogSeeded();
+  const rows = readStorageJson<CategoryRecord[]>(STORAGE_KEYS.categories, SEED_CATEGORIES);
+  return [...rows].sort((a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name));
+}
+
+export function saveCategory(
+  input: Omit<CategoryRecord, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
+  actor: { uid: string; email: string }
+): CategoryRecord {
+  const categories = listCategories();
+  const now = new Date().toISOString();
+  const cleanSlug = slugifyText(input.slug || input.name) || `category-${Date.now()}`;
+  const isUpdate = Boolean(input.id && categories.some((c) => c.id === input.id));
+
+  const record: CategoryRecord = isUpdate
+    ? {
+        ...categories.find((c) => c.id === input.id)!,
+        ...input,
+        id: input.id!,
+        slug: cleanSlug,
+        updatedAt: now,
+      }
+    : {
+        ...input,
+        id: input.id || `cat-${cleanSlug}-${Date.now().toString(36).slice(-4)}`,
+        slug: cleanSlug,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+  const next = isUpdate
+    ? categories.map((c) => (c.id === record.id ? record : c))
+    : [...categories, record];
+
+  writeStorageJson(STORAGE_KEYS.categories, next);
+  appendAuditLog({
+    actorUid: actor.uid,
+    actorEmail: actor.email,
+    action: isUpdate ? 'category.update' : 'category.create',
+    entityType: 'category',
+    entityId: record.id,
+    summary: `${isUpdate ? 'Updated' : 'Created'} category "${record.name}" (${record.status})`,
+  });
+  return record;
+}
+
+export function updateCategoryStatus(
+  id: string,
+  status: PublicationStatus,
+  actor: { uid: string; email: string }
+): CategoryRecord | null {
+  const categories = listCategories();
+  const target = categories.find((c) => c.id === id);
+  if (!target) return null;
+  const updated: CategoryRecord = {
+    ...target,
+    status,
+    updatedAt: new Date().toISOString(),
+  };
+  writeStorageJson(
+    STORAGE_KEYS.categories,
+    categories.map((c) => (c.id === id ? updated : c))
+  );
+  appendAuditLog({
+    actorUid: actor.uid,
+    actorEmail: actor.email,
+    action: 'category.status',
+    entityType: 'category',
+    entityId: id,
+    summary: `Changed category "${target.name}" status to ${status}`,
+  });
+  return updated;
+}
+
+export function deleteCategory(id: string, actor: { uid: string; email: string }): boolean {
+  const categories = listCategories();
+  const target = categories.find((c) => c.id === id);
+  if (!target) return false;
+  writeStorageJson(
+    STORAGE_KEYS.categories,
+    categories.filter((c) => c.id !== id)
+  );
+  appendAuditLog({
+    actorUid: actor.uid,
+    actorEmail: actor.email,
+    action: 'category.delete',
+    entityType: 'category',
+    entityId: id,
+    summary: `Deleted category "${target.name}"`,
+  });
+  return true;
+}
+
+// ============================================================================
+// Exams CRUD (Isolated Test Adapter)
+// ============================================================================
+
+export function listExams(): ExamRecord[] {
+  ensureIsolatedCatalogSeeded();
+  const rows = readStorageJson<ExamRecord[]>(STORAGE_KEYS.exams, SEED_EXAMS);
+  return [...rows].sort((a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name));
+}
+
+export function saveExam(
+  input: Omit<ExamRecord, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
+  actor: { uid: string; email: string }
+): ExamRecord {
+  const exams = listExams();
+  const now = new Date().toISOString();
+  const cleanSlug = slugifyText(input.slug || input.name) || `exam-${Date.now()}`;
+  const isUpdate = Boolean(input.id && exams.some((e) => e.id === input.id));
+
+  const record: ExamRecord = isUpdate
+    ? {
+        ...exams.find((e) => e.id === input.id)!,
+        ...input,
+        id: input.id!,
+        slug: cleanSlug,
+        updatedAt: now,
+      }
+    : {
+        ...input,
+        id: input.id || `exam-${cleanSlug}-${Date.now().toString(36).slice(-4)}`,
+        slug: cleanSlug,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+  const next = isUpdate
+    ? exams.map((e) => (e.id === record.id ? record : e))
+    : [...exams, record];
+
+  writeStorageJson(STORAGE_KEYS.exams, next);
+  appendAuditLog({
+    actorUid: actor.uid,
+    actorEmail: actor.email,
+    action: isUpdate ? 'exam.update' : 'exam.create',
+    entityType: 'exam',
+    entityId: record.id,
+    summary: `${isUpdate ? 'Updated' : 'Created'} exam "${record.name}" (${record.status})`,
+  });
+  return record;
+}
+
+export function updateExamStatus(
+  id: string,
+  status: PublicationStatus,
+  actor: { uid: string; email: string }
+): ExamRecord | null {
+  const exams = listExams();
+  const target = exams.find((e) => e.id === id);
+  if (!target) return null;
+  const updated: ExamRecord = {
+    ...target,
+    status,
+    updatedAt: new Date().toISOString(),
+  };
+  writeStorageJson(
+    STORAGE_KEYS.exams,
+    exams.map((e) => (e.id === id ? updated : e))
+  );
+  appendAuditLog({
+    actorUid: actor.uid,
+    actorEmail: actor.email,
+    action: 'exam.status',
+    entityType: 'exam',
+    entityId: id,
+    summary: `Changed exam "${target.name}" status to ${status}`,
+  });
+  return updated;
+}
+
+export function deleteExam(id: string, actor: { uid: string; email: string }): boolean {
+  const exams = listExams();
+  const target = exams.find((e) => e.id === id);
+  if (!target) return false;
+  writeStorageJson(
+    STORAGE_KEYS.exams,
+    exams.filter((e) => e.id !== id)
+  );
+  appendAuditLog({
+    actorUid: actor.uid,
+    actorEmail: actor.email,
+    action: 'exam.delete',
+    entityType: 'exam',
+    entityId: id,
+    summary: `Deleted exam "${target.name}"`,
+  });
+  return true;
+}
+
+export function resetIsolatedSeedCatalog(actor: { uid: string; email: string }): void {
+  writeStorageJson(STORAGE_KEYS.categories, SEED_CATEGORIES);
+  writeStorageJson(STORAGE_KEYS.exams, SEED_EXAMS);
+  appendAuditLog({
+    actorUid: actor.uid,
+    actorEmail: actor.email,
+    action: 'catalog.seed_reset',
+    entityType: 'catalog',
+    entityId: 'seed-v23',
+    summary: `Reset isolated test catalog to initial 6 categories and 27 exams`,
+  });
+}
+
+// ============================================================================
+// Platform SEO & Website Settings (Isolated Test Adapter)
+// ============================================================================
+
+export function loadPlatformSettings(): PlatformSettingsRecord {
+  ensureIsolatedCatalogSeeded();
+  return readStorageJson<PlatformSettingsRecord>(STORAGE_KEYS.settings, DEFAULT_PLATFORM_SETTINGS);
+}
+
+export function savePlatformSettings(
+  next: Omit<PlatformSettingsRecord, 'updatedAt'>,
+  actor: { uid: string; email: string }
+): PlatformSettingsRecord {
+  const record: PlatformSettingsRecord = {
+    ...next,
+    updatedAt: new Date().toISOString(),
+  };
+  writeStorageJson(STORAGE_KEYS.settings, record);
+  appendAuditLog({
+    actorUid: actor.uid,
+    actorEmail: actor.email,
+    action: 'settings.update',
+    entityType: 'settings',
+    entityId: 'platform-settings',
+    summary: 'Updated website and SEO configuration in isolated test adapter',
+  });
+  return record;
+}
+
+// ============================================================================
+// Real Database Counts ONLY (Zero Fabricated Numbers)
+// ============================================================================
+
+export function getAdminDashboardStats(): AdminDashboardStats {
+  const categories = listCategories();
+  const exams = listExams();
+
+  // Read genuine OMR PYQ papers from isolated test adapter (1 clearly labeled demo paper by default)
+  let omrTotal = 1;
+  let omrPublished = 1;
+  let omrDraft = 0;
+  let omrMock = 0;
+
+  // Read genuine CBT papers from isolated test adapter (1 clearly labeled SSC-style demo CBT paper by default)
+  let cbtTotal = 1;
+  let cbtPublished = 1;
+  let cbtDraft = 0;
+  let cbtMock = 0;
+
+  // Read genuine Question Bank records (24 seeded demonstration SSC questions by default)
+  let questionBankCount = 24;
+
+  // Read genuine Phase 4 Mock Tests (1 seeded demonstration full-length mock by default)
+  let phase4MockCount = 1;
+
+  if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
+    try {
+      const rawPapers = localStorage.getItem('omrwallah_v23_isolated_pyq_papers');
+      if (rawPapers) {
+        const parsed = JSON.parse(rawPapers);
+        if (Array.isArray(parsed)) {
+          omrTotal = parsed.length;
+          omrPublished = parsed.filter((p) => p?.status === 'published').length;
+          omrDraft = parsed.filter((p) => p?.status === 'draft').length;
+          omrMock = parsed.filter((p) => p?.paperType === 'mock').length;
+        }
+      }
+    } catch {
+      // Keep default seeded demo OMR count (1)
+    }
+
+    try {
+      const rawCbtPapers = localStorage.getItem('omrwallah_v23_isolated_cbt_papers');
+      if (rawCbtPapers) {
+        const parsed = JSON.parse(rawCbtPapers);
+        if (Array.isArray(parsed)) {
+          cbtTotal = parsed.length;
+          cbtPublished = parsed.filter((p) => p?.status === 'published').length;
+          cbtDraft = parsed.filter((p) => p?.status === 'draft').length;
+          cbtMock = parsed.filter((p) => p?.paperType === 'mock').length;
+        }
+      }
+    } catch {
+      // Keep default seeded demo CBT count (1)
+    }
+
+    try {
+      const rawQuestions = localStorage.getItem('omrwallah_v23_isolated_question_bank');
+      if (rawQuestions) {
+        const parsed = JSON.parse(rawQuestions);
+        if (Array.isArray(parsed)) {
+          questionBankCount = parsed.length;
+        }
+      }
+    } catch {
+      // Keep default seeded demo Question Bank count (24)
+    }
+
+    try {
+      const rawMocks = localStorage.getItem('omrwallah_v23_isolated_mock_tests');
+      if (rawMocks) {
+        const parsed = JSON.parse(rawMocks);
+        if (Array.isArray(parsed)) {
+          phase4MockCount = parsed.length;
+        }
+      }
+    } catch {
+      // Keep default seeded demo Mock Test count (1)
+    }
+  }
+
+  // Read genuine locally recorded practice attempts (deduplicated, zero fabricated counts)
+  const attemptIds = new Set<string>();
+  if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
+    try {
+      const rawResults = localStorage.getItem('omrwallah_test_results');
+      if (rawResults) {
+        const parsed = JSON.parse(rawResults);
+        if (Array.isArray(parsed)) {
+          parsed.forEach((r, idx) => attemptIds.add(String(r?.attemptId || r?.id || `legacy-${idx}`)));
+        }
+      }
+    } catch {}
+    try {
+      const rawPyqResults = localStorage.getItem('omrwallah_v23_isolated_pyq_attempts');
+      if (rawPyqResults) {
+        const parsed = JSON.parse(rawPyqResults);
+        if (Array.isArray(parsed)) {
+          parsed.forEach((r, idx) => attemptIds.add(String(r?.attemptId || r?.id || `pyq-${idx}`)));
+        }
+      }
+    } catch {}
+    try {
+      const rawCbtResults = localStorage.getItem('omrwallah_v23_isolated_cbt_attempts');
+      if (rawCbtResults) {
+        const parsed = JSON.parse(rawCbtResults);
+        if (Array.isArray(parsed)) {
+          parsed.forEach((r, idx) => attemptIds.add(String(r?.attemptId || r?.id || `cbt-${idx}`)));
+        }
+      }
+    } catch {}
+  }
+
+  return {
+    totalCategories: categories.length,
+    publishedCategories: categories.filter((c) => c.status === 'published').length,
+    totalExams: exams.length,
+    publishedExams: exams.filter((e) => e.status === 'published').length,
+    totalPapers: omrTotal + cbtTotal,
+    publishedPapers: omrPublished + cbtPublished,
+    draftPapers: omrDraft + cbtDraft,
+    omrPapers: omrTotal,
+    cbtPapers: cbtTotal,
+    mockTests: phase4MockCount + omrMock + cbtMock,
+    questionBankCount,
+    registeredStudents: 0,
+    completedAttempts: attemptIds.size,
+  };
+}
+

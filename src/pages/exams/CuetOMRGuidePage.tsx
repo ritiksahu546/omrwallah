@@ -119,11 +119,11 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
         />
 
         <div className="text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-violet-100 text-violet-800 text-xs font-extrabold">
+          <div className="ow-kicker inline-flex items-center gap-2">
             <Sparkles className="w-3.5 h-3.5" />
             <span>UNIVERSITY ENTRANCE PREP • 50 COMPULSORY QUESTIONS • 60 MINS</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
             CUET UG 50-Question OMR Practice Sheet &amp; Exam Guide
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
@@ -136,7 +136,7 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
                   onNavigate('creator');
                 }
               }}
-              className="text-violet-700 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold hover:underline"
             >
               OMR Sheet Creator
             </a>{' '}
@@ -149,7 +149,7 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
                   onNavigate('templates');
                 }
               }}
-              className="text-violet-700 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold hover:underline"
             >
               free OMR sheet templates
             </a>
@@ -159,7 +159,7 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
             <a
               href="/pdfs/omr-sheet-50-questions.pdf"
               download="omr-sheet-50-questions.pdf"
-              className="px-6 py-3 bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center gap-2"
+              className="px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center gap-2"
             >
               <span>Download 50Q Practice PDF</span>
               <Download className="w-4 h-4" />
@@ -173,7 +173,7 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
                   else onNavigate('creator');
                 }
               }}
-              className="px-6 py-3 bg-white hover:bg-slate-100 text-violet-700 font-bold text-sm rounded-xl border border-violet-200 shadow-xs transition"
+              className="px-6 py-3 bg-white hover:bg-indigo-50 text-[#1E1B4B] font-bold text-sm rounded-xl border border-indigo-200 shadow-xs transition"
             >
               Customize 50Q CUET Sheet
             </a>
@@ -205,7 +205,7 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               CUET UG Exam Pattern (50 Compulsory Questions per Paper • 60 Minutes)
             </h2>
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-violet-800 bg-violet-50 border border-violet-200 px-3 py-1 rounded-lg">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E1B4B] bg-indigo-50 border border-indigo-200/80 px-3 py-1 rounded-lg">
               <Clock className="w-3.5 h-3.5" />
               <span>60 Mins per Paper • 250 Marks • +5 / -1</span>
             </span>
@@ -254,17 +254,17 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <span className="text-xs font-bold text-violet-700 uppercase">Section I: Languages</span>
+              <span className="text-xs font-bold text-[#1E1B4B] uppercase">Section I: Languages</span>
               <h3 className="font-bold text-slate-900 text-base">50 Compulsory Questions</h3>
               <p className="text-xs text-slate-600">Reading comprehension, literary aptitude, and verbal ability in 60 minutes (250 marks).</p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <span className="text-xs font-bold text-violet-700 uppercase">Section II: Domain Subjects</span>
+              <span className="text-xs font-bold text-[#1E1B4B] uppercase">Section II: Domain Subjects</span>
               <h3 className="font-bold text-slate-900 text-base">50 Compulsory Questions</h3>
               <p className="text-xs text-slate-600">Class 12 NCERT syllabus subjects (Physics, Economics, Accountancy, History, Biology, etc.) in 60 minutes.</p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <span className="text-xs font-bold text-violet-700 uppercase">Section III: General Aptitude</span>
+              <span className="text-xs font-bold text-[#1E1B4B] uppercase">Section III: General Aptitude</span>
               <h3 className="font-bold text-slate-900 text-base">50 Compulsory Questions</h3>
               <p className="text-xs text-slate-600">Quantitative reasoning, logical &amp; analytical reasoning, general knowledge, and current affairs.</p>
             </div>
@@ -274,7 +274,7 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
         {/* Marking Scheme & Score Calculation */}
         <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5">
           <div className="flex items-center gap-2.5">
-            <Calculator className="w-5 h-5 text-violet-600" />
+            <Calculator className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               CUET UG Marking Scheme (+5 / -1) &amp; Score Targets
             </h2>
@@ -312,7 +312,7 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
                     onNavigate('practice');
                   }
                 }}
-                className="text-violet-700 font-bold hover:underline"
+                className="text-[#1E1B4B] font-bold hover:underline"
               >
                 Online OMR Practice Portal
               </a>{' '}
@@ -324,7 +324,7 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
         {/* 60-Minute Pacing & Classroom Usage Guide */}
         <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5">
           <div className="flex items-center gap-2.5">
-            <ClipboardCheck className="w-5 h-5 text-violet-600" />
+            <ClipboardCheck className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               60-Minute CUET Mock Strategy &amp; Classroom OMR Tips
             </h2>
@@ -345,7 +345,7 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
               <h3 className="font-bold text-slate-900 flex items-center gap-1.5">
-                <Printer className="w-4 h-4 text-violet-600" />
+                <Printer className="w-4 h-4 text-[#1E1B4B]" />
                 <span>Ideal for Class 12 School Mock Series</span>
               </h3>
               <p>
@@ -358,7 +358,7 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
                       onNavigate('omr-sheet-for-schools');
                     }
                   }}
-                  className="text-violet-700 font-bold hover:underline"
+                  className="text-[#1E1B4B] font-bold hover:underline"
                 >
                   OMR Sheet for Schools
                 </a>{' '}
@@ -367,8 +367,8 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
             </div>
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-slate-600 bg-violet-50/60 border border-violet-200 rounded-xl p-3.5">
-            <CheckCircle2 className="w-4 h-4 text-violet-700 shrink-0" />
+          <div className="flex items-center gap-2 text-xs text-slate-600 bg-indigo-50/60 border border-indigo-200/80 rounded-xl p-3.5">
+            <CheckCircle2 className="w-4 h-4 text-[#1E1B4B] shrink-0" />
             <span>
               <strong>Print Tip:</strong> Print the 50-question CUET practice PDF on 75–80 GSM white A4 paper in monochrome black-and-white at 100% scale so both 25-question columns stay crisp and easy to evaluate.
             </span>
@@ -377,7 +377,7 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
 
         <section className="space-y-4">
           <div className="flex items-center gap-2">
-            <HelpCircle className="w-5 h-5 text-violet-600" />
+            <HelpCircle className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               Frequently Asked Questions About CUET OMR Practice Sheets
             </h2>
@@ -400,9 +400,9 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
           onNavigate={onNavigate}
         />
 
-        <div className="p-6 sm:p-8 bg-violet-700 rounded-2xl text-white text-center space-y-4 shadow-md">
-          <h2 className="text-2xl sm:text-3xl font-black">Generate CUET 50-Question Mock Sheet</h2>
-          <p className="text-sm sm:text-base text-violet-100 max-w-xl mx-auto">
+        <div className="ow-card bg-indigo-50/60 border-indigo-200/80 p-6 sm:p-8 text-center space-y-4">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Generate CUET 50-Question Mock Sheet</h2>
+          <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto">
             Get instant print-ready A4 PDFs for your Language, Domain Subject, and General Aptitude mock tests.
           </p>
           <a
@@ -414,7 +414,7 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
                 else onNavigate('creator');
               }
             }}
-            className="inline-block px-6 py-3 bg-white text-violet-800 hover:bg-violet-50 font-bold text-sm rounded-xl transition shadow-xs"
+            className="inline-block px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-sm rounded-xl transition shadow-xs"
           >
             Create CUET Practice Sheet
           </a>

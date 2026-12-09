@@ -1,20 +1,18 @@
 export interface AppSettings {
-  scannerSensitivity: 'lenient' | 'medium' | 'strict';
-  autoStraighten: boolean;
   defaultPaperSize: 'A4' | 'Letter' | 'Legal';
   defaultMarkingCorrect: number;
   defaultMarkingWrong: number;
+  autoAdvance: boolean;
   autoSaveCreator: boolean;
   emailReports: boolean;
   instantAlerts: boolean;
 }
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
-  scannerSensitivity: 'medium',
-  autoStraighten: true,
   defaultPaperSize: 'A4',
   defaultMarkingCorrect: 4,
   defaultMarkingWrong: -1,
+  autoAdvance: false,
   autoSaveCreator: true,
   emailReports: true,
   instantAlerts: true,

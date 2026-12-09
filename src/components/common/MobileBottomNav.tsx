@@ -22,18 +22,23 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   const isResults = currentRoute === 'results';
   const isProfile = currentRoute === 'profile';
 
-  // Do not render bottom site navigation during active practice exam to prevent control conflicts
-  if (currentRoute === 'practice') {
+  // Hide mobile bottom navigation during active exam/practice workspaces so it never overlaps controls
+  if (
+    currentRoute === 'practice' ||
+    currentRoute === 'pyq/local-practice' ||
+    currentRoute.endsWith('/practice') ||
+    currentRoute.endsWith('/attempt')
+  ) {
     return null;
   }
 
   return (
     <nav
       aria-label="Mobile Navigation Bar"
-      className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] md:hidden pb-[max(0.25rem,env(safe-area-inset-bottom))]"
+      className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] md:hidden pb-[max(0.25rem,env(safe-area-inset-bottom))]"
     >
       <div className="grid grid-cols-5 items-end px-2 pt-1 pb-1.5">
-        {/* 1. Dashboard (for logged-in user) or Home (for visitors) */}
+        {/* 1. Dashboard (signed-in) or Home (visitors) */}
         <button
           type="button"
           onClick={() => onNavigate(user ? 'dashboard' : 'home')}
@@ -41,7 +46,9 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         >
           <div
             className={`p-1 transition-transform group-active:scale-90 ${
-              (user ? isDashboard : isHome) ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'
+              (user ? isDashboard : isHome)
+                ? 'text-[#1E1B4B]'
+                : 'text-slate-400 group-hover:text-slate-600'
             }`}
           >
             {user ? (
@@ -52,29 +59,31 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           </div>
           <span
             className={`text-[11px] tracking-tight transition-colors ${
-              (user ? isDashboard : isHome) ? 'text-blue-600 font-bold' : 'text-slate-500 font-medium'
+              (user ? isDashboard : isHome)
+                ? 'text-[#1E1B4B] font-bold'
+                : 'text-slate-500 font-medium'
             }`}
           >
             {user ? 'Dashboard' : 'Home'}
           </span>
         </button>
 
-        {/* 2. Create (Elevated circular action button) */}
+        {/* 2. Create (Elevated circular accent button) */}
         <button
           type="button"
           onClick={() => onNavigate('creator')}
           className="flex flex-col items-center justify-center -mt-3.5 cursor-pointer group"
         >
           <div
-            className={`w-11 h-11 rounded-full bg-gradient-to-tr from-blue-700 to-blue-500 text-white flex items-center justify-center shadow-md shadow-blue-500/30 border-3 border-white transition-transform group-active:scale-90 ${
-              isCreate ? 'ring-2 ring-blue-600 ring-offset-1' : ''
+            className={`w-11 h-11 rounded-full bg-[#C2410C] hover:bg-[#9A3412] text-white flex items-center justify-center shadow-md shadow-orange-900/20 border-3 border-white transition-transform group-active:scale-90 ${
+              isCreate ? 'ring-2 ring-[#C2410C] ring-offset-1' : ''
             }`}
           >
             <FileEdit className="w-4.5 h-4.5 stroke-[2.4]" />
           </div>
           <span
             className={`text-[11px] mt-0.5 tracking-tight ${
-              isCreate ? 'text-blue-700 font-extrabold' : 'text-blue-600 font-bold'
+              isCreate ? 'text-[#C2410C] font-extrabold' : 'text-[#1E1B4B] font-bold'
             }`}
           >
             Create
@@ -89,14 +98,14 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         >
           <div
             className={`p-1 transition-transform group-active:scale-90 ${
-              isPractice ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'
+              isPractice ? 'text-[#1E1B4B]' : 'text-slate-400 group-hover:text-slate-600'
             }`}
           >
             <BookOpen className="w-5 h-5 stroke-[2.2]" />
           </div>
           <span
             className={`text-[11px] tracking-tight transition-colors ${
-              isPractice ? 'text-blue-600 font-bold' : 'text-slate-500 font-medium'
+              isPractice ? 'text-[#1E1B4B] font-bold' : 'text-slate-500 font-medium'
             }`}
           >
             Practice
@@ -111,14 +120,14 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         >
           <div
             className={`p-1 transition-transform group-active:scale-90 ${
-              isResults ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'
+              isResults ? 'text-[#1E1B4B]' : 'text-slate-400 group-hover:text-slate-600'
             }`}
           >
             <Award className="w-5 h-5 stroke-[2.2]" />
           </div>
           <span
             className={`text-[11px] tracking-tight transition-colors ${
-              isResults ? 'text-blue-600 font-bold' : 'text-slate-500 font-medium'
+              isResults ? 'text-[#1E1B4B] font-bold' : 'text-slate-500 font-medium'
             }`}
           >
             Results
@@ -141,14 +150,14 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         >
           <div
             className={`p-1 transition-transform group-active:scale-90 ${
-              (user && isProfile) ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'
+              user && isProfile ? 'text-[#1E1B4B]' : 'text-slate-400 group-hover:text-slate-600'
             }`}
           >
             <User className="w-5 h-5 stroke-[2.2]" />
           </div>
           <span
             className={`text-[11px] tracking-tight transition-colors ${
-              (user && isProfile) ? 'text-blue-600 font-bold' : 'text-slate-500 font-medium'
+              user && isProfile ? 'text-[#1E1B4B] font-bold' : 'text-slate-500 font-medium'
             }`}
           >
             {user ? 'Profile' : 'Sign In'}

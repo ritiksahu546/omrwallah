@@ -1,0 +1,546 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  BookOpen,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  FileText,
+  Filter,
+  FolderUp,
+  Languages,
+  PlayCircle,
+  Search,
+  ShieldCheck,
+} from 'lucide-react';
+import { listExams } from '../../services/adminDataService';
+import { listPublishedPYQPapers } from '../../services/pyqDataService';
+import { PYQPaperRecord } from '../../types/pyq';
+
+interface PYQLibraryPageProps {
+  examSlug?: string;
+  initialSearchQuery?: string;
+  onNavigate: (route: string) => void;
+}
+
+const ITEMS_PER_PAGE = 9;
+
+export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
+  examSlug,
+  initialSearchQuery = '',
+  onNavigate,
+}) => {
+  const [search, setSearch] = useState(initialSearchQuery);
+  const [selectedExamSlug, setSelectedExamSlug] = useState<string>(examSlug || 'all');
+  const [selectedYear, setSelectedYear] = useState<string>('all');
+  const [selectedLanguage, setSelectedLanguage] = useState<string>('All');
+  const [page, setPage] = useState<number>(1);
+
+  useEffect(() => {
+    setSearch(initialSearchQuery);
+    setPage(1);
+  }, [initialSearchQuery]);
+
+  useEffect(() => {
+    setSelectedExamSlug(examSlug || 'all');
+    setPage(1);
+  }, [examSlug]);
+
+  const exams = useMemo(() => listExams().filter((e) => e.status === 'published'), []);
+  const activeExam = useMemo(
+    () => (examSlug ? exams.find((e) => e.slug === examSlug) || null : null),
+    [exams, examSlug]
+  );
+
+  // Strictly read ONLY published papers resolved to immutable snapshots
+  const allPublished = useMemo(
+    () => listPublishedPYQPapers(examSlug ? { examSlug } : undefined),
+    [examSlug]
+  );
+
+  const availableYears = useMemo(() => {
+    const years = Array.from(new Set<number>(allPublished.map((p) => p.year))).sort((a, b) => b - a);
+    return years;
+  }, [allPublished]);
+
+  const effectiveExamFilter = examSlug || selectedExamSlug;
+
+  const filteredPapers = useMemo(() => {
+    return allPublished.filter((p) => {
+      if (effectiveExamFilter !== 'all' && p.examSlug !== effectiveExamFilter) return false;
+      if (selectedYear !== 'all' && String(p.year) !== selectedYear) return false;
+      if (selectedLanguage !== 'All' && p.language !== selectedLanguage) return false;
+      if (search.trim()) {
+        const q = search.trim().toLowerCase();
+        const hay = [
+          p.title,
+          p.hindiTitle,
+          p.englishTitle,
+          p.examName,
+          p.examSlug,
+          p.paperCode,
+          String(p.year),
+          p.shift,
+          ...(p.tags || []),
+          ...(p.sections || []).flatMap((s) => [s.name, s.subject]),
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [allPublished, effectiveExamFilter, selectedYear, selectedLanguage, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredPapers.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedPapers = filteredPapers.slice(
+    (safePage - 1) * ITEMS_PER_PAGE,
+    safePage * ITEMS_PER_PAGE
+  );
+
+  const handleFilterChange = (updater: () => void) => {
+    updater();
+    setPage(1);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] pb-20">
+      {/* Header Band */}
+      <section className="bg-white border-b border-slate-200/90">
+        <div className="ow-container py-9 sm:py-12">
+          {/* Breadcrumbs */}
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-500 mb-4">
+            <button
+              type="button"
+              onClick={() => onNavigate('home')}
+              className="hover:text-[#1E1B4B] font-medium cursor-pointer"
+            >
+              Home
+            </button>
+            <span>/</span>
+            {activeExam ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('pyq')}
+                  className="hover:text-[#1E1B4B] font-medium cursor-pointer"
+                >
+                  PYQ Library
+                </button>
+                <span>/</span>
+                <span className="text-slate-900 font-semibold">{activeExam.name}</span>
+              </>
+            ) : (
+              <span className="text-slate-900 font-semibold">PYQ Library</span>
+            )}
+          </nav>
+
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+            <div className="max-w-3xl">
+              <div className="inline-flex items-center gap-2 ow-kicker mb-2">
+                <BookOpen className="w-4 h-4" />
+                <span>100% Free Student Practice</span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight">
+                {activeExam
+                  ? `${activeExam.name} OMR Practice Papers & PYQ Library`
+                  : 'OMR PYQ Library & Split-View Exam Practice'}
+              </h1>
+              <p className="text-sm sm:text-base text-slate-600 mt-3 leading-relaxed">
+                {activeExam
+                  ? `${activeExam.englishName} — Practice published question papers side by side with a timed Digital OMR bubble sheet, instant scoring, and downloadable Result PDF. Every student feature is completely free.`
+                  : 'Read question paper PDFs side by side with a realistic Digital OMR sheet, automatic exam timer, section-wise scorecards, and PDF result downloads — completely free for every student.'}
+              </p>
+            </div>
+
+            {/* Local PDF CTA */}
+            <div className="bg-indigo-50/75 border border-indigo-200/90 rounded-2xl p-4 sm:p-5 lg:max-w-sm shrink-0">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#1E1B4B] text-white flex items-center justify-center shrink-0">
+                  <FolderUp className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-slate-900">
+                    Have Your Own Question Paper PDF?
+                  </div>
+                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                    Open any local PDF directly in your browser alongside a timed Digital OMR sheet.
+                    Never uploaded to any server.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('pyq/local-practice')}
+                    className="mt-3 px-3.5 py-2 ow-btn-brand text-xs"
+                  >
+                    Open Local PDF Practice
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Exam Pattern Strip when viewing a specific exam hub */}
+          {activeExam && (
+            <div className="mt-7 pt-5 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3.5 text-xs">
+              <div className="bg-slate-50 border border-slate-200/90 rounded-xl px-4 py-3">
+                <div className="text-slate-500">Standard Duration</div>
+                <div className="font-bold text-slate-900 mt-0.5 tabular-nums">
+                  {activeExam.defaultDurationMinutes} min
+                </div>
+              </div>
+              <div className="bg-slate-50 border border-slate-200/90 rounded-xl px-4 py-3">
+                <div className="text-slate-500">Supported Modes</div>
+                <div className="font-bold text-slate-900 mt-0.5 uppercase">
+                  {activeExam.supportedModes.join(' / ')}
+                </div>
+              </div>
+              <div className="bg-slate-50 border border-slate-200/90 rounded-xl px-4 py-3">
+                <div className="text-slate-500">Published Papers Here</div>
+                <div className="font-bold text-[#1E1B4B] tabular-nums mt-0.5">
+                  {`${allPublished.length} Free Paper${allPublished.length === 1 ? '' : 's'}`}
+                </div>
+              </div>
+              <div className="bg-slate-50 border border-slate-200/90 rounded-xl px-4 py-3">
+                <div className="text-slate-500">Access Fee</div>
+                <div className="font-bold text-[#1E1B4B] mt-0.5">FREE (No Login Required)</div>
+              </div>
+            </div>
+          )}
+          <div className="mt-6 p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <strong className="text-slate-900">Independent Educational Platform:</strong> Not
+              affiliated with CBSE, NTA, SSC, UPSC, or any exam authority. Third-party papers are
+              published only with documented authorization or as official-source reference links.
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigate('copyright-policy')}
+              className="text-[#1E1B4B] font-bold hover:text-[#C2410C] hover:underline shrink-0 cursor-pointer"
+            >
+              Copyright &amp; Content Removal Policy →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Main Content */}
+      <div className="ow-container pt-8 space-y-7">
+        {/* Search & Filter Bar */}
+        <div className="ow-card p-4 sm:p-5 flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
+          <div className="relative flex-1 max-w-lg">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => handleFilterChange(() => setSearch(e.target.value))}
+              placeholder="Search papers by exam, title, year, or paper code..."
+              className="w-full pl-10 pr-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-[#1E1B4B]"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 mr-1">
+              <Filter className="w-3.5 h-3.5" />
+              Filter:
+            </span>
+
+            {!examSlug && (
+              <select
+                aria-label="Filter by exam"
+                value={selectedExamSlug}
+                onChange={(e) => handleFilterChange(() => setSelectedExamSlug(e.target.value))}
+                className="px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl text-slate-700"
+              >
+                <option value="all">All Exams</option>
+                {exams.map((ex) => (
+                  <option key={ex.id} value={ex.slug}>
+                    {ex.name}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <select
+              aria-label="Filter by year"
+              value={selectedYear}
+              onChange={(e) => handleFilterChange(() => setSelectedYear(e.target.value))}
+              className="px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl text-slate-700"
+            >
+              <option value="all">All Years</option>
+              {availableYears.map((yr) => (
+                <option key={yr} value={String(yr)}>
+                  {yr}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter by language"
+              value={selectedLanguage}
+              onChange={(e) => handleFilterChange(() => setSelectedLanguage(e.target.value))}
+              className="px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl text-slate-700"
+            >
+              <option value="All">All Languages</option>
+              <option value="Bilingual">Bilingual</option>
+              <option value="English">English</option>
+              <option value="Hindi">Hindi</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Results Count */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <span>
+            Showing <strong className="text-slate-900 tabular-nums">{paginatedPapers.length}</strong>{' '}
+            of <strong className="text-slate-900 tabular-nums">{filteredPapers.length}</strong>{' '}
+            published paper{filteredPapers.length === 1 ? '' : 's'}
+          </span>
+          {activeExam && (
+            <button
+              type="button"
+              onClick={() => onNavigate('pyq')}
+              className="text-[#1E1B4B] hover:text-[#C2410C] font-bold hover:underline cursor-pointer"
+            >
+              View All Exams in PYQ Library →
+            </button>
+          )}
+        </div>
+
+        {/* Paper Cards Grid OR Helpful Empty State */}
+        {paginatedPapers.length === 0 ? (
+          <div className="ow-card p-8 sm:p-10 text-center max-w-2xl mx-auto">
+            <div className="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-100 text-[#1E1B4B] flex items-center justify-center mx-auto mb-3.5">
+              <FileText className="w-6 h-6" />
+            </div>
+            <h2 className="text-lg font-extrabold text-slate-900">
+              {search.trim()
+                ? `No Published Papers Matched "${search.trim()}"`
+                : activeExam
+                ? `No Verified ${activeExam.name} Official PYQ Published Yet`
+                : 'No Matching Published Papers Found'}
+            </h2>
+            <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+              {search.trim()
+                ? 'Try a different exam name, year, or paper code, clear your search filter, or practice immediately with your own question paper PDF in private local mode.'
+                : 'OMRWallah never fabricates official previous year papers or answer keys. Official question papers are added only after authorization and answer-key verification. Meanwhile, you can immediately practice with your own downloaded PDF in private local mode.'}
+            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              {search.trim() && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setPage(1);
+                    onNavigate(examSlug ? `pyq/${examSlug}` : 'pyq');
+                  }}
+                  className="px-4 py-2.5 ow-btn-secondary text-sm"
+                >
+                  Clear Search Filter
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onNavigate('pyq/local-practice')}
+                className="px-4 py-2.5 ow-btn-primary text-sm"
+              >
+                <FolderUp className="w-4 h-4" />
+                Practice With Your Own Local PDF
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('templates')}
+                className="px-4 py-2.5 ow-btn-secondary text-sm"
+              >
+                Browse Printable OMR Templates
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {paginatedPapers.map((paper) => (
+              <PaperCard key={paper.id} paper={paper} onNavigate={onNavigate} />
+            ))}
+          </div>
+        )}
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-center gap-2 pt-2">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage(safePage - 1)}
+              className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              Previous
+            </button>
+            <span className="text-xs font-semibold text-slate-600 tabular-nums px-2">
+              Page {safePage} of {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage(safePage + 1)}
+              className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+            >
+              Next
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {/* Exam Directory & Internal SEO Links */}
+        <section className="ow-card p-6 sm:p-7 mt-8">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
+            <div>
+              <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+                Explore Exam Guides &amp; OMR Resources
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Jump directly to printable OMR templates, custom A4 OMR Creator, or exam-specific
+                practice guides.
+              </p>
+            </div>
+            <div className="inline-flex items-center gap-1.5 text-xs text-[#1E1B4B] font-bold">
+              <ShieldCheck className="w-4 h-4 text-[#C2410C]" />
+              All Student Tools 100% Free
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+            {[
+              { label: 'CTET PYQ Hub', route: 'pyq/ctet' },
+              { label: 'CTET OMR Sheet', route: 'ctet-omr-sheet' },
+              { label: 'NEET 180Q OMR', route: 'neet-omr-sheet' },
+              { label: 'SSC 100Q OMR', route: 'ssc-omr-sheet' },
+              { label: 'OMR Templates PDF', route: 'templates' },
+              { label: 'OMR Sheet Creator', route: 'creator' },
+            ].map((item) => (
+              <button
+                key={item.route}
+                type="button"
+                onClick={() => onNavigate(item.route)}
+                className="text-left px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-indigo-300 hover:bg-indigo-50/50 font-semibold text-slate-800 hover:text-[#1E1B4B] transition-colors flex items-center justify-between gap-1 cursor-pointer"
+              >
+                <span className="truncate">{item.label}</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+};
+
+const PaperCard: React.FC<{
+  paper: PYQPaperRecord;
+  onNavigate: (route: string) => void;
+}> = ({ paper, onNavigate }) => {
+  const isDemo = paper.isDemonstration || paper.paperType === 'demonstration';
+  const isMock = !isDemo && paper.paperType === 'mock';
+  const isOfficialLinkOnly =
+    paper.pdfSourceType === 'none' || paper.redistributionPermission === 'official_link_only';
+  const detailRoute = `pyq/${paper.examSlug}/${paper.slug}`;
+  const practiceRoute = `pyq/${paper.examSlug}/${paper.slug}/practice`;
+
+  return (
+    <article className="ow-card-interactive flex flex-col overflow-hidden">
+      {isDemo && (
+        <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 flex items-center gap-2 text-[11px] font-bold text-amber-900">
+          <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+          <span>Demonstration / Sample — Not an Official PYQ</span>
+        </div>
+      )}
+      {isMock && (
+        <div className="bg-indigo-50/90 border-b border-indigo-200 px-4 py-2 flex items-center gap-2 text-[11px] font-bold text-[#1E1B4B]">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#1E1B4B] shrink-0" />
+          <span>Original Practice Mock — Not an Official PYQ</span>
+        </div>
+      )}
+      {!isDemo && !isMock && isOfficialLinkOnly && (
+        <div className="bg-slate-100 border-b border-slate-200 px-4 py-2 flex items-center gap-2 text-[11px] font-bold text-slate-700">
+          <FileText className="w-3.5 h-3.5 text-[#1E1B4B] shrink-0" />
+          <span>Official PYQ Reference • Official Source Link Only</span>
+        </div>
+      )}
+
+      <div className="p-6 flex-1 flex flex-col">
+        <div className="flex items-center justify-between gap-2 text-xs mb-2.5">
+          <span className="font-bold text-[#1E1B4B] uppercase tracking-wide">
+            {paper.examName} • {paper.examMode.toUpperCase()}
+          </span>
+          <span className="font-bold text-[#1E1B4B] bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-md text-[11px]">
+            FREE
+          </span>
+        </div>
+
+        <h2 className="text-base font-extrabold text-slate-900 leading-snug">
+          <button
+            type="button"
+            onClick={() => onNavigate(detailRoute)}
+            className="text-left hover:text-[#1E1B4B] transition-colors cursor-pointer"
+          >
+            {paper.title}
+          </button>
+        </h2>
+
+        {paper.hindiTitle && (
+          <p className="text-xs text-slate-500 mt-1 line-clamp-1">{paper.hindiTitle}</p>
+        )}
+
+        <div className="mt-4 pt-3.5 border-t border-slate-100 grid grid-cols-2 gap-y-2 gap-x-3 text-xs text-slate-600">
+          <div className="flex items-center gap-1.5">
+            <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <span className="tabular-nums font-medium text-slate-800">
+              {paper.totalQuestions} Qs • {paper.totalMarks} Marks
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <span className="tabular-nums font-medium text-slate-800">
+              {paper.durationMinutes} min
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <span className="tabular-nums">{paper.year}</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <Languages className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <span>{paper.language}</span>
+          </div>
+        </div>
+
+        <div className="mt-3 text-[11px] text-slate-500 tabular-nums">
+          Marking: <strong className="text-slate-700">+{paper.marksPerCorrect}</strong> correct /{' '}
+          <strong className="text-slate-700">-{Math.abs(paper.negativeMarks)}</strong> incorrect
+        </div>
+
+        <div className="mt-5 pt-3.5 border-t border-slate-100 flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => onNavigate(practiceRoute)}
+            className="flex-1 px-3.5 py-2.5 ow-btn-primary text-xs"
+          >
+            <PlayCircle className="w-4 h-4" />
+            Start Free Practice
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate(detailRoute)}
+            className="px-3.5 py-2.5 ow-btn-secondary text-xs"
+          >
+            Details
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+};

@@ -1,0 +1,428 @@
+import React, { useEffect } from 'react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Download,
+  ExternalLink,
+  FileText,
+  Info,
+  Languages,
+  PlayCircle,
+  ShieldCheck,
+} from 'lucide-react';
+import { getPublishedPYQPaperBySlug } from '../../services/pyqDataService';
+import { describeDroppedPolicy } from '../../utils/unifiedScoringEngine';
+import { trackOMREvent } from '../../utils/analytics';
+import { BookmarkButton } from '../../components/common/BookmarkButton';
+
+interface PYQPaperDetailPageProps {
+  examSlug: string;
+  paperSlug: string;
+  onNavigate: (route: string) => void;
+}
+
+export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
+  examSlug,
+  paperSlug,
+  onNavigate,
+}) => {
+  const paper = getPublishedPYQPaperBySlug(examSlug, paperSlug);
+
+  useEffect(() => {
+    if (!paper) return;
+    trackOMREvent('pyq_viewed', {
+      exam_id: paper.examId,
+      exam_category: paper.categoryId,
+      paper_id: paper.id,
+      paper_type: paper.paperType,
+      exam_mode: paper.examMode,
+      question_count: paper.totalQuestions,
+    });
+  }, [paper]);
+
+  if (!paper) {
+    return (
+      <div className="min-h-[65vh] bg-[#F8FAFC] flex items-center justify-center px-4 py-16">
+        <div className="max-w-lg w-full ow-card p-8 text-center">
+          <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center mx-auto mb-3">
+            <AlertTriangle className="w-6 h-6" />
+          </div>
+          <h1 className="text-xl font-extrabold text-slate-900">Paper Unavailable</h1>
+          <p className="text-sm text-slate-600 mt-2">
+            This question paper is either unpublished, archived, or does not exist in the public
+            PYQ Library.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => onNavigate('pyq')}
+              className="px-4 py-2.5 ow-btn-primary text-sm"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to PYQ Library
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('pyq/local-practice')}
+              className="px-4 py-2.5 ow-btn-secondary text-sm"
+            >
+              Practice Local PDF
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const isDemo = paper.isDemonstration || paper.paperType === 'demonstration';
+  const isMockOrPractice = paper.paperType === 'mock' || paper.paperType === 'practice';
+  const isOfficialLinkOnly =
+    paper.pdfSourceType === 'none' || paper.redistributionPermission === 'official_link_only';
+  const pdfHref =
+    paper.pdfSourceType === 'none'
+      ? ''
+      : paper.pdfSourceType === 'external'
+      ? paper.externalPdfUrl
+      : paper.pdfUrl;
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] pb-20">
+      {/* Header Band */}
+      <section className="bg-white border-b border-slate-200/90">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-10">
+          {/* Breadcrumbs */}
+          <nav
+            aria-label="Breadcrumb"
+            className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 mb-4"
+          >
+            <button
+              type="button"
+              onClick={() => onNavigate('home')}
+              className="hover:text-[#1E1B4B] font-medium cursor-pointer"
+            >
+              Home
+            </button>
+            <span>/</span>
+            <button
+              type="button"
+              onClick={() => onNavigate('pyq')}
+              className="hover:text-[#1E1B4B] font-medium cursor-pointer"
+            >
+              PYQ Library
+            </button>
+            <span>/</span>
+            <button
+              type="button"
+              onClick={() => onNavigate(`pyq/${paper.examSlug}`)}
+              className="hover:text-[#1E1B4B] font-medium cursor-pointer"
+            >
+              {paper.examName}
+            </button>
+            <span>/</span>
+            <span className="text-slate-900 font-semibold truncate max-w-xs">{paper.title}</span>
+          </nav>
+
+          {/* Prominent Demonstration or Original Mock Notice */}
+          {isDemo && (
+            <div className="mb-5 p-4 rounded-xl bg-amber-50 border border-amber-300 flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+              <div className="text-xs sm:text-sm text-amber-950">
+                <div className="font-bold">Demonstration / Sample — Not an Official PYQ</div>
+                <p className="mt-0.5 text-amber-900">
+                  This original sample paper is provided to test OMRWallah’s split-view PDF +
+                  Digital OMR practice and scorecard engine. It is not an official exam authority
+                  paper.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {!isDemo && isMockOrPractice && (
+            <div className="mb-5 p-4 rounded-xl bg-indigo-50 border border-indigo-200 flex items-start gap-3">
+              <Info className="w-5 h-5 text-[#1E1B4B] shrink-0 mt-0.5" />
+              <div className="text-xs sm:text-sm text-slate-800">
+                <div className="font-bold text-[#1E1B4B]">
+                  Original Practice Mock — Not an Official Exam Board Paper
+                </div>
+                <p className="mt-0.5 text-slate-700">
+                  Created for independent self-study practice on OMRWallah and clearly distinguished
+                  from official previous-year examination papers.
+                </p>
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
+            <div className="space-y-2.5 max-w-3xl">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-bold text-[#1E1B4B] uppercase tracking-wider">
+                  {paper.examName} • {paper.examMode.toUpperCase()} Practice
+                </span>
+                <span className="text-slate-300">|</span>
+                <span className="font-bold text-[#1E1B4B] bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-md">
+                  100% FREE
+                </span>
+                {paper.publishedVersionNumber && (
+                  <>
+                    <span className="text-slate-300">|</span>
+                    <span className="font-mono text-slate-500">
+                      Verified Snapshot v{paper.publishedVersionNumber}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-snug">
+                {paper.title}
+              </h1>
+
+              {paper.hindiTitle && (
+                <p className="text-sm text-slate-600">{paper.hindiTitle}</p>
+              )}
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600 pt-1">
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                  Year: <strong className="text-slate-900 tabular-nums">{paper.year}</strong>
+                </span>
+                {paper.shift && (
+                  <span>
+                    Shift: <strong className="text-slate-900">{paper.shift}</strong>
+                  </span>
+                )}
+                {paper.paperCode && (
+                  <span>
+                    Code:{' '}
+                    <strong className="font-mono text-slate-900">{paper.paperCode}</strong>
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1.5">
+                  <Languages className="w-3.5 h-3.5 text-slate-400" />
+                  <strong className="text-slate-900">{paper.language}</strong>
+                </span>
+              </div>
+            </div>
+
+            {/* Primary Actions */}
+            <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0 lg:min-w-[240px]">
+              <button
+                type="button"
+                onClick={() => onNavigate(`pyq/${paper.examSlug}/${paper.slug}/practice`)}
+                className="px-5 py-3 ow-btn-primary text-sm"
+              >
+                <PlayCircle className="w-5 h-5" />
+                Start Free OMR Practice
+              </button>
+
+              {!isOfficialLinkOnly && paper.allowPdfDownload && pdfHref && (
+                <a
+                  href={pdfHref}
+                  download={paper.pdfFileName || `${paper.slug}.pdf`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2.5 ow-btn-secondary text-xs"
+                >
+                  <Download className="w-4 h-4 text-[#1E1B4B]" />
+                  Download Question Paper PDF
+                  {paper.pdfPageCount ? ` (${paper.pdfPageCount}p)` : ''}
+                </a>
+              )}
+
+              {isOfficialLinkOnly && paper.officialSourceUrl && (
+                <a
+                  href={paper.officialSourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2.5 ow-btn-secondary text-xs"
+                >
+                  <ExternalLink className="w-4 h-4 text-[#1E1B4B]" />
+                  Open Official Source Portal
+                </a>
+              )}
+
+              <BookmarkButton
+                itemType="pyq"
+                itemId={paper.id}
+                examSlug={paper.examSlug}
+                examName={paper.examName}
+                slug={paper.slug}
+                title={paper.title}
+                route={`pyq/${paper.examSlug}/${paper.slug}`}
+                attemptRoute={`pyq/${paper.examSlug}/${paper.slug}/practice`}
+                questionCount={paper.totalQuestions}
+                durationMinutes={paper.durationMinutes}
+                language={paper.language}
+                isDemonstration={isDemo}
+                className="w-full"
+              />
+            </div>
+          </div>
+
+          {/* Core Specs Grid */}
+          <div className="mt-7 grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+            <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-4">
+              <div className="text-xs text-slate-500 flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5" /> Total Questions
+              </div>
+              <div className="text-xl font-extrabold text-slate-900 tabular-nums mt-1">
+                {paper.totalQuestions}
+              </div>
+            </div>
+            <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-4">
+              <div className="text-xs text-slate-500 flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Maximum Marks
+              </div>
+              <div className="text-xl font-extrabold text-slate-900 tabular-nums mt-1">
+                {paper.totalMarks}
+              </div>
+            </div>
+            <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-4">
+              <div className="text-xs text-slate-500 flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5" /> Duration
+              </div>
+              <div className="text-xl font-extrabold text-slate-900 tabular-nums mt-1">
+                {paper.durationMinutes} min
+              </div>
+            </div>
+            <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-4">
+              <div className="text-xs text-slate-500 flex items-center gap-1.5">
+                <BookOpen className="w-3.5 h-3.5" /> Marking Scheme
+              </div>
+              <div className="text-xl font-extrabold text-slate-900 tabular-nums mt-1">
+                +{paper.marksPerCorrect} / -{Math.abs(paper.negativeMarks)}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Detail Body */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-8 space-y-6">
+          {/* Section Breakdown Table */}
+          <section className="ow-card overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200">
+              <h2 className="text-base font-extrabold text-slate-900">
+                Section-Wise Structure &amp; Marking
+              </h2>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 text-xs font-semibold">
+                    <th className="py-2.5 px-4">Section</th>
+                    <th className="py-2.5 px-3">Questions</th>
+                    <th className="py-2.5 px-3">Count</th>
+                    <th className="py-2.5 px-4 text-right">Marking</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {paper.sections.map((sec) => {
+                    const count = sec.endQ - sec.startQ + 1;
+                    const pos = sec.marksPerCorrect ?? paper.marksPerCorrect;
+                    const neg = sec.negativeMarks ?? paper.negativeMarks;
+                    return (
+                      <tr key={sec.id}>
+                        <td className="py-3 px-4 font-semibold text-slate-900">{sec.name}</td>
+                        <td className="py-3 px-3 text-slate-600 tabular-nums">
+                          Q{sec.startQ}–Q{sec.endQ}
+                        </td>
+                        <td className="py-3 px-3 text-slate-700 font-bold tabular-nums">
+                          {count}
+                        </td>
+                        <td className="py-3 px-4 text-right text-slate-700 tabular-nums">
+                          +{pos} / -{Math.abs(neg)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* Instructions */}
+          <section className="ow-card p-6">
+            <h2 className="text-base font-extrabold text-slate-900 mb-3">Examination Instructions</h2>
+            <ul className="space-y-2 text-sm text-slate-700 list-disc pl-5">
+              {paper.instructions.map((line, i) => (
+                <li key={i} className="leading-relaxed">
+                  {line}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200/90 text-xs text-slate-700 flex items-start gap-2.5">
+              <Info className="w-4 h-4 text-[#1E1B4B] shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold text-slate-900">Dropped Question Policy: </span>
+                {describeDroppedPolicy(paper.droppedPolicy)}
+              </div>
+            </div>
+          </section>
+        </div>
+
+        {/* Right Column: Source Attribution & Helpful Links */}
+        <aside className="lg:col-span-4 space-y-5">
+          <div className="ow-card p-5 space-y-3">
+            <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+              <ShieldCheck className="w-4 h-4 text-[#C2410C]" />
+              Source Attribution &amp; Transparency
+            </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              {paper.sourceAttribution ||
+                'Published for free educational OMR practice on OMRWallah.'}
+            </p>
+            {paper.officialSourceUrl && (
+              <a
+                href={paper.officialSourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E1B4B] hover:text-[#C2410C] hover:underline break-all"
+              >
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                Official Reference: {paper.officialSourceUrl}
+              </a>
+            )}
+            <p className="text-[11px] text-slate-500 pt-2 border-t border-slate-100 leading-relaxed">
+              Independent platform notice: OMRWallah is not affiliated with CBSE, NTA, SSC, UPSC,
+              or any government exam authority. To report a copyright concern, visit our{' '}
+              <button
+                type="button"
+                onClick={() => onNavigate('copyright-policy')}
+                className="text-[#1E1B4B] font-bold hover:underline cursor-pointer"
+              >
+                Copyright &amp; Content Removal Policy
+              </button>
+              .
+            </p>
+          </div>
+
+          <div className="ow-card p-5 space-y-2.5">
+            <div className="text-sm font-extrabold text-slate-900">Related Free Tools</div>
+            {[
+              { label: `All ${paper.examName} Papers`, route: `pyq/${paper.examSlug}` },
+              { label: 'Practice Your Own Local PDF', route: 'pyq/local-practice' },
+              { label: 'Printable A4 OMR Templates', route: 'templates' },
+              { label: 'Custom OMR Sheet Creator', route: 'creator' },
+            ].map((link) => (
+              <button
+                key={link.route}
+                type="button"
+                onClick={() => onNavigate(link.route)}
+                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/50 hover:text-[#1E1B4B] transition-colors cursor-pointer"
+              >
+                <span>{link.label}</span>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+              </button>
+            ))}
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+};

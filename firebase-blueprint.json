@@ -1,4 +1,6 @@
 {
+  "version": "23.0.0-phase1",
+  "notes": "Preserves all existing production collections (users, omr_sheets, test_results) and defines V23 scalable platform collections plus inactive future Institute/Monetization collections. NOT deployed to production in Phase 1.",
   "entities": {
     "UserProfile": {
       "collection": "users",
@@ -6,11 +8,12 @@
         "userId": { "type": "string", "description": "Firebase Auth UID" },
         "name": { "type": "string", "description": "User full name" },
         "email": { "type": "string", "description": "User email address" },
-        "role": { "type": "string", "description": "student or teacher" },
+        "role": { "type": "string", "description": "student or teacher (super_admin is stored only in admins/{uid})" },
         "institute": { "type": "string", "description": "School or coaching institute name" },
-        "targetExam": { "type": "string", "description": "Target exam e.g. NEET, JEE" },
+        "targetExam": { "type": "string", "description": "Target exam e.g. NEET, JEE, CTET" },
         "rollNumber": { "type": "string", "description": "Default candidate roll number" },
-        "plan": { "type": "string", "description": "free, pro, or coaching" },
+        "plan": { "type": "string", "description": "free (all student features unlocked in V23 launch)" },
+        "organizationId": { "type": "string", "description": "Optional future multi-tenant institute organization ID (inactive in Phase 1)" },
         "createdAt": { "type": "string", "description": "ISO timestamp" },
         "updatedAt": { "type": "string", "description": "ISO timestamp" }
       }
@@ -20,8 +23,9 @@
       "fields": {
         "id": { "type": "string", "description": "Unique sheet ID" },
         "userId": { "type": "string", "description": "Creator user UID" },
+        "organizationId": { "type": "string", "description": "Optional future institute tenant ID" },
         "title": { "type": "string", "description": "Sheet title" },
-        "questionsCount": { "type": "number", "description": "Number of questions" },
+        "questionsCount": { "type": "number", "description": "Number of questions (5-200)" },
         "config": { "type": "object", "description": "Full OMRConfig object" },
         "isPublic": { "type": "boolean", "description": "Whether template is public" },
         "createdAt": { "type": "string", "description": "ISO timestamp" },
@@ -32,21 +36,297 @@
       "collection": "test_results",
       "fields": {
         "id": { "type": "string", "description": "Unique result ID" },
+        "attemptId": { "type": "string", "description": "Associated practice attempt ID" },
         "userId": { "type": "string", "description": "Student user UID" },
         "testName": { "type": "string", "description": "Name of the test" },
         "date": { "type": "string", "description": "Date string" },
         "score": { "type": "number", "description": "Calculated score" },
-        "totalMarks": { "type": "number", "description": "Total marks possible" },
+        "maxScore": { "type": "number", "description": "Maximum score possible" },
+        "markingCorrect": { "type": "number", "description": "Marks per correct answer" },
+        "markingWrong": { "type": "number", "description": "Negative penalty per wrong answer (<= 0)" },
         "percentage": { "type": "number", "description": "Percentage score" },
         "attempted": { "type": "number", "description": "Questions attempted" },
         "correct": { "type": "number", "description": "Correct answers" },
         "wrong": { "type": "number", "description": "Wrong answers" },
-        "skipped": { "type": "number", "description": "Skipped answers" },
+        "unattempted": { "type": "number", "description": "Skipped answers" },
         "timeTaken": { "type": "string", "description": "Duration string" },
         "accuracy": { "type": "number", "description": "Accuracy percentage" },
-        "subjectWise": { "type": "array", "description": "Array of subject metrics" },
-        "questions": { "type": "array", "description": "Array of question evaluations" },
+        "sectionPerformance": { "type": "array", "description": "Section-wise score breakdown" },
+        "answers": { "type": "object", "description": "Student answers map" },
+        "answerKey": { "type": "object", "description": "Official answer key map" },
         "createdAt": { "type": "string", "description": "ISO timestamp" }
+      }
+    },
+    "AdminUser": {
+      "collection": "admins",
+      "fields": {
+        "uid": { "type": "string", "description": "Firebase Auth UID (document ID)" },
+        "email": { "type": "string", "description": "Verified administrator email" },
+        "displayName": { "type": "string", "description": "Administrator display name" },
+        "role": { "type": "string", "description": "Must equal super_admin" },
+        "active": { "type": "boolean", "description": "Must equal true for active access" },
+        "createdAt": { "type": "string", "description": "ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp" }
+      }
+    },
+    "ExamCategory": {
+      "collection": "categories",
+      "fields": {
+        "id": { "type": "string", "description": "Unique category ID" },
+        "name": { "type": "string", "description": "English category name" },
+        "hindiName": { "type": "string", "description": "Hindi category name" },
+        "slug": { "type": "string", "description": "Unique URL slug" },
+        "description": { "type": "string", "description": "Category description" },
+        "icon": { "type": "string", "description": "Lucide icon identifier" },
+        "displayOrder": { "type": "number", "description": "Sort order" },
+        "seoTitle": { "type": "string", "description": "SEO title" },
+        "metaDescription": { "type": "string", "description": "SEO meta description" },
+        "status": { "type": "string", "description": "published | draft | archived" },
+        "createdAt": { "type": "string", "description": "ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp" }
+      }
+    },
+    "ExamDefinition": {
+      "collection": "exams",
+      "fields": {
+        "id": { "type": "string", "description": "Unique exam ID" },
+        "name": { "type": "string", "description": "Primary display name" },
+        "hindiName": { "type": "string", "description": "Hindi exam title" },
+        "englishName": { "type": "string", "description": "Full English exam title" },
+        "shortName": { "type": "string", "description": "Abbreviated short name" },
+        "slug": { "type": "string", "description": "Unique URL slug" },
+        "categoryId": { "type": "string", "description": "Parent category ID" },
+        "description": { "type": "string", "description": "Exam overview" },
+        "icon": { "type": "string", "description": "Lucide icon identifier" },
+        "featuredImage": { "type": "string", "description": "Optional preview image path" },
+        "supportedModes": { "type": "array", "description": "Supported modes: omr, cbt, mock, pyq" },
+        "subjects": { "type": "array", "description": "List of subject names" },
+        "defaultDurationMinutes": { "type": "number", "description": "Default exam time in minutes" },
+        "defaultMarkingCorrect": { "type": "number", "description": "Default marks per right answer" },
+        "defaultMarkingWrong": { "type": "number", "description": "Default negative penalty (<= 0)" },
+        "seoTitle": { "type": "string", "description": "SEO title" },
+        "metaDescription": { "type": "string", "description": "SEO meta description" },
+        "displayOrder": { "type": "number", "description": "Sort order within category" },
+        "status": { "type": "string", "description": "published | draft | archived" },
+        "createdAt": { "type": "string", "description": "ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp" }
+      }
+    },
+    "ExamPaper": {
+      "collection": "papers",
+      "fields": {
+        "id": { "type": "string", "description": "Paper ID" },
+        "examId": { "type": "string", "description": "Linked exam ID" },
+        "categoryId": { "type": "string", "description": "Linked category ID" },
+        "organizationId": { "type": "string", "description": "Null/omitted for public OMRWallah papers; institute ID for future private institute papers" },
+        "title": { "type": "string", "description": "Paper title" },
+        "year": { "type": "number", "description": "Exam year (for PYQs)" },
+        "shift": { "type": "string", "description": "Optional shift or paper number" },
+        "mode": { "type": "string", "description": "omr | cbt | mock" },
+        "paperType": { "type": "string", "description": "pyq | mock | practice" },
+        "pdfUrl": { "type": "string", "description": "Optional Storage path for OMR PYQ PDF" },
+        "totalQuestions": { "type": "number", "description": "Total questions count" },
+        "durationMinutes": { "type": "number", "description": "Exam duration in minutes" },
+        "markingCorrect": { "type": "number", "description": "Marks per right answer" },
+        "markingWrong": { "type": "number", "description": "Penalty per wrong answer" },
+        "activeVersionId": { "type": "string", "description": "Published paperVersion ID" },
+        "status": { "type": "string", "description": "published | draft | archived" },
+        "createdAt": { "type": "string", "description": "ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp" }
+      }
+    },
+    "PaperVersion": {
+      "collection": "paperVersions",
+      "fields": {
+        "id": { "type": "string", "description": "Version ID" },
+        "paperId": { "type": "string", "description": "Parent paper ID" },
+        "versionNumber": { "type": "number", "description": "Monotonic version number" },
+        "snapshot": { "type": "object", "description": "Immutable snapshot once published" },
+        "status": { "type": "string", "description": "draft | published | archived" },
+        "publishedAt": { "type": "string", "description": "ISO timestamp" },
+        "publishedBy": { "type": "string", "description": "Admin UID" }
+      }
+    },
+    "PaperQuestionLink": {
+      "collection": "paperQuestions",
+      "fields": {
+        "id": { "type": "string", "description": "Mapping ID" },
+        "paperId": { "type": "string", "description": "Parent paper ID" },
+        "questionId": { "type": "string", "description": "Referenced question ID" },
+        "questionOrder": { "type": "number", "description": "1-indexed order in paper" },
+        "sectionName": { "type": "string", "description": "Section or subject heading" },
+        "status": { "type": "string", "description": "published | draft" }
+      }
+    },
+    "QuestionBankItem": {
+      "collection": "questions",
+      "fields": {
+        "id": { "type": "string", "description": "Question ID" },
+        "examIds": { "type": "array", "description": "Linked exam IDs" },
+        "subject": { "type": "string", "description": "Subject name" },
+        "topic": { "type": "string", "description": "Topic tag" },
+        "difficulty": { "type": "string", "description": "easy | medium | hard" },
+        "language": { "type": "string", "description": "en | hi | bilingual" },
+        "stemEn": { "type": "string", "description": "English question text" },
+        "stemHi": { "type": "string", "description": "Hindi question text" },
+        "optionsEn": { "type": "array", "description": "English option choices" },
+        "optionsHi": { "type": "array", "description": "Hindi option choices" },
+        "correctOption": { "type": "string", "description": "A | B | C | D | E" },
+        "explanationEn": { "type": "string", "description": "English explanation" },
+        "explanationHi": { "type": "string", "description": "Hindi explanation" },
+        "status": { "type": "string", "description": "published | draft | archived" },
+        "createdAt": { "type": "string", "description": "ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp" }
+      }
+    },
+    "QuestionVersion": {
+      "collection": "questionVersions",
+      "fields": {
+        "id": { "type": "string", "description": "Version ID" },
+        "questionId": { "type": "string", "description": "Parent question ID" },
+        "versionNumber": { "type": "number", "description": "Monotonic version number" },
+        "snapshot": { "type": "object", "description": "Immutable snapshot once published" },
+        "status": { "type": "string", "description": "draft | published" },
+        "createdAt": { "type": "string", "description": "ISO timestamp" }
+      }
+    },
+    "AnswerKey": {
+      "collection": "answerKeys",
+      "fields": {
+        "id": { "type": "string", "description": "Answer key ID (typically matches paperId)" },
+        "paperId": { "type": "string", "description": "Linked paper ID" },
+        "answers": { "type": "object", "description": "Map of questionNo -> option" },
+        "isPublic": { "type": "boolean", "description": "True only when published for student evaluation" },
+        "status": { "type": "string", "description": "published | draft" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp" }
+      }
+    },
+    "StudentAttempt": {
+      "collection": "attempts",
+      "fields": {
+        "id": { "type": "string", "description": "Unique attempt ID" },
+        "userId": { "type": "string", "description": "Student Firebase Auth UID" },
+        "paperId": { "type": "string", "description": "Linked paper or preset ID" },
+        "organizationId": { "type": "string", "description": "Optional future institute ID" },
+        "mode": { "type": "string", "description": "omr | cbt | mock" },
+        "status": { "type": "string", "description": "in_progress | completed" },
+        "startedAt": { "type": "string", "description": "ISO start timestamp" },
+        "deadlineAt": { "type": "number", "description": "Wall-clock deadline epoch ms" },
+        "submittedAt": { "type": "string", "description": "ISO submit timestamp" },
+        "answers": { "type": "object", "description": "Marked options map" },
+        "reviewFlags": { "type": "object", "description": "Flagged questions map" }
+      }
+    },
+    "EvaluatedResult": {
+      "collection": "results",
+      "fields": {
+        "id": { "type": "string", "description": "Result ID" },
+        "attemptId": { "type": "string", "description": "Unique attempt ID" },
+        "userId": { "type": "string", "description": "Student Firebase Auth UID" },
+        "paperId": { "type": "string", "description": "Paper or preset ID" },
+        "score": { "type": "number", "description": "Net score" },
+        "maxScore": { "type": "number", "description": "Maximum marks" },
+        "correct": { "type": "number", "description": "Correct count" },
+        "wrong": { "type": "number", "description": "Wrong count" },
+        "unattempted": { "type": "number", "description": "Skipped count" },
+        "accuracy": { "type": "number", "description": "Accuracy percentage" },
+        "sectionPerformance": { "type": "array", "description": "Section breakdown" },
+        "createdAt": { "type": "string", "description": "ISO timestamp" }
+      }
+    },
+    "StudentBookmark": {
+      "collection": "bookmarks",
+      "fields": {
+        "id": { "type": "string", "description": "Bookmark ID" },
+        "userId": { "type": "string", "description": "Student Firebase Auth UID" },
+        "entityType": { "type": "string", "description": "question | paper | exam" },
+        "entityId": { "type": "string", "description": "Referenced entity ID" },
+        "note": { "type": "string", "description": "Optional student revision note" },
+        "createdAt": { "type": "string", "description": "ISO timestamp" }
+      }
+    },
+    "AdminAuditLog": {
+      "collection": "auditLogs",
+      "fields": {
+        "id": { "type": "string", "description": "Log entry ID" },
+        "actorUid": { "type": "string", "description": "Admin UID" },
+        "actorEmail": { "type": "string", "description": "Admin email" },
+        "action": { "type": "string", "description": "Action code" },
+        "entityType": { "type": "string", "description": "Target entity type" },
+        "entityId": { "type": "string", "description": "Target entity ID" },
+        "summary": { "type": "string", "description": "Human-readable change summary" },
+        "timestamp": { "type": "string", "description": "ISO timestamp" }
+      }
+    },
+    "PlatformSettings": {
+      "collection": "settings",
+      "fields": {
+        "id": { "type": "string", "description": "Settings doc ID (e.g. platform)" },
+        "siteTitle": { "type": "string", "description": "Brand title" },
+        "tagline": { "type": "string", "description": "Official platform tagline" },
+        "defaultSeoTitle": { "type": "string", "description": "Default SEO title" },
+        "defaultMetaDescription": { "type": "string", "description": "Default meta description" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp" }
+      }
+    },
+    "FutureOrganization": {
+      "collection": "organizations",
+      "status": "INACTIVE_PHASE_5",
+      "fields": {
+        "id": { "type": "string", "description": "Institute organization ID" },
+        "name": { "type": "string", "description": "Institute name" },
+        "slug": { "type": "string", "description": "Unique institute slug" },
+        "ownerUid": { "type": "string", "description": "Institute admin UID" },
+        "status": { "type": "string", "description": "active | suspended | inactive" }
+      }
+    },
+    "FutureMembership": {
+      "collection": "memberships",
+      "status": "INACTIVE_PHASE_5",
+      "fields": {
+        "id": { "type": "string", "description": "Membership ID" },
+        "organizationId": { "type": "string", "description": "Institute ID" },
+        "userId": { "type": "string", "description": "Member Firebase Auth UID" },
+        "role": { "type": "string", "description": "institute_admin | teacher | student" }
+      }
+    },
+    "FutureBatch": {
+      "collection": "batches",
+      "status": "INACTIVE_PHASE_5",
+      "fields": {
+        "id": { "type": "string", "description": "Batch ID" },
+        "organizationId": { "type": "string", "description": "Institute ID" },
+        "name": { "type": "string", "description": "Batch title" }
+      }
+    },
+    "FutureAssignment": {
+      "collection": "assignments",
+      "status": "INACTIVE_PHASE_5",
+      "fields": {
+        "id": { "type": "string", "description": "Assignment ID" },
+        "organizationId": { "type": "string", "description": "Institute ID" },
+        "batchId": { "type": "string", "description": "Target batch ID" },
+        "paperId": { "type": "string", "description": "Assigned paper ID" }
+      }
+    },
+    "FuturePlan": {
+      "collection": "plans",
+      "status": "INACTIVE_PHASE_6",
+      "fields": {
+        "id": { "type": "string", "description": "Plan ID" },
+        "name": { "type": "string", "description": "Plan display name" },
+        "targetSegment": { "type": "string", "description": "institute | student_optional" },
+        "active": { "type": "boolean", "description": "Always false during free student launch" }
+      }
+    },
+    "FutureSubscription": {
+      "collection": "subscriptions",
+      "status": "INACTIVE_PHASE_6",
+      "fields": {
+        "id": { "type": "string", "description": "Subscription ID" },
+        "subscriberId": { "type": "string", "description": "Organization or user ID" },
+        "planId": { "type": "string", "description": "Referenced plan ID" },
+        "status": { "type": "string", "description": "inactive | active | expired | cancelled" }
       }
     }
   }

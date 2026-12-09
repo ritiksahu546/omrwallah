@@ -121,11 +121,11 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
 
         {/* Header */}
         <div className="text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-100 text-rose-800 text-xs font-extrabold">
+          <div className="ow-kicker inline-flex items-center gap-2">
             <Sparkles className="w-3.5 h-3.5" />
             <span>NEET UG PRACTICE &amp; FORMAT GUIDE • 180 COMPULSORY QUESTIONS</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
             NEET OMR Sheet Format &amp; Practice Guide (180 Questions)
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
@@ -138,7 +138,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
                   onNavigate('creator');
                 }
               }}
-              className="text-rose-700 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold hover:underline"
             >
               OMR Sheet Creator
             </a>
@@ -151,7 +151,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
                   onNavigate('templates');
                 }
               }}
-              className="text-rose-700 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold hover:underline"
             >
               free OMR sheet templates
             </a>{' '}
@@ -164,7 +164,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
                   onNavigate('omr-exams');
                 }
               }}
-              className="text-rose-700 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold hover:underline"
             >
               competitive exam OMR sheets
             </a>
@@ -174,7 +174,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
             <a
               href="/pdfs/omr-sheet-180-questions.pdf"
               download="omr-sheet-180-questions.pdf"
-              className="px-6 py-3 bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center gap-2"
+              className="px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center gap-2"
             >
               <span>Download 180Q Practice PDF</span>
               <Download className="w-4 h-4" />
@@ -188,7 +188,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
                   else onNavigate('creator');
                 }
               }}
-              className="px-6 py-3 bg-white hover:bg-slate-100 text-rose-700 font-bold text-sm rounded-xl border border-rose-200 shadow-xs transition"
+              className="px-6 py-3 bg-white hover:bg-indigo-50 text-[#1E1B4B] font-bold text-sm rounded-xl border border-indigo-200 shadow-xs transition"
             >
               Customize NEET 180Q Sheet
             </a>
@@ -221,7 +221,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               NEET UG Exam Pattern &amp; Subject-Wise Distribution (180 Compulsory Questions)
             </h2>
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-800 bg-rose-50 border border-rose-200 px-3 py-1 rounded-lg">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E1B4B] bg-indigo-50 border border-indigo-200/80 px-3 py-1 rounded-lg">
               <Clock className="w-3.5 h-3.5" />
               <span>180 Minutes (3 Hours) • 720 Marks • Offline OMR</span>
             </span>
@@ -271,7 +271,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
                   <td className="py-2.5 px-4 font-semibold">180 Marks</td>
                   <td className="py-2.5 px-4">25%</td>
                 </tr>
-                <tr className="bg-rose-50/60 font-bold text-slate-900">
+                <tr className="bg-indigo-50/60 font-bold text-slate-900">
                   <td className="py-3 px-4">Total (NEET UG)</td>
                   <td className="py-3 px-4">Q1 – Q180</td>
                   <td className="py-3 px-4">180 MCQs</td>
@@ -284,22 +284,22 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
-              <span className="text-xs font-bold text-rose-600 uppercase">Physics</span>
+              <span className="text-xs font-bold text-[#1E1B4B] uppercase">Physics</span>
               <h3 className="font-bold text-slate-900 text-base">45 Questions</h3>
               <p className="text-xs text-slate-600">Q1–45 • Mechanics, Electrodynamics, Optics &amp; Modern Physics (180 Marks).</p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
-              <span className="text-xs font-bold text-rose-600 uppercase">Chemistry</span>
+              <span className="text-xs font-bold text-[#1E1B4B] uppercase">Chemistry</span>
               <h3 className="font-bold text-slate-900 text-base">45 Questions</h3>
               <p className="text-xs text-slate-600">Q46–90 • Physical, Organic &amp; Inorganic NCERT syllabus (180 Marks).</p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
-              <span className="text-xs font-bold text-rose-600 uppercase">Botany (Biology I)</span>
+              <span className="text-xs font-bold text-[#1E1B4B] uppercase">Botany (Biology I)</span>
               <h3 className="font-bold text-slate-900 text-base">45 Questions</h3>
               <p className="text-xs text-slate-600">Q91–135 • Plant Physiology, Genetics, Ecology &amp; Cell Biology (180 Marks).</p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
-              <span className="text-xs font-bold text-rose-600 uppercase">Zoology (Biology II)</span>
+              <span className="text-xs font-bold text-[#1E1B4B] uppercase">Zoology (Biology II)</span>
               <h3 className="font-bold text-slate-900 text-base">45 Questions</h3>
               <p className="text-xs text-slate-600">Q136–180 • Human Physiology, Biotechnology &amp; Reproduction (180 Marks).</p>
             </div>
@@ -310,7 +310,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
             <a
               href="/pdfs/omr-sheet-200-questions.pdf"
               download="omr-sheet-200-questions.pdf"
-              className="text-rose-700 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold hover:underline"
             >
               200-Question Blank OMR PDF
             </a>{' '}
@@ -323,7 +323,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
                   onNavigate('omr-sheet-pdf');
                 }
               }}
-              className="text-rose-700 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold hover:underline"
             >
               Blank OMR Sheet PDF library
             </a>
@@ -334,7 +334,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
         {/* Marking Scheme & Score Calculation */}
         <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5">
           <div className="flex items-center gap-2.5">
-            <Calculator className="w-5 h-5 text-rose-600" />
+            <Calculator className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               NEET UG Marking Scheme &amp; Negative Marking Impact (+4 / -1)
             </h2>
@@ -372,7 +372,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
                     onNavigate('practice');
                   }
                 }}
-                className="text-rose-700 font-bold hover:underline"
+                className="text-[#1E1B4B] font-bold hover:underline"
               >
                 Online OMR Practice Portal
               </a>{' '}
@@ -384,7 +384,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
         {/* OMR Sheet Structure & Candidate Details Guide */}
         <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5">
           <div className="flex items-center gap-2.5">
-            <ClipboardCheck className="w-5 h-5 text-rose-600" />
+            <ClipboardCheck className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               How to Fill the NEET OMR Answer Sheet (Side 1 &amp; Side 2 Checklist)
             </h2>
@@ -415,7 +415,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
         {/* Actionable Bubbling & Time Management Strategies */}
         <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5">
           <div className="flex items-center gap-2.5">
-            <BookOpen className="w-5 h-5 text-rose-600" />
+            <BookOpen className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               180-Minute Time Management &amp; Top 4 Bubbling Strategies for NEET
             </h2>
@@ -484,7 +484,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
                       onNavigate('blog/how-to-practice-omr-before-exam');
                     }
                   }}
-                  className="text-rose-700 font-bold hover:underline"
+                  className="text-[#1E1B4B] font-bold hover:underline"
                 >
                   30-Day OMR Bubbling Routine
                 </a>{' '}
@@ -497,26 +497,26 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
         {/* Printing & Home Mock Calibration Checklist */}
         <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-4">
           <div className="flex items-center gap-2.5">
-            <Printer className="w-5 h-5 text-rose-600" />
+            <Printer className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               Printing Checklist for Home &amp; Coaching NEET Mock Tests
             </h2>
           </div>
           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm text-slate-600">
             <li className="flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-4 h-4 text-[#1E1B4B] shrink-0 mt-0.5" />
               <span><strong>A4 Paper Size (210 × 297 mm):</strong> Use 75–80 GSM white copier paper so ballpoint pen pressure does not puncture or bleed through.</span>
             </li>
             <li className="flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-4 h-4 text-[#1E1B4B] shrink-0 mt-0.5" />
               <span><strong>100% Actual Size Scaling:</strong> Disable &ldquo;Fit to Printable Area&rdquo; in Chrome or Adobe Acrobat so all 4 columns of 45 questions print sharply.</span>
             </li>
             <li className="flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-4 h-4 text-[#1E1B4B] shrink-0 mt-0.5" />
               <span><strong>2:00 PM – 5:00 PM Simulation:</strong> Take at least 15–20 full-length printed OMR mocks during the official afternoon NEET slot to train biological focus.</span>
             </li>
             <li className="flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-4 h-4 text-[#1E1B4B] shrink-0 mt-0.5" />
               <span><strong>Instant Error Log:</strong> After every test, separate conceptual errors from OMR bubbling mistakes (shift errors, double marks) to recover 15–30 free marks.</span>
             </li>
           </ul>
@@ -525,7 +525,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
         {/* FAQs */}
         <section className="space-y-4">
           <div className="flex items-center gap-2">
-            <HelpCircle className="w-5 h-5 text-rose-600" />
+            <HelpCircle className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               Frequently Asked Questions About NEET OMR Sheets
             </h2>
@@ -549,9 +549,9 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
         />
 
         {/* CTA */}
-        <div className="p-6 sm:p-8 bg-rose-700 rounded-2xl text-white text-center space-y-4 shadow-md">
-          <h2 className="text-2xl sm:text-3xl font-black">Download Your Free NEET 180Q Practice Sheet</h2>
-          <p className="text-sm sm:text-base text-rose-100 max-w-xl mx-auto">
+        <div className="ow-card bg-indigo-50/60 border-indigo-200/80 p-6 sm:p-8 text-center space-y-4">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Download Your Free NEET 180Q Practice Sheet</h2>
+          <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto">
             Get a crisp A4 black-and-white PDF format ready to print for your next full-length 3-hour mock exam, or customize headers in the OMR Creator.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
@@ -564,7 +564,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
                   else onNavigate('creator');
                 }
               }}
-              className="inline-block px-6 py-3 bg-white text-rose-700 hover:bg-rose-50 font-bold text-sm rounded-xl transition shadow-xs"
+              className="inline-block px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-sm rounded-xl transition shadow-xs"
             >
               Open NEET Template in Creator
             </a>
@@ -576,7 +576,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
                   onNavigate('templates');
                 }
               }}
-              className="inline-block px-6 py-3 bg-rose-800/70 hover:bg-rose-800 text-white border border-rose-400/40 font-bold text-sm rounded-xl transition shadow-xs"
+              className="inline-block px-6 py-3 bg-white hover:bg-indigo-50 text-[#1E1B4B] border border-indigo-200 font-bold text-sm rounded-xl transition shadow-xs"
             >
               Browse All OMR Templates
             </a>

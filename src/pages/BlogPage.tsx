@@ -55,7 +55,7 @@ function renderInlineMarkdown(
                 onNavigate(cleanRoute || 'home');
               }
             }}
-            className="text-blue-600 font-bold hover:underline"
+            className="text-[#1E1B4B] font-bold hover:underline"
           >
             {label}
           </a>
@@ -258,9 +258,9 @@ export const BlogPage: React.FC<BlogPageProps> = ({ showToast, onNavigate, initi
             </a>
           </div>
 
-          <article className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-xs space-y-6">
+          <article className="ow-card p-6 sm:p-10 space-y-6">
             <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-500">
-              <span className="bg-blue-50 text-blue-700 px-2.5 py-1 rounded-md font-bold uppercase tracking-wider text-[10px]">
+              <span className="bg-indigo-50 text-[#1E1B4B] border border-indigo-200/80 px-2.5 py-1 rounded-md font-bold uppercase tracking-wider text-[10px]">
                 {activeArticle.category}
               </span>
               <span>•</span>
@@ -301,9 +301,9 @@ export const BlogPage: React.FC<BlogPageProps> = ({ showToast, onNavigate, initi
             </div>
 
             {/* Quick Links inside Article */}
-            <div className="p-5 bg-blue-50 border border-blue-100 rounded-2xl space-y-3">
+            <div className="p-5 bg-indigo-50/70 border border-indigo-200/80 rounded-2xl space-y-3">
               <h3 className="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-blue-600" />
+                <Sparkles className="w-4 h-4 text-[#1E1B4B]" />
                 <span>Try Related OMR Tools on OMRWallah</span>
               </h3>
               <div className="flex flex-wrap gap-2">
@@ -315,7 +315,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ showToast, onNavigate, initi
                       onNavigate('creator');
                     }
                   }}
-                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition cursor-pointer"
+                  className="px-3 py-1.5 bg-[#C2410C] hover:bg-[#9A3412] text-white rounded-lg text-xs font-bold transition cursor-pointer"
                 >
                   OMR Sheet Creator
                 </a>
@@ -368,14 +368,14 @@ export const BlogPage: React.FC<BlogPageProps> = ({ showToast, onNavigate, initi
                 }}
                 className="text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 cursor-pointer"
               >
-                <Share2 className="w-4 h-4 text-blue-600" />
+                <Share2 className="w-4 h-4 text-[#1E1B4B]" />
                 <span>Share This Guide</span>
               </button>
 
               <a
                 href="https://omrwallah.in/blog"
                 onClick={handleBackToBlog}
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition"
+                className="px-4 py-2 bg-[#1E1B4B] hover:bg-[#312E81] text-white rounded-xl text-xs font-bold transition"
               >
                 Back to All Articles
               </a>
@@ -393,16 +393,16 @@ export const BlogPage: React.FC<BlogPageProps> = ({ showToast, onNavigate, initi
                   key={rel.slug}
                   href={`https://omrwallah.in/blog/${rel.slug}`}
                   onClick={(e) => handleOpenArticle(e, rel)}
-                  className="bg-white border border-slate-200 hover:border-blue-300 rounded-2xl p-4 space-y-2 shadow-xs hover:shadow-md transition flex flex-col justify-between"
+                  className="ow-card-interactive p-4 space-y-2 flex flex-col justify-between"
                 >
                   <div className="space-y-1.5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#1E1B4B] bg-indigo-50 px-2 py-0.5 rounded-md">
                       {rel.category}
                     </span>
                     <h3 className="font-bold text-sm text-slate-900 leading-snug">{rel.title}</h3>
                     <p className="text-xs text-slate-500 line-clamp-2">{rel.excerpt}</p>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-extrabold text-blue-600 pt-1">
+                  <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#1E1B4B] pt-1">
                     <span>Read Full Article</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </span>
@@ -416,14 +416,14 @@ export const BlogPage: React.FC<BlogPageProps> = ({ showToast, onNavigate, initi
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-8 w-full max-w-full overflow-x-hidden">
+    <div className="ow-container py-6 sm:py-8 lg:py-10 space-y-8 w-full max-w-full overflow-x-hidden">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full">
         <div>
-          <span className="text-xs font-black uppercase tracking-wider text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-200">
+          <span className="ow-kicker">
             KNOWLEDGE BASE &amp; GUIDES
           </span>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mt-2">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-2">
             OMR Guides, Tips &amp; Tutorials
           </h1>
           <p className="text-sm text-slate-600 mt-1">
@@ -439,7 +439,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ showToast, onNavigate, initi
             placeholder="Search articles..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+            className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
           />
         </div>
       </div>
@@ -453,7 +453,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ showToast, onNavigate, initi
             onClick={() => setSelectedCategory(cat)}
             className={`px-4 py-2 text-xs font-bold rounded-xl border transition-all whitespace-nowrap cursor-pointer ${
               selectedCategory === cat
-                ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                ? 'bg-[#1E1B4B] text-white border-[#1E1B4B] shadow-xs'
                 : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
             }`}
           >
@@ -467,7 +467,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ showToast, onNavigate, initi
         {filteredArticles.map((art) => (
           <article
             key={art.id}
-            className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col justify-between group"
+            className="ow-card-interactive overflow-hidden flex flex-col justify-between group"
           >
             <div>
               {/* Image Banner */}
@@ -481,7 +481,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ showToast, onNavigate, initi
                   alt={art.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
-                <span className="absolute top-3 left-3 text-[10px] font-black uppercase tracking-wider bg-blue-600 text-white px-2.5 py-1 rounded-md shadow-xs">
+                <span className="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-wider bg-[#1E1B4B] text-white px-2.5 py-1 rounded-md shadow-xs">
                   {art.category}
                 </span>
               </a>
@@ -500,7 +500,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ showToast, onNavigate, initi
                   </span>
                 </div>
 
-                <h2 className="font-extrabold text-base text-slate-900 leading-snug group-hover:text-blue-600 transition-colors">
+                <h2 className="font-extrabold text-base text-slate-900 leading-snug group-hover:text-[#1E1B4B] transition-colors">
                   <a
                     href={`https://omrwallah.in/blog/${art.slug}`}
                     onClick={(e) => handleOpenArticle(e, art)}
@@ -520,7 +520,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ showToast, onNavigate, initi
               <a
                 href={`https://omrwallah.in/blog/${art.slug}`}
                 onClick={(e) => handleOpenArticle(e, art)}
-                className="inline-flex items-center gap-1 text-xs font-extrabold text-blue-600 hover:text-blue-700"
+                className="inline-flex items-center gap-1 text-xs font-extrabold text-[#1E1B4B] hover:text-[#C2410C] transition-colors"
               >
                 <span>Read Full Article</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -531,7 +531,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ showToast, onNavigate, initi
       </div>
 
       {/* Crawlable Tools & Exam Guides Hub on /blog */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5 mt-8">
+      <section className="ow-card p-6 sm:p-8 space-y-5 mt-8">
         <div className="space-y-1.5">
           <h2 className="text-lg sm:text-xl font-bold text-slate-900">
             Explore Interactive OMR Tools &amp; Exam Preparation Guides
@@ -565,7 +565,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ showToast, onNavigate, initi
                   onNavigate(item.route);
                 }
               }}
-              className="p-2.5 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl font-bold text-slate-800 hover:text-blue-700 transition-colors flex items-center justify-between"
+              className="p-2.5 bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 rounded-xl font-bold text-slate-800 hover:text-[#1E1B4B] transition-colors flex items-center justify-between"
             >
               <span>{item.label}</span>
               <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />

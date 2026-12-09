@@ -1,8 +1,11 @@
 rules_version = '2';
 
+// OMRWallah V23 — Phase 1 Storage Security Rules
+// IMPORTANT: Prepared in Phase 1. DO NOT deploy to production until explicit owner approval.
+
 service firebase.storage {
   match /b/{bucket}/o {
-    
+
     function isAuthenticated() {
       return request.auth != null && request.auth.uid != null;
     }
@@ -11,15 +14,45 @@ service firebase.storage {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // User-specific storage: only the authenticated owner can read and write their own files
-    match /users/{userId}/{allPaths=**} {
-      allow read, write: if isOwner(userId);
+    function isSuperAdmin() {
+      return isAuthenticated()
+          && firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid))
+          && firestore.get(/databases/(default)/documents/admins/$(request.auth.uid)).data.role == 'super_admin'
+          && firestore.get(/databases/(default)/documents/admins/$(request.auth.uid)).data.active == true;
     }
 
-    // Public assets (if any): read-only for all, write blocked for clients
+    function isAllowedImage() {
+      return request.resource.size <= 5 * 1024 * 1024
+          && request.resource.contentType.matches('image/(png|jpeg|webp|svg\\+xml)');
+    }
+
+    function isAllowedPdf() {
+      return request.resource.size <= 25 * 1024 * 1024
+          && request.resource.contentType == 'application/pdf';
+    }
+
+    // Existing user-specific private storage (preserved)
+    match /users/{userId}/{allPaths=**} {
+      allow read: if isOwner(userId) || isSuperAdmin();
+      allow write: if isOwner(userId) && request.resource.size <= 10 * 1024 * 1024;
+    }
+
+    // Public static assets (read-only for clients)
     match /public/{allPaths=**} {
       allow read: if true;
-      allow write: if false;
+      allow write: if isSuperAdmin();
+    }
+
+    // V23 CMS Exam Media (featured images, exam banners — Super Admin write only)
+    match /cms/exam-media/{fileName} {
+      allow read: if true;
+      allow write: if isSuperAdmin() && isAllowedImage();
+    }
+
+    // V23 PYQ & Exam Question Paper PDFs (Super Admin write only, max 25MB PDF)
+    match /cms/paper-pdfs/{examSlug}/{fileName} {
+      allow read: if true;
+      allow write: if isSuperAdmin() && isAllowedPdf();
     }
 
     // Default deny for all other paths

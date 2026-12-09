@@ -100,15 +100,15 @@ export const ExamHubPage: React.FC<ExamHubPageProps> = ({ onNavigate }) => {
   ];
 
   return (
-    <div className="bg-slate-50 min-h-screen py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
+    <div className="bg-[#F8FAFC] min-h-screen py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto space-y-12">
         {/* Header */}
         <div className="text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-100 text-blue-700 text-xs font-extrabold">
+          <div className="ow-kicker inline-flex items-center gap-2">
             <GraduationCap className="w-3.5 h-3.5" />
             <span>COMPETITIVE EXAM GUIDES &amp; TEMPLATES</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
             Competitive Exam OMR Sheets &amp; Practice Guides
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
@@ -121,7 +121,7 @@ export const ExamHubPage: React.FC<ExamHubPageProps> = ({ onNavigate }) => {
                   onNavigate('omr-sheet-generator');
                 }
               }}
-              className="text-blue-600 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold hover:underline"
             >
               OMR Sheet Generator
             </a>{' '}
@@ -134,7 +134,7 @@ export const ExamHubPage: React.FC<ExamHubPageProps> = ({ onNavigate }) => {
                   onNavigate('templates');
                 }
               }}
-              className="text-blue-600 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold hover:underline"
             >
               free OMR sheet templates
             </a>
@@ -155,16 +155,16 @@ export const ExamHubPage: React.FC<ExamHubPageProps> = ({ onNavigate }) => {
           {exams.map((exam) => (
             <div
               key={exam.id}
-              className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs hover:shadow-md transition space-y-4 flex flex-col justify-between"
+              className="ow-card-interactive p-6 space-y-4 flex flex-col justify-between"
             >
               <div className="space-y-3">
                 <div className="flex justify-between items-center">
-                  <span className="text-xs font-black bg-blue-50 text-blue-700 px-2.5 py-1 rounded-md border border-blue-200">
+                  <span className="text-xs font-bold bg-indigo-50 text-[#1E1B4B] px-2.5 py-1 rounded-md border border-indigo-200/80">
                     {exam.tag}
                   </span>
                   <span className="text-xs font-semibold text-slate-500">{exam.questions}</span>
                 </div>
-                <h2 className="text-xl font-bold text-slate-900 hover:text-blue-600 transition">
+                <h2 className="text-xl font-bold text-slate-900 hover:text-[#1E1B4B] transition">
                   <a
                     href={`https://omrwallah.in/${exam.path}`}
                     onClick={(e) => {
@@ -189,7 +189,7 @@ export const ExamHubPage: React.FC<ExamHubPageProps> = ({ onNavigate }) => {
                       onNavigate(exam.route);
                     }
                   }}
-                  className="text-blue-600 hover:text-blue-700 font-bold text-xs flex items-center gap-1.5"
+                  className="text-[#1E1B4B] hover:text-[#C2410C] font-bold text-xs flex items-center gap-1.5 transition-colors"
                 >
                   <span>{`Read ${exam.title} Guide`}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -212,9 +212,9 @@ export const ExamHubPage: React.FC<ExamHubPageProps> = ({ onNavigate }) => {
         </div>
 
         {/* RELATED EXAM OMR SHEETS SECTION (Mandatory Requirement) */}
-        <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
+        <section className="ow-card p-6 sm:p-8 space-y-6">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-blue-600 text-xs font-bold uppercase tracking-wider mb-1">
+            <div className="inline-flex items-center gap-1.5 text-[#1E1B4B] text-xs font-bold uppercase tracking-wider mb-1">
               <Sparkles className="w-3.5 h-3.5" />
               <span>Quick Navigation</span>
             </div>
@@ -237,18 +237,18 @@ export const ExamHubPage: React.FC<ExamHubPageProps> = ({ onNavigate }) => {
                     onNavigate(exam.route);
                   }
                 }}
-                className="p-4 bg-slate-50 hover:bg-blue-50/50 border border-slate-200 hover:border-blue-300 rounded-xl transition group flex flex-col justify-between"
+                className="p-4 bg-slate-50 hover:bg-indigo-50/50 border border-slate-200 hover:border-indigo-300 rounded-xl transition group flex flex-col justify-between"
               >
                 <div>
-                  <span className="text-[10px] font-bold text-blue-700 bg-blue-100/70 px-2 py-0.5 rounded-md">
+                  <span className="text-[10px] font-bold text-[#1E1B4B] bg-indigo-50 border border-indigo-200/70 px-2 py-0.5 rounded-md">
                     {exam.tag}
                   </span>
-                  <h3 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors mt-2">
+                  <h3 className="text-sm font-bold text-slate-900 group-hover:text-[#1E1B4B] transition-colors mt-2">
                     {exam.title}
                   </h3>
                   <p className="text-xs text-slate-600 line-clamp-2 mt-1">{exam.desc}</p>
                 </div>
-                <div className="pt-3 mt-3 border-t border-slate-200/60 flex items-center justify-between text-xs font-bold text-blue-600 group-hover:text-blue-700">
+                <div className="pt-3 mt-3 border-t border-slate-200/60 flex items-center justify-between text-xs font-bold text-[#1E1B4B] group-hover:text-[#C2410C]">
                   <span>View Details</span>
                   <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
                 </div>
@@ -258,7 +258,7 @@ export const ExamHubPage: React.FC<ExamHubPageProps> = ({ onNavigate }) => {
         </section>
 
         {/* General Practice Advice with contextual internal links */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-4">
+        <div className="ow-card p-6 sm:p-8 space-y-4">
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
             Why Competitive Aspirants Need Physical OMR Practice
           </h2>
@@ -272,7 +272,7 @@ export const ExamHubPage: React.FC<ExamHubPageProps> = ({ onNavigate }) => {
                   onNavigate('omr-sheet-pdf');
                 }
               }}
-              className="text-blue-600 font-semibold hover:underline"
+              className="text-[#1E1B4B] font-semibold hover:underline"
             >
               OMR sheet PDF download
             </a>{' '}
@@ -285,7 +285,7 @@ export const ExamHubPage: React.FC<ExamHubPageProps> = ({ onNavigate }) => {
                   onNavigate('practice');
                 }
               }}
-              className="text-blue-600 font-semibold hover:underline"
+              className="text-[#1E1B4B] font-semibold hover:underline"
             >
               online OMR practice
             </a>{' '}
@@ -300,7 +300,7 @@ export const ExamHubPage: React.FC<ExamHubPageProps> = ({ onNavigate }) => {
                   onNavigate('creator');
                 }
               }}
-              className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition inline-block text-center"
+              className="px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-sm rounded-xl transition inline-block text-center"
             >
               Generate Custom Exam Sheet
             </a>
@@ -312,7 +312,7 @@ export const ExamHubPage: React.FC<ExamHubPageProps> = ({ onNavigate }) => {
                   onNavigate('practice');
                 }
               }}
-              className="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm rounded-xl transition inline-block text-center"
+              className="px-6 py-3 bg-indigo-50 hover:bg-indigo-100 text-[#1E1B4B] border border-indigo-200 font-bold text-sm rounded-xl transition inline-block text-center"
             >
               Online Mock Practice
             </a>

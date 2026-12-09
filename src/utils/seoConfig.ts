@@ -1,5 +1,10 @@
 import { SEOProps } from './seo';
 import { BLOG_ARTICLES } from '../data/blogArticles';
+import { HOME_FAQS } from '../data/homeFaqs';
+import { listExams } from '../services/adminDataService';
+import { getPublishedPYQPaperBySlug, listPublishedPYQPapers } from '../services/pyqDataService';
+import { getPublishedCBTPaperBySlug, listPublishedCBTPapers } from '../services/cbtDataService';
+import { getPublishedMockTestBySlug, listPublishedMockTests } from '../services/mockTestService';
 
 function parseBlogDateToIso(dateStr: string): string {
   const parsed = Date.parse(dateStr);
@@ -11,12 +16,13 @@ function parseBlogDateToIso(dateStr: string): string {
 
 export const SEO_CONFIG: Record<string, SEOProps> = {
   home: {
-    title: 'OMRWallah — Free Online OMR Sheet Creator, Templates, Scanner & Practice Portal',
+    title: 'OMRWallah — Free Online OMR Sheet Creator, Templates & Practice Portal',
     description:
-      "India's complete OMR platform for students, schools, and coaching institutes. Create custom A4 OMR sheets, download print-ready PDFs, scan answer sheets, and practice online with timers.",
+      'Practice Today. Perform Better Tomorrow. India’s free OMR & exam preparation platform for students, schools, and educators. Create custom A4 OMR sheets, download print-ready PDFs, and practice online with timers.',
     canonicalPath: '/',
     type: 'website',
     breadcrumbs: [{ name: 'Home', path: '/' }],
+    faqs: HOME_FAQS,
   },
 
   creator: {
@@ -55,15 +61,51 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     ],
   },
 
-  pricing: {
-    title: 'OMRWallah Plans & Pricing | 100% Free OMR Creator, PDF Export & Scanner',
+  pyq: {
+    title: 'Free OMR PYQ Library & Split-View PDF Practice | OMRWallah',
     description:
-      'Transparent plans for students, teachers, and coaching institutes. All core OMR sheet creation (up to 200 questions), vector A4 PDF downloads, online practice, and camera scanning are free.',
+      'Practice exam question papers free online with OMRWallah’s split-view PDF viewer and Digital OMR sheet, instant unified scorecard, and browser-local PDF practice mode.',
+    canonicalPath: '/pyq',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'PYQ Library', path: '/pyq' },
+    ],
+  },
+
+  cbt: {
+    title: 'Free Online CBT Practice & Indian Competitive Exam Simulator | OMRWallah',
+    description:
+      'Attempt free online Computer-Based Tests (CBT) for SSC, Banking, Railway, and Teaching exams with authentic 5-state palette, bilingual English & Hindi toggle, live timer, and instant PDF scorecard.',
+    canonicalPath: '/cbt',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'CBT Library', path: '/cbt' },
+    ],
+  },
+
+  'mock-tests': {
+    title: 'Free Online Mock Tests, Daily Practice & Custom Test Builder | OMRWallah',
+    description:
+      'Attempt 100% free Full-Length, Subject-Wise, Chapter-Wise, Topic-Wise, and Daily Practice mock tests or build your own private Custom Test on OMRWallah with instant PDF scorecards.',
+    canonicalPath: '/mock-tests',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Mock Tests', path: '/mock-tests' },
+    ],
+  },
+
+  pricing: {
+    title: '100% Free Student OMR Platform | OMRWallah — No Subscriptions or Paywalls',
+    description:
+      'OMRWallah is 100% free for students and educators. Create custom A4 OMR sheets (5 to 200 questions), download watermark-free vector PDFs, and run timed online OMR practice with instant scorecards.',
     canonicalPath: '/pricing',
     type: 'website',
     breadcrumbs: [
       { name: 'Home', path: '/' },
-      { name: 'Pricing Plans', path: '/pricing' },
+      { name: '100% Free Platform', path: '/pricing' },
     ],
     faqs: [
       {
@@ -74,7 +116,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       {
         question: 'Can I print OMR sheets on regular A4 printer paper?',
         answer:
-          'Yes! Every OMR sheet includes 4-corner optical registration marks and monochrome contrast modes optimized for standard 75–80 GSM A4 laser or inkjet paper. Read our OMR Sheet PDF Printing Guide for best results.',
+          'Yes! Every OMR sheet includes 4-corner print registration marks and monochrome contrast modes optimized for standard 75–80 GSM A4 laser or inkjet paper.',
       },
     ],
   },
@@ -92,9 +134,9 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   },
 
   faq: {
-    title: 'Frequently Asked Questions | OMR Creation, Printing & Scanning - OMRWallah',
+    title: 'Frequently Asked Questions | OMR Creation, Printing & Practice - OMRWallah',
     description:
-      'Find clear answers to common questions about generating OMR sheets, recommended paper GSM, printer settings, bubble recognition, and coaching plans.',
+      'Find clear answers to common questions about generating OMR sheets, recommended paper GSM, printer settings, online OMR practice, and free student access.',
     canonicalPath: '/faq',
     type: 'website',
     breadcrumbs: [
@@ -105,12 +147,12 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       {
         question: 'What is OMRWallah?',
         answer:
-          'OMRWallah is India’s dedicated complete OMR platform. It allows students, teachers, schools, and coaching institutes to design custom A4 OMR answer sheets, export high-resolution print-ready PDFs, practice bubbling in real-time, scan completed sheets via phone camera or scanner, and evaluate answers with instant analytics.',
+          'OMRWallah is India’s free OMR and exam preparation platform. It allows students, teachers, schools, and coaching institutes to design custom A4 OMR answer sheets, export high-resolution print-ready PDFs, practice bubbling online in real time, and evaluate answers with instant scorecards.',
       },
       {
         question: 'Is OMRWallah free to use?',
         answer:
-          'Yes! You can create custom OMR sheets (5 to 200 questions), preview them, download print-ready A4 PDFs, practice online, and use the browser-based OMR image scanner (Beta) completely free.',
+          'Yes! You can create custom OMR sheets (5 to 200 questions), preview them, download print-ready A4 PDFs, and practice online with timers and scorecards completely free.',
       },
       {
         question: 'Can I use OMRWallah without logging in?',
@@ -299,9 +341,9 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
           'Yes! Our sheets are mathematically formatted for standard A4 paper, allowing coaching centers to print test batches using standard office printers without expensive specialized OMR paper.',
       },
       {
-        question: 'How does OMRWallah help coaching centers evaluate bulk mock tests?',
+        question: 'How does OMRWallah help coaching centers run mock test series?',
         answer:
-          'Our platform pairs printable test sheets with an integrated mobile camera scanner and digital evaluation pipeline, allowing faculty to scan and evaluate batches quickly.',
+          'Our platform pairs print-calibrated A4 vector test sheets with an interactive timed digital OMR practice mode and automated answer-key scorecard evaluation so students can practice both offline and online.',
       },
     ],
   },
@@ -309,7 +351,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   'omr-sheet-for-schools': {
     title: 'OMR Sheets for Schools & Teachers | Classroom Unit Test Templates - OMRWallah',
     description:
-      'Fast and easy OMR answer sheet generator for school educators. Create 20 to 50 question unit tests, print 2 sheets per A4 page, and grade with phone camera scanning.',
+      'Fast and easy OMR answer sheet generator for school educators. Create 20 to 50 question unit tests, print 2 sheets per A4 page, and assign timed digital OMR practice.',
     canonicalPath: '/omr-sheet-for-schools',
     type: 'website',
     breadcrumbs: [
@@ -333,9 +375,9 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
           'Yes, you can format multiple-choice question sheets matching CBSE Class 10 and 12 term assessment structures as well as Olympiad formats.',
       },
       {
-        question: 'Do teachers need special scanning machines to check these sheets?',
+        question: 'How can teachers evaluate OMRWallah sheets without special hardware?',
         answer:
-          'No. Teachers can check sheets visually with an answer overlay or use our built-in camera scanner on a smartphone or tablet.',
+          'Teachers can print a punched answer-key overlay on standard A4 paper for fast classroom checking, or assign digital OMR practice sessions that grade automatically against your answer key.',
       },
     ],
   },
@@ -646,7 +688,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   about: {
     title: 'About Us | OMRWallah — Online OMR Sheet Creator & Practice Platform',
     description:
-      'Learn about OMRWallah (omrwallah.in), our free browser-based A4 OMR sheet creator, printable exam templates, timed online practice simulator, and camera scanner.',
+      'Learn about OMRWallah (omrwallah.in), our free browser-based A4 OMR sheet creator, printable exam templates, and timed online practice simulator.',
     canonicalPath: '/about',
     type: 'website',
     breadcrumbs: [
@@ -670,7 +712,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   'privacy-policy': {
     title: 'Privacy Policy & Cookie Disclosure | OMRWallah (omrwallah.in)',
     description:
-      'Read the OMRWallah Privacy Policy covering browser localStorage, Firebase authentication, local camera image processing, Google AdSense advertising disclosures, and user data controls.',
+      'Read the OMRWallah Privacy Policy covering browser localStorage, Firebase authentication, privacy-safe analytics, and user data controls.',
     canonicalPath: '/privacy-policy',
     type: 'website',
     breadcrumbs: [
@@ -682,7 +724,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   terms: {
     title: 'Terms & Conditions of Use | OMRWallah (omrwallah.in)',
     description:
-      'Review the Terms and Conditions for using OMRWallah’s online OMR sheet creator, printable A4 templates, timed practice simulator, and optical evaluation tools.',
+      'Review the Terms and Conditions for using OMRWallah’s online OMR sheet creator, printable A4 templates, and timed digital practice simulator.',
     canonicalPath: '/terms',
     type: 'website',
     breadcrumbs: [
@@ -694,12 +736,24 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   'terms-and-conditions': {
     title: 'Terms & Conditions of Use | OMRWallah (omrwallah.in)',
     description:
-      'Review the Terms and Conditions for using OMRWallah’s online OMR sheet creator, printable A4 templates, timed practice simulator, and optical evaluation tools.',
+      'Review the Terms and Conditions for using OMRWallah’s online OMR sheet creator, printable A4 templates, and timed digital practice simulator.',
     canonicalPath: '/terms',
     type: 'website',
     breadcrumbs: [
       { name: 'Home', path: '/' },
       { name: 'Terms & Conditions', path: '/terms' },
+    ],
+  },
+
+  'copyright-policy': {
+    title: 'Copyright & Content Removal Policy | OMRWallah (omrwallah.in)',
+    description:
+      'Read OMRWallah’s Copyright and Content Removal Policy, independent educational platform disclaimer, official-source linking policy, and grievance takedown procedure.',
+    canonicalPath: '/copyright-policy',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Copyright & Content Removal Policy', path: '/copyright-policy' },
     ],
   },
 };
@@ -739,8 +793,310 @@ export function getRouteSEO(route: string): SEOProps {
     }
   }
 
+  // Phase 2 PYQ Library, Exam Hubs, Paper Details & Practice routes
+  if (route === 'pyq/local-practice') {
+    return {
+      title: 'Practice With Your Own Local PDF (Private Browser-Only Mode) | OMRWallah',
+      description:
+        'Open your own question paper PDF locally in your browser alongside a timed Digital OMR sheet. Files stay 100% on your device and are never uploaded.',
+      canonicalPath: '/pyq',
+      noindex: true,
+      type: 'website',
+    };
+  }
+
+  if (route.startsWith('pyq/')) {
+    const parts = route.split('/').filter(Boolean); // ['pyq', examSlug, paperSlug?, 'practice'?]
+    const examSlug = parts[1] || '';
+    const paperSlug = parts[2] || '';
+    const isPractice = parts[3] === 'practice';
+
+    if (examSlug && paperSlug) {
+      const paper = getPublishedPYQPaperBySlug(examSlug, paperSlug);
+      if (isPractice) {
+        return {
+          title: paper
+            ? `Practice: ${paper.title} | OMRWallah`
+            : 'OMR PYQ Practice Session | OMRWallah',
+          description:
+            'Active split-view PDF + Digital OMR practice session on OMRWallah.',
+          canonicalPath: `/pyq/${examSlug}/${paperSlug}`,
+          noindex: true,
+          type: 'website',
+        };
+      }
+
+      if (paper) {
+        return {
+          title: paper.seoTitle || `${paper.title} | OMRWallah`,
+          description: paper.metaDescription,
+          canonicalPath: paper.canonicalPath || `/pyq/${paper.examSlug}/${paper.slug}`,
+          type: 'website',
+          breadcrumbs: [
+            { name: 'Home', path: '/' },
+            { name: 'PYQ Library', path: '/pyq' },
+            { name: paper.examName, path: `/pyq/${paper.examSlug}` },
+            { name: paper.title, path: `/pyq/${paper.examSlug}/${paper.slug}` },
+          ],
+          learningResource: {
+            name: paper.title,
+            about: paper.examName,
+            educationalLevel: paper.examName,
+            timeRequiredMinutes: paper.durationMinutes,
+            numberOfQuestions: paper.totalQuestions,
+            isAccessibleForFree: true,
+          },
+        };
+      }
+
+      return {
+        title: 'Paper Not Found | OMRWallah PYQ Library',
+        description: 'This paper is unavailable or not yet published in the OMRWallah PYQ Library.',
+        canonicalPath: '/pyq',
+        noindex: true,
+        type: 'website',
+      };
+    }
+
+    if (examSlug) {
+      const exam = listExams().find((e) => e.slug === examSlug);
+      const publishedForExam = listPublishedPYQPapers({ examSlug });
+      if (exam) {
+        return {
+          title: `${exam.name} OMR Practice Papers & PYQ Library (Free) | OMRWallah`,
+          description: `Practice ${exam.name} (${exam.englishName}) papers free online with OMRWallah’s split-view PDF viewer, Digital OMR bubble sheet, and instant scorecard.`,
+          canonicalPath: `/pyq/${exam.slug}`,
+          // Prevent thin/empty exam hubs from being indexed before published papers exist
+          noindex: publishedForExam.length === 0,
+          type: 'website',
+          breadcrumbs: [
+            { name: 'Home', path: '/' },
+            { name: 'PYQ Library', path: '/pyq' },
+            { name: exam.name, path: `/pyq/${exam.slug}` },
+          ],
+        };
+      }
+
+      return {
+        title: 'Exam PYQ Hub Not Found | OMRWallah',
+        description: 'Browse available exams and free OMR practice papers in the OMRWallah PYQ Library.',
+        canonicalPath: '/pyq',
+        noindex: true,
+        type: 'website',
+      };
+    }
+  }
+
+  // Phase 3 CBT Library, Exam Hubs, Paper Details & Attempt/Practice routes
+  if (route.startsWith('cbt/')) {
+    const parts = route.split('/').filter(Boolean); // ['cbt', examSlug, paperSlug?, 'attempt'|'practice'?]
+    const examSlug = parts[1] || '';
+    const paperSlug = parts[2] || '';
+    const isAttempt = parts[3] === 'attempt' || parts[3] === 'practice';
+
+    if (examSlug && paperSlug) {
+      const paper = getPublishedCBTPaperBySlug(examSlug, paperSlug);
+      if (isAttempt) {
+        return {
+          title: paper
+            ? `CBT Exam: ${paper.title} | OMRWallah`
+            : 'Online CBT Exam Session | OMRWallah',
+          description: 'Active online Computer-Based Test session on OMRWallah.',
+          canonicalPath: `/cbt/${examSlug}/${paperSlug}`,
+          noindex: true,
+          type: 'website',
+        };
+      }
+
+      if (paper) {
+        return {
+          title: paper.seoTitle || `${paper.title} | OMRWallah`,
+          description: paper.metaDescription,
+          canonicalPath: paper.canonicalPath || `/cbt/${paper.examSlug}/${paper.slug}`,
+          type: 'website',
+          breadcrumbs: [
+            { name: 'Home', path: '/' },
+            { name: 'CBT Library', path: '/cbt' },
+            { name: paper.examName, path: `/cbt/${paper.examSlug}` },
+            { name: paper.title, path: `/cbt/${paper.examSlug}/${paper.slug}` },
+          ],
+          learningResource: {
+            name: paper.title,
+            about: paper.examName,
+            educationalLevel: paper.examName,
+            timeRequiredMinutes: paper.durationMinutes,
+            numberOfQuestions: paper.totalQuestions,
+            isAccessibleForFree: true,
+          },
+        };
+      }
+
+      return {
+        title: 'CBT Paper Not Found | OMRWallah CBT Library',
+        description: 'This CBT paper is unavailable or not yet published in the OMRWallah CBT Library.',
+        canonicalPath: '/cbt',
+        noindex: true,
+        type: 'website',
+      };
+    }
+
+    if (examSlug) {
+      const exam = listExams().find((e) => e.slug === examSlug);
+      const publishedForExam = listPublishedCBTPapers({ examSlug });
+      if (exam) {
+        return {
+          title: `${exam.name} Online CBT Practice Tests & Mock Simulator (Free) | OMRWallah`,
+          description: `Attempt ${exam.name} (${exam.englishName}) online CBT practice papers free with authentic Indian CBT interface, 5-state palette, bilingual support, and instant PDF scorecard.`,
+          canonicalPath: `/cbt/${exam.slug}`,
+          // Prevent empty exam hubs from being indexed before published CBT papers exist
+          noindex: publishedForExam.length === 0,
+          type: 'website',
+          breadcrumbs: [
+            { name: 'Home', path: '/' },
+            { name: 'CBT Library', path: '/cbt' },
+            { name: exam.name, path: `/cbt/${exam.slug}` },
+          ],
+        };
+      }
+
+      return {
+        title: 'Exam CBT Hub Not Found | OMRWallah',
+        description: 'Browse available exams and free online CBT practice papers in the OMRWallah CBT Library.',
+        canonicalPath: '/cbt',
+        noindex: true,
+        type: 'website',
+      };
+    }
+  }
+
+  // Phase 4 Mock Tests Library, Exam Hubs, Detail, Daily Practice, Custom Builder & Attempt routes
+  if (route === 'mock-tests/daily') {
+    return {
+      title: 'Daily Practice Test (Free Timed Drill) | OMRWallah',
+      description:
+        'Attempt today’s fresh Daily Practice test on OMRWallah with instant scoring, section analytics, and bilingual explanations.',
+      canonicalPath: '/mock-tests',
+      noindex: true,
+      type: 'website',
+    };
+  }
+
+  if (route === 'mock-tests/custom' || route.startsWith('mock-tests/custom/')) {
+    return {
+      title: 'Private Custom Mock Test Builder | OMRWallah',
+      description:
+        'Generate your own private custom practice test from published Question Bank items by exam, subject, topic, difficulty mix, and timer.',
+      canonicalPath: '/mock-tests',
+      noindex: true,
+      type: 'website',
+    };
+  }
+
+  if (route.startsWith('mock-tests/')) {
+    const parts = route.split('/').filter(Boolean); // ['mock-tests', examSlug, mockSlug?, 'attempt'|'practice'?]
+    const examSlug = parts[1] || '';
+    const mockSlug = parts[2] || '';
+    const isAttempt = parts[3] === 'attempt' || parts[3] === 'practice';
+
+    if (examSlug && mockSlug) {
+      const mock = getPublishedMockTestBySlug(examSlug, mockSlug);
+      if (isAttempt) {
+        return {
+          title: mock
+            ? `Mock Test: ${mock.title} | OMRWallah`
+            : 'Online Mock Test Session | OMRWallah',
+          description: 'Active timed online mock test session on OMRWallah.',
+          canonicalPath: `/mock-tests/${examSlug}/${mockSlug}`,
+          noindex: true,
+          type: 'website',
+        };
+      }
+
+      if (mock) {
+        return {
+          title: mock.seoTitle || `${mock.title} | OMRWallah`,
+          description: mock.metaDescription,
+          canonicalPath: mock.canonicalPath || `/mock-tests/${mock.examSlug}/${mock.slug}`,
+          type: 'website',
+          breadcrumbs: [
+            { name: 'Home', path: '/' },
+            { name: 'Mock Tests', path: '/mock-tests' },
+            { name: mock.examName, path: `/mock-tests/${mock.examSlug}` },
+            { name: mock.title, path: `/mock-tests/${mock.examSlug}/${mock.slug}` },
+          ],
+          learningResource: {
+            name: mock.title,
+            about: mock.examName,
+            educationalLevel: mock.examName,
+            timeRequiredMinutes: mock.durationMinutes,
+            numberOfQuestions: mock.questions.length,
+            isAccessibleForFree: true,
+          },
+        };
+      }
+
+      return {
+        title: 'Mock Test Not Found | OMRWallah',
+        description:
+          'This mock test is unpublished, archived, outside its availability window, or does not exist.',
+        canonicalPath: '/mock-tests',
+        noindex: true,
+        type: 'website',
+      };
+    }
+
+    if (examSlug) {
+      const exam = listExams().find((e) => e.slug === examSlug);
+      const publishedForExam = listPublishedMockTests({ examSlug });
+      if (exam) {
+        return {
+          title: `${exam.name} Free Online Mock Tests & Practice Series | OMRWallah`,
+          description: `Practice ${exam.name} (${exam.englishName}) free online mock tests — Full-Length, Subject-Wise, Chapter-Wise, Topic-Wise, Daily Practice, and Custom Tests.`,
+          canonicalPath: `/mock-tests/${exam.slug}`,
+          noindex: publishedForExam.length === 0,
+          type: 'website',
+          breadcrumbs: [
+            { name: 'Home', path: '/' },
+            { name: 'Mock Tests', path: '/mock-tests' },
+            { name: exam.name, path: `/mock-tests/${exam.slug}` },
+          ],
+        };
+      }
+
+      return {
+        title: 'Exam Mock Test Hub Not Found | OMRWallah',
+        description: 'Browse free online mock tests on OMRWallah.',
+        canonicalPath: '/mock-tests',
+        noindex: true,
+        type: 'website',
+      };
+    }
+  }
+
+  // Retired /scan route (410 Gone / 404 Not Found — never indexed)
+  if (route === 'scan-retired' || route === 'scan') {
+    return {
+      title: 'Page Not Found (410 Retired Feature) | OMRWallah',
+      description: 'The physical OMR scanner has been retired. Use OMRWallah Creator, Templates, and Online OMR Practice instead.',
+      canonicalPath: '/',
+      noindex: true,
+      type: 'website',
+    };
+  }
+
+  // Super Admin Portal routes (strictly noindex)
+  if (route === 'admin' || route.startsWith('admin/')) {
+    return {
+      title: 'Super Admin Portal | OMRWallah',
+      description: 'Authorized OMRWallah administration portal.',
+      canonicalPath: '/',
+      noindex: true,
+      type: 'website',
+    };
+  }
+
   // Private / Authenticated routes
-  const privateRoutes = ['dashboard', 'profile', 'settings', 'saved', 'tests', 'results', 'scan', 'analytics'];
+  const privateRoutes = ['dashboard', 'profile', 'settings', 'saved', 'tests', 'results', 'analytics'];
   if (privateRoutes.includes(route)) {
     return {
       title: `${route.charAt(0).toUpperCase() + route.slice(1)} | OMRWallah`,

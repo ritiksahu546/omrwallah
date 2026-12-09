@@ -313,7 +313,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
         {/* Header */}
         <div className="flex items-start justify-between pb-3 sm:pb-4 border-b border-slate-200">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-200/80 text-[#1E1B4B] flex items-center justify-center shrink-0">
               <Key className="w-5 h-5" />
             </div>
             <div>
@@ -348,7 +348,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                 onClick={() => setActiveTab('grid')}
                 className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
                   activeTab === 'grid'
-                    ? 'bg-white text-blue-600 shadow-xs'
+                    ? 'bg-white text-[#1E1B4B] shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -361,7 +361,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                 onClick={() => setActiveTab('paste')}
                 className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
                   activeTab === 'paste'
-                    ? 'bg-white text-blue-600 shadow-xs'
+                    ? 'bg-white text-[#1E1B4B] shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -374,7 +374,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                 onClick={() => setActiveTab('upload')}
                 className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
                   activeTab === 'upload'
-                    ? 'bg-white text-blue-600 shadow-xs'
+                    ? 'bg-white text-[#1E1B4B] shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -404,7 +404,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                 <span className="text-xs font-black uppercase tracking-wider text-slate-800">
                   Total Questions:
                 </span>
-                <span className="text-xs font-extrabold text-blue-600 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">
+                <span className="text-xs font-extrabold text-[#1E1B4B] bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-md">
                   {qCount} Questions
                 </span>
               </div>
@@ -417,7 +417,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                   onClick={() => setOptionsCount(4)}
                   className={`px-2 py-0.5 rounded-md font-bold text-[11px] border cursor-pointer ${
                     optionsCount === 4
-                      ? 'bg-blue-600 text-white border-blue-600'
+                      ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
                       : 'bg-white text-slate-600 border-slate-300'
                   }`}
                 >
@@ -428,7 +428,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                   onClick={() => setOptionsCount(5)}
                   className={`px-2 py-0.5 rounded-md font-bold text-[11px] border cursor-pointer ${
                     optionsCount === 5
-                      ? 'bg-blue-600 text-white border-blue-600'
+                      ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
                       : 'bg-white text-slate-600 border-slate-300'
                   }`}
                 >
@@ -446,7 +446,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                   onClick={() => setQCount(num)}
                   className={`px-2 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
                     qCount === num
-                      ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                      ? 'bg-[#1E1B4B] text-white border-[#1E1B4B] shadow-xs'
                       : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
                   }`}
                 >
@@ -469,7 +469,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                       setQCount(val);
                     }
                   }}
-                  className="w-14 px-2 py-1 text-xs font-bold bg-white border border-slate-300 rounded-lg text-center focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-14 px-2 py-1 text-xs font-bold bg-white border border-slate-300 rounded-lg text-center focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]"
                 />
               </div>
             </div>
@@ -493,7 +493,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                       onClick={() => setGridRange('all')}
                       className={`px-2 py-1 rounded-md text-[11px] font-bold border cursor-pointer ${
                         gridRange === 'all'
-                          ? 'bg-blue-600 text-white border-blue-600'
+                          ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
                           : 'bg-white text-slate-600 border-slate-200'
                       }`}
                     >
@@ -510,7 +510,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                           onClick={() => setGridRange(key)}
                           className={`px-2 py-1 rounded-md text-[11px] font-bold border cursor-pointer ${
                             gridRange === key
-                              ? 'bg-blue-600 text-white border-blue-600'
+                              ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
                               : 'bg-white text-slate-600 border-slate-200'
                           }`}
                         >
@@ -535,7 +535,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                     placeholder="Q#"
                     value={searchQ}
                     onChange={(e) => setSearchQ(e.target.value)}
-                    className="w-16 px-2 py-1 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                    className="w-16 px-2 py-1 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#1E1B4B] font-bold"
                   />
                 </div>
               </div>
@@ -550,7 +550,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                   <button
                     type="button"
                     onClick={handleQuickFillVaried}
-                    className="px-2 py-0.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold rounded border border-blue-200 cursor-pointer text-[10px]"
+                    className="px-2 py-0.5 bg-indigo-50 hover:bg-indigo-100 text-[#1E1B4B] font-bold rounded border border-indigo-200/80 cursor-pointer text-[10px]"
                   >
                     Varied
                   </button>
@@ -559,7 +559,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                       key={opt}
                       type="button"
                       onClick={() => handleQuickFill(opt)}
-                      className="px-1.5 py-0.5 bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-700 font-bold rounded border border-slate-200 cursor-pointer text-[10px]"
+                      className="px-1.5 py-0.5 bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-[#1E1B4B] font-bold rounded border border-slate-200 cursor-pointer text-[10px]"
                     >
                       {opt}
                     </button>
@@ -592,14 +592,14 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                       key={qNum}
                       className={`flex items-center justify-between p-2 sm:p-2.5 rounded-xl border transition-all ${
                         currentAns
-                          ? 'bg-blue-50/40 border-blue-200 shadow-2xs'
+                          ? 'bg-indigo-50/50 border-indigo-200/80 shadow-2xs'
                           : 'bg-slate-50/60 border-slate-200'
                       }`}
                     >
                       <span className="text-xs font-black text-slate-700 w-12 flex items-center gap-1">
                         <span>Q{qNum < 10 ? `0${qNum}` : qNum}</span>
                         {currentAns && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-blue-600 inline-block"></span>
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#1E1B4B] inline-block"></span>
                         )}
                       </span>
 
@@ -613,8 +613,8 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                               onClick={() => handleSelectAnswer(qNum, opt)}
                               className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full text-xs font-black transition-all cursor-pointer flex items-center justify-center ${
                                 isSelected
-                                  ? 'bg-blue-600 text-white shadow-sm ring-2 ring-blue-500 ring-offset-1 scale-105'
-                                  : 'bg-white text-slate-700 border border-slate-300 hover:border-blue-400 hover:text-blue-600'
+                                  ? 'bg-[#1E1B4B] text-white shadow-sm ring-2 ring-[#1E1B4B]/40 ring-offset-1 scale-105'
+                                  : 'bg-white text-slate-700 border border-slate-300 hover:border-[#1E1B4B] hover:text-[#1E1B4B]'
                               }`}
                             >
                               {opt}
@@ -634,7 +634,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
             <div className="space-y-4">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
                 <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#C2410C]" />
                   <span>Supported Paste Formats (Auto-detects up to 200+ Questions):</span>
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-600">
@@ -662,7 +662,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                   value={pasteText}
                   onChange={(e) => setPasteText(e.target.value)}
                   placeholder="e.g. 1-A, 2-B, 3-C, 4-D... ya 100 questions ka raw text 'A B C D'..."
-                  className="w-full text-xs font-mono p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                  className="w-full text-xs font-mono p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1E1B4B] bg-white"
                 />
               </div>
 
@@ -673,7 +673,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                 <button
                   type="button"
                   onClick={handleParsePasteText}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs cursor-pointer transition-colors"
+                  className="px-4 py-2 bg-[#1E1B4B] hover:bg-[#312E81] text-white font-bold text-xs rounded-xl shadow-xs cursor-pointer transition-colors"
                 >
                   Parse & Apply Answers →
                 </button>
@@ -684,7 +684,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
           {/* TAB 3: UPLOAD CSV / FILE */}
           {activeTab === 'upload' && (
             <div className="space-y-4">
-              <div className="border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-3xl p-6 sm:p-8 text-center bg-slate-50/50 transition-colors">
+              <div className="border-2 border-dashed border-slate-300 hover:border-[#1E1B4B] rounded-3xl p-6 sm:p-8 text-center bg-slate-50/50 transition-colors">
                 <Upload className="w-10 h-10 text-slate-400 mx-auto mb-2" />
                 <h4 className="text-sm font-bold text-slate-800">
                   Upload Answer Key File (.csv ya .txt)
@@ -695,7 +695,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                 </p>
 
                 <div className="mt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
-                  <label className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs cursor-pointer transition-colors inline-block">
+                  <label className="px-5 py-2.5 bg-[#1E1B4B] hover:bg-[#312E81] text-white font-bold text-xs rounded-xl shadow-xs cursor-pointer transition-colors inline-block">
                     <span>Browse CSV File</span>
                     <input
                       type="file"
@@ -731,7 +731,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
         <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-3">
           <div className="text-xs text-slate-500">
             {missingAnswersCount === 0 ? (
-              <span className="font-bold text-emerald-600 flex items-center gap-1">
+              <span className="font-bold text-[#15803D] flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>{`All ${qCount} answers configured (Complete)`}</span>
               </span>
@@ -758,7 +758,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
             <button
               type="button"
               onClick={handleSave}
-              className="px-5 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md shadow-blue-500/20 cursor-pointer transition-colors"
+              className="px-5 py-2.5 text-xs font-bold text-white bg-[#C2410C] hover:bg-[#9A3412] rounded-xl shadow-xs cursor-pointer transition-colors"
             >
               Save Answer Key
             </button>

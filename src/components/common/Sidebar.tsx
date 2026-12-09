@@ -1,20 +1,22 @@
 import React from 'react';
 import {
+  Home,
+  GraduationCap,
   LayoutDashboard,
   FileEdit,
   Layers,
   FolderOpen,
-  BookOpenCheck,
   PenTool,
-  ScanLine,
   Award,
   BarChart3,
   User,
   Settings,
-  Crown,
-  FileText,
+  ShieldCheck,
   ChevronLeft,
   ChevronRight,
+  BookOpen,
+  Monitor,
+  ClipboardList,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -28,55 +30,56 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({
   currentRoute,
   onNavigate,
-  onOpenProModal,
   collapsed = false,
   onToggleCollapse,
 }) => {
   const menuItems = [
+    { id: 'home', label: 'Home', icon: Home },
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'pyq', label: 'PYQ Library', icon: BookOpen },
+    { id: 'cbt', label: 'CBT Tests', icon: Monitor },
+    { id: 'mock-tests', label: 'Mock Tests', icon: ClipboardList },
     { id: 'creator', label: 'Create OMR', icon: FileEdit },
     { id: 'templates', label: 'Templates', icon: Layers },
     { id: 'saved', label: 'Saved Sheets', icon: FolderOpen },
     { id: 'practice', label: 'Practice OMR', icon: PenTool },
-    { id: 'scan', label: 'Scan OMR', icon: ScanLine },
     { id: 'results', label: 'Results & Tests', icon: Award },
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'profile', label: 'Profile', icon: User },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
-  const handleProClick = () => {
-    if (typeof onOpenProModal === 'function') {
-      onOpenProModal();
-    } else {
-      onNavigate('pricing');
-    }
-  };
-
   return (
     <aside
-      className={`hidden md:flex bg-[#0b132b] text-slate-300 flex-col justify-between border-r border-slate-800 transition-all duration-300 select-none flex-shrink-0 z-30 ${
+      className={`hidden md:flex bg-white text-slate-700 flex-col justify-between border-r border-slate-200/90 transition-all duration-300 select-none flex-shrink-0 z-30 ${
         collapsed ? 'w-16 sm:w-20' : 'w-60 lg:w-64'
       } min-h-screen`}
     >
       {/* Top Workspace Header & Collapse Toggle */}
       <div>
-        <div className="h-16 flex items-center justify-between px-3.5 sm:px-4 border-b border-slate-800/80">
+        <div className="h-16 flex items-center justify-between px-3.5 sm:px-4 border-b border-slate-200/80">
           {!collapsed ? (
             <div className="flex items-center gap-2.5 overflow-hidden">
-              <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/50 animate-pulse shrink-0" />
+              <div className="w-8 h-8 rounded-xl bg-[#1E1B4B] text-white flex items-center justify-center shrink-0">
+                <GraduationCap className="w-4 h-4" />
+              </div>
               <div className="min-w-0">
-                <span className="text-xs font-bold text-slate-200 block truncate whitespace-nowrap">
+                <span className="text-xs font-bold text-slate-900 block truncate whitespace-nowrap">
                   Student Workspace
                 </span>
-                <span className="text-[10px] text-slate-400 font-medium block truncate">
-                  Portal Navigation
+                <span className="text-[10px] text-slate-500 font-medium block truncate">
+                  OMRWallah Portal
                 </span>
               </div>
             </div>
           ) : (
             <div className="w-full flex justify-center">
-              <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/50" title="Active Workspace" />
+              <div
+                className="w-8 h-8 rounded-xl bg-[#1E1B4B] text-white flex items-center justify-center"
+                title="Student Workspace"
+              >
+                <GraduationCap className="w-4 h-4" />
+              </div>
             </div>
           )}
 
@@ -84,7 +87,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={onToggleCollapse}
-              className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors cursor-pointer shrink-0"
+              className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-[#1E1B4B] transition-colors cursor-pointer shrink-0"
               title={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
               aria-label={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
             >
@@ -97,7 +100,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <nav className="p-3 space-y-1">
           {menuItems.map((item) => {
             const Icon = item.icon;
-            const isActive = currentRoute === item.id;
+            const isActive =
+              currentRoute === item.id ||
+              (item.id === 'pyq' && currentRoute.startsWith('pyq/')) ||
+              (item.id === 'cbt' && currentRoute.startsWith('cbt/')) ||
+              (item.id === 'mock-tests' && currentRoute.startsWith('mock-tests/'));
 
             return (
               <button
@@ -107,11 +114,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 title={collapsed ? item.label : undefined}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm transition-all cursor-pointer ${
                   isActive
-                    ? 'bg-blue-600 text-white font-bold shadow-md shadow-blue-600/30'
-                    : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
+                    ? 'bg-[#1E1B4B] text-white font-bold shadow-xs'
+                    : 'text-slate-600 hover:text-[#1E1B4B] hover:bg-indigo-50/70'
                 }`}
               >
-                <Icon className={`w-5 h-5 flex-shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
                 {!collapsed && <span className="truncate">{item.label}</span>}
               </button>
             );
@@ -119,34 +126,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </nav>
       </div>
 
-      {/* Bottom Pro Promotion Card */}
-      <div className="p-3 border-t border-slate-800/80">
+      {/* Bottom Free Student Platform Notice (Monetization Disabled) */}
+      <div className="p-3 border-t border-slate-200/80">
         {!collapsed ? (
-          <div className="bg-gradient-to-br from-slate-900 via-slate-850 to-blue-950/60 border border-blue-500/30 rounded-2xl p-3.5 text-center shadow-lg relative overflow-hidden group">
-            <div className="w-8 h-8 rounded-full bg-amber-400/20 text-amber-400 border border-amber-400/40 mx-auto flex items-center justify-center mb-2 shadow-inner">
-              <Crown className="w-4 h-4" />
+          <div className="bg-indigo-50/70 border border-indigo-200/80 rounded-xl p-3.5 space-y-1.5">
+            <div className="flex items-center gap-2 text-[#1E1B4B] font-bold text-xs">
+              <ShieldCheck className="w-4 h-4 shrink-0 text-[#C2410C]" />
+              <span>100% Free Student Access</span>
             </div>
-            <h4 className="text-white font-bold text-sm">Upgrade to Pro</h4>
-            <p className="text-xs text-slate-300 mt-1 mb-3 leading-relaxed">
-              Unlock advanced scanner, unlimited sheets & detailed analytics.
+            <p className="text-[11px] text-slate-600 leading-relaxed">
+              All OMR sheet creation, A4 PDF downloads, and online practice features are completely free.
             </p>
-            <button
-              type="button"
-              onClick={handleProClick}
-              className="w-full py-2 px-3 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl shadow-md shadow-blue-600/40 transition-all cursor-pointer"
-            >
-              Get Pro Now
-            </button>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={handleProClick}
-            className="w-full p-2.5 rounded-xl bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 flex items-center justify-center transition-colors cursor-pointer"
-            title="Upgrade to Pro"
+          <div
+            className="w-full p-2.5 rounded-xl bg-indigo-50 border border-indigo-200/80 text-[#1E1B4B] flex items-center justify-center"
+            title="100% Free Student Access"
           >
-            <Crown className="w-5 h-5" />
-          </button>
+            <ShieldCheck className="w-5 h-5" />
+          </div>
         )}
       </div>
     </aside>

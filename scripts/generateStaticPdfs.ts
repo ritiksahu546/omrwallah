@@ -11,6 +11,7 @@ import {
   A4_HEIGHT_MM,
 } from '../src/utils/omrLayoutEngine';
 import { renderOmrPreviewPngWithSharp } from './renderOmrPreviewPng';
+import { generateDemoPyqPdf } from './generateDemoPyqPdf';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -336,7 +337,14 @@ async function main() {
 
   await ensureOgImage();
 
-  console.log('All static OMR PDFs, preview images, and og-image.png generated and verified.');
+  const demoPdf = generateDemoPyqPdf();
+  console.log(
+    `  OK demo PYQ PDF public/pyq-pdfs/demo-ctet-sample-paper.pdf (${(
+      demoPdf.sizeBytes / 1024
+    ).toFixed(1)} KB, ${demoPdf.pageCount} pages)`
+  );
+
+  console.log('All static OMR PDFs, preview images, og-image.png, and demo PYQ PDF generated and verified.');
 }
 
 main().catch((err) => {

@@ -7,7 +7,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   PenTool,
-  ScanLine,
+  Layers,
 } from 'lucide-react';
 import { TestResult } from '../types/omr';
 
@@ -33,10 +33,10 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
         totalSkipped: 0,
         totalQuestionsAll: 0,
         subjectBreakdown: [
-          { subject: 'Physics', accuracy: 0, speed: '—', color: 'bg-blue-600' },
-          { subject: 'Chemistry', accuracy: 0, speed: '—', color: 'bg-emerald-600' },
-          { subject: 'Biology', accuracy: 0, speed: '—', color: 'bg-indigo-600' },
-          { subject: 'Mathematics', accuracy: 0, speed: '—', color: 'bg-amber-600' },
+          { subject: 'Physics', accuracy: 0, speed: '—', color: 'bg-[#1E1B4B]' },
+          { subject: 'Chemistry', accuracy: 0, speed: '—', color: 'bg-indigo-500' },
+          { subject: 'Biology', accuracy: 0, speed: '—', color: 'bg-[#15803D]' },
+          { subject: 'Mathematics', accuracy: 0, speed: '—', color: 'bg-[#EA580C]' },
         ],
         recentTrend: [] as { label: string; score: number; testName: string }[],
       };
@@ -125,10 +125,10 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
     const subjectBreakdown = (
       [
-        { key: 'Physics', color: 'bg-blue-600' },
-        { key: 'Chemistry', color: 'bg-emerald-600' },
-        { key: 'Biology', color: 'bg-indigo-600' },
-        { key: 'Mathematics', color: 'bg-amber-600' },
+        { key: 'Physics', color: 'bg-[#1E1B4B]' },
+        { key: 'Chemistry', color: 'bg-indigo-500' },
+        { key: 'Biology', color: 'bg-[#15803D]' },
+        { key: 'Mathematics', color: 'bg-[#EA580C]' },
       ] as const
     ).map((item) => {
       const entry = subjAcc[item.key];
@@ -170,10 +170,10 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   }, [hasData, testResults]);
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-6">
+    <div className="ow-container py-6 sm:py-8 lg:py-10 space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
           Performance Analytics & Insights
         </h1>
         <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
@@ -183,51 +183,57 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
       {/* Top 3 Highlight Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-gradient-to-br from-blue-600 to-blue-800 rounded-2xl p-5 text-white shadow-md">
+        <div className="ow-card p-5 border-t-4 border-t-[#1E1B4B]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-200">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Avg. Time Per Question
             </span>
-            <Zap className="w-5 h-5 text-amber-300" />
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 text-[#1E1B4B] flex items-center justify-center">
+              <Zap className="w-4 h-4" />
+            </div>
           </div>
-          <div className="text-3xl font-black mt-2">
+          <div className="text-3xl font-extrabold text-slate-900 ow-tabular mt-2">
             {hasData ? `${analytics.avgSecPerQ} sec` : '0.0 sec'}
           </div>
-          <p className="text-xs text-blue-100 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             {hasData
               ? `Calculated across ${testResults.length} evaluated test(s)`
               : 'Complete a practice test to measure speed'}
           </p>
         </div>
 
-        <div className="bg-gradient-to-br from-emerald-600 to-teal-800 rounded-2xl p-5 text-white shadow-md">
+        <div className="ow-card p-5 border-t-4 border-t-[#15803D]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-200">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Overall Accuracy Rate
             </span>
-            <Target className="w-5 h-5 text-emerald-200" />
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#15803D] flex items-center justify-center">
+              <Target className="w-4 h-4" />
+            </div>
           </div>
-          <div className="text-3xl font-black mt-2">
+          <div className="text-3xl font-extrabold text-[#15803D] ow-tabular mt-2">
             {hasData ? `${analytics.overallAccuracy}%` : '0%'}
           </div>
-          <p className="text-xs text-emerald-100 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             {hasData
               ? `${analytics.totalCorrect} correct out of ${analytics.totalCorrect + analytics.totalWrong} attempted`
               : 'No practice data recorded yet'}
           </p>
         </div>
 
-        <div className="bg-gradient-to-br from-slate-800 to-slate-950 rounded-2xl p-5 text-white shadow-md">
+        <div className="ow-card p-5 border-t-4 border-t-[#C2410C]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Average Net Score %
             </span>
-            <Award className="w-5 h-5 text-amber-400" />
+            <div className="w-9 h-9 rounded-xl bg-orange-50 text-[#C2410C] flex items-center justify-center">
+              <Award className="w-4 h-4" />
+            </div>
           </div>
-          <div className="text-3xl font-black mt-2 text-amber-400">
+          <div className="text-3xl font-extrabold text-[#C2410C] ow-tabular mt-2">
             {hasData ? `${analytics.avgScorePct}%` : '—'}
           </div>
-          <p className="text-xs text-slate-300 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             {hasData
               ? `Across ${analytics.totalQuestionsAll} total questions evaluated`
               : 'Take a mock test to unlock score analytics'}
@@ -237,8 +243,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
       {/* Empty State Call-to-Action when no tests taken */}
       {!hasData && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-4 shadow-2xs">
-          <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
+        <div className="ow-card p-8 text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-[#1E1B4B] flex items-center justify-center mx-auto">
             <TrendingUp className="w-6 h-6" />
           </div>
           <div className="max-w-md mx-auto">
@@ -246,7 +252,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               Your Analytics Dashboard is Ready
             </h3>
             <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-              Once you complete an online OMR practice test or scan a physical OMR sheet, your real accuracy trends, subject breakdown, and response statistics will appear here automatically.
+              Once you complete an online OMR practice test, your real accuracy trends, subject breakdown, and response statistics will appear here automatically.
             </p>
           </div>
           {onNavigate && (
@@ -254,18 +260,18 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('practice')}
-                className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                className="px-4 py-2.5 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
               >
                 <PenTool className="w-3.5 h-3.5" />
                 <span>Start Practice Test</span>
               </button>
               <button
                 type="button"
-                onClick={() => onNavigate('scan')}
-                className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                onClick={() => onNavigate('templates')}
+                className="px-4 py-2.5 bg-[#1E1B4B] hover:bg-[#312E81] text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
               >
-                <ScanLine className="w-3.5 h-3.5" />
-                <span>Scan OMR Sheet</span>
+                <Layers className="w-3.5 h-3.5" />
+                <span>Explore Templates</span>
               </button>
             </div>
           )}
@@ -275,7 +281,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
       {/* Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Test-by-Test Score Trend */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-2xs space-y-4">
+        <div className="ow-card p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-extrabold text-base text-slate-900">
@@ -306,12 +312,12 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 className="flex-1 flex flex-col items-center gap-2 h-full justify-end"
                 title={`${item.testName}: ${item.score}%`}
               >
-                <span className="text-[11px] font-black text-blue-700">
+                <span className="text-[11px] font-extrabold text-[#1E1B4B] ow-tabular">
                   {item.score}%
                 </span>
-                <div className="w-full max-w-[42px] bg-blue-100 rounded-t-xl overflow-hidden flex items-end h-36">
+                <div className="w-full max-w-[42px] bg-indigo-100/80 rounded-t-xl overflow-hidden flex items-end h-36">
                   <div
-                    className="w-full bg-gradient-to-t from-blue-600 to-cyan-500 rounded-t-xl transition-all duration-500"
+                    className="w-full bg-gradient-to-t from-[#1E1B4B] to-indigo-500 rounded-t-xl transition-all duration-500"
                     style={{ height: `${Math.max(4, item.score)}%` }}
                   />
                 </div>
@@ -322,7 +328,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
         </div>
 
         {/* Subject-wise Mastery */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-2xs space-y-4">
+        <div className="ow-card p-6 space-y-4">
           <div>
             <h3 className="font-extrabold text-base text-slate-900">
               Subject Mastery Breakdown
@@ -357,7 +363,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
       </div>
 
       {/* Cumulative Response Distribution */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-2xs space-y-4">
+      <div className="ow-card p-6 space-y-4">
         <h3 className="font-extrabold text-base text-slate-900">
           Cumulative Response Distribution
         </h3>
@@ -397,7 +403,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               {analytics.totalSkipped} Questions
             </div>
             <p className="text-xs text-amber-800 leading-relaxed">
-              Questions left blank across your practice and scanned OMR sheets.
+              Questions left blank across your online OMR practice sheets.
             </p>
           </div>
         </div>

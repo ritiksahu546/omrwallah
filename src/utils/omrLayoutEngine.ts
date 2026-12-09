@@ -1304,7 +1304,7 @@ export function computeOMRLayout(config: OMRConfig): OMRComputedLayout {
 
 /**
  * Single source of truth for exact bubble center coordinates (in mm on A4 210 × 297 mm)
- * shared by OMRSheetRenderer (preview), pdfGenerator (vector PDF), and omrImageProcessor (scanner).
+ * shared by OMRSheetRenderer (preview) and pdfGenerator (vector PDF).
  */
 export function computePageBubbleCoordinatesMm(
   layout: OMRComputedLayout,

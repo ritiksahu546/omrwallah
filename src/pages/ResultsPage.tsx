@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Award,
   CheckCircle2,
@@ -15,9 +15,24 @@ import {
   Filter,
   Trash2,
   History,
+  MessageSquare,
+  ExternalLink,
 } from 'lucide-react';
 import { TestResult } from '../types/omr';
 import { AnswerKeyModal } from '../components/omr/AnswerKeyModal';
+import {
+  evaluatePracticeAttempt,
+  formatMarksLabel,
+  inferSectionRanges,
+  roundMarks,
+} from '../utils/practiceEngine';
+import { useOptionalAuth } from '../context/AuthContext';
+import {
+  buildStudentDashboardAnalytics,
+  resolveOwnerScope,
+} from '../services/studentWorkspaceService';
+import { unifiedResultToTestResult } from '../utils/unifiedScoringEngine';
+import { downloadAnyResultPdf } from '../utils/resultPdfExporter';
 
 interface ResultsPageProps {
   result: TestResult | null;
@@ -40,22 +55,61 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
   onNavigate,
   showToast,
 }) => {
+  const auth = useOptionalAuth();
+  const ownerScope = resolveOwnerScope(auth?.user?.uid);
+
+  // Build unified history consistent with Dashboard (merges Practice/Firestore testResults
+  // AND locally persisted PYQ, CBT, Published Mock, Daily Practice & Custom Mock attempts).
+  const allHistoryResults = useMemo<TestResult[]>(() => {
+    const analytics = buildStudentDashboardAnalytics(
+      testResults,
+      undefined,
+      undefined,
+      ownerScope
+    );
+    const merged: TestResult[] = [];
+    const seen = new Set<string>();
+
+    const pushUnique = (tr: TestResult | null | undefined) => {
+      if (!tr) return;
+      const key = tr.attemptId || tr.id;
+      if (seen.has(key) || seen.has(tr.id)) return;
+      seen.add(key);
+      seen.add(tr.id);
+      merged.push(tr);
+    };
+
+    for (const att of analytics.attempts) {
+      if (att.testResult) {
+        pushUnique(att.testResult);
+      } else if (att.unifiedResult) {
+        pushUnique(unifiedResultToTestResult(att.unifiedResult));
+      }
+    }
+
+    if (initialResult) {
+      pushUnique(initialResult);
+    }
+    return merged;
+  }, [testResults, ownerScope, initialResult]);
+
   const [localResult, setLocalResult] = useState<TestResult | null>(
-    initialResult || (testResults.length > 0 ? testResults[0] : null)
+    initialResult || (allHistoryResults.length > 0 ? allHistoryResults[0] : null)
   );
   const [showKeyModal, setShowKeyModal] = useState(false);
   const [filterMode, setFilterMode] = useState<'all' | 'correct' | 'wrong' | 'skipped'>('all');
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     if (initialResult) {
       setLocalResult(initialResult);
-    } else if (testResults.length > 0) {
-      setLocalResult((prev) => prev || testResults[0]);
+    } else if (allHistoryResults.length > 0) {
+      setLocalResult((prev) => prev || allHistoryResults[0]);
     } else {
       setLocalResult(null);
     }
-  }, [initialResult, testResults]);
+  }, [initialResult, allHistoryResults]);
 
   const handleUpdateAnswerKey = (newKey: Record<number, string>) => {
     if (!localResult) return;
@@ -80,212 +134,119 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
       return;
     }
 
-    let correctCount = 0;
-    let wrongCount = 0;
-    let unattemptedCount = 0;
+    const markingCorrect = localResult.markingCorrect ?? 4;
+    const markingWrong = localResult.markingWrong ?? -1;
+    const sectionRanges = inferSectionRanges(
+      localResult.sectionPerformance,
+      localResult.totalQuestions
+    );
 
-    for (let q = 1; q <= localResult.totalQuestions; q++) {
-      const studentAns = localResult.answers[q];
-      const correctAns = cleanKey[q];
-
-      if (!studentAns || !correctAns) {
-        unattemptedCount++;
-      } else if (studentAns === correctAns) {
-        correctCount++;
-      } else {
-        wrongCount++;
-      }
-    }
-
-    const totalAttempted = Object.keys(localResult.answers).filter((q) =>
-      Boolean(localResult.answers[Number(q)])
-    ).length;
-    const evaluatedAttempted = correctCount + wrongCount;
-    const accuracy =
-      evaluatedAttempted > 0 ? Math.round((correctCount / evaluatedAttempted) * 100) : 0;
-    const score = correctCount * 4 - wrongCount * 1;
-
-    const updatedSections = localResult.sectionPerformance?.map((sec) => {
-      return { ...sec };
+    const evaluated = evaluatePracticeAttempt({
+      answers: localResult.answers,
+      answerKey: cleanKey,
+      totalQuestions: localResult.totalQuestions,
+      markingCorrect,
+      markingWrong,
+      sections: sectionRanges,
     });
 
     const updatedResult: TestResult = {
       ...localResult,
-      correct: correctCount,
-      wrong: wrongCount,
-      unattempted: unattemptedCount,
-      attempted: totalAttempted,
-      score,
-      accuracy,
+      correct: evaluated.correct,
+      wrong: evaluated.wrong,
+      unattempted: evaluated.unattempted,
+      attempted: evaluated.attempted,
+      score: evaluated.score,
+      maxScore: evaluated.maxScore,
+      markingCorrect: evaluated.markingCorrect,
+      markingWrong: evaluated.markingWrong,
+      accuracy: evaluated.accuracy,
+      percentage: evaluated.percentage,
       answerKey: cleanKey,
-      sectionPerformance: updatedSections,
+      sectionPerformance: evaluated.sectionPerformance,
     };
 
     setLocalResult(updatedResult);
     onUpdateResult?.(updatedResult);
 
     if (showToast) {
-      showToast('Scorecard recalculated with updated Answer Key!', 'success');
+      showToast('Scorecard and section breakdown recalculated with updated Answer Key!', 'success');
     }
   };
 
+  const questionRows = useMemo(() => {
+    if (!localResult) return [];
+    const rows: {
+      qNum: number;
+      studentAns?: string;
+      correctAns?: string;
+      isSkipped: boolean;
+      isCorrect: boolean;
+    }[] = [];
+
+    for (let qNum = 1; qNum <= localResult.totalQuestions; qNum++) {
+      const studentAns = localResult.answers[qNum];
+      const correctAns = localResult.answerKey[qNum];
+      const isSkipped = !studentAns || !correctAns;
+      const isCorrect = !isSkipped && studentAns === correctAns;
+
+      if (filterMode === 'correct' && !isCorrect) continue;
+      if (filterMode === 'wrong' && (isCorrect || isSkipped)) continue;
+      if (filterMode === 'skipped' && !isSkipped) continue;
+
+      rows.push({ qNum, studentAns, correctAns, isSkipped, isCorrect });
+    }
+    return rows;
+  }, [localResult, filterMode]);
+
   if (!localResult) {
     return (
-      <div className="p-8 max-w-2xl mx-auto text-center space-y-4 my-12 bg-white border border-slate-200 rounded-2xl shadow-xs">
-        <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
+      <div className="p-8 sm:p-10 max-w-2xl mx-auto text-center space-y-4 my-12 ow-card">
+        <div className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-200/80 text-[#1E1B4B] flex items-center justify-center mx-auto">
           <FileText className="w-7 h-7" />
         </div>
-        <h2 className="text-xl font-black text-slate-900">No Test Results Available</h2>
-        <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
-          You have not evaluated an OMR sheet or completed a practice test yet. Start a practice session or scan a sheet to view detailed scorecards!
+        <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">No Test Results Available</h2>
+        <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+          You have not completed a digital OMR practice test yet. Start a free timed practice session to generate your instant scorecard and subject breakdown.
         </p>
-        <div className="flex justify-center gap-3 pt-2">
+        <div className="flex flex-wrap justify-center gap-3 pt-2">
           <button
             type="button"
             onClick={() => onNavigate('practice')}
-            className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs cursor-pointer"
+            className="px-5 py-2.5 ow-btn-primary text-xs"
           >
             Practice Online Now
           </button>
           <button
             type="button"
-            onClick={() => onNavigate('scan')}
-            className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-xs cursor-pointer"
+            onClick={() => onNavigate('creator')}
+            className="px-5 py-2.5 ow-btn-secondary text-xs"
           >
-            Scan OMR Sheet
+            Open OMR Sheet Creator
           </button>
         </div>
       </div>
     );
   }
 
-  const percentage = Math.max(
-    0,
-    Math.round((localResult.score / (localResult.maxScore || localResult.totalQuestions * 4)) * 100)
-  );
+  const markingCorrect = localResult.markingCorrect ?? 4;
+  const markingWrong = localResult.markingWrong ?? -1;
+  const maxScore = localResult.maxScore || roundMarks(localResult.totalQuestions * markingCorrect);
+  const percentage =
+    maxScore > 0 ? Math.max(0, Math.round((localResult.score / maxScore) * 100)) : 0;
+  const positiveMarks = roundMarks(localResult.correct * markingCorrect);
+  const negativeMarks = roundMarks(Math.abs(localResult.wrong * markingWrong));
 
-  // Real PDF Report Generator using jsPDF (loaded on demand)
   const handleDownloadReport = async () => {
     setIsExportingPdf(true);
     try {
-      const { jsPDF } = await import('jspdf');
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      const pageW = doc.internal.pageSize.getWidth();
-
-      // Header Banner
-      doc.setFillColor(15, 23, 42);
-      doc.rect(0, 0, pageW, 36, 'F');
-      doc.setTextColor(255, 255, 255);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(18);
-      doc.text('OMRWALLAH OFFICIAL EVALUATION SCORECARD', 14, 16);
-
-      doc.setFontSize(10);
-      doc.setFont('helvetica', 'normal');
-      doc.text(`Assessment: ${localResult.testName}`, 14, 24);
-      doc.text(`Date: ${localResult.date}   |   Time Taken: ${localResult.timeTaken}`, 14, 30);
-
-      // Summary Box
-      doc.setDrawColor(203, 213, 225);
-      doc.setFillColor(248, 250, 252);
-      doc.roundedRect(14, 42, pageW - 28, 28, 3, 3, 'FD');
-
-      doc.setTextColor(15, 23, 42);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(13);
-      doc.text(
-        `Net Score: ${localResult.score} / ${localResult.maxScore} (${percentage}%)`,
-        20,
-        52
-      );
-
-      doc.setFontSize(10);
-      doc.setFont('helvetica', 'normal');
-      doc.text(
-        `Total Questions: ${localResult.totalQuestions}   |   Attempted: ${localResult.attempted}   |   Accuracy: ${localResult.accuracy}%`,
-        20,
-        60
-      );
-      doc.text(
-        `Correct: ${localResult.correct}   |   Incorrect: ${localResult.wrong}   |   Skipped: ${localResult.unattempted}`,
-        20,
-        66
-      );
-
-      let yPos = 78;
-
-      // Section Performance if present
-      if (localResult.sectionPerformance && localResult.sectionPerformance.length > 0) {
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
-        doc.text('Subject / Section Breakdown:', 14, yPos);
-        yPos += 6;
-
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9.5);
-        for (const sec of localResult.sectionPerformance) {
-          doc.text(
-            `• ${sec.sectionName}: ${sec.score}/${sec.maxScore} Marks  (Correct: ${sec.correct}, Wrong: ${sec.wrong}, Skipped: ${sec.unattempted}, Accuracy: ${sec.accuracy}%)`,
-            18,
-            yPos
-          );
-          yPos += 5.5;
-        }
-        yPos += 4;
-      }
-
-      // Question-by-Question Table Header
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(11);
-      doc.text('Question-by-Question Evaluation Matrix:', 14, yPos);
-      yPos += 6;
-
-      doc.setFontSize(8.5);
-      const cols = 4;
-      const colW = (pageW - 28) / cols;
-      const rowsPerCol = Math.ceil(localResult.totalQuestions / cols);
-
-      for (let r = 0; r < rowsPerCol; r++) {
-        if (yPos > 282) {
-          doc.addPage();
-          yPos = 18;
-        }
-        for (let c = 0; c < cols; c++) {
-          const qNum = c * rowsPerCol + r + 1;
-          if (qNum > localResult.totalQuestions) continue;
-
-          const sAns = localResult.answers[qNum] || '-';
-          const kAns = localResult.answerKey[qNum] || '-';
-          const status = !localResult.answers[qNum]
-            ? 'SKIP'
-            : !localResult.answerKey[qNum]
-            ? 'NO-KEY'
-            : sAns === kAns
-            ? 'OK'
-            : 'ERR';
-
-          const xPos = 14 + c * colW;
-          doc.setFont('courier', status === 'ERR' ? 'bold' : 'normal');
-          if (status === 'OK') doc.setTextColor(5, 150, 105);
-          else if (status === 'ERR') doc.setTextColor(225, 29, 72);
-          else doc.setTextColor(100, 116, 139);
-
-          doc.text(
-            `Q${String(qNum).padStart(3, '0')}: ${sAns} (Key:${kAns}) [${status}]`,
-            xPos,
-            yPos
-          );
-        }
-        yPos += 4.5;
-      }
-
-      const safeTitle = (localResult.testName || 'Scorecard')
-        .replace(/[^a-zA-Z0-9_-]/g, '-')
-        .replace(/-+/g, '-');
-      doc.save(`OMRWallah-${safeTitle}-Report.pdf`);
+      await downloadAnyResultPdf({
+        testResult: localResult,
+        ownerScope,
+      });
 
       if (showToast) {
-        showToast('Scorecard PDF report downloaded!', 'success');
+        showToast('Scorecard PDF report downloaded and saved to Dashboard Downloads!', 'success');
       }
     } catch (err) {
       console.error('Error generating scorecard PDF:', err);
@@ -298,102 +259,126 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-6">
-      {/* Previous Attempts Switcher Bar (if user has multiple evaluated tests) */}
-      {testResults.length > 1 && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
-            <History className="w-4 h-4 text-blue-600 shrink-0" />
-            <span>Evaluated Test History ({testResults.length} Attempts):</span>
+    <div className="w-full min-w-0 p-3 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-6 sm:space-y-7 box-border">
+      {/* Previous Attempts Switcher Bar */}
+      {allHistoryResults.length > 1 && (
+        <div className="ow-card p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-700 min-w-0">
+            <History className="w-4 h-4 text-[#1E1B4B] shrink-0" />
+            <span className="truncate">
+              Evaluated Test History ({allHistoryResults.length} Attempts):
+            </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto min-w-0">
             <select
-              value={localResult.id}
+              value={localResult.attemptId || localResult.id}
               onChange={(e) => {
-                const found = testResults.find((r) => r.id === e.target.value);
+                const selectedVal = e.target.value;
+                const found = allHistoryResults.find(
+                  (r) => (r.attemptId || r.id) === selectedVal || r.id === selectedVal
+                );
                 if (found) {
+                  setConfirmDeleteId(null);
                   setLocalResult(found);
                   onSelectResult?.(found);
                 }
               }}
-              className="px-3 py-1.5 text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl text-slate-800 focus:outline-none focus:border-blue-600"
+              className="w-full sm:w-auto sm:max-w-xs md:max-w-sm min-w-0 px-3 py-1.5 text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl text-slate-800 focus:outline-none focus:border-[#1E1B4B]"
             >
-              {testResults.map((tr) => (
-                <option key={tr.id} value={tr.id}>
-                  {tr.testName} — {tr.score}/{tr.maxScore} ({tr.date})
-                </option>
-              ))}
+              {allHistoryResults.map((tr) => {
+                const optKey = tr.attemptId || tr.id;
+                return (
+                  <option key={optKey} value={optKey}>
+                    {tr.testName} — {tr.score}/{tr.maxScore} ({tr.date})
+                  </option>
+                );
+              })}
             </select>
             {onDeleteResult && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (window.confirm('Delete this test result from your history?')) {
-                    onDeleteResult(localResult.id);
-                  }
-                }}
-                title="Delete this result"
-                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              confirmDeleteId === localResult.id ? (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const idToRemove = localResult.id;
+                      setConfirmDeleteId(null);
+                      onDeleteResult(idToRemove);
+                    }}
+                    className="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-lg cursor-pointer"
+                  >
+                    Confirm Delete
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteId(null)}
+                    className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteId(localResult.id)}
+                  title="Delete this result"
+                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer shrink-0"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )
             )}
           </div>
         </div>
       )}
 
-      {/* Top Banner Scorecard */}
-      <div className="bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
-        <div className="absolute -right-10 -bottom-10 w-64 h-64 bg-blue-500/10 rounded-full blur-2xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
-              <Sparkles className="w-3.5 h-3.5" />
+      {/* Top Scorecard Summary Card (Crisp White Card with Indigo Accent Border — No Dark Inner Banner) */}
+      <div className="w-full min-w-0 ow-card border-t-4 border-t-[#1E1B4B] p-4 sm:p-6 lg:p-8 relative overflow-hidden">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5 sm:gap-6 min-w-0">
+          <div className="space-y-2 min-w-0 flex-1">
+            <div className="inline-flex items-center gap-1.5 text-[#C2410C] text-[11px] sm:text-xs font-bold uppercase tracking-wider">
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
               <span>Evaluation Report Ready</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight break-words leading-snug">
               {localResult.testName}
             </h1>
-            <div className="flex flex-wrap items-center gap-4 text-xs text-slate-300 pt-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-600 pt-1">
               <span>Date: {localResult.date}</span>
-              <span>•</span>
-              <span className="flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 text-cyan-400" />
+              <span className="hidden sm:inline text-slate-300" aria-hidden="true">•</span>
+              <span className="inline-flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5 text-[#1E1B4B] shrink-0" />
                 Time: {localResult.timeTaken}
               </span>
-              <span>•</span>
+              <span className="hidden sm:inline text-slate-300" aria-hidden="true">•</span>
               <span>Total Questions: {localResult.totalQuestions}</span>
             </div>
           </div>
 
-          {/* Score Circle / Pill */}
-          <div className="flex items-center gap-5 bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 sm:p-5">
-            <div className="text-center">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+          {/* Score Summary Box — Preserves grid-cols-2 divide-x for 390px responsiveness */}
+          <div className="w-full md:w-auto md:min-w-[280px] grid grid-cols-2 divide-x divide-indigo-200/80 bg-indigo-50/70 border border-indigo-200/90 rounded-2xl shrink-0">
+            <div className="p-3.5 sm:p-4 text-center min-w-0">
+              <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 Total Score
               </div>
-              <div className="text-3xl sm:text-4xl font-black text-white mt-0.5">
+              <div className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#1E1B4B] mt-0.5 tabular-nums leading-tight break-words">
                 {localResult.score}{' '}
-                <span className="text-lg font-normal text-slate-400">
-                  / {localResult.maxScore}
+                <span className="text-sm sm:text-lg font-semibold text-slate-500">
+                  / {maxScore}
                 </span>
               </div>
-              <div className="text-[10px] text-emerald-300 font-semibold mt-0.5">
-                (+4 Correct, -1 Wrong)
+              <div className="text-[10px] text-slate-600 font-semibold mt-1 break-words">
+                ({formatMarksLabel(positiveMarks, negativeMarks === 0 ? 0 : -negativeMarks)})
               </div>
             </div>
 
-            <div className="h-12 w-[1px] bg-white/15" />
-
-            <div className="text-center">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+            <div className="p-3.5 sm:p-4 text-center min-w-0">
+              <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 Accuracy
               </div>
-              <div className="text-3xl sm:text-4xl font-black text-emerald-400 mt-0.5">
+              <div className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#15803D] mt-0.5 tabular-nums leading-tight">
                 {localResult.accuracy}%
               </div>
-              <div className="text-[10px] text-slate-300 font-semibold mt-0.5">
+              <div className="text-[10px] text-slate-600 font-semibold mt-1 tabular-nums">
                 {localResult.attempted}/{localResult.totalQuestions} Attempted
               </div>
             </div>
@@ -401,59 +386,85 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
         </div>
       </div>
 
-      {/* 4 Breakdown Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center gap-3.5 shadow-2xs">
-          <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
-            <CheckCircle2 className="w-6 h-6" />
+      {/* 4 Breakdown Cards (Success-green strictly for Correct semantics) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+        <div className="ow-card p-3.5 sm:p-4 flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-green-50 border border-green-200 text-[#15803D] flex items-center justify-center flex-shrink-0">
+            <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <div className="text-2xl font-black text-slate-900">{localResult.correct}</div>
-            <div className="text-xs font-semibold text-slate-500">
-              Correct (+{localResult.correct * 4})
+          <div className="min-w-0">
+            <div className="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">{localResult.correct}</div>
+            <div className="text-[11px] sm:text-xs font-semibold text-slate-600 truncate">
+              Correct (+{positiveMarks})
             </div>
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center gap-3.5 shadow-2xs">
-          <div className="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center flex-shrink-0">
-            <XCircle className="w-6 h-6" />
+        <div className="ow-card p-3.5 sm:p-4 flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center flex-shrink-0">
+            <XCircle className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <div className="text-2xl font-black text-slate-900">{localResult.wrong}</div>
-            <div className="text-xs font-semibold text-slate-500">
-              Incorrect (-{localResult.wrong})
+          <div className="min-w-0">
+            <div className="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">{localResult.wrong}</div>
+            <div className="text-[11px] sm:text-xs font-semibold text-slate-600 truncate">
+              Incorrect ({negativeMarks === 0 ? '0' : `-${negativeMarks}`})
             </div>
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center gap-3.5 shadow-2xs">
-          <div className="w-11 h-11 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0">
-            <MinusCircle className="w-6 h-6" />
+        <div className="ow-card p-3.5 sm:p-4 flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 flex items-center justify-center flex-shrink-0">
+            <MinusCircle className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <div className="text-2xl font-black text-slate-900">{localResult.unattempted}</div>
-            <div className="text-xs font-semibold text-slate-500">Skipped (0)</div>
+          <div className="min-w-0">
+            <div className="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">{localResult.unattempted}</div>
+            <div className="text-[11px] sm:text-xs font-semibold text-slate-600 truncate">Skipped (0)</div>
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center gap-3.5 shadow-2xs">
-          <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
-            <Award className="w-6 h-6" />
+        <div className="ow-card p-3.5 sm:p-4 flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-50 border border-indigo-200 text-[#1E1B4B] flex items-center justify-center flex-shrink-0">
+            <Award className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <div className="text-2xl font-black text-slate-900">{percentage}%</div>
-            <div className="text-xs font-semibold text-slate-500">Overall Score %</div>
+          <div className="min-w-0">
+            <div className="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">{percentage}%</div>
+            <div className="text-[11px] sm:text-xs font-semibold text-slate-600 truncate">Overall Score %</div>
           </div>
         </div>
       </div>
 
+      {/* Feedback Card */}
+      <div className="ow-card border-indigo-200/80 bg-indigo-50/40 px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-white border border-indigo-200/90 text-[#1E1B4B] flex items-center justify-center shrink-0">
+            <MessageSquare className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs sm:text-sm font-bold text-[#1E1B4B] leading-snug">
+              Apna feedback do — OMRWallah ko behtar banane me madad karein
+            </p>
+            <p className="text-[11px] text-slate-600 mt-0.5">
+              Quick 1-minute feedback form • No sign-in required
+            </p>
+          </div>
+        </div>
+        <a
+          href="https://forms.gle/DjjUcoDuq32gVnqQ8"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] text-white text-xs font-bold transition-colors shrink-0"
+        >
+          <span>Give Feedback</span>
+          <ExternalLink className="w-3.5 h-3.5" />
+        </a>
+      </div>
+
       {/* Section-wise Performance Breakdown */}
       {localResult.sectionPerformance && localResult.sectionPerformance.length > 0 && (
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+        <div className="ow-card overflow-hidden">
           <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Layers className="w-5 h-5 text-blue-600" />
+            <div className="flex items-center gap-2.5">
+              <Layers className="w-5 h-5 text-[#1E1B4B]" />
               <div>
                 <h3 className="font-extrabold text-base text-slate-900">
                   Subject / Section-wise Analysis
@@ -468,45 +479,45 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200">
             {localResult.sectionPerformance.map((sec, i) => (
               <div key={i} className="p-5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="font-black text-sm text-slate-900 uppercase tracking-wide">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-sm text-slate-900 uppercase tracking-wide">
                     {sec.sectionName}
                   </span>
-                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                  <span className="text-xs font-bold text-[#1E1B4B] tabular-nums">
                     {sec.score} / {sec.maxScore} Marks
                   </span>
                 </div>
 
-                {/* Progress Bar */}
+                {/* Semantic Progress Bar (Green = Correct, Red = Wrong) */}
                 <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden flex">
                   <div
-                    style={{ width: `${(sec.correct / sec.totalQuestions) * 100}%` }}
-                    className="bg-emerald-500 h-full"
+                    style={{ width: `${(sec.correct / Math.max(1, sec.totalQuestions)) * 100}%` }}
+                    className="bg-[#16A34A] h-full"
                     title={`Correct: ${sec.correct}`}
                   />
                   <div
-                    style={{ width: `${(sec.wrong / sec.totalQuestions) * 100}%` }}
+                    style={{ width: `${(sec.wrong / Math.max(1, sec.totalQuestions)) * 100}%` }}
                     className="bg-rose-500 h-full"
                     title={`Wrong: ${sec.wrong}`}
                   />
                 </div>
 
-                <div className="grid grid-cols-4 gap-2 pt-1 text-center">
-                  <div className="bg-slate-50 rounded-lg p-1.5 border border-slate-200/60">
-                    <div className="text-xs font-black text-slate-800">{sec.totalQuestions}</div>
+                <div className="grid grid-cols-4 gap-2 pt-1 text-center tabular-nums">
+                  <div className="bg-slate-50 rounded-lg p-1.5 border border-slate-200/70">
+                    <div className="text-xs font-extrabold text-slate-800">{sec.totalQuestions}</div>
                     <div className="text-[10px] text-slate-500 font-semibold">Total</div>
                   </div>
-                  <div className="bg-emerald-50/60 rounded-lg p-1.5 border border-emerald-200/60">
-                    <div className="text-xs font-black text-emerald-700">{sec.correct}</div>
-                    <div className="text-[10px] text-emerald-600 font-semibold">Right</div>
+                  <div className="bg-green-50/70 rounded-lg p-1.5 border border-green-200/70">
+                    <div className="text-xs font-extrabold text-[#15803D]">{sec.correct}</div>
+                    <div className="text-[10px] text-[#15803D] font-semibold">Right</div>
                   </div>
-                  <div className="bg-rose-50/60 rounded-lg p-1.5 border border-rose-200/60">
-                    <div className="text-xs font-black text-rose-700">{sec.wrong}</div>
+                  <div className="bg-rose-50/70 rounded-lg p-1.5 border border-rose-200/70">
+                    <div className="text-xs font-extrabold text-rose-700">{sec.wrong}</div>
                     <div className="text-[10px] text-rose-600 font-semibold">Wrong</div>
                   </div>
-                  <div className="bg-blue-50/60 rounded-lg p-1.5 border border-blue-200/60">
-                    <div className="text-xs font-black text-blue-700">{sec.accuracy}%</div>
-                    <div className="text-[10px] text-blue-600 font-semibold">Acc.</div>
+                  <div className="bg-slate-50 rounded-lg p-1.5 border border-slate-200/70">
+                    <div className="text-xs font-extrabold text-slate-800">{sec.accuracy}%</div>
+                    <div className="text-[10px] text-slate-500 font-semibold">Acc.</div>
                   </div>
                 </div>
               </div>
@@ -516,12 +527,12 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
       )}
 
       {/* Action Buttons Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 ow-card p-4">
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={onRetake}
-            className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+            className="px-4 py-2.5 ow-btn-primary text-xs"
           >
             <RotateCcw className="w-4 h-4" />
             <span>Practice Again</span>
@@ -530,18 +541,18 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
           <button
             type="button"
             onClick={() => setShowKeyModal(true)}
-            className="px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="px-4 py-2.5 ow-btn-secondary text-xs"
           >
-            <Key className="w-4 h-4 text-emerald-600" />
-            <span>Edit Answer Key & Recalculate</span>
+            <Key className="w-4 h-4 text-[#1E1B4B]" />
+            <span>Edit Answer Key &amp; Recalculate</span>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate('analytics')}
-            className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="px-4 py-2.5 ow-btn-secondary text-xs"
           >
-            <BarChart2 className="w-4 h-4 text-blue-600" />
+            <BarChart2 className="w-4 h-4 text-[#1E1B4B]" />
             <span>View Full Analytics</span>
           </button>
         </div>
@@ -550,7 +561,7 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
           type="button"
           disabled={isExportingPdf}
           onClick={handleDownloadReport}
-          className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white border border-slate-900 font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+          className="px-4 py-2.5 ow-btn-brand disabled:opacity-50 text-xs"
         >
           <Download className="w-4 h-4" />
           <span>{isExportingPdf ? 'Generating PDF...' : 'Download Scorecard PDF'}</span>
@@ -558,9 +569,9 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
       </div>
 
       {/* Question-by-Question Answer Key Comparison */}
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
-        <div className="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
+      <div className="ow-card overflow-hidden min-w-0">
+        <div className="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+          <div className="min-w-0">
             <h3 className="font-extrabold text-base text-slate-900">
               Question-by-Question Analysis
             </h3>
@@ -569,10 +580,10 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             {/* Filter Buttons */}
-            <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
-              <Filter className="w-3.5 h-3.5 text-slate-400 ml-2 mr-1" />
+            <div className="flex flex-wrap items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold max-w-full">
+              <Filter className="w-3.5 h-3.5 text-slate-400 ml-1.5 mr-1 shrink-0" />
               {(['all', 'correct', 'wrong', 'skipped'] as const).map((mode) => (
                 <button
                   key={mode}
@@ -580,7 +591,7 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
                   onClick={() => setFilterMode(mode)}
                   className={`px-2.5 py-1 rounded-lg capitalize transition-colors cursor-pointer ${
                     filterMode === mode
-                      ? 'bg-white text-blue-600 shadow-2xs'
+                      ? 'bg-white text-[#1E1B4B] shadow-2xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -592,54 +603,42 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
         </div>
 
         <div className="p-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-3">
-          {Array.from({ length: localResult.totalQuestions }).map((_, idx) => {
-            const qNum = idx + 1;
-            const studentAns = localResult.answers[qNum];
-            const correctAns = localResult.answerKey[qNum];
-            const isSkipped = !studentAns || !correctAns;
-            const isCorrect = !isSkipped && studentAns === correctAns;
+          {questionRows.map(({ qNum, studentAns, correctAns, isSkipped, isCorrect }) => (
+            <div
+              key={qNum}
+              className={`p-3 rounded-xl border flex flex-col justify-between gap-2 ${
+                isSkipped
+                  ? 'bg-slate-50 border-slate-200 text-slate-600'
+                  : isCorrect
+                  ? 'bg-green-50/70 border-green-200 text-green-950'
+                  : 'bg-rose-50/70 border-rose-200 text-rose-950'
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-mono font-bold text-xs">Q.{qNum}</span>
+                {isSkipped ? (
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">
+                    {!studentAns ? 'Skipped' : 'No Key'}
+                  </span>
+                ) : isCorrect ? (
+                  <CheckCircle2 className="w-4 h-4 text-[#16A34A]" />
+                ) : (
+                  <XCircle className="w-4 h-4 text-rose-600" />
+                )}
+              </div>
 
-            if (filterMode === 'correct' && !isCorrect) return null;
-            if (filterMode === 'wrong' && (isCorrect || isSkipped)) return null;
-            if (filterMode === 'skipped' && !isSkipped) return null;
-
-            return (
-              <div
-                key={qNum}
-                className={`p-3 rounded-xl border flex flex-col justify-between gap-2 ${
-                  isSkipped
-                    ? 'bg-slate-50 border-slate-200 text-slate-600'
-                    : isCorrect
-                    ? 'bg-emerald-50/60 border-emerald-200 text-emerald-950'
-                    : 'bg-rose-50/60 border-rose-200 text-rose-950'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono font-black text-xs">Q.{qNum}</span>
-                  {isSkipped ? (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">
-                      {!studentAns ? 'Skipped' : 'No Key'}
-                    </span>
-                  ) : isCorrect ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  ) : (
-                    <XCircle className="w-4 h-4 text-rose-600" />
-                  )}
+              <div className="flex items-center justify-between text-xs pt-1 border-t border-black/5">
+                <div>
+                  <span className="text-[10px] text-slate-500 block">Yours</span>
+                  <span className="font-extrabold">{studentAns || '—'}</span>
                 </div>
-
-                <div className="flex items-center justify-between text-xs pt-1 border-t border-black/5">
-                  <div>
-                    <span className="text-[10px] text-slate-500 block">Yours</span>
-                    <span className="font-black">{studentAns || '—'}</span>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-[10px] text-slate-500 block">Key</span>
-                    <span className="font-black text-emerald-700">{correctAns || '—'}</span>
-                  </div>
+                <div className="text-right">
+                  <span className="text-[10px] text-slate-500 block">Key</span>
+                  <span className="font-extrabold text-[#15803D]">{correctAns || '—'}</span>
                 </div>
               </div>
-            );
-          })}
+            </div>
+          ))}
         </div>
       </div>
 

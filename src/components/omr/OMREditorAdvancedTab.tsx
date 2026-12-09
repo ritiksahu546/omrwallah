@@ -63,7 +63,7 @@ export const OMREditorAdvancedTab: React.FC<OMREditorAdvancedTabProps> = ({
         <div className="flex items-center justify-between">
           <div>
             <span className="text-xs font-black uppercase tracking-wider text-slate-900 block flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-blue-600" />
+              <Layers className="w-3.5 h-3.5 text-[#1E1B4B]" />
               Exam Subject Sections
             </span>
             <span className="text-[11px] text-slate-500">Group questions into labelled subjects/parts</span>
@@ -83,7 +83,7 @@ export const OMREditorAdvancedTab: React.FC<OMREditorAdvancedTabProps> = ({
         <button
           type="button"
           onClick={quickSetupNeetSections}
-          className="w-full py-1.5 px-2.5 bg-blue-50 border border-blue-200 hover:bg-blue-100/70 text-blue-700 rounded-lg text-xs font-bold transition-colors cursor-pointer text-center"
+          className="w-full py-1.5 px-2.5 bg-indigo-50 border border-indigo-200/80 hover:bg-indigo-100/70 text-[#1E1B4B] rounded-lg text-xs font-bold transition-colors cursor-pointer text-center"
         >
           ⚡ Quick 4-Subject Split (NEET Pattern 200 Qs)
         </button>
@@ -121,7 +121,7 @@ export const OMREditorAdvancedTab: React.FC<OMREditorAdvancedTabProps> = ({
             placeholder="Section Name (e.g. Physics Section A)"
             value={sectionName}
             onChange={(e) => setSectionName(e.target.value)}
-            className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+            className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
           />
           <div className="flex items-center gap-2">
             <div className="flex-1 flex items-center gap-1.5">
@@ -149,7 +149,7 @@ export const OMREditorAdvancedTab: React.FC<OMREditorAdvancedTabProps> = ({
             <button
               type="button"
               onClick={addSection}
-              className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1.5 bg-[#1E1B4B] hover:bg-[#312E81] text-white rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               Add
@@ -168,7 +168,7 @@ export const OMREditorAdvancedTab: React.FC<OMREditorAdvancedTabProps> = ({
           value={config.footerText}
           onChange={(e) => onChange({ footerText: e.target.value })}
           placeholder="e.g. OMRWallah • Printable A4 OMR Answer Sheet"
-          className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+          className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
         />
       </div>
 
@@ -187,7 +187,7 @@ export const OMREditorAdvancedTab: React.FC<OMREditorAdvancedTabProps> = ({
             type="checkbox"
             checked={config.enableBarcode}
             onChange={(e) => onChange({ enableBarcode: e.target.checked })}
-            className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+            className="rounded accent-[#1E1B4B] w-4 h-4 cursor-pointer"
           />
         </label>
 
@@ -200,19 +200,19 @@ export const OMREditorAdvancedTab: React.FC<OMREditorAdvancedTabProps> = ({
             type="checkbox"
             checked={config.enableQrCode}
             onChange={(e) => onChange({ enableQrCode: e.target.checked })}
-            className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+            className="rounded accent-[#1E1B4B] w-4 h-4 cursor-pointer"
           />
         </label>
       </div>
 
-      {/* 4. Print & Scanning Notice */}
+      {/* 4. Print Calibration Notice */}
       <div className="bg-slate-100 border border-slate-200 rounded-xl p-3 text-xs text-slate-700">
         <div className="flex items-center gap-1.5 font-bold text-slate-900 mb-1">
-          <ShieldAlert className="w-4 h-4 text-blue-600" />
-          <span>A4 Printing &amp; Scanning Notes</span>
+          <ShieldAlert className="w-4 h-4 text-[#1E1B4B]" />
+          <span>A4 Printing Calibration Notes</span>
         </div>
         <p className="text-[11px] text-slate-600 leading-relaxed">
-          Exported PDFs use vector shapes and text calibrated to A4 (210 × 297 mm) dimensions. Print at 100% Actual Size on plain white A4 paper for clean pen marking, manual grading, or camera evaluation in OMRWallah.
+          Exported PDFs use crisp vector shapes and text calibrated to A4 (210 × 297 mm) dimensions. Print at 100% Actual Size on plain white A4 paper for clean ballpoint pen marking and classroom evaluation.
         </p>
       </div>
 

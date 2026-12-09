@@ -161,11 +161,11 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
 
         {/* Hero Section */}
         <header className="text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-100 text-teal-900 text-xs font-extrabold">
+          <div className="ow-kicker inline-flex items-center gap-2">
             <Sparkles className="w-3.5 h-3.5" />
             <span>UNOFFICIAL PRACTICE RESOURCE • 150 QUESTIONS • NO LOGIN</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
             CTET OMR Sheet 150 Questions PDF – Free Practice for Paper 1 &amp; 2
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
@@ -178,7 +178,7 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
                   onNavigate('templates');
                 }
               }}
-              className="text-teal-700 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold hover:underline"
             >
               UPTET, MP TET &amp; REET templates
             </a>{' '}
@@ -191,7 +191,7 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
                   onNavigate('omr-sheet-pdf');
                 }
               }}
-              className="text-teal-700 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold hover:underline"
             >
               blank OMR sheet PDFs
             </a>
@@ -218,7 +218,7 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
                   'success'
                 );
               }}
-              className="px-5 py-3 bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-sm rounded-xl shadow-md transition flex items-center gap-2"
+              className="px-5 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-extrabold text-sm rounded-xl shadow-xs transition flex items-center gap-2"
             >
               <Download className="w-4 h-4" />
               <span>Download CTET 150Q PDF (Paper 1)</span>
@@ -226,9 +226,9 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
             <button
               type="button"
               onClick={() => handleLaunchPractice(paper1Template)}
-              className="px-5 py-3 bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-sm rounded-xl border border-slate-300 shadow-xs transition flex items-center gap-2 cursor-pointer"
+              className="px-5 py-3 bg-white hover:bg-indigo-50 text-[#1E1B4B] font-extrabold text-sm rounded-xl border border-indigo-200 shadow-xs transition flex items-center gap-2 cursor-pointer"
             >
-              <Play className="w-4 h-4 text-teal-700" />
+              <Play className="w-4 h-4 text-[#1E1B4B]" />
               <span>Start Online Practice (150 Qs)</span>
             </button>
           </div>
@@ -268,7 +268,7 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
                     <button
                       type="button"
                       onClick={() => setPreviewTemplate(template)}
-                      className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-teal-600 rounded-sm transition-transform hover:scale-[1.03]"
+                      className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1E1B4B] rounded-sm transition-transform hover:scale-[1.03]"
                       aria-label={`Preview full A4 layout for ${template.name}`}
                     >
                       <img
@@ -290,7 +290,7 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
                   <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                     <div className="space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[10px] font-black tracking-wider bg-teal-50 text-teal-800 border border-teal-200 px-2 py-0.5 rounded-md">
+                        <span className="text-[10px] font-bold tracking-wider bg-indigo-50 text-[#1E1B4B] border border-indigo-200/80 px-2 py-0.5 rounded-md">
                           {paperLabel}
                         </span>
                         <span className="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-md">
@@ -298,14 +298,14 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
                         </span>
                       </div>
 
-                      <h3 className="font-black text-base sm:text-lg text-slate-900">
+                      <h3 className="font-extrabold text-base sm:text-lg text-slate-900">
                         {template.name}
                       </h3>
 
                       <ul className="space-y-1 text-xs text-slate-600">
                         {highlights.map((line) => (
                           <li key={line} className="flex items-start gap-1.5">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 shrink-0 mt-0.5" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#1E1B4B] shrink-0 mt-0.5" />
                             <span>{line}</span>
                           </li>
                         ))}
@@ -333,7 +333,7 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
                               'success'
                             );
                           }}
-                          className="py-2.5 px-3 bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5"
+                          className="py-2.5 px-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-extrabold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5"
                         >
                           <Download className="w-3.5 h-3.5" />
                           <span>Download PDF</span>
@@ -342,7 +342,7 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
                         <button
                           type="button"
                           onClick={() => handleLaunchPractice(template)}
-                          className="py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="py-2.5 px-3 bg-[#1E1B4B] hover:bg-[#312E81] text-white font-extrabold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <Play className="w-3.5 h-3.5" />
                           <span>Start Online Practice</span>
@@ -387,7 +387,7 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               CTET Exam Pattern Quick Reference (Offline OMR Mode)
             </h2>
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-800 bg-teal-50 border border-teal-200 px-3 py-1 rounded-lg">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E1B4B] bg-indigo-50 border border-indigo-200/80 px-3 py-1 rounded-lg">
               <Clock className="w-3.5 h-3.5" />
               <span>150 Mins • 150 Marks • No Negative Marking</span>
             </span>
@@ -443,7 +443,7 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
         {/* Step-by-Step CTET OMR Sheet Filling Instructions */}
         <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5">
           <div className="flex items-center gap-2.5">
-            <ClipboardCheck className="w-5 h-5 text-teal-700" />
+            <ClipboardCheck className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               How to Fill the CTET OMR Answer Sheet Without Mistakes
             </h2>
@@ -486,7 +486,7 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
                   onNavigate('omr-practice');
                 }
               }}
-              className="text-teal-700 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold hover:underline"
             >
               OMR Speed Training Guide
             </a>{' '}
@@ -499,7 +499,7 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
                   onNavigate('online-omr-sheet');
                 }
               }}
-              className="text-teal-700 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold hover:underline"
             >
               Online OMR Sheet Simulator
             </a>
@@ -510,7 +510,7 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
         {/* FAQs */}
         <section className="space-y-4">
           <div className="flex items-center gap-2">
-            <HelpCircle className="w-5 h-5 text-teal-600" />
+            <HelpCircle className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               Frequently Asked Questions About CTET OMR Sheets
             </h2>
@@ -537,18 +537,18 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
         />
 
         {/* Bottom CTA */}
-        <div className="p-6 sm:p-8 bg-teal-700 rounded-2xl text-white text-center space-y-4 shadow-md">
-          <h2 className="text-2xl sm:text-3xl font-black">
+        <div className="ow-card bg-indigo-50/60 border-indigo-200/80 p-6 sm:p-8 text-center space-y-4">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
             Practice CTET 150Q OMR — On Paper or Online
           </h2>
-          <p className="text-sm sm:text-base text-teal-100 max-w-xl mx-auto">
+          <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto">
             Customize headers and subject blocks in the OMR Creator or start a free 150-question timed practice session now.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <button
               type="button"
               onClick={() => handleLaunchPractice(paper1Template)}
-              className="px-6 py-3 bg-white text-teal-900 hover:bg-teal-50 font-bold text-sm rounded-xl transition shadow-xs cursor-pointer"
+              className="px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-sm rounded-xl transition shadow-xs cursor-pointer"
             >
               Start 150Q Online Practice
             </button>
@@ -561,7 +561,7 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
                   else onNavigate('creator');
                 }
               }}
-              className="inline-block px-6 py-3 bg-teal-900/60 hover:bg-teal-900 text-white border border-teal-400/40 font-bold text-sm rounded-xl transition shadow-xs"
+              className="inline-block px-6 py-3 bg-white hover:bg-indigo-50 text-[#1E1B4B] border border-indigo-200 font-bold text-sm rounded-xl transition shadow-xs"
             >
               Customize in OMR Creator
             </a>

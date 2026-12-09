@@ -164,10 +164,14 @@ export interface PracticeLaunchConfig {
   optionsCount?: number;
   sections?: OMRSectionConfig[];
   examType?: string;
+  markingCorrect?: number;
+  markingWrong?: number;
 }
 
 export interface SectionPerformance {
   sectionName: string;
+  startQ?: number;
+  endQ?: number;
   totalQuestions: number;
   correct: number;
   wrong: number;
@@ -179,6 +183,7 @@ export interface SectionPerformance {
 
 export interface TestResult {
   id: string;
+  attemptId?: string;
   userId?: string;
   sheetId?: string;
   testName: string;
@@ -190,6 +195,8 @@ export interface TestResult {
   unattempted: number;
   score: number;
   maxScore: number;
+  markingCorrect?: number;
+  markingWrong?: number;
   accuracy: number;
   timeTaken: string;
   answers: Record<number, string>;

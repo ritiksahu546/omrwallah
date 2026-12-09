@@ -75,15 +75,15 @@ export const OMRSheetMakerLanding: React.FC<SEOPageProps> = ({ onNavigate }) => 
   ];
 
   return (
-    <div className="bg-slate-50 min-h-screen py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl mx-auto space-y-12">
+    <div className="bg-[#F8FAFC] min-h-screen py-10 sm:py-14 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-5xl mx-auto space-y-12 sm:space-y-14">
         {/* Hero Section */}
         <div className="text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold">
+          <div className="ow-kicker inline-flex items-center gap-2">
             <Sliders className="w-3.5 h-3.5" />
             <span>CUSTOM DESIGN STUDIO</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
             OMR Sheet Maker Online
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
@@ -96,7 +96,7 @@ export const OMRSheetMakerLanding: React.FC<SEOPageProps> = ({ onNavigate }) => 
                   onNavigate('omr-sheet-pdf');
                 }
               }}
-              className="text-indigo-600 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold underline decoration-indigo-300 underline-offset-2 hover:decoration-[#1E1B4B]"
             >
               print-ready A4 PDF
             </a>{' '}
@@ -109,7 +109,7 @@ export const OMRSheetMakerLanding: React.FC<SEOPageProps> = ({ onNavigate }) => 
                   onNavigate('templates');
                 }
               }}
-              className="text-indigo-600 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold underline decoration-indigo-300 underline-offset-2 hover:decoration-[#1E1B4B]"
             >
               ready templates
             </a>
@@ -124,7 +124,7 @@ export const OMRSheetMakerLanding: React.FC<SEOPageProps> = ({ onNavigate }) => 
                   onNavigate('creator');
                 }
               }}
-              className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center gap-2"
+              className="px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center gap-2"
             >
               <span>Open OMR Maker</span>
               <ArrowRight className="w-4 h-4" />
@@ -137,7 +137,7 @@ export const OMRSheetMakerLanding: React.FC<SEOPageProps> = ({ onNavigate }) => 
                   onNavigate('templates');
                 }
               }}
-              className="px-6 py-3 bg-white hover:bg-slate-100 text-slate-800 font-bold text-sm rounded-xl border border-slate-300 shadow-xs transition"
+              className="px-6 py-3 bg-white hover:bg-indigo-50 text-[#1E1B4B] font-bold text-sm rounded-xl border border-indigo-200 transition"
             >
               View Sample Formats
             </a>
@@ -145,31 +145,31 @@ export const OMRSheetMakerLanding: React.FC<SEOPageProps> = ({ onNavigate }) => 
         </div>
 
         {/* Feature Highlights */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
+        <div className="ow-card p-6 sm:p-8 space-y-6">
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
             Precision Design Controls for Every Assessment
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <Maximize2 className="w-5 h-5 text-indigo-600" />
+            <div className="p-5 bg-[#F8FAFC] border border-slate-200/90 rounded-xl space-y-2">
+              <Maximize2 className="w-5 h-5 text-[#1E1B4B]" />
               <h3 className="font-bold text-slate-900 text-sm">Bubble Geometry &amp; Sizing</h3>
-              <p className="text-xs text-slate-600">Select circle, square, or rounded bubbles with small, medium, or large optical radiuses.</p>
+              <p className="text-xs text-slate-600 leading-relaxed">Select circle, square, or rounded bubbles with small, medium, or large optical radiuses.</p>
             </div>
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <FileSpreadsheet className="w-5 h-5 text-blue-600" />
+            <div className="p-5 bg-[#F8FAFC] border border-slate-200/90 rounded-xl space-y-2">
+              <FileSpreadsheet className="w-5 h-5 text-[#1E1B4B]" />
               <h3 className="font-bold text-slate-900 text-sm">Flexible Identification Blocks</h3>
-              <p className="text-xs text-slate-600">Configure candidate name, roll number, center code, exam series code, and signature fields.</p>
+              <p className="text-xs text-slate-600 leading-relaxed">Configure candidate name, roll number, center code, exam series code, and signature fields.</p>
             </div>
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <Layers className="w-5 h-5 text-emerald-600" />
+            <div className="p-5 bg-[#F8FAFC] border border-slate-200/90 rounded-xl space-y-2">
+              <Layers className="w-5 h-5 text-[#1E1B4B]" />
               <h3 className="font-bold text-slate-900 text-sm">Multi-Subject Sectioning</h3>
-              <p className="text-xs text-slate-600">Divide questions into sections (e.g., Section A &amp; Section B) with individual subheadings.</p>
+              <p className="text-xs text-slate-600 leading-relaxed">Divide questions into sections (e.g., Section A &amp; Section B) with individual subheadings.</p>
             </div>
           </div>
         </div>
 
         {/* Design Guide */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-4">
+        <div className="ow-card p-6 sm:p-8 space-y-4">
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
             How to Make a Custom OMR Sheet
           </h2>
@@ -192,14 +192,14 @@ export const OMRSheetMakerLanding: React.FC<SEOPageProps> = ({ onNavigate }) => 
         {/* Visible FAQs */}
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <HelpCircle className="w-5 h-5 text-indigo-600" />
+            <HelpCircle className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               Frequently Asked Questions
             </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {faqs.map((faq, idx) => (
-              <div key={idx} className="bg-white border border-slate-200 rounded-xl p-5 space-y-2 shadow-xs">
+              <div key={idx} className="ow-card p-5 space-y-2">
                 <h3 className="font-bold text-slate-900 text-sm sm:text-base">{faq.q}</h3>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{faq.a}</p>
               </div>
@@ -216,9 +216,9 @@ export const OMRSheetMakerLanding: React.FC<SEOPageProps> = ({ onNavigate }) => 
         />
 
         {/* CTA */}
-        <div className="p-6 sm:p-8 bg-indigo-700 rounded-2xl text-white text-center space-y-4 shadow-md">
-          <h2 className="text-2xl sm:text-3xl font-black">Start Making Your Custom OMR Sheet</h2>
-          <p className="text-sm sm:text-base text-indigo-100 max-w-xl mx-auto">
+        <div className="ow-card bg-indigo-50/60 border-indigo-200/80 p-7 sm:p-10 text-center space-y-4">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Start Making Your Custom OMR Sheet</h2>
+          <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto">
             Design custom sheets tailored to your exact syllabus and paper requirements.
           </p>
           <a
@@ -229,7 +229,7 @@ export const OMRSheetMakerLanding: React.FC<SEOPageProps> = ({ onNavigate }) => 
                 onNavigate('creator');
               }
             }}
-            className="inline-block px-6 py-3 bg-white text-indigo-700 hover:bg-indigo-50 font-bold text-sm rounded-xl transition shadow-xs"
+            className="inline-block px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-sm rounded-xl transition shadow-xs"
           >
             Launch OMR Sheet Maker
           </a>

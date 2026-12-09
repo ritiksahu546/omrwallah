@@ -1,15 +1,29 @@
 rules_version = '2';
 
+// OMRWallah V23 — Phase 1 Hardened Firestore Security Rules
+// IMPORTANT: Prepared in Phase 1. DO NOT deploy to production until explicit owner approval.
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Core identity and validation helpers
+
+    // =========================================================================
+    // Core Authentication, Ownership & Role Verification Helpers
+    // =========================================================================
+
     function isAuthenticated() {
       return request.auth != null && request.auth.uid != null;
     }
 
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verified Super Admin check backed strictly by admins/{uid} (never client-supplied flags)
+    function isSuperAdmin() {
+      return isAuthenticated()
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+          && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'super_admin'
+          && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
     }
 
     function isValidId(id) {
@@ -24,6 +38,10 @@ service cloud.firestore {
       return resource.data;
     }
 
+    function isValidStatus(status) {
+      return status in ['published', 'draft', 'archived'];
+    }
+
     // Prevents client tampering with plan, role, identity, creation timestamp, or privilege escalation flags
     function maintainsSecurityFields() {
       return incoming().userId == existing().userId
@@ -33,11 +51,10 @@ service cloud.firestore {
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny([
               'userId', 'role', 'plan', 'createdAt', 'isAdmin',
               'subscriptionStatus', 'subscriptionExpiry', 'paymentId',
-              'permissions', 'verified', 'isVerified'
+              'permissions', 'verified', 'isVerified', 'organizationId'
              ]));
     }
 
-    // Validate user profile editable input fields
     function isValidUserProfile() {
       return incoming().name is string && incoming().name.size() <= 100
           && incoming().email is string && incoming().email.size() <= 150
@@ -46,14 +63,15 @@ service cloud.firestore {
           && (!('rollNumber' in incoming()) || (incoming().rollNumber is string && incoming().rollNumber.size() <= 50));
     }
 
-    // 1. Users collection
-    // PII Isolation: Read restricted strictly to the authenticated owner; collection listing/enumeration blocked.
-    // Privilege Escalation Prevention: plan, role, and entitlement fields cannot be escalated by client writes.
-    match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false;
+    // =========================================================================
+    // 1. Preserved Production Collections (users, omr_sheets, test_results)
+    // =========================================================================
 
-      // Creation allows only default 'student' or 'teacher' role and 'free' plan; no admin/pro escalation
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isSuperAdmin();
+      allow list: if isSuperAdmin();
+
+      // Users can ONLY create their own profile with role 'student' or 'teacher' and plan 'free'
       allow create: if isOwner(userId)
                     && isValidId(userId)
                     && incoming().userId == request.auth.uid
@@ -64,7 +82,6 @@ service cloud.firestore {
                     && (!('permissions' in incoming()) || incoming().permissions.size() == 0)
                     && isValidUserProfile();
 
-      // Updates can modify authorized profile fields only; plan, role, userId, createdAt are immutable by clients
       allow update: if isOwner(userId)
                     && maintainsSecurityFields()
                     && isValidUserProfile();
@@ -72,14 +89,14 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 2. Saved OMR Sheets collection
-    // Public templates are readable; private user sheets strictly isolated to the author.
     match /omr_sheets/{sheetId} {
       allow get: if resource.data.get('isPublic', false) == true
-                 || (isAuthenticated() && resource.data.userId == request.auth.uid);
+                 || (isAuthenticated() && resource.data.userId == request.auth.uid)
+                 || isSuperAdmin();
 
-      allow list: if isAuthenticated()
-                  && (resource.data.get('isPublic', false) == true || resource.data.userId == request.auth.uid);
+      allow list: if isSuperAdmin()
+                  || (isAuthenticated()
+                      && (resource.data.get('isPublic', false) == true || resource.data.userId == request.auth.uid));
 
       allow create: if isAuthenticated()
                     && isValidId(sheetId)
@@ -95,13 +112,11 @@ service cloud.firestore {
                     && incoming().title.size() <= 200
                     && (!('questionsCount' in incoming()) || (incoming().questionsCount is number && incoming().questionsCount >= 1 && incoming().questionsCount <= 300));
 
-      allow delete: if isAuthenticated() && existing().userId == request.auth.uid;
+      allow delete: if (isAuthenticated() && existing().userId == request.auth.uid) || isSuperAdmin();
     }
 
-    // 3. Test Results collection
-    // Completely private to the student; no public access, no cross-user access.
     match /test_results/{resultId} {
-      allow get, list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || isSuperAdmin();
 
       allow create: if isAuthenticated()
                     && isValidId(resultId)
@@ -118,10 +133,188 @@ service cloud.firestore {
       allow delete: if isAuthenticated() && existing().userId == request.auth.uid;
     }
 
-    // Deny all other collections by default
+    // =========================================================================
+    // 2. Super Admin Authorization Registry (NEVER self-writable by clients)
+    // =========================================================================
+
+    match /admins/{adminUid} {
+      // Users may only check their own doc (for role verification); super admins may inspect registry
+      allow get: if isOwner(adminUid) || isSuperAdmin();
+      allow list: if isSuperAdmin();
+      // Only an existing super_admin (or Firebase Console / Admin SDK) can manage admin records
+      allow create, update: if isSuperAdmin()
+                            && isValidId(adminUid)
+                            && incoming().role == 'super_admin'
+                            && incoming().active is bool;
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 3. Public Catalog & CMS Collections (categories, exams, papers, questions)
+    //    Public reads strictly limited to status == 'published'
+    //    All drafts/archived & all writes strictly limited to super_admin
+    // =========================================================================
+
+    match /categories/{categoryId} {
+      allow get, list: if resource.data.status == 'published' || isSuperAdmin();
+      allow create, update: if isSuperAdmin()
+                            && isValidId(categoryId)
+                            && incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 120
+                            && incoming().slug is string && incoming().slug.size() > 0 && incoming().slug.size() <= 120
+                            && isValidStatus(incoming().status);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /exams/{examId} {
+      allow get, list: if resource.data.status == 'published' || isSuperAdmin();
+      allow create, update: if isSuperAdmin()
+                            && isValidId(examId)
+                            && incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 150
+                            && incoming().slug is string && incoming().slug.size() > 0 && incoming().slug.size() <= 150
+                            && incoming().categoryId is string
+                            && isValidStatus(incoming().status);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /papers/{paperId} {
+      allow get, list: if (resource.data.status == 'published' && !('organizationId' in resource.data && resource.data.organizationId != null))
+                       || isSuperAdmin();
+      allow create, update: if isSuperAdmin()
+                            && isValidId(paperId)
+                            && incoming().title is string && incoming().title.size() > 0 && incoming().title.size() <= 200
+                            && isValidStatus(incoming().status);
+      allow delete: if isSuperAdmin();
+    }
+
+    // Published paper versions are IMMUTABLE once published
+    match /paperVersions/{versionId} {
+      allow get, list: if resource.data.status == 'published' || isSuperAdmin();
+      allow create: if isSuperAdmin() && isValidId(versionId) && isValidStatus(incoming().status);
+      allow update: if isSuperAdmin() && existing().status != 'published' && isValidStatus(incoming().status);
+      allow delete: if false;
+    }
+
+    match /paperQuestions/{mappingId} {
+      allow get, list: if resource.data.status == 'published' || isSuperAdmin();
+      allow create, update, delete: if isSuperAdmin();
+    }
+
+    match /questions/{questionId} {
+      allow get, list: if resource.data.status == 'published' || isSuperAdmin();
+      allow create, update: if isSuperAdmin() && isValidId(questionId) && isValidStatus(incoming().status);
+      allow delete: if isSuperAdmin();
+    }
+
+    // Published question versions are IMMUTABLE once published
+    match /questionVersions/{versionId} {
+      allow get, list: if resource.data.status == 'published' || isSuperAdmin();
+      allow create: if isSuperAdmin() && isValidId(versionId);
+      allow update: if isSuperAdmin() && existing().status != 'published';
+      allow delete: if false;
+    }
+
+    // Answer keys protected: readable only by super_admin OR authenticated students when explicitly published
+    match /answerKeys/{keyId} {
+      allow get: if isSuperAdmin()
+                 || (isAuthenticated() && resource.data.status == 'published' && resource.data.isPublic == true);
+      allow list: if isSuperAdmin();
+      allow create, update, delete: if isSuperAdmin();
+    }
+
+    // =========================================================================
+    // 4. Student Private Examination State (attempts, results, bookmarks)
+    // =========================================================================
+
+    match /attempts/{attemptId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || isSuperAdmin();
+      allow create: if isAuthenticated()
+                    && isValidId(attemptId)
+                    && incoming().userId == request.auth.uid
+                    && incoming().status in ['in_progress', 'completed'];
+      // Prevent reopening a completed attempt back into in_progress
+      allow update: if isAuthenticated()
+                    && existing().userId == request.auth.uid
+                    && incoming().userId == existing().userId
+                    && existing().status != 'completed'
+                    && incoming().status in ['in_progress', 'completed'];
+      allow delete: if false;
+    }
+
+    match /results/{resultId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || isSuperAdmin();
+      allow create: if isAuthenticated()
+                    && isValidId(resultId)
+                    && incoming().userId == request.auth.uid;
+      allow update: if isAuthenticated()
+                    && existing().userId == request.auth.uid
+                    && incoming().userId == existing().userId;
+      allow delete: if isAuthenticated() && existing().userId == request.auth.uid;
+    }
+
+    match /bookmarks/{bookmarkId} {
+      allow get, list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated()
+                    && isValidId(bookmarkId)
+                    && incoming().userId == request.auth.uid;
+      allow update: if isAuthenticated()
+                    && existing().userId == request.auth.uid
+                    && incoming().userId == existing().userId;
+      allow delete: if isAuthenticated() && existing().userId == request.auth.uid;
+    }
+
+    // =========================================================================
+    // 5. Immutable Admin Audit Logs & Platform Settings
+    // =========================================================================
+
+    match /auditLogs/{logId} {
+      allow get, list: if isSuperAdmin();
+      allow create: if isSuperAdmin()
+                    && isValidId(logId)
+                    && incoming().actorUid == request.auth.uid
+                    && incoming().action is string
+                    && incoming().summary is string;
+      allow update, delete: if false;
+    }
+
+    match /settings/{docId} {
+      allow get: if docId == 'platform' || isSuperAdmin();
+      allow list: if isSuperAdmin();
+      allow create, update: if isSuperAdmin();
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 6. Future Multi-Tenant Institute & Monetization Collections (INACTIVE)
+    //    Strictly locked to super_admin until Phase 5/6 activation
+    // =========================================================================
+
+    match /organizations/{orgId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    match /memberships/{membershipId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    match /batches/{batchId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    match /assignments/{assignmentId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    match /plans/{planId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    match /subscriptions/{subscriptionId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    // Default deny for everything else
     match /{document=**} {
       allow read, write: if false;
     }
   }
 }
-

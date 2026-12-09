@@ -7,7 +7,6 @@ import {
   Search,
   PenTool,
   Trash2,
-  ScanLine,
 } from 'lucide-react';
 import { TestResult } from '../types/omr';
 
@@ -25,6 +24,7 @@ export const MyTestsPage: React.FC<MyTestsPageProps> = ({
   onDeleteResult,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const filteredTests = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -56,31 +56,23 @@ export const MyTestsPage: React.FC<MyTestsPageProps> = ({
   }, [testResults]);
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-6">
+    <div className="ow-container py-6 sm:py-8 lg:py-10 space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            My Practice & Scanned Tests
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            My Practice Tests
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-            Track all your attempted OMR sessions, scanned sheets, scores, and detailed reports
+            Track all your attempted digital OMR sessions, scores, accuracy, and detailed reports
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => onNavigate('scan')}
-            className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer self-start sm:self-auto"
-          >
-            <ScanLine className="w-4 h-4" />
-            <span>Scan OMR</span>
-          </button>
-          <button
-            type="button"
             onClick={() => onNavigate('practice')}
-            className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer self-start sm:self-auto"
+            className="px-4 py-2.5 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer self-start sm:self-auto"
           >
             <PenTool className="w-4 h-4" />
             <span>Take New Practice Test</span>
@@ -90,45 +82,45 @@ export const MyTestsPage: React.FC<MyTestsPageProps> = ({
 
       {/* Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between shadow-2xs">
+        <div className="ow-card p-4 sm:p-5 flex items-center justify-between">
           <div>
             <div className="text-xs text-slate-500 font-semibold">Total Attempts</div>
-            <div className="text-2xl font-black text-slate-900 mt-0.5">
+            <div className="text-2xl font-extrabold text-slate-900 ow-tabular mt-0.5">
               {stats.total} Tests
             </div>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-indigo-50 text-[#1E1B4B] flex items-center justify-center">
             <CheckSquare className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between shadow-2xs">
+        <div className="ow-card p-4 sm:p-5 flex items-center justify-between">
           <div>
             <div className="text-xs text-slate-500 font-semibold">Average Accuracy</div>
-            <div className="text-2xl font-black text-emerald-600 mt-0.5">
+            <div className="text-2xl font-extrabold text-[#15803D] ow-tabular mt-0.5">
               {stats.avgAccuracy}%
             </div>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#15803D] flex items-center justify-center">
             <Award className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between shadow-2xs">
+        <div className="ow-card p-4 sm:p-5 flex items-center justify-between">
           <div>
             <div className="text-xs text-slate-500 font-semibold">Highest Score %</div>
-            <div className="text-2xl font-black text-amber-600 mt-0.5">
+            <div className="text-2xl font-extrabold text-[#C2410C] ow-tabular mt-0.5">
               {stats.bestPct}%
             </div>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-orange-50 text-[#C2410C] flex items-center justify-center">
             <Calendar className="w-5 h-5" />
           </div>
         </div>
       </div>
 
       {/* Tests Table */}
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+      <div className="ow-card overflow-hidden">
         <div className="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h3 className="font-extrabold text-base text-slate-900">
             Attempted Tests History ({filteredTests.length})
@@ -140,7 +132,7 @@ export const MyTestsPage: React.FC<MyTestsPageProps> = ({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Filter tests by name or date..."
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500"
+              className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
             />
           </div>
         </div>
@@ -149,11 +141,11 @@ export const MyTestsPage: React.FC<MyTestsPageProps> = ({
           <div className="p-10 text-center space-y-3">
             <p className="text-sm font-bold text-slate-800">
               {testResults.length === 0
-                ? 'No practice or scanned tests recorded yet'
+                ? 'No practice tests recorded yet'
                 : 'No tests match your filter'}
             </p>
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
-              Start an interactive practice mock or scan an OMR sheet to build your evaluation history.
+              Start an interactive digital OMR practice mock to build your evaluation history.
             </p>
           </div>
         ) : (
@@ -189,12 +181,12 @@ export const MyTestsPage: React.FC<MyTestsPageProps> = ({
                       <td className="px-5 py-4 text-slate-500 text-xs">{t.date}</td>
                       <td className="px-5 py-4">
                         <span
-                          className={`text-xs font-extrabold px-2.5 py-1 rounded-full ${
+                          className={`text-xs font-extrabold ow-tabular px-2.5 py-1 rounded-full ${
                             pct >= 80
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              ? 'bg-emerald-50 text-[#15803D] border border-emerald-200'
                               : pct >= 60
-                              ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                              : 'bg-amber-50 text-amber-700 border border-amber-200'
+                              ? 'bg-indigo-50 text-[#1E1B4B] border border-indigo-200'
+                              : 'bg-orange-50 text-[#C2410C] border border-orange-200'
                           }`}
                         >
                           {t.score}/{t.maxScore} ({pct}%)
@@ -205,24 +197,42 @@ export const MyTestsPage: React.FC<MyTestsPageProps> = ({
                           <button
                             type="button"
                             onClick={() => onViewResult(t.id)}
-                            className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 text-xs font-bold text-[#1E1B4B] hover:text-white bg-indigo-50 hover:bg-[#1E1B4B] px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                           >
                             <span>View Report</span>
                             <ArrowRight className="w-3.5 h-3.5" />
                           </button>
                           {onDeleteResult && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (window.confirm('Delete this test result?')) {
-                                  onDeleteResult(t.id);
-                                }
-                              }}
-                              title="Delete Test Result"
-                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                            confirmDeleteId === t.id ? (
+                              <div className="inline-flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    onDeleteResult(t.id);
+                                    setConfirmDeleteId(null);
+                                  }}
+                                  className="px-2 py-1 text-[11px] font-bold bg-rose-600 text-white rounded-lg cursor-pointer"
+                                >
+                                  Delete
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(null)}
+                                  className="px-2 py-1 text-[11px] font-bold bg-slate-100 text-slate-700 rounded-lg cursor-pointer"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(t.id)}
+                                title="Delete Test Result"
+                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )
                           )}
                         </div>
                       </td>

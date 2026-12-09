@@ -372,3 +372,57 @@ export const getUserTestResults = async (userId: string): Promise<TestResult[]> 
   }
 };
 
+/**
+ * Deletes all Firestore records owned by the authenticated user
+ * (omr_sheets, test_results, and users/{uid}) as part of self-service account deletion.
+ */
+export const deleteAllUserFirestoreData = async (
+  userId: string
+): Promise<{ deletedSheets: number; deletedResults: number; deletedProfile: boolean }> => {
+  const activeUid = auth.currentUser?.uid || userId;
+  if (!activeUid) {
+    return { deletedSheets: 0, deletedResults: 0, deletedProfile: false };
+  }
+
+  let deletedSheets = 0;
+  let deletedResults = 0;
+  let deletedProfile = false;
+
+  // 1. Delete user's omr_sheets
+  try {
+    const sheetsQuery = query(collection(db, 'omr_sheets'), where('userId', '==', activeUid));
+    const sheetsSnap = await getDocs(sheetsQuery);
+    for (const docSnap of sheetsSnap.docs) {
+      if (!isSharedStaticSheetId(docSnap.id)) {
+        await deleteDoc(doc(db, 'omr_sheets', docSnap.id));
+        deletedSheets += 1;
+      }
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `omr_sheets (uid=${activeUid})`);
+  }
+
+  // 2. Delete user's test_results
+  try {
+    const resultsQuery = query(collection(db, 'test_results'), where('userId', '==', activeUid));
+    const resultsSnap = await getDocs(resultsQuery);
+    for (const docSnap of resultsSnap.docs) {
+      await deleteDoc(doc(db, 'test_results', docSnap.id));
+      deletedResults += 1;
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `test_results (uid=${activeUid})`);
+  }
+
+  // 3. Delete user profile document users/{uid}
+  try {
+    await deleteDoc(doc(db, 'users', activeUid));
+    deletedProfile = true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `users/${activeUid}`);
+  }
+
+  return { deletedSheets, deletedResults, deletedProfile };
+};
+
+

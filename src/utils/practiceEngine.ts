@@ -1,0 +1,224 @@
+import { SectionPerformance } from '../types/omr';
+
+export interface MarkingSchemeOption {
+  id: string;
+  label: string;
+  correct: number;
+  wrong: number; // negative or 0, e.g. -1, -0.5, -0.25, 0
+}
+
+export const MARKING_SCHEMES: MarkingSchemeOption[] = [
+  { id: 'plus4-minus1', label: '+4 / -1 (NEET, JEE, CUET)', correct: 4, wrong: -1 },
+  { id: 'plus2-minus05', label: '+2 / -0.5 (SSC, UPSC)', correct: 2, wrong: -0.5 },
+  { id: 'plus1-minus025', label: '+1 / -0.25 (Railway, Banking)', correct: 1, wrong: -0.25 },
+  { id: 'plus1-zero', label: '+1 / 0 (CTET, TET, No Negative)', correct: 1, wrong: 0 },
+];
+
+export interface SectionRangeInput {
+  name: string;
+  startQ: number;
+  endQ: number;
+}
+
+export interface PracticeEvaluationInput {
+  answers: Record<number, string>;
+  answerKey: Record<number, string>;
+  totalQuestions: number;
+  markingCorrect?: number;
+  markingWrong?: number;
+  sections?: SectionRangeInput[];
+}
+
+export interface PracticeEvaluationOutput {
+  totalQuestions: number;
+  attempted: number;
+  correct: number;
+  wrong: number;
+  unattempted: number;
+  score: number;
+  maxScore: number;
+  accuracy: number;
+  percentage: number;
+  markingCorrect: number;
+  markingWrong: number;
+  sectionPerformance?: SectionPerformance[];
+}
+
+export function roundMarks(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+export function formatMarksLabel(correct: number, wrong: number): string {
+  const wrongPart = wrong === 0 ? '0 Wrong' : `${wrong} Wrong`;
+  return `+${correct} Correct, ${wrongPart}`;
+}
+
+export function evaluatePracticeAttempt(input: PracticeEvaluationInput): PracticeEvaluationOutput {
+  const totalQuestions = Math.max(1, Math.round(input.totalQuestions));
+  const markingCorrect =
+    typeof input.markingCorrect === 'number' && Number.isFinite(input.markingCorrect) && input.markingCorrect > 0
+      ? input.markingCorrect
+      : 4;
+  const markingWrong =
+    typeof input.markingWrong === 'number' && Number.isFinite(input.markingWrong) && input.markingWrong <= 0
+      ? input.markingWrong
+      : -1;
+
+  let correct = 0;
+  let wrong = 0;
+  let unattempted = 0;
+  let attempted = 0;
+
+  for (let q = 1; q <= totalQuestions; q++) {
+    const studentAns = input.answers[q]?.trim().toUpperCase();
+    const keyAns = input.answerKey[q]?.trim().toUpperCase();
+
+    if (studentAns) {
+      attempted++;
+    }
+
+    if (!studentAns || !keyAns) {
+      unattempted++;
+    } else if (studentAns === keyAns) {
+      correct++;
+    } else {
+      wrong++;
+    }
+  }
+
+  const score = roundMarks(correct * markingCorrect + wrong * markingWrong);
+  const maxScore = roundMarks(totalQuestions * markingCorrect);
+  const evaluatedAttempted = correct + wrong;
+  const accuracy = evaluatedAttempted > 0 ? Math.round((correct / evaluatedAttempted) * 100) : 0;
+  const percentage = maxScore > 0 ? Math.max(0, Math.round((score / maxScore) * 100)) : 0;
+
+  let sectionPerformance: SectionPerformance[] | undefined;
+  if (input.sections && input.sections.length > 0) {
+    sectionPerformance = input.sections
+      .filter((sec) => sec.startQ <= totalQuestions)
+      .map((sec) => {
+        const startQ = Math.max(1, sec.startQ);
+        const endQ = Math.min(totalQuestions, sec.endQ);
+        let sCorrect = 0;
+        let sWrong = 0;
+        let sUnattempted = 0;
+
+        for (let q = startQ; q <= endQ; q++) {
+          const sAns = input.answers[q]?.trim().toUpperCase();
+          const kAns = input.answerKey[q]?.trim().toUpperCase();
+          if (!sAns || !kAns) {
+            sUnattempted++;
+          } else if (sAns === kAns) {
+            sCorrect++;
+          } else {
+            sWrong++;
+          }
+        }
+
+        const sTotalQ = Math.max(1, endQ - startQ + 1);
+        const sScore = roundMarks(sCorrect * markingCorrect + sWrong * markingWrong);
+        const sMax = roundMarks(sTotalQ * markingCorrect);
+        const sEval = sCorrect + sWrong;
+        const sAcc = sEval > 0 ? Math.round((sCorrect / sEval) * 100) : 0;
+
+        return {
+          sectionName: sec.name,
+          startQ,
+          endQ,
+          totalQuestions: sTotalQ,
+          correct: sCorrect,
+          wrong: sWrong,
+          unattempted: sUnattempted,
+          score: sScore,
+          maxScore: sMax,
+          accuracy: sAcc,
+        };
+      });
+  }
+
+  return {
+    totalQuestions,
+    attempted,
+    correct,
+    wrong,
+    unattempted,
+    score,
+    maxScore,
+    accuracy,
+    percentage,
+    markingCorrect,
+    markingWrong,
+    sectionPerformance,
+  };
+}
+
+/**
+ * Reconstruct section ranges from an existing SectionPerformance array
+ * (handles legacy saved results that lacked explicit startQ/endQ by summing totalQuestions sequentially).
+ */
+export function inferSectionRanges(
+  sections: SectionPerformance[] | undefined,
+  totalQuestions: number
+): SectionRangeInput[] | undefined {
+  if (!sections || sections.length === 0) return undefined;
+  let cursor = 1;
+  return sections.map((sec) => {
+    const startQ = typeof sec.startQ === 'number' && sec.startQ >= 1 ? sec.startQ : cursor;
+    const endQ =
+      typeof sec.endQ === 'number' && sec.endQ >= startQ
+        ? Math.min(totalQuestions, sec.endQ)
+        : Math.min(totalQuestions, startQ + Math.max(1, sec.totalQuestions) - 1);
+    cursor = endQ + 1;
+    return {
+      name: sec.sectionName,
+      startQ,
+      endQ,
+    };
+  });
+}
+
+/**
+ * Wall-clock deadline helper: computes remaining seconds strictly from deadlineAt - nowMs.
+ */
+export function computeRemainingSecondsFromDeadline(
+  deadlineAt: number,
+  nowMs: number = Date.now(),
+  maxDurationSeconds?: number
+): number {
+  if (!Number.isFinite(deadlineAt)) return 0;
+  const remaining = Math.ceil((deadlineAt - nowMs) / 1000);
+  if (remaining <= 0) return 0;
+  if (typeof maxDurationSeconds === 'number' && maxDurationSeconds > 0) {
+    return Math.min(maxDurationSeconds, remaining);
+  }
+  return remaining;
+}
+
+export interface PracticeSessionResumeCheck {
+  attemptId?: string;
+  status?: 'in_progress' | 'completed';
+}
+
+/**
+ * Ensures completed attempts are NEVER resumed as incomplete after reload or back-navigation.
+ */
+export function isSessionResumable(
+  session: PracticeSessionResumeCheck | null | undefined,
+  completedAttemptIds: ReadonlySet<string> | readonly string[]
+): boolean {
+  if (!session) return false;
+  if (session.status === 'completed') return false;
+  if (session.attemptId) {
+    if (Array.isArray(completedAttemptIds)) {
+      if (completedAttemptIds.includes(session.attemptId)) return false;
+    } else if ((completedAttemptIds as ReadonlySet<string>).has(session.attemptId)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function createAttemptId(): string {
+  const rand = Math.random().toString(36).slice(2, 8);
+  return `att_${Date.now()}_${rand}`;
+}

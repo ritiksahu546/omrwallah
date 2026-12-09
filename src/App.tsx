@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import {
   saveOMRSheetToFirestore,
@@ -10,13 +10,17 @@ import {
   generateUniqueSheetId,
   isSharedStaticSheetId,
 } from './services/omrFirebaseService';
+import {
+  findUnifiedResultById,
+  resolveOwnerScope,
+} from './services/studentWorkspaceService';
+import { unifiedResultToTestResult } from './utils/unifiedScoringEngine';
 
 import { Navbar } from './components/common/Navbar';
 import { Sidebar } from './components/common/Sidebar';
 import { MobileBottomNav } from './components/common/MobileBottomNav';
 import { Footer } from './components/common/Footer';
 import { AuthModal } from './components/common/AuthModal';
-import { ProUpgradeModal } from './components/common/ProUpgradeModal';
 import { Toast, ToastMessage } from './components/common/Toast';
 import { PWAInstallButton } from './components/common/PWAInstallButton';
 import { OfflineIndicator } from './components/common/OfflineIndicator';
@@ -25,11 +29,21 @@ import { HomePage } from './pages/HomePage';
 import { OMRCreatorPage } from './pages/OMRCreatorPage';
 import { TemplatesPage } from './pages/TemplatesPage';
 import { PracticeOMRPage } from './pages/PracticeOMRPage';
-import { ScanOMRPage } from './pages/ScanOMRPage';
 import { ResultsPage } from './pages/ResultsPage';
 import { PricingPage } from './pages/PricingPage';
 import { BlogPage } from './pages/BlogPage';
 import { FAQPage } from './pages/FAQPage';
+
+const AdminPortalRouter = lazy(() =>
+  import('./pages/admin/AdminPortalRouter').then((m) => ({ default: m.AdminPortalRouter }))
+);
+const PYQPracticeWorkspace = lazy(() => import('./pages/pyq/PYQPracticeWorkspace'));
+const CBTExamWorkspace = lazy(() =>
+  import('./pages/cbt/CBTExamWorkspace').then((m) => ({ default: m.CBTExamWorkspace }))
+);
+const MockAttemptWorkspace = lazy(() =>
+  import('./pages/mock/MockAttemptWorkspace').then((m) => ({ default: m.MockAttemptWorkspace }))
+);
 
 // Lazy-loaded private / workspace-only pages (keeps initial public bundle lean while preserving SSR prerendering for all public routes)
 const DashboardPage = lazy(() =>
@@ -73,15 +87,31 @@ import { AboutPage } from './pages/legal/AboutPage';
 import { ContactPage } from './pages/legal/ContactPage';
 import { PrivacyPolicyPage } from './pages/legal/PrivacyPolicyPage';
 import { TermsPage } from './pages/legal/TermsPage';
+import { CopyrightPolicyPage } from './pages/legal/CopyrightPolicyPage';
+
+// Phase 2 Public PYQ Library & Paper Detail (SSR-safe, zero pdfjs-dist imports)
+import { PYQLibraryPage } from './pages/pyq/PYQLibraryPage';
+import { PYQPaperDetailPage } from './pages/pyq/PYQPaperDetailPage';
+
+// Phase 3 Public CBT Library & Paper Detail (SSR-safe)
+import { CBTLibraryPage } from './pages/cbt/CBTLibraryPage';
+import { CBTPaperDetailPage } from './pages/cbt/CBTPaperDetailPage';
+
+// Phase 4 Public Mock Tests Library, Detail & Custom Builder (SSR-safe)
+import { MockTestsLibraryPage } from './pages/mock/MockTestsLibraryPage';
+import { MockTestDetailPage } from './pages/mock/MockTestDetailPage';
+import { CustomMockBuilderPage } from './pages/mock/CustomMockBuilderPage';
 
 // SEO Metadata & Analytics Utilities
 import { updatePageSEO } from './utils/seo';
 import { getRouteSEO } from './utils/seoConfig';
 import { trackOMREvent, trackPageView } from './utils/analytics';
 
-import { OMRConfig, PracticeLaunchConfig, TestResult, SectionPerformance } from './types/omr';
+import { OMRConfig, PracticeLaunchConfig, TestResult } from './types/omr';
 import { DEFAULT_OMR_CONFIG, TEMPLATES_DATA, getTodayFormattedDate } from './data/templates';
 import { BLOG_ARTICLES } from './data/blogArticles';
+import { loadAppSettings } from './utils/appSettings';
+import { evaluatePracticeAttempt } from './utils/practiceEngine';
 
 const VALID_PUBLIC_ROUTES = [
   'home',
@@ -90,7 +120,12 @@ const VALID_PUBLIC_ROUTES = [
   'saved',
   'tests',
   'practice',
-  'scan',
+  'pyq',
+  'pyq/local-practice',
+  'cbt',
+  'mock-tests',
+  'mock-tests/daily',
+  'mock-tests/custom',
   'results',
   'analytics',
   'pricing',
@@ -117,18 +152,96 @@ const VALID_PUBLIC_ROUTES = [
   'privacy-policy',
   'terms',
   'terms-and-conditions',
+  'copyright-policy',
 ];
+
+const VALID_ADMIN_ROUTES = new Set([
+  'admin',
+  'admin/login',
+  'admin/categories',
+  'admin/exams',
+  'admin/papers',
+  'admin/papers/omr',
+  'admin/papers/cbt',
+  'admin/papers/cbt/new',
+  'admin/papers/new',
+  'admin/questions',
+  'admin/mock-tests',
+  'admin/mock-tests/new',
+  'admin/import',
+  'admin/users',
+  'admin/settings',
+  'admin/settings/seo',
+  'admin/settings/website',
+  'admin/audit-logs',
+]);
+
+const isAdminRoute = (route: string): boolean => {
+  if (VALID_ADMIN_ROUTES.has(route)) return true;
+  if (/^admin\/papers\/[^/]+\/edit$/.test(route)) return true;
+  if (/^admin\/papers\/cbt\/[^/]+\/edit$/.test(route)) return true;
+  if (/^admin\/mock-tests\/[^/]+\/edit$/.test(route)) return true;
+  return false;
+};
 
 const normalizeRouteAlias = (raw: string): string => {
   if (raw === 'about-us') return 'about';
   if (raw === 'contact-us') return 'contact';
   if (raw === 'privacy') return 'privacy-policy';
   if (raw === 'terms-and-conditions') return 'terms';
+  if (raw === 'copyright' || raw === 'dmca' || raw === 'content-removal') return 'copyright-policy';
   return raw;
+};
+
+const isPYQPracticeRoute = (route: string): boolean => {
+  if (route === 'pyq/local-practice') return true;
+  return /^pyq\/[a-z0-9-]+\/[a-z0-9-]+\/practice$/i.test(route);
+};
+
+const isPYQRoute = (route: string): boolean => {
+  if (route === 'pyq' || route === 'pyq/local-practice') return true;
+  if (/^pyq\/[a-z0-9-]+$/i.test(route)) return true;
+  if (/^pyq\/[a-z0-9-]+\/[a-z0-9-]+$/i.test(route)) return true;
+  if (/^pyq\/[a-z0-9-]+\/[a-z0-9-]+\/practice$/i.test(route)) return true;
+  return false;
+};
+
+const isCBTAttemptRoute = (route: string): boolean => {
+  return /^cbt\/[a-z0-9-]+\/[a-z0-9-]+\/(attempt|practice)$/i.test(route);
+};
+
+const isCBTRoute = (route: string): boolean => {
+  if (route === 'cbt') return true;
+  if (/^cbt\/[a-z0-9-]+$/i.test(route)) return true;
+  if (/^cbt\/[a-z0-9-]+\/[a-z0-9-]+$/i.test(route)) return true;
+  if (isCBTAttemptRoute(route)) return true;
+  return false;
+};
+
+const isMockAttemptRoute = (route: string): boolean => {
+  if (route === 'mock-tests/daily') return true;
+  if (/^mock-tests\/custom\/[^/]+\/attempt$/i.test(route)) return true;
+  if (/^mock-tests\/[a-z0-9-]+\/[a-z0-9-]+\/(attempt|practice)$/i.test(route)) return true;
+  return false;
+};
+
+const isMockRoute = (route: string): boolean => {
+  if (route === 'mock-tests' || route === 'mock-tests/daily' || route === 'mock-tests/custom') {
+    return true;
+  }
+  if (/^mock-tests\/[a-z0-9-]+$/i.test(route)) return true;
+  if (/^mock-tests\/[a-z0-9-]+\/[a-z0-9-]+$/i.test(route)) return true;
+  if (isMockAttemptRoute(route)) return true;
+  return false;
 };
 
 const isValidAppRoute = (route: string): boolean => {
   if (VALID_PUBLIC_ROUTES.includes(route)) return true;
+  if (isAdminRoute(route)) return true;
+  if (isPYQRoute(route)) return true;
+  if (isCBTRoute(route)) return true;
+  if (isMockRoute(route)) return true;
+  if (route === 'scan' || route.startsWith('scan/')) return true;
   if (route.startsWith('blog/')) {
     const slug = route.slice('blog/'.length);
     return BLOG_ARTICLES.some((art) => art.slug === slug);
@@ -139,6 +252,9 @@ const isValidAppRoute = (route: string): boolean => {
 const getInitialRoute = (overrideRoute?: string): string => {
   if (overrideRoute) {
     const normalizedOverride = normalizeRouteAlias(overrideRoute.replace(/^\/+|\/+$/g, ''));
+    if (normalizedOverride === 'scan' || normalizedOverride.startsWith('scan/')) {
+      return 'scan-retired';
+    }
     if (isValidAppRoute(normalizedOverride)) {
       return normalizedOverride;
     }
@@ -146,6 +262,7 @@ const getInitialRoute = (overrideRoute?: string): string => {
   if (typeof window === 'undefined') return 'home';
   const rawPath = normalizeRouteAlias(window.location.pathname.replace(/^\/+|\/+$/g, ''));
   if (!rawPath || rawPath === 'index.html') return 'home';
+  if (rawPath === 'scan' || rawPath.startsWith('scan/')) return 'scan-retired';
   if (isValidAppRoute(rawPath)) {
     return rawPath;
   }
@@ -164,7 +281,15 @@ function normalizeTestResult(raw: any): TestResult {
       : raw.skipped !== undefined
       ? Number(raw.skipped)
       : Math.max(0, totalQ - attempted);
-  const maxScore = Number(raw.maxScore || raw.totalMarks || totalQ * 4);
+  const markingCorrect =
+    typeof raw.markingCorrect === 'number' && raw.markingCorrect > 0
+      ? raw.markingCorrect
+      : 4;
+  const markingWrong =
+    typeof raw.markingWrong === 'number' && raw.markingWrong <= 0
+      ? raw.markingWrong
+      : -1;
+  const maxScore = Number(raw.maxScore || raw.totalMarks || totalQ * markingCorrect);
   const score = Number(raw.score) || 0;
   const accuracy =
     raw.accuracy !== undefined
@@ -175,7 +300,8 @@ function normalizeTestResult(raw: any): TestResult {
 
   return {
     id: raw.id || `test-${Date.now()}`,
-    sheetId: raw.sheetId || 'practice-sheet',
+    attemptId: raw.attemptId,
+    sheetId: raw.sheetId || 'practice-omr',
     testName: raw.testName || 'Practice Assessment',
     date: raw.date || new Date().toLocaleDateString('en-IN'),
     totalQuestions: totalQ,
@@ -185,6 +311,8 @@ function normalizeTestResult(raw: any): TestResult {
     unattempted,
     score,
     maxScore,
+    markingCorrect,
+    markingWrong,
     accuracy,
     timeTaken: raw.timeTaken || '00:00',
     answers: raw.answers || {},
@@ -222,6 +350,13 @@ function validateAnswerKeyCompleteness(
 function AppMain({ initialRoute }: { initialRoute?: string }) {
   const { user, loading } = useAuth();
   const [currentRoute, setCurrentRoute] = useState<string>(() => getInitialRoute(initialRoute));
+  const [routeSearch, setRouteSearch] = useState<string>(() => {
+    if (initialRoute && initialRoute.includes('?')) {
+      return initialRoute.slice(initialRoute.indexOf('?'));
+    }
+    return typeof window !== 'undefined' ? window.location.search : '';
+  });
+  const [pwaBannerVisible, setPwaBannerVisible] = useState<boolean>(false);
   const [activeEditorConfig, setActiveEditorConfig] = useState<OMRConfig>(() => ({
     ...DEFAULT_OMR_CONFIG,
     id: generateUniqueSheetId(),
@@ -231,9 +366,18 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     },
   }));
 
-  const [savedSheets, setSavedSheets] = useState<OMRConfig[]>(() => {
+  const ownerScope = resolveOwnerScope(user?.uid);
+  const activeStorageScopeRef = useRef<string>(ownerScope);
+
+  const getSavedSheetsKey = (scope: string) =>
+    scope === 'guest' ? 'omrwallah_saved_sheets' : `omrwallah_saved_sheets_${scope}`;
+
+  const getTestResultsKey = (scope: string) =>
+    scope === 'guest' ? 'omrwallah_test_results' : `omrwallah_test_results_${scope}`;
+
+  const readScopedSheets = (scope: string): OMRConfig[] => {
     if (typeof window === 'undefined' || typeof localStorage === 'undefined') return [];
-    const cached = localStorage.getItem('omrwallah_saved_sheets');
+    const cached = localStorage.getItem(getSavedSheetsKey(scope));
     if (cached) {
       try {
         const parsed = JSON.parse(cached);
@@ -247,126 +391,149 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
               isSharedStaticSheetId(s.id) ? { ...s, id: generateUniqueSheetId(s.userId) } : s
             );
         }
-      } catch (e) {
+      } catch {
         // fallback
       }
     }
     return [];
-  });
+  };
 
-  const [testResults, setTestResults] = useState<TestResult[]>(() => {
+  const readScopedTestResults = (scope: string): TestResult[] => {
     if (typeof window === 'undefined' || typeof localStorage === 'undefined') return [];
-    const cached = localStorage.getItem('omrwallah_test_results');
+    const cached = localStorage.getItem(getTestResultsKey(scope));
     if (cached) {
       try {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed)) {
           return parsed.map(normalizeTestResult);
         }
-      } catch (e) {
+      } catch {
         // fallback
       }
     }
     return [];
-  });
+  };
+
+  const [savedSheets, setSavedSheets] = useState<OMRConfig[]>(() => readScopedSheets(ownerScope));
+
+  const [testResults, setTestResults] = useState<TestResult[]>(() =>
+    readScopedTestResults(ownerScope)
+  );
 
   const [activeResult, setActiveResult] = useState<TestResult | null>(() => {
-    if (typeof window === 'undefined' || typeof localStorage === 'undefined') return null;
-    try {
-      const cached = localStorage.getItem('omrwallah_test_results');
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return normalizeTestResult(parsed[0]);
-        }
-      }
-    } catch {}
-    return null;
+    const initial = readScopedTestResults(ownerScope);
+    return initial.length > 0 ? initial[0] : null;
   });
 
   const [authModal, setAuthModal] = useState<{ open: boolean; mode: 'login' | 'signup' }>({
     open: false,
     mode: 'login',
   });
-  const [proModalOpen, setProModalOpen] = useState<boolean>(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [practiceZenMode, setPracticeZenMode] = useState<boolean>(false);
   const [pendingPracticeConfig, setPendingPracticeConfig] =
     useState<PracticeLaunchConfig | null>(null);
 
+  // Immediately isolate savedSheets, testResults & activeResult whenever the signed-in UID changes
+  // (e.g. Guest -> New Account, Account A -> Account B, or Sign Out) so another user's local data never leaks
+  useEffect(() => {
+    if (activeStorageScopeRef.current === ownerScope) return;
+    activeStorageScopeRef.current = ownerScope;
+    const scopedSheets = readScopedSheets(ownerScope);
+    const scopedResults = readScopedTestResults(ownerScope);
+    setSavedSheets(scopedSheets);
+    setTestResults(scopedResults);
+    setActiveResult(scopedResults.length > 0 ? scopedResults[0] : null);
+  }, [ownerScope]);
+
   // Keep '/' accessible when users click the brand logo; AuthModal onSuccess handles post-login redirect to dashboard
 
-  // When user logs out, redirect protected workspace routes to marketing Home page
+  // When user logs out, redirect account-only settings route to marketing Home page
+  // (Dashboard & local test history support Guest Mode with locally saved browser results)
   useEffect(() => {
-    if (!loading && !user && ['dashboard', 'settings', 'tests'].includes(currentRoute)) {
+    if (!loading && !user && currentRoute === 'settings') {
       setCurrentRoute('home');
     }
   }, [user, loading, currentRoute]);
 
-  // Sync savedSheets to local storage
+  // Sync savedSheets strictly to the active ownerScope key
   useEffect(() => {
+    if (activeStorageScopeRef.current !== ownerScope) return;
     try {
-      localStorage.setItem('omrwallah_saved_sheets', JSON.stringify(savedSheets));
+      localStorage.setItem(getSavedSheetsKey(ownerScope), JSON.stringify(savedSheets));
     } catch (e) {
       console.warn('Storage quota or disabled', e);
     }
-  }, [savedSheets]);
+  }, [savedSheets, ownerScope]);
 
-  // Sync testResults to local storage
+  // Sync testResults strictly to the active ownerScope key
   useEffect(() => {
+    if (activeStorageScopeRef.current !== ownerScope) return;
     try {
-      localStorage.setItem('omrwallah_test_results', JSON.stringify(testResults));
+      localStorage.setItem(getTestResultsKey(ownerScope), JSON.stringify(testResults));
     } catch (e) {
       console.warn('Storage quota or disabled', e);
     }
-  }, [testResults]);
+  }, [testResults, ownerScope]);
 
-  // Sync savedSheets with Firestore when user is logged in
+  // Sync savedSheets with Firestore when user is logged in (strictly scoped to user.uid)
   useEffect(() => {
     if (!user) return;
+    const uid = user.uid;
 
-    const unsubscribe = subscribeToUserOMRSheets(user.uid, (firestoreSheets) => {
-      if (firestoreSheets && firestoreSheets.length > 0) {
-        setSavedSheets((prev) => {
-          const firestoreIds = new Set(firestoreSheets.map((s) => s.id));
-          const localOnly = prev.filter(
-            (s) => !firestoreIds.has(s.id) && (!s.userId || s.userId === user.uid)
-          );
-          return [...firestoreSheets, ...localOnly];
-        });
-      }
+    const unsubscribe = subscribeToUserOMRSheets(uid, (firestoreSheets) => {
+      const safeCloud = Array.isArray(firestoreSheets) ? firestoreSheets : [];
+      setSavedSheets((prev) => {
+        const firestoreIds = new Set(safeCloud.map((s) => s.id));
+        const localOnly = prev.filter((s) => !firestoreIds.has(s.id) && s.userId === uid);
+        return [...safeCloud, ...localOnly];
+      });
     });
 
     return () => unsubscribe();
   }, [user]);
 
-  // Sync testResults with Firestore when user is logged in
+  // Sync testResults with Firestore when user is logged in (strictly scoped to user.uid)
   useEffect(() => {
     if (!user) return;
+    const uid = user.uid;
 
-    const unsubscribe = subscribeToUserTestResults(user.uid, (firestoreResults) => {
-      if (firestoreResults && firestoreResults.length > 0) {
-        const normalized = firestoreResults.map(normalizeTestResult);
-        setTestResults((prev) => {
-          const firestoreIds = new Set(normalized.map((r) => r.id));
-          const localOnly = prev.filter((r) => !firestoreIds.has(r.id));
-          const merged = [...normalized, ...localOnly];
-          if (!activeResult && merged.length > 0) {
-            setActiveResult(merged[0]);
+    const unsubscribe = subscribeToUserTestResults(uid, (firestoreResults) => {
+      const normalized = Array.isArray(firestoreResults)
+        ? firestoreResults.map(normalizeTestResult)
+        : [];
+      setTestResults((prev) => {
+        const firestoreIds = new Set(normalized.map((r) => r.id));
+        const firestoreAttemptIds = new Set(
+          normalized.map((r) => r.attemptId).filter((a): a is string => Boolean(a))
+        );
+        // Only keep local-only items explicitly owned by this UID that are not already in Firestore
+        const localOnly = prev.filter(
+          (r) =>
+            r.userId === uid &&
+            !firestoreIds.has(r.id) &&
+            !(r.attemptId && firestoreAttemptIds.has(r.attemptId))
+        );
+        const merged = [...normalized, ...localOnly];
+        setActiveResult((curr) => {
+          if (curr && merged.some((m) => m.id === curr.id || (curr.attemptId && m.attemptId === curr.attemptId))) {
+            return curr;
           }
-          return merged;
+          return merged[0] || null;
         });
-      }
+        return merged;
+      });
     });
 
     return () => unsubscribe();
   }, [user]);
 
-  // Sync route on browser back/forward
+  // Sync route and query string on browser back/forward
   useEffect(() => {
     const handlePopState = () => {
       setCurrentRoute(getInitialRoute());
+      setRouteSearch(window.location.search);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -379,6 +546,44 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     const pagePath = currentRoute === 'home' ? '/' : `/${currentRoute}`;
     trackPageView(pagePath, seo.title);
   }, [currentRoute]);
+
+  // Resolve /results?attempt=<id> (or last submitted/viewed scorecard) across both
+  // React/Firestore testResults AND local unified PYQ/CBT/Mock results so reloads always open the right scorecard
+  useEffect(() => {
+    if (currentRoute !== 'results') return;
+    const requestedAttempt = new URLSearchParams(routeSearch).get('attempt');
+    let targetId = requestedAttempt || '';
+    if (!targetId) {
+      try {
+        targetId = localStorage.getItem(`omrwallah_last_active_result_${ownerScope}`) || '';
+      } catch {
+        targetId = '';
+      }
+    }
+    if (!targetId) return;
+
+    const fromTestResults = testResults.find(
+      (r) => r.id === targetId || r.attemptId === targetId
+    );
+    if (fromTestResults) {
+      setActiveResult((curr) =>
+        curr && (curr.id === fromTestResults.id || (fromTestResults.attemptId && curr.attemptId === fromTestResults.attemptId))
+          ? curr
+          : fromTestResults
+      );
+      return;
+    }
+
+    const unified = findUnifiedResultById(targetId, ownerScope);
+    if (unified) {
+      const converted = unifiedResultToTestResult(unified);
+      setActiveResult((curr) =>
+        curr && (curr.id === converted.id || (converted.attemptId && curr.attemptId === converted.attemptId))
+          ? curr
+          : converted
+      );
+    }
+  }, [currentRoute, routeSearch, testResults, ownerScope]);
 
   // Track result_viewed when a visitor opens or switches to a test scorecard on /results
   const lastViewedResultIdRef = useRef<string | null>(null);
@@ -395,16 +600,29 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       question_count: activeResult.totalQuestions,
       attempted_count: activeResult.attempted,
       accuracy_pct: activeResult.accuracy,
-      source_page: activeResult.sheetId === 'practice-omr' ? 'practice_result' : 'scan_result',
+      source_page: 'practice_result',
     });
   }, [currentRoute, activeResult]);
 
-  const showToast = (message: string, type: 'success' | 'error' | 'info' = 'info') => {
+  const showToast = useCallback((message: string, type: 'success' | 'error' | 'info' = 'info') => {
     setToast({ id: String(Date.now()), message, type });
-  };
+  }, []);
 
   const handleNavigate = (rawRoute: string) => {
-    const route = normalizeRouteAlias(rawRoute);
+    const qIdx = rawRoute.indexOf('?');
+    const pathPart = qIdx >= 0 ? rawRoute.slice(0, qIdx) : rawRoute;
+    const searchPart = qIdx >= 0 ? rawRoute.slice(qIdx) : '';
+    const cleaned = pathPart.replace(/^\/+|\/+$/g, '');
+    const route = normalizeRouteAlias(cleaned || 'home');
+    if (route === 'scan' || route.startsWith('scan/')) {
+      setCurrentRoute('scan-retired');
+      setRouteSearch('');
+      if (window.location.pathname !== '/scan') {
+        window.history.pushState(null, '', '/scan');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     if (route === 'login' || route === 'signin' || route === 'auth') {
       setAuthModal({ open: true, mode: 'login' });
       return;
@@ -414,12 +632,16 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       return;
     }
     setCurrentRoute(route);
+    setRouteSearch(searchPart);
     const targetPath = route === 'home' ? '/' : `/${route}`;
-    if (window.location.pathname !== targetPath) {
-      window.history.pushState(null, '', targetPath);
+    const targetUrl = `${targetPath}${searchPart}`;
+    if (`${window.location.pathname}${window.location.search}` !== targetUrl) {
+      window.history.pushState(null, '', targetUrl);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const initialSearchQuery = new URLSearchParams(routeSearch).get('q') || '';
 
   const handleSelectTemplate = (templateId: string) => {
     const tmpl = TEMPLATES_DATA.find((t) => t.id === templateId);
@@ -534,11 +756,31 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
   };
 
   const recordTestResult = (result: TestResult) => {
-    setActiveResult(result);
+    const stampedResult: TestResult = user
+      ? { ...result, userId: user.uid }
+      : result;
+    const scopeAtRecord = resolveOwnerScope(user?.uid);
+
+    setActiveResult(stampedResult);
+    try {
+      localStorage.setItem(
+        `omrwallah_last_active_result_${scopeAtRecord}`,
+        stampedResult.attemptId || stampedResult.id
+      );
+    } catch {
+      // ignore storage errors
+    }
     setTestResults((prev) => {
-      const next = [result, ...prev.filter((r) => r.id !== result.id)];
+      const next = [
+        stampedResult,
+        ...prev.filter(
+          (r) =>
+            r.id !== stampedResult.id &&
+            !(stampedResult.attemptId && r.attemptId === stampedResult.attemptId)
+        ),
+      ];
       try {
-        localStorage.setItem('omrwallah_test_results', JSON.stringify(next));
+        localStorage.setItem(getTestResultsKey(scopeAtRecord), JSON.stringify(next));
       } catch (e) {
         console.warn('Storage quota or disabled', e);
       }
@@ -546,13 +788,28 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     });
 
     if (user) {
-      saveTestResultToFirestore(result, user.uid)
+      saveTestResultToFirestore(stampedResult, user.uid)
         .then((savedResult) => {
-          if (savedResult.id !== result.id) {
-            setActiveResult((curr) => (curr?.id === result.id ? savedResult : curr));
+          const normalizedSaved: TestResult = {
+            ...savedResult,
+            attemptId: savedResult.attemptId || stampedResult.attemptId,
+            userId: user.uid,
+          };
+          if (normalizedSaved.id !== stampedResult.id) {
+            setActiveResult((curr) =>
+              curr?.id === stampedResult.id ||
+              (stampedResult.attemptId && curr?.attemptId === stampedResult.attemptId)
+                ? normalizedSaved
+                : curr
+            );
             setTestResults((prev) => [
-              savedResult,
-              ...prev.filter((r) => r.id !== result.id && r.id !== savedResult.id),
+              normalizedSaved,
+              ...prev.filter(
+                (r) =>
+                  r.id !== stampedResult.id &&
+                  r.id !== normalizedSaved.id &&
+                  !(stampedResult.attemptId && r.attemptId === stampedResult.attemptId)
+              ),
             ]);
           }
         })
@@ -563,15 +820,16 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
   };
 
   const handleUpdateTestResult = async (updated: TestResult) => {
-    setActiveResult(updated);
-    setTestResults((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+    const stampedUpdated: TestResult = user ? { ...updated, userId: user.uid } : updated;
+    setActiveResult(stampedUpdated);
+    setTestResults((prev) => prev.map((r) => (r.id === stampedUpdated.id ? stampedUpdated : r)));
     if (user) {
       try {
-        const savedResult = await saveTestResultToFirestore(updated, user.uid);
-        if (savedResult.id !== updated.id) {
+        const savedResult = await saveTestResultToFirestore(stampedUpdated, user.uid);
+        if (savedResult.id !== stampedUpdated.id) {
           setActiveResult(savedResult);
           setTestResults((prev) =>
-            prev.map((r) => (r.id === updated.id ? savedResult : r))
+            prev.map((r) => (r.id === stampedUpdated.id ? savedResult : r))
           );
         }
       } catch (err) {
@@ -599,11 +857,24 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
   };
 
   const handleViewResult = (testId: string) => {
-    const found = testResults.find((r) => r.id === testId);
+    const found = testResults.find((r) => r.id === testId || r.attemptId === testId);
+    let resolvedId = testId;
     if (found) {
       setActiveResult(found);
+      resolvedId = found.attemptId || found.id;
+    } else {
+      const unified = findUnifiedResultById(testId, ownerScope);
+      if (unified) {
+        setActiveResult(unifiedResultToTestResult(unified));
+        resolvedId = unified.attemptId;
+      }
     }
-    handleNavigate('results');
+    try {
+      localStorage.setItem(`omrwallah_last_active_result_${ownerScope}`, resolvedId);
+    } catch {
+      // ignore storage errors
+    }
+    handleNavigate(`results?attempt=${encodeURIComponent(resolvedId)}`);
   };
 
   const handlePracticeComplete = async (
@@ -613,6 +884,9 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       totalQuestions?: number;
       testName?: string;
       timeTaken?: string;
+      markingCorrect?: number;
+      markingWrong?: number;
+      attemptId?: string;
       sections?: { name: string; startQ: number; endQ: number }[];
     }
   ) => {
@@ -656,69 +930,28 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       return;
     }
 
-    let correctCount = 0;
-    let wrongCount = 0;
-    let unattemptedCount = 0;
+    const defaults = loadAppSettings();
+    const markingCorrect =
+      typeof testMeta?.markingCorrect === 'number' && testMeta.markingCorrect > 0
+        ? testMeta.markingCorrect
+        : defaults.defaultMarkingCorrect;
+    const markingWrong =
+      typeof testMeta?.markingWrong === 'number' && testMeta.markingWrong <= 0
+        ? testMeta.markingWrong
+        : defaults.defaultMarkingWrong;
 
-    for (let qNum = 1; qNum <= totalQuestions; qNum++) {
-      const studentAns = marked[qNum];
-      const keyAns = finalAnswerKey[qNum];
-
-      if (!studentAns) {
-        unattemptedCount++;
-      } else if (!keyAns) {
-        // Question has no configured answer key entry; do not guess or fabricate a score
-        unattemptedCount++;
-      } else if (studentAns === keyAns) {
-        correctCount++;
-      } else {
-        wrongCount++;
-      }
-    }
-
-    const attemptedCount = Object.keys(marked).filter((q) => Boolean(marked[Number(q)])).length;
-    const calculatedScore = correctCount * 4 - wrongCount * 1;
-    const maxScore = totalQuestions * 4;
-    const evaluatedAttempted = correctCount + wrongCount;
-    const accuracy =
-      evaluatedAttempted > 0 ? Math.round((correctCount / evaluatedAttempted) * 100) : 0;
-
-    // Build sectionPerformance matching SectionPerformance[]
-    let sectionPerformance: SectionPerformance[] | undefined = undefined;
-    if (testMeta?.sections && testMeta.sections.length > 0) {
-      sectionPerformance = testMeta.sections.map((sec) => {
-        let sCorrect = 0;
-        let sWrong = 0;
-        let sUnattempted = 0;
-        for (let q = sec.startQ; q <= Math.min(totalQuestions, sec.endQ); q++) {
-          const sAns = marked[q];
-          const kAns = finalAnswerKey[q];
-          if (!sAns || !kAns) sUnattempted++;
-          else if (sAns === kAns) sCorrect++;
-          else sWrong++;
-        }
-        const sTotalQ = Math.max(1, Math.min(totalQuestions, sec.endQ) - sec.startQ + 1);
-        const sScore = sCorrect * 4 - sWrong * 1;
-        const sMax = sTotalQ * 4;
-        const sAcc =
-          sCorrect + sWrong > 0
-            ? Math.round((sCorrect / (sCorrect + sWrong)) * 100)
-            : 0;
-        return {
-          sectionName: sec.name,
-          totalQuestions: sTotalQ,
-          correct: sCorrect,
-          wrong: sWrong,
-          unattempted: sUnattempted,
-          score: sScore,
-          maxScore: sMax,
-          accuracy: sAcc,
-        };
-      });
-    }
+    const evaluated = evaluatePracticeAttempt({
+      answers: marked,
+      answerKey: finalAnswerKey,
+      totalQuestions,
+      markingCorrect,
+      markingWrong,
+      sections: testMeta?.sections,
+    });
 
     const newResult: TestResult = {
       id: `test-${Date.now()}`,
+      attemptId: testMeta?.attemptId,
       sheetId: 'practice-omr',
       testName:
         testMeta?.testName || `Interactive Practice Test (${totalQuestions} Questions)`,
@@ -728,28 +961,139 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
         year: 'numeric',
       }),
       totalQuestions,
-      attempted: attemptedCount,
-      correct: correctCount,
-      wrong: wrongCount,
-      unattempted: unattemptedCount,
-      score: calculatedScore,
-      maxScore,
-      accuracy,
+      attempted: evaluated.attempted,
+      correct: evaluated.correct,
+      wrong: evaluated.wrong,
+      unattempted: evaluated.unattempted,
+      score: evaluated.score,
+      maxScore: evaluated.maxScore,
+      markingCorrect: evaluated.markingCorrect,
+      markingWrong: evaluated.markingWrong,
+      accuracy: evaluated.accuracy,
+      percentage: evaluated.percentage,
       timeTaken: testMeta?.timeTaken || '00:00',
       answers: { ...marked },
       answerKey: finalAnswerKey,
-      sectionPerformance,
+      sectionPerformance: evaluated.sectionPerformance,
     };
 
     recordTestResult(newResult);
     trackOMREvent('practice_completed', {
       question_count: totalQuestions,
-      attempted_count: attemptedCount,
-      accuracy_pct: accuracy,
+      attempted_count: evaluated.attempted,
+      accuracy_pct: evaluated.accuracy,
       source_page: 'practice',
     });
-    handleNavigate('results');
+    handleNavigate(`results?attempt=${encodeURIComponent(newResult.attemptId || newResult.id)}`);
   };
+
+  // Dedicated full-screen shell for /admin/* Super Admin Portal
+  if (isAdminRoute(currentRoute)) {
+    return (
+      <>
+        <Suspense
+          fallback={
+            <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-8 text-xs font-bold text-slate-600">
+              Loading Super Admin Portal...
+            </div>
+          }
+        >
+          <AdminPortalRouter
+            currentRoute={currentRoute}
+            onNavigate={handleNavigate}
+            showToast={showToast}
+          />
+        </Suspense>
+        <Toast toast={toast} onClose={() => setToast(null)} />
+      </>
+    );
+  }
+
+  // Dedicated full-screen examination shell for PYQ Split-View PDF + OMR Practice & Local PDF Practice
+  // Hides Navbar, Sidebar, Footer, MobileBottomNav, and Install Banner so nothing overlaps exam controls
+  if (isPYQPracticeRoute(currentRoute)) {
+    const isLocalMode = currentRoute === 'pyq/local-practice';
+    const parts = currentRoute.split('/').filter(Boolean); // ['pyq', examSlug, paperSlug, 'practice']
+    return (
+      <>
+        <Suspense
+          fallback={
+            <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-8 text-xs font-bold text-slate-600">
+              Loading Split-View PDF &amp; OMR Practice Interface...
+            </div>
+          }
+        >
+          <PYQPracticeWorkspace
+            mode={isLocalMode ? 'local' : 'published'}
+            examSlug={isLocalMode ? undefined : parts[1]}
+            paperSlug={isLocalMode ? undefined : parts[2]}
+            onNavigate={handleNavigate}
+            onRecordTestResult={recordTestResult}
+            showToast={showToast}
+          />
+        </Suspense>
+        <Toast toast={toast} onClose={() => setToast(null)} />
+        <OfflineIndicator />
+      </>
+    );
+  }
+
+  // Dedicated full-screen examination shell for CBT Exam Attempts (/cbt/:examSlug/:paperSlug/attempt|practice)
+  // Hides Navbar, Sidebar, Footer, MobileBottomNav, and Install Banner so nothing overlaps exam controls
+  if (isCBTAttemptRoute(currentRoute)) {
+    const parts = currentRoute.split('/').filter(Boolean); // ['cbt', examSlug, paperSlug, 'attempt'|'practice']
+    return (
+      <>
+        <Suspense
+          fallback={
+            <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-8 text-xs font-bold text-slate-600">
+              Loading CBT Examination Interface...
+            </div>
+          }
+        >
+          <CBTExamWorkspace
+            examSlug={parts[1]}
+            paperSlug={parts[2]}
+            onNavigate={handleNavigate}
+            onRecordTestResult={recordTestResult}
+            showToast={showToast}
+          />
+        </Suspense>
+        <Toast toast={toast} onClose={() => setToast(null)} />
+        <OfflineIndicator />
+      </>
+    );
+  }
+
+  // Dedicated full-screen examination shell for Mock Test, Daily Practice & Custom Test Attempts
+  if (isMockAttemptRoute(currentRoute)) {
+    const isDaily = currentRoute === 'mock-tests/daily';
+    const isCustom = /^mock-tests\/custom\/[^/]+\/attempt$/i.test(currentRoute);
+    const parts = currentRoute.split('/').filter(Boolean);
+    return (
+      <>
+        <Suspense
+          fallback={
+            <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-8 text-xs font-bold text-slate-600">
+              Loading Mock Test Examination Interface...
+            </div>
+          }
+        >
+          <MockAttemptWorkspace
+            mode={isDaily ? 'daily' : isCustom ? 'custom' : 'published'}
+            examSlug={!isDaily && !isCustom ? parts[1] : undefined}
+            mockSlug={!isDaily && !isCustom ? parts[2] : undefined}
+            customId={isCustom ? parts[2] : undefined}
+            onNavigate={handleNavigate}
+            onRecordTestResult={recordTestResult}
+            showToast={showToast}
+          />
+        </Suspense>
+        <Toast toast={toast} onClose={() => setToast(null)} />
+        <OfflineIndicator />
+      </>
+    );
+  }
 
   const isAppWorkspaceRoute = [
     'dashboard',
@@ -758,7 +1102,6 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     'saved',
     'tests',
     'practice',
-    'scan',
     'results',
     'analytics',
     'profile',
@@ -766,14 +1109,13 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
   ].includes(currentRoute);
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-900 selection:bg-blue-500 selection:text-white w-full max-w-full overflow-x-hidden">
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col font-sans text-slate-900 selection:bg-[#1E1B4B] selection:text-white w-full max-w-full overflow-x-hidden">
       {/* Top Header Navbar */}
       {(!practiceZenMode || currentRoute !== 'practice') && (
         <Navbar
           currentRoute={currentRoute}
           onNavigate={handleNavigate}
           onOpenAuth={(mode) => setAuthModal({ open: true, mode })}
-          onUpgradePro={() => setProModalOpen(true)}
         />
       )}
 
@@ -784,7 +1126,6 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
           <Sidebar
             currentRoute={currentRoute}
             onNavigate={handleNavigate}
-            onOpenProModal={() => setProModalOpen(true)}
             collapsed={sidebarCollapsed}
             onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
           />
@@ -793,7 +1134,11 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
         {/* Dynamic Page Content */}
         <main
           className={`flex-1 min-w-0 w-full max-w-full overflow-x-hidden bg-slate-50 flex flex-col ${
-            currentRoute === 'practice' ? 'pb-0' : 'pb-28 sm:pb-32 md:pb-8'
+            currentRoute === 'practice'
+              ? 'pb-0'
+              : pwaBannerVisible
+              ? 'pb-36 sm:pb-36 md:pb-8'
+              : 'pb-20 sm:pb-20 md:pb-8'
           }`}
         >
           {currentRoute === 'home' && (
@@ -833,8 +1178,17 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
               <DashboardPage
                 onNavigate={handleNavigate}
                 onViewResult={handleViewResult}
+                onOpenAuth={(mode) => setAuthModal({ open: true, mode })}
                 testResults={testResults}
                 savedSheetsCount={savedSheets.length}
+                savedSheets={savedSheets}
+                onLoadSheet={(s) => {
+                  setActiveEditorConfig(s);
+                  handleNavigate('creator');
+                }}
+                onDeleteSheet={handleDeleteSheet}
+                onDuplicateSheet={handleDuplicateSheet}
+                showToast={showToast}
               />
             )}
 
@@ -871,44 +1225,85 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
               <ProfilePage
                 showToast={showToast}
                 onOpenAuth={(mode) => setAuthModal({ open: true, mode })}
+                onClearLocalData={() => {
+                  setSavedSheets([]);
+                  setTestResults([]);
+                  setActiveResult(null);
+                }}
+                onNavigate={handleNavigate}
               />
             )}
 
-            {currentRoute === 'settings' && <SettingsPage showToast={showToast} />}
+            {currentRoute === 'settings' && (
+              <SettingsPage
+                showToast={showToast}
+                onClearLocalData={() => {
+                  setSavedSheets([]);
+                  setTestResults([]);
+                  setActiveResult(null);
+                }}
+                onNavigate={handleNavigate}
+              />
+            )}
           </Suspense>
 
-          {currentRoute === 'scan' && (
-            <ScanOMRPage
-              onScanComplete={async (result) => {
-                if (!result) return;
-                const { missingCount, missingQuestions } = validateAnswerKeyCompleteness(
-                  result.answerKey,
-                  result.totalQuestions
-                );
-                if (missingCount > 0) {
-                  const missingPreview = missingQuestions
-                    .slice(0, 5)
-                    .map((q) => `Q.${q}`)
-                    .join(', ');
-                  const suffix = missingCount > 5 ? ', ...' : '';
-                  showToast(
-                    `Incomplete Answer Key: ${missingCount} of ${result.totalQuestions} answer${missingCount === 1 ? '' : 's'} missing (${missingPreview}${suffix}). Complete the full Answer Key to avoid a misleading final score.`,
-                    'error'
-                  );
-                  return;
-                }
-                recordTestResult(result);
-                handleNavigate('results');
-              }}
-              showToast={showToast}
-            />
+          {currentRoute === 'scan-retired' && (
+            <div className="p-8 sm:p-10 max-w-2xl mx-auto my-12 ow-card text-center space-y-5">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-indigo-50 border border-indigo-200 text-[#1E1B4B] font-black text-2xl font-mono">
+                410
+              </div>
+              <div className="space-y-2">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                  Physical OMR Scanner Retired
+                </h1>
+                <p className="text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
+                  The browser camera/physical OMR scanner (<code className="font-mono text-slate-800">/scan</code>) has been retired in OMRWallah V23. All printable A4 OMR Sheet Creator tools, official templates, and interactive Online OMR Practice with instant evaluation remain 100% free.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => handleNavigate('practice')}
+                  className="px-5 py-2.5 ow-btn-primary text-xs"
+                >
+                  Open Online OMR Practice
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleNavigate('creator')}
+                  className="px-5 py-2.5 ow-btn-secondary text-xs"
+                >
+                  Create Printable OMR Sheet
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleNavigate('templates')}
+                  className="px-5 py-2.5 ow-btn-secondary text-xs"
+                >
+                  Browse OMR Templates
+                </button>
+              </div>
+            </div>
           )}
 
           {currentRoute === 'results' && (
             <ResultsPage
               result={activeResult}
               testResults={testResults}
-              onSelectResult={(res) => setActiveResult(res)}
+              onSelectResult={(res) => {
+                setActiveResult(res);
+                const selectedKey = res.attemptId || res.id;
+                try {
+                  localStorage.setItem(`omrwallah_last_active_result_${ownerScope}`, selectedKey);
+                } catch {
+                  // ignore storage errors
+                }
+                const nextSearch = `?attempt=${encodeURIComponent(selectedKey)}`;
+                setRouteSearch(nextSearch);
+                if (typeof window !== 'undefined') {
+                  window.history.replaceState(null, '', `/results${nextSearch}`);
+                }
+              }}
               onUpdateResult={handleUpdateTestResult}
               onDeleteResult={handleDeleteTestResult}
               onRetake={() => handleNavigate('practice')}
@@ -929,11 +1324,88 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
             />
           )}
 
-          {currentRoute === 'pricing' && (
-            <PricingPage
-              onUpgradeClick={() => setProModalOpen(true)}
+          {/* Phase 2 Public PYQ Library, Exam Hubs & Paper Detail Pages */}
+          {currentRoute === 'pyq' && (
+            <PYQLibraryPage
+              initialSearchQuery={initialSearchQuery}
               onNavigate={handleNavigate}
             />
+          )}
+
+          {/^pyq\/[a-z0-9-]+$/i.test(currentRoute) &&
+            currentRoute !== 'pyq/local-practice' && (
+              <PYQLibraryPage
+                examSlug={currentRoute.split('/')[1]}
+                initialSearchQuery={initialSearchQuery}
+                onNavigate={handleNavigate}
+              />
+            )}
+
+          {/^pyq\/[a-z0-9-]+\/[a-z0-9-]+$/i.test(currentRoute) && (
+            <PYQPaperDetailPage
+              examSlug={currentRoute.split('/')[1]}
+              paperSlug={currentRoute.split('/')[2]}
+              onNavigate={handleNavigate}
+            />
+          )}
+
+          {/* Phase 3 Public CBT Library, Exam Hubs & Paper Detail Pages */}
+          {currentRoute === 'cbt' && (
+            <CBTLibraryPage
+              initialSearchQuery={initialSearchQuery}
+              onNavigate={handleNavigate}
+            />
+          )}
+
+          {/^cbt\/[a-z0-9-]+$/i.test(currentRoute) && (
+            <CBTLibraryPage
+              examSlug={currentRoute.split('/')[1]}
+              initialSearchQuery={initialSearchQuery}
+              onNavigate={handleNavigate}
+            />
+          )}
+
+          {/^cbt\/[a-z0-9-]+\/[a-z0-9-]+$/i.test(currentRoute) && (
+            <CBTPaperDetailPage
+              examSlug={currentRoute.split('/')[1]}
+              paperSlug={currentRoute.split('/')[2]}
+              onNavigate={handleNavigate}
+            />
+          )}
+
+          {/* Phase 4 Public Mock Tests Library, Exam Hubs, Detail & Private Custom Builder */}
+          {currentRoute === 'mock-tests' && (
+            <MockTestsLibraryPage
+              initialSearchQuery={initialSearchQuery}
+              onNavigate={handleNavigate}
+            />
+          )}
+
+          {currentRoute === 'mock-tests/custom' && (
+            <CustomMockBuilderPage onNavigate={handleNavigate} showToast={showToast} />
+          )}
+
+          {/^mock-tests\/[a-z0-9-]+$/i.test(currentRoute) &&
+            currentRoute !== 'mock-tests/custom' &&
+            currentRoute !== 'mock-tests/daily' && (
+              <MockTestsLibraryPage
+                examSlug={currentRoute.split('/')[1]}
+                initialSearchQuery={initialSearchQuery}
+                onNavigate={handleNavigate}
+              />
+            )}
+
+          {/^mock-tests\/[a-z0-9-]+\/[a-z0-9-]+$/i.test(currentRoute) &&
+            !currentRoute.startsWith('mock-tests/custom/') && (
+              <MockTestDetailPage
+                examSlug={currentRoute.split('/')[1]}
+                mockSlug={currentRoute.split('/')[2]}
+                onNavigate={handleNavigate}
+              />
+            )}
+
+          {currentRoute === 'pricing' && (
+            <PricingPage onNavigate={handleNavigate} />
           )}
 
           {(currentRoute === 'blog' || currentRoute.startsWith('blog/')) && (
@@ -959,6 +1431,10 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
 
           {(currentRoute === 'terms' || currentRoute === 'terms-and-conditions') && (
             <TermsPage onNavigate={handleNavigate} />
+          )}
+
+          {currentRoute === 'copyright-policy' && (
+            <CopyrightPolicyPage onNavigate={handleNavigate} />
           )}
 
           {/* SEO Landing Pages */}
@@ -1060,15 +1536,15 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
 
           {/* 404 Not Found Page */}
           {currentRoute === 'not-found' && (
-            <div className="p-8 max-w-2xl mx-auto my-12 bg-white border border-slate-200 rounded-3xl shadow-xs text-center space-y-5">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 font-black text-2xl">
+            <div className="p-8 sm:p-10 max-w-2xl mx-auto my-12 ow-card text-center space-y-5">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-indigo-50 border border-indigo-200 text-[#1E1B4B] font-black text-2xl font-mono">
                 404
               </div>
               <div className="space-y-2">
-                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                   Page Not Found
                 </h1>
-                <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+                <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
                   The URL you requested does not match any OMRWallah page. Choose one of the workspaces below to continue:
                 </p>
               </div>
@@ -1076,28 +1552,28 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
                 <button
                   type="button"
                   onClick={() => handleNavigate(user ? 'dashboard' : 'home')}
-                  className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs cursor-pointer"
+                  className="px-5 py-2.5 ow-btn-primary text-xs"
                 >
                   {user ? 'Go to Dashboard' : 'Go to Home'}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNavigate('creator')}
-                  className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl cursor-pointer"
+                  className="px-5 py-2.5 ow-btn-secondary text-xs"
                 >
                   Create OMR Sheet
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNavigate('practice')}
-                  className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl cursor-pointer"
+                  className="px-5 py-2.5 ow-btn-secondary text-xs"
                 >
                   Practice OMR Online
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNavigate('templates')}
-                  className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl cursor-pointer"
+                  className="px-5 py-2.5 ow-btn-secondary text-xs"
                 >
                   Browse Templates
                 </button>
@@ -1109,6 +1585,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
           {(!practiceZenMode || currentRoute !== 'practice') && (
             <PWAInstallButton
               variant="banner"
+              onBannerVisibilityChange={setPwaBannerVisible}
               onInstalled={() => showToast('OMRWallah App added to device!', 'success')}
             />
           )}
@@ -1130,18 +1607,6 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
           setAuthModal({ open: false, mode: 'login' });
           handleNavigate('dashboard');
           showToast('Welcome to OMRWallah!', 'success');
-        }}
-      />
-
-      <ProUpgradeModal
-        isOpen={proModalOpen}
-        onClose={() => setProModalOpen(false)}
-        onSelectPlan={(plan) => {
-          setProModalOpen(false);
-          showToast(
-            `You're on the early-access notification list for ${plan}! All core OMR Creator, PDF & Scanner features are unlocked for free.`,
-            'info'
-          );
         }}
       />
 

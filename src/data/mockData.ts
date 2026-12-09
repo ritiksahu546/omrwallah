@@ -195,15 +195,15 @@ export const MOCK_FAQS = [
     items: [
       {
         q: 'What is OMRWallah?',
-        a: 'OMRWallah is India’s dedicated complete OMR platform. It allows students, teachers, schools, and coaching institutes to design custom A4 OMR answer sheets, export high-resolution print-ready PDFs, practice bubbling in real-time, scan completed sheets via phone camera or scanner, and evaluate answers with instant analytics.',
+        a: 'OMRWallah — "Practice Today. Perform Better Tomorrow." — is India’s free OMR and competitive exam preparation platform. It allows students, teachers, schools, and coaching institutes to design custom A4 OMR answer sheets, export high-resolution print-ready PDFs, practice bubbling online with live timers, and evaluate answers with instant scorecards.',
       },
       {
         q: 'Is OMRWallah free to use?',
-        a: 'Yes! You can create custom OMR sheets (5 to 200 questions), preview them, download print-ready A4 PDFs, practice online, and use the browser-based OMR image scanner (Beta) completely free.',
+        a: 'Yes! Every student feature — custom OMR sheet creation (5 to 200 questions), A4 vector PDF downloads, printable exam templates, timed online OMR practice, and scorecard exports — is 100% free with zero subscriptions or watermarks.',
       },
       {
         q: 'Can I use OMRWallah without logging in?',
-        a: 'Absolutely. Guest mode allows anyone to design, customize, and print OMR sheets right away without creating an account.',
+        a: 'Absolutely. Guest mode allows anyone to design, customize, download A4 PDFs, and practice online right away without creating an account.',
       },
     ],
   },
@@ -242,28 +242,28 @@ export const MOCK_FAQS = [
     ],
   },
   {
-    category: 'Scanning & Results',
+    category: 'Online Practice',
     items: [
       {
-        q: 'How does the OMR phone scanner work?',
-        a: 'The browser-based OMR scanner (Beta) processes uploaded photos or camera frames locally using HTML5 Canvas pixel darkness detection and 4-corner alignment marks, then lets you manually verify flagged bubbles against your answer key.',
+        q: 'How does Online OMR Practice scoring work?',
+        a: 'Configure your exam preset, enter or edit the answer key, and select your marking scheme (+4/-1, +2/-0.5, +1/-0.25, or +1/0). Upon submission, OMRWallah computes your net score, accuracy, and subject-wise breakdown instantly.',
       },
       {
-        q: 'What if a student makes a faint mark or double bubbles?',
-        a: 'Faint, smudged, or multiple marks are flagged for review in the verification grid so teachers or students can confirm or adjust them manually before calculating the final score.',
+        q: 'What happens if I refresh the browser during an online practice test?',
+        a: 'Your marked bubbles, review flags, and original exam deadline are preserved automatically in browser storage so refreshing the page never wipes an active attempt.',
       },
     ],
   },
   {
-    category: 'Account & Billing',
+    category: 'Free Access',
     items: [
       {
-        q: 'What is included in the Pro plan?',
-        a: 'Pro unlocks advanced OMR customization, unlimited saved sheets, phone camera scanner access, comprehensive mistake analysis, and priority support.',
+        q: 'Are there any hidden paywalls or student subscriptions?',
+        a: 'No. All student OMR creation, template downloads, and online practice features are 100% free with no subscription walls or advertisements.',
       },
       {
-        q: 'Can coaching institutes manage multiple student batches?',
-        a: 'Yes, the Institute plan includes a multi-student dashboard, batch test scheduling, CSV answer key upload, and automated rank generation.',
+        q: 'Can coaching institutes and teachers use OMRWallah for free?',
+        a: 'Yes! Teachers and institutes can design branded custom A4 OMR sheets (up to 200 questions), export print-ready vector PDFs, and assign online OMR practice sessions for free.',
       },
     ],
   },

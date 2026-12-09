@@ -90,8 +90,8 @@ export const OnlineOMRSheetLanding: React.FC<SEOPageProps> = ({ onNavigate }) =>
   ];
 
   return (
-    <div className="bg-slate-50 min-h-screen py-6 sm:py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl mx-auto space-y-10 sm:space-y-12">
+    <div className="bg-[#F8FAFC] min-h-screen py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-5xl mx-auto space-y-12 sm:space-y-14">
         <Breadcrumbs
           items={[
             { label: 'Home', route: 'home', path: '/' },
@@ -102,11 +102,11 @@ export const OnlineOMRSheetLanding: React.FC<SEOPageProps> = ({ onNavigate }) =>
 
         {/* Hero Section */}
         <div className="text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">
+          <div className="ow-kicker inline-flex items-center gap-2">
             <Smartphone className="w-3.5 h-3.5" />
             <span>FREE • NO LOGIN REQUIRED • DIGITAL INTERACTIVE OMR</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
             Online OMR Sheet – Practice &amp; Evaluate Digitally
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
@@ -119,7 +119,7 @@ export const OnlineOMRSheetLanding: React.FC<SEOPageProps> = ({ onNavigate }) =>
                   onNavigate('practice');
                 }
               }}
-              className="text-emerald-700 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold underline decoration-indigo-300 underline-offset-2 hover:decoration-[#1E1B4B]"
             >
               online OMR practice tool
             </a>
@@ -134,7 +134,7 @@ export const OnlineOMRSheetLanding: React.FC<SEOPageProps> = ({ onNavigate }) =>
                   onNavigate('practice');
                 }
               }}
-              className="w-full sm:w-auto px-6 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm sm:text-base rounded-xl shadow-md transition flex items-center justify-center gap-2"
+              className="w-full sm:w-auto px-6 py-3.5 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-sm sm:text-base rounded-xl shadow-xs transition flex items-center justify-center gap-2"
             >
               <span>Start Online OMR Practice</span>
               <ArrowRight className="w-4 h-4" />
@@ -147,54 +147,54 @@ export const OnlineOMRSheetLanding: React.FC<SEOPageProps> = ({ onNavigate }) =>
                   onNavigate('omr-sheet-pdf');
                 }
               }}
-              className="w-full sm:w-auto px-6 py-3.5 bg-white hover:bg-slate-100 text-slate-800 font-bold text-sm rounded-xl border border-slate-300 shadow-xs transition flex items-center justify-center gap-2"
+              className="w-full sm:w-auto px-6 py-3.5 bg-white hover:bg-indigo-50 text-[#1E1B4B] font-bold text-sm rounded-xl border border-indigo-200 transition flex items-center justify-center gap-2"
             >
-              <Download className="w-4 h-4 text-emerald-700" />
+              <Download className="w-4 h-4 text-[#1E1B4B]" />
               <span>Download Blank OMR PDF</span>
             </a>
           </div>
           <div className="flex flex-wrap justify-center items-center gap-x-4 gap-y-1.5 text-xs font-semibold text-slate-600 pt-1">
             <span className="inline-flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#1E1B4B]" />
               <span>Free No-Login Practice</span>
             </span>
             <span className="inline-flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#1E1B4B]" />
               <span>50, 100, 150, 180 &amp; 200 Qs</span>
             </span>
             <span className="inline-flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#1E1B4B]" />
               <span>Mobile &amp; Desktop Friendly</span>
             </span>
           </div>
         </div>
 
         {/* Key Digital Features */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
+        <div className="ow-card p-6 sm:p-8 space-y-6">
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
             Why Practice with an Online OMR Sheet?
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <Timer className="w-5 h-5 text-emerald-600" />
+            <div className="p-5 bg-[#F8FAFC] border border-slate-200/90 rounded-xl space-y-2">
+              <Timer className="w-5 h-5 text-[#1E1B4B]" />
               <h3 className="font-bold text-slate-900 text-sm">Exam Countdown Timer</h3>
-              <p className="text-xs text-slate-600">Simulate real examination constraints with custom test durations and alert chimes.</p>
+              <p className="text-xs text-slate-600 leading-relaxed">Simulate real examination constraints with custom test durations and alert chimes.</p>
             </div>
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <Zap className="w-5 h-5 text-amber-600" />
+            <div className="p-5 bg-[#F8FAFC] border border-slate-200/90 rounded-xl space-y-2">
+              <Zap className="w-5 h-5 text-[#1E1B4B]" />
               <h3 className="font-bold text-slate-900 text-sm">Instant Scoring &amp; Review</h3>
-              <p className="text-xs text-slate-600">See correct vs wrong attempts, negative deductions, and net percentage immediately.</p>
+              <p className="text-xs text-slate-600 leading-relaxed">See correct vs wrong attempts, negative deductions, and net percentage immediately.</p>
             </div>
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <BarChart3 className="w-5 h-5 text-blue-600" />
+            <div className="p-5 bg-[#F8FAFC] border border-slate-200/90 rounded-xl space-y-2">
+              <BarChart3 className="w-5 h-5 text-[#1E1B4B]" />
               <h3 className="font-bold text-slate-900 text-sm">Subject-wise Analytics</h3>
-              <p className="text-xs text-slate-600">Break down your performance across Physics, Chemistry, Biology, or General Knowledge.</p>
+              <p className="text-xs text-slate-600 leading-relaxed">Break down your performance across Physics, Chemistry, Biology, or General Knowledge.</p>
             </div>
           </div>
         </div>
 
         {/* How It Works */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-4">
+        <div className="ow-card p-6 sm:p-8 space-y-4">
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
             How Online OMR Practice Works
           </h2>
@@ -209,7 +209,7 @@ export const OnlineOMRSheetLanding: React.FC<SEOPageProps> = ({ onNavigate }) =>
                     onNavigate('omr-exams');
                   }
                 }}
-                className="text-emerald-700 font-bold hover:underline"
+                className="text-[#1E1B4B] font-bold underline decoration-indigo-300 underline-offset-2 hover:decoration-[#1E1B4B]"
               >
                 Competitive Exam OMR Sheets
               </a>{' '}
@@ -225,7 +225,7 @@ export const OnlineOMRSheetLanding: React.FC<SEOPageProps> = ({ onNavigate }) =>
                     onNavigate('omr-practice');
                   }
                 }}
-                className="text-emerald-700 font-bold hover:underline"
+                className="text-[#1E1B4B] font-bold underline decoration-indigo-300 underline-offset-2 hover:decoration-[#1E1B4B]"
               >
                 OMR practice speed training guide
               </a>{' '}
@@ -241,7 +241,7 @@ export const OnlineOMRSheetLanding: React.FC<SEOPageProps> = ({ onNavigate }) =>
                     onNavigate('omr-sheet-pdf');
                   }
                 }}
-                className="text-emerald-700 font-bold hover:underline"
+                className="text-[#1E1B4B] font-bold underline decoration-indigo-300 underline-offset-2 hover:decoration-[#1E1B4B]"
               >
                 Blank OMR Sheet PDF library
               </a>
@@ -254,7 +254,7 @@ export const OnlineOMRSheetLanding: React.FC<SEOPageProps> = ({ onNavigate }) =>
                     onNavigate('ctet-omr-sheet');
                   }
                 }}
-                className="text-emerald-700 font-bold hover:underline"
+                className="text-[#1E1B4B] font-bold underline decoration-indigo-300 underline-offset-2 hover:decoration-[#1E1B4B]"
               >
                 CTET 150Q OMR PDF
               </a>
@@ -267,7 +267,7 @@ export const OnlineOMRSheetLanding: React.FC<SEOPageProps> = ({ onNavigate }) =>
                     onNavigate('templates');
                   }
                 }}
-                className="text-emerald-700 font-bold hover:underline"
+                className="text-[#1E1B4B] font-bold underline decoration-indigo-300 underline-offset-2 hover:decoration-[#1E1B4B]"
               >
                 exam-wise OMR Templates
               </a>
@@ -279,14 +279,14 @@ export const OnlineOMRSheetLanding: React.FC<SEOPageProps> = ({ onNavigate }) =>
         {/* FAQs */}
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <HelpCircle className="w-5 h-5 text-emerald-600" />
+            <HelpCircle className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               Frequently Asked Questions
             </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {faqs.map((faq, idx) => (
-              <div key={idx} className="bg-white border border-slate-200 rounded-xl p-5 space-y-2 shadow-xs">
+              <div key={idx} className="ow-card p-5 space-y-2">
                 <h3 className="font-bold text-slate-900 text-sm sm:text-base">{faq.q}</h3>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{faq.a}</p>
               </div>
@@ -303,9 +303,9 @@ export const OnlineOMRSheetLanding: React.FC<SEOPageProps> = ({ onNavigate }) =>
         />
 
         {/* CTA */}
-        <div className="p-6 sm:p-8 bg-emerald-700 rounded-2xl text-white text-center space-y-4 shadow-md">
-          <h2 className="text-2xl sm:text-3xl font-black">Ready to Practice Online?</h2>
-          <p className="text-sm sm:text-base text-emerald-100 max-w-xl mx-auto">
+        <div className="ow-card bg-indigo-50/60 border-indigo-200/80 p-7 sm:p-10 text-center space-y-4">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Ready to Practice Online?</h2>
+          <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto">
             Improve your answering speed and accuracy with interactive digital OMR sheets.
           </p>
           <a
@@ -316,7 +316,7 @@ export const OnlineOMRSheetLanding: React.FC<SEOPageProps> = ({ onNavigate }) =>
                 onNavigate('practice');
               }
             }}
-            className="inline-block px-6 py-3 bg-white text-emerald-800 hover:bg-emerald-50 font-bold text-sm rounded-xl transition shadow-xs"
+            className="inline-block px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-sm rounded-xl transition shadow-xs"
           >
             Launch Online OMR Practice
           </a>

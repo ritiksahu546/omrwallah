@@ -48,7 +48,7 @@ export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({
                     onNavigate(item.route);
                   }
                 }}
-                className="inline-flex items-center gap-1 text-slate-600 hover:text-blue-600 transition-colors"
+                className="inline-flex items-center gap-1 text-slate-600 hover:text-[#1E1B4B] transition-colors"
               >
                 {idx === 0 && <Home className="w-3 h-3 shrink-0" aria-hidden="true" />}
                 <span>{item.label}</span>

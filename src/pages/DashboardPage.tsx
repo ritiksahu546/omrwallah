@@ -1,54 +1,113 @@
-import React, { useState, useMemo } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
-  BookOpen,
-  TrendingUp,
+  Activity,
   Award,
-  Clock,
-  Plus,
-  PenTool,
-  ScanLine,
-  ChevronRight,
-  FileText,
-  Users,
+  Bookmark,
+  BookOpen,
   CheckCircle2,
+  ClipboardList,
+  Clock,
+  Copy,
+  Download,
   Edit3,
+  ExternalLink,
+  FileText,
+  FolderOpen,
+  HardDrive,
+  Layers,
+  Loader2,
+  LogIn,
+  MessageSquare,
+  Monitor,
+  PenTool,
+  Play,
+  Plus,
+  SlidersHorizontal,
+  Target,
+  Trash2,
+  TrendingUp,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { TestResult } from '../types/omr';
+import { OMRConfig, TestResult } from '../types/omr';
+import {
+  AttemptSourceMode,
+  StudentBookmark,
+  StudentDownloadRecord,
+  UnifiedDashboardAttempt,
+  buildRecentActivity,
+  buildStudentDashboardAnalytics,
+  findUnifiedResultById,
+  listStudentBookmarks,
+  listStudentDownloads,
+  removeStudentBookmark,
+  removeStudentDownload,
+  resolveOwnerScope,
+} from '../services/studentWorkspaceService';
+import { downloadAnyResultPdf } from '../utils/resultPdfExporter';
+
+const DashboardCharts = lazy(() => import('../components/dashboard/DashboardCharts'));
 
 interface DashboardPageProps {
   onNavigate: (route: string) => void;
   onViewResult: (testId: string) => void;
+  onOpenAuth?: (mode: 'login' | 'signup') => void;
   testResults?: TestResult[];
   savedSheetsCount?: number;
+  savedSheets?: OMRConfig[];
+  onLoadSheet?: (sheet: OMRConfig) => void;
+  onDeleteSheet?: (id: string) => void;
+  onDuplicateSheet?: (sheet: OMRConfig) => void;
+  showToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
+
+type DashboardTab = 'overview' | 'results' | 'bookmarks' | 'sheets' | 'downloads';
+type ResultModeFilter = 'all' | AttemptSourceMode;
+
+const MODE_META: Record<AttemptSourceMode, { label: string; colorClass: string }> = {
+  omr: { label: 'OMR Practice', colorClass: 'text-[#1E1B4B] bg-indigo-50 border-indigo-200' },
+  pyq: { label: 'PYQ Paper', colorClass: 'text-[#C2410C] bg-orange-50 border-orange-200' },
+  cbt: { label: 'CBT Exam', colorClass: 'text-indigo-900 bg-indigo-50/80 border-indigo-200' },
+  mock: { label: 'Mock Test', colorClass: 'text-slate-800 bg-slate-100 border-slate-200' },
+};
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({
   onNavigate,
   onViewResult,
+  onOpenAuth,
   testResults = [],
   savedSheetsCount = 0,
+  savedSheets = [],
+  onLoadSheet,
+  onDeleteSheet,
+  onDuplicateSheet,
+  showToast,
 }) => {
   const { user, userProfile } = useAuth();
-  const [userRole, setUserRole] = useState<'student' | 'teacher'>('student');
+  const isGuest = !user;
+  const ownerScope = resolveOwnerScope(user?.uid);
 
-  // Determine student name dynamically with intelligent fallbacks
+  const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
+  const [modeFilter, setModeFilter] = useState<ResultModeFilter>('all');
+  const [bookmarks, setBookmarks] = useState<StudentBookmark[]>([]);
+  const [downloads, setDownloads] = useState<StudentDownloadRecord[]>([]);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setBookmarks(listStudentBookmarks(ownerScope));
+    setDownloads(listStudentDownloads(ownerScope));
+  }, [ownerScope]);
+
   const getStudentDisplayName = (): string => {
     const profileName = userProfile?.name?.trim();
-    if (profileName && profileName.toLowerCase() !== 'student') {
-      return profileName;
-    }
+    if (profileName && profileName.toLowerCase() !== 'student') return profileName;
     const authName = user?.displayName?.trim();
-    if (authName && authName.toLowerCase() !== 'student') {
-      return authName;
-    }
+    if (authName && authName.toLowerCase() !== 'student') return authName;
     try {
       const cached = localStorage.getItem('omrwallah_user_name')?.trim();
-      if (cached && cached.toLowerCase() !== 'student') {
-        return cached;
-      }
-    } catch (e) {}
-
+      if (cached && cached.toLowerCase() !== 'student') return cached;
+    } catch {
+      // Ignore storage access failure in SSR/incognito
+    }
     if (user?.email) {
       const prefix = user.email.split('@')[0];
       const cleanParts = prefix
@@ -68,592 +127,994 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     return 'Student';
   };
 
-  const studentName = getStudentDisplayName();
-  const professorName =
-    userProfile?.name?.trim() || user?.displayName?.trim() || 'Professor';
+  const studentName = isGuest ? 'Guest Student' : getStudentDisplayName();
+  const effectiveSavedSheetsCount = savedSheets.length || savedSheetsCount;
 
-  // Derive real statistics from persisted testResults
-  const stats = useMemo(() => {
-    const testsTaken = testResults.length;
-    if (testsTaken === 0) {
-      return {
-        testsTaken: 0,
-        averageScorePct: 0,
-        bestScorePct: 0,
-        latestScorePct: 0,
-        practiceTimeLabel: '0h 0m',
-        subjectScores: [
-          { subject: 'Physics', score: 0, color: 'bg-blue-600' },
-          { subject: 'Chemistry', score: 0, color: 'bg-emerald-600' },
-          { subject: 'Biology', score: 0, color: 'bg-indigo-600' },
-          { subject: 'Maths', score: 0, color: 'bg-amber-600' },
-        ],
-      };
+  // Real unified analytics across OMR, PYQ, CBT, Mock strictly scoped to this account (or guest)
+  const analytics = useMemo(
+    () => buildStudentDashboardAnalytics(testResults, undefined, undefined, ownerScope),
+    [testResults, ownerScope]
+  );
+
+  const filteredAttempts = useMemo(() => {
+    if (modeFilter === 'all') return analytics.attempts;
+    return analytics.attempts.filter((a) => a.mode === modeFilter);
+  }, [analytics.attempts, modeFilter]);
+
+  const recentActivity = useMemo(
+    () => buildRecentActivity(analytics.attempts, bookmarks, downloads, 8),
+    [analytics.attempts, bookmarks, downloads]
+  );
+
+  const handleDownloadAttemptPdf = async (attempt: UnifiedDashboardAttempt) => {
+    setDownloadingId(attempt.id);
+    try {
+      await downloadAnyResultPdf({
+        unifiedResult: attempt.unifiedResult,
+        testResult: attempt.testResult,
+        ownerScope,
+      });
+      setDownloads(listStudentDownloads(ownerScope));
+      showToast?.('Result scorecard PDF downloaded!', 'success');
+    } catch (err) {
+      console.error('Result PDF download error:', err);
+      showToast?.('Could not generate Result PDF. Please try again.', 'error');
+    } finally {
+      setDownloadingId(null);
     }
+  };
 
-    const pcts = testResults.map((tr) => {
-      const max = tr.maxScore || tr.totalQuestions * 4 || 100;
-      return Math.max(0, Math.min(100, Math.round((tr.score / max) * 100)));
-    });
+  const handleRedownloadRecord = async (record: StudentDownloadRecord) => {
+    setDownloadingId(record.id);
+    try {
+      const matchedAttempt = analytics.attempts.find(
+        (a) =>
+          a.id === record.resultId ||
+          (record.attemptId && a.attemptId === record.attemptId)
+      );
+      const fallbackUnified =
+        matchedAttempt?.unifiedResult ||
+        (record.attemptId ? findUnifiedResultById(record.attemptId, ownerScope) : null) ||
+        findUnifiedResultById(record.resultId, ownerScope);
+      const fallbackTestResult =
+        matchedAttempt?.testResult ||
+        testResults.find(
+          (t) => t.id === record.resultId || (record.attemptId && t.attemptId === record.attemptId)
+        );
 
-    const averageScorePct = Math.round(
-      pcts.reduce((sum, v) => sum + v, 0) / testsTaken
-    );
-    const bestScorePct = Math.max(...pcts);
-    const latestScorePct = pcts[0] || 0;
-
-    // Estimate total practice minutes from timeTaken ("MM:SS") or question count
-    let totalSeconds = 0;
-    for (const tr of testResults) {
-      if (tr.timeTaken && tr.timeTaken.includes(':')) {
-        const parts = tr.timeTaken.split(':').map((n) => parseInt(n, 10) || 0);
-        if (parts.length === 2) {
-          totalSeconds += parts[0] * 60 + parts[1];
-        }
-      } else {
-        totalSeconds += tr.attempted * 35;
+      if (!fallbackUnified && !fallbackTestResult) {
+        showToast?.(
+          'The original attempt data is no longer stored in this browser.',
+          'info'
+        );
+        return;
       }
+
+      await downloadAnyResultPdf({
+        unifiedResult: fallbackUnified,
+        testResult: fallbackTestResult,
+        ownerScope,
+      });
+      setDownloads(listStudentDownloads(ownerScope));
+      showToast?.('Result scorecard PDF re-downloaded!', 'success');
+    } catch (err) {
+      console.error('Re-download PDF failed:', err);
+      showToast?.('Could not re-generate Result PDF.', 'error');
+    } finally {
+      setDownloadingId(null);
     }
-    const hrs = Math.floor(totalSeconds / 3600);
-    const mins = Math.max(1, Math.round((totalSeconds % 3600) / 60));
-    const practiceTimeLabel = `${hrs}h ${mins}m`;
+  };
 
-    // Aggregate section accuracy if present, else distribute based on real accuracy
-    const sectionMap: Record<string, { totalAcc: number; count: number }> = {
-      Physics: { totalAcc: 0, count: 0 },
-      Chemistry: { totalAcc: 0, count: 0 },
-      Biology: { totalAcc: 0, count: 0 },
-      Maths: { totalAcc: 0, count: 0 },
-    };
+  const handleRemoveBookmark = (bookmarkId: string) => {
+    const updated = removeStudentBookmark(bookmarkId, ownerScope);
+    setBookmarks(updated);
+    showToast?.('Removed from Saved Papers.', 'info');
+  };
 
-    for (const tr of testResults) {
-      if (tr.sectionPerformance && tr.sectionPerformance.length > 0) {
-        for (const sec of tr.sectionPerformance) {
-          const name = sec.sectionName.toLowerCase();
-          if (name.includes('phy')) {
-            sectionMap.Physics.totalAcc += sec.accuracy;
-            sectionMap.Physics.count++;
-          } else if (name.includes('chem')) {
-            sectionMap.Chemistry.totalAcc += sec.accuracy;
-            sectionMap.Chemistry.count++;
-          } else if (name.includes('bio') || name.includes('bot') || name.includes('zoo')) {
-            sectionMap.Biology.totalAcc += sec.accuracy;
-            sectionMap.Biology.count++;
-          } else if (name.includes('math')) {
-            sectionMap.Maths.totalAcc += sec.accuracy;
-            sectionMap.Maths.count++;
-          }
-        }
-      } else {
-        // General test without named sections contributes to overall subject baseline
-        sectionMap.Physics.totalAcc += tr.accuracy;
-        sectionMap.Physics.count++;
-        sectionMap.Chemistry.totalAcc += tr.accuracy;
-        sectionMap.Chemistry.count++;
-      }
-    }
+  const handleRemoveDownloadRecord = (downloadId: string) => {
+    const updated = removeStudentDownload(downloadId, ownerScope);
+    setDownloads(updated);
+  };
 
-    const subjectScores = [
-      {
-        subject: 'Physics',
-        score:
-          sectionMap.Physics.count > 0
-            ? Math.round(sectionMap.Physics.totalAcc / sectionMap.Physics.count)
-            : 0,
-        color: 'bg-blue-600',
-      },
-      {
-        subject: 'Chemistry',
-        score:
-          sectionMap.Chemistry.count > 0
-            ? Math.round(sectionMap.Chemistry.totalAcc / sectionMap.Chemistry.count)
-            : 0,
-        color: 'bg-emerald-600',
-      },
-      {
-        subject: 'Biology',
-        score:
-          sectionMap.Biology.count > 0
-            ? Math.round(sectionMap.Biology.totalAcc / sectionMap.Biology.count)
-            : 0,
-        color: 'bg-indigo-600',
-      },
-      {
-        subject: 'Maths',
-        score:
-          sectionMap.Maths.count > 0
-            ? Math.round(sectionMap.Maths.totalAcc / sectionMap.Maths.count)
-            : 0,
-        color: 'bg-amber-600',
-      },
-    ];
-
-    return {
-      testsTaken,
-      averageScorePct,
-      bestScorePct,
-      latestScorePct,
-      practiceTimeLabel,
-      subjectScores,
-    };
-  }, [testResults]);
-
-  const recentTests = useMemo(() => testResults.slice(0, 6), [testResults]);
+  const tabs: { id: DashboardTab; label: string; count?: number }[] = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'results', label: 'My Tests & Results', count: analytics.totalTests },
+    { id: 'bookmarks', label: 'Saved Papers', count: bookmarks.length },
+    { id: 'sheets', label: 'Saved Sheets', count: effectiveSavedSheetsCount },
+    { id: 'downloads', label: 'Downloads', count: downloads.length },
+  ];
 
   return (
-    <div className="w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-6 min-w-0 box-border">
-      {/* Top Welcome Header & Integrated Role Switcher */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 min-w-0">
+    <div className="w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6 min-w-0 box-border">
+      {/* Profile Summary Header */}
+      <header className="ow-card p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="min-w-0 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-1.5">
-              <span>Hello, {userRole === 'student' ? studentName : professorName} 👋</span>
+          <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#C2410C]">
+            <span>Student Dashboard</span>
+            <span className="text-slate-300">|</span>
+            <span className="text-[#1E1B4B]">{isGuest ? 'Guest Mode • Saved Locally' : 'Signed-In Workspace'}</span>
+            {!isGuest && userProfile?.targetExam && (
+              <>
+                <span className="text-slate-300">|</span>
+                <span className="text-slate-700 normal-case font-semibold">
+                  Target: {userProfile.targetExam}
+                </span>
+              </>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Welcome, {studentName}
+            </h1>
+            {!isGuest && (
               <button
                 type="button"
                 onClick={() => onNavigate('profile')}
-                title="Edit student profile & name"
-                className="text-slate-400 hover:text-blue-600 transition-colors p-1 rounded-lg hover:bg-slate-100 cursor-pointer inline-flex items-center"
+                title="Edit student profile"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-[#1E1B4B] hover:bg-indigo-50 transition-colors cursor-pointer"
               >
                 <Edit3 className="w-4 h-4" />
               </button>
-            </h1>
-            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
-              {userProfile?.targetExam ||
-                (userRole === 'student' ? 'NEET Aspirant' : 'Coaching Faculty')}
-            </span>
-
-            {/* Role Switcher positioned immediately adjacent to user identity */}
-            <div
-              className="bg-slate-100 p-0.5 rounded-xl border border-slate-200/80 flex items-center text-xs font-bold shrink-0"
-              role="tablist"
-              aria-label="Dashboard role view"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={userRole === 'student'}
-                onClick={() => setUserRole('student')}
-                className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
-                  userRole === 'student'
-                    ? 'bg-white text-blue-600 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Student View
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={userRole === 'teacher'}
-                onClick={() => setUserRole('teacher')}
-                className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
-                  userRole === 'teacher'
-                    ? 'bg-white text-blue-600 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Teacher View
-              </button>
-            </div>
+            )}
           </div>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Keep practicing, keep improving! Consistent bubbling builds exam speed.
+
+          <p className="text-xs sm:text-sm text-slate-600">
+            {isGuest
+              ? 'All OMR, PYQ, CBT, and Mock Test results are saved locally in this browser. Everything on OMRWallah is 100% free.'
+              : `${user?.email || 'Account active'} • Practice history, saved sheets, bookmarks, and result PDFs in one place.`}
           </p>
         </div>
-      </div>
 
-      {/* 4 Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 w-full min-w-0">
-        {userRole === 'student' ? (
-          <>
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs flex items-center gap-3 sm:gap-4 min-w-0 overflow-hidden">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                <BookOpen className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <div className="min-w-0 flex-1 overflow-hidden">
-                <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-none truncate">
-                  {stats.testsTaken}
-                </div>
-                <div className="text-xs font-medium text-slate-500 mt-1 truncate">
-                  Tests Taken
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs flex items-center gap-3 sm:gap-4 min-w-0 overflow-hidden">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <div className="min-w-0 flex-1 overflow-hidden">
-                <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-none truncate">
-                  {stats.averageScorePct}%
-                </div>
-                <div className="text-xs font-medium text-slate-500 mt-1 truncate">
-                  Average Score
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs flex items-center gap-3 sm:gap-4 min-w-0 overflow-hidden">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                <Award className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <div className="min-w-0 flex-1 overflow-hidden">
-                <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-none truncate">
-                  {stats.bestScorePct}%
-                </div>
-                <div className="text-xs font-medium text-slate-500 mt-1 truncate">
-                  Best Score
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs flex items-center gap-3 sm:gap-4 min-w-0 overflow-hidden">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-                <Clock className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <div className="min-w-0 flex-1 overflow-hidden">
-                <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-none truncate">
-                  {stats.practiceTimeLabel}
-                </div>
-                <div className="text-xs font-medium text-slate-500 mt-1 truncate">
-                  Practice Time
-                </div>
-              </div>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs flex items-center gap-3 sm:gap-4 min-w-0 overflow-hidden">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                <FileText className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <div className="min-w-0 flex-1 overflow-hidden">
-                <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-none truncate">
-                  {savedSheetsCount}
-                </div>
-                <div className="text-xs font-medium text-slate-500 mt-1 truncate">
-                  Sheets Created
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs flex items-center gap-3 sm:gap-4 min-w-0 overflow-hidden">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center shrink-0">
-                <Users className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <div className="min-w-0 flex-1 overflow-hidden">
-                <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-none truncate">
-                  {testResults.filter((r) => r.id.startsWith('scan-')).length}
-                </div>
-                <div className="text-xs font-medium text-slate-500 mt-1 truncate">
-                  Scanned Sheets
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs flex items-center gap-3 sm:gap-4 min-w-0 overflow-hidden">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <div className="min-w-0 flex-1 overflow-hidden">
-                <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-none truncate">
-                  {stats.testsTaken}
-                </div>
-                <div className="text-xs font-medium text-slate-500 mt-1 truncate">
-                  Sheets Evaluated
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs flex items-center gap-3 sm:gap-4 min-w-0 overflow-hidden">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <div className="min-w-0 flex-1 overflow-hidden">
-                <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-none truncate">
-                  {stats.averageScorePct}%
-                </div>
-                <div className="text-xs font-medium text-slate-500 mt-1 truncate">
-                  Avg Evaluation Score
-                </div>
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* Quick Access Action Banners */}
-      <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-3 gap-3 w-full min-w-0">
-        <button
-          type="button"
-          onClick={() => onNavigate('creator')}
-          className="p-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-2xl text-left flex items-center justify-between shadow-xs hover:shadow-md transition-all cursor-pointer group min-w-0"
-        >
-          <div className="min-w-0 flex-1 pr-3">
-            <div className="font-extrabold text-sm sm:text-base leading-snug">
-              Create New OMR
-            </div>
-            <div className="text-xs text-blue-100/90 mt-0.5">
-              A4 Print ready generator
-            </div>
-          </div>
-          <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-            <Plus className="w-5 h-5 text-white" />
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigate('practice')}
-          className="p-4 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white rounded-2xl text-left flex items-center justify-between shadow-xs hover:shadow-md transition-all cursor-pointer group min-w-0"
-        >
-          <div className="min-w-0 flex-1 pr-3">
-            <div className="font-extrabold text-sm sm:text-base leading-snug">
-              Interactive Practice
-            </div>
-            <div className="text-xs text-emerald-100/90 mt-0.5">
-              Live bubbling timer test
-            </div>
-          </div>
-          <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-            <PenTool className="w-5 h-5 text-white" />
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigate('scan')}
-          className="p-4 bg-gradient-to-r from-slate-800 to-slate-900 text-white rounded-2xl text-left flex items-center justify-between shadow-xs hover:shadow-md transition-all cursor-pointer group min-w-0"
-        >
-          <div className="min-w-0 flex-1 pr-3">
-            <div className="font-extrabold text-sm sm:text-base leading-snug">
-              Scan OMR Sheet
-            </div>
-            <div className="text-xs text-slate-300 mt-0.5">
-              Camera / Image evaluate
-            </div>
-          </div>
-          <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-            <ScanLine className="w-5 h-5 text-white" />
-          </div>
-        </button>
-      </div>
-
-      {/* Recent Tests Table Card */}
-      <div className="w-full min-w-0 max-w-full bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-        <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between min-w-0">
-          <div className="min-w-0 flex-1 pr-2">
-            <h2 className="font-extrabold text-base text-slate-900 truncate">
-              Recent Tests
-            </h2>
-            <p className="text-xs text-slate-500 truncate">
-              Your latest evaluated assessments and mock scores
-            </p>
-          </div>
-
+        {/* Quick Practice Launch / Optional Sign-In */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => onNavigate('tests')}
-            className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 cursor-pointer shrink-0"
+            onClick={() => onNavigate('pyq')}
+            className="px-3.5 py-2 ow-btn-primary text-xs"
           >
-            <span>View All</span>
-            <ChevronRight className="w-3.5 h-3.5" />
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>PYQ Papers</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('cbt')}
+            className="px-3.5 py-2 ow-btn-secondary text-xs"
+          >
+            <Monitor className="w-3.5 h-3.5 text-[#1E1B4B]" />
+            <span>CBT Practice</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('mock-tests')}
+            className="px-3.5 py-2 ow-btn-secondary text-xs"
+          >
+            <ClipboardList className="w-3.5 h-3.5 text-[#1E1B4B]" />
+            <span>Mock Tests</span>
           </button>
         </div>
+      </header>
 
-        {recentTests.length === 0 ? (
-          <div className="p-8 sm:p-10 text-center flex flex-col items-center justify-center space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-              <FileText className="w-5 h-5" />
+      {/* Guest Mode Notice & Optional Non-Blocking Cloud Sync Banner */}
+      {isGuest && (
+        <section
+          role="region"
+          aria-label="Guest Mode Information"
+          className="bg-indigo-50/75 border border-indigo-200/90 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        >
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-white border border-indigo-200 text-[#1E1B4B] flex items-center justify-center shrink-0">
+              <HardDrive className="w-5 h-5" />
             </div>
-            <div>
-              <p className="text-sm font-bold text-slate-800">No tests evaluated yet</p>
-              <p className="text-xs text-slate-400 mt-0.5 max-w-xs mx-auto">
-                Take a practice test or evaluate an OMR sheet to view your results here.
+            <div className="min-w-0 space-y-0.5">
+              <h2 className="text-sm font-extrabold text-slate-900">
+                You are in Guest Mode (Saved Locally on This Device)
+              </h2>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                {analytics.totalTests > 0 || effectiveSavedSheetsCount > 0 || bookmarks.length > 0
+                  ? `Showing ${analytics.totalTests} local ${analytics.totalTests === 1 ? 'test' : 'tests'}, ${effectiveSavedSheetsCount} saved OMR ${effectiveSavedSheetsCount === 1 ? 'sheet' : 'sheets'}, and ${bookmarks.length} bookmarked ${bookmarks.length === 1 ? 'paper' : 'papers'} stored in this browser. Sign in anytime (optional, 100% free) for cloud sync.`
+                  : 'Every exam preparation tool works without signing in. Your test attempts, bookmarked papers, saved OMR sheets, and downloaded scorecards stay private on this device—sign in anytime (optional, 100% free) to sync across devices.'}
               </p>
             </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => onNavigate('practice')}
-              className="text-xs font-bold text-blue-700 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-4 py-2 rounded-xl border border-blue-200 transition-colors cursor-pointer"
+              onClick={() => (onOpenAuth ? onOpenAuth('login') : onNavigate('login'))}
+              className="px-3.5 py-2 ow-btn-brand text-xs"
             >
-              Start First Practice Test →
+              <LogIn className="w-3.5 h-3.5" />
+              <span>Sign In for Cloud Sync</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => (onOpenAuth ? onOpenAuth('signup') : onNavigate('signup'))}
+              className="px-3.5 py-2 ow-btn-secondary text-xs"
+            >
+              Create Free Account
             </button>
           </div>
-        ) : (
-          <div className="w-full overflow-x-auto">
-            <table className="w-full text-left text-xs sm:text-sm min-w-[500px]">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase">
-                <tr>
-                  <th className="px-4 py-3">Test Name</th>
-                  <th className="px-4 py-3">Questions</th>
-                  <th className="px-4 py-3">Score</th>
-                  <th className="px-4 py-3">Accuracy</th>
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {recentTests.map((t) => {
-                  const pct = Math.max(
-                    0,
-                    Math.round((t.score / (t.maxScore || t.totalQuestions * 4)) * 100)
-                  );
-                  return (
-                    <tr key={t.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="px-4 py-3 font-bold text-slate-900">
+        </section>
+      )}
+
+      {/* Workspace Section Navigation Tabs */}
+      <nav
+        aria-label="Dashboard sections"
+        className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-1.5 sm:overflow-x-auto pb-2.5 sm:pb-1 border-b border-slate-200"
+      >
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-3 py-2 sm:px-3.5 sm:py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 rounded-lg sm:rounded-none border sm:border-0 sm:border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
+                isActive
+                  ? 'bg-indigo-50 sm:bg-transparent border-[#1E1B4B] text-[#1E1B4B]'
+                  : 'bg-white sm:bg-transparent border-slate-200 sm:border-transparent text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <span>{tab.label}</span>
+              {typeof tab.count === 'number' && (
+                <span
+                  className={`text-[11px] font-mono px-1.5 py-0.5 rounded ${
+                    isActive
+                      ? 'bg-white sm:bg-indigo-50 text-[#1E1B4B]'
+                      : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* ================================================================== */}
+      {/* TAB 1: OVERVIEW                                                    */}
+      {/* ================================================================== */}
+      {activeTab === 'overview' && (
+        <div className="space-y-6">
+          {/* 4 Primary Real KPI Cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="ow-card p-4 sm:p-5">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                <span>Total Tests</span>
+                <BookOpen className="w-4 h-4 text-[#1E1B4B]" />
+              </div>
+              <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-2">
+                {analytics.totalTests}
+              </div>
+              <div className="text-[11px] text-slate-500 mt-1 tabular-nums">
+                OMR {analytics.modeCounts.omr} • PYQ {analytics.modeCounts.pyq} • CBT{' '}
+                {analytics.modeCounts.cbt} • Mock {analytics.modeCounts.mock}
+              </div>
+            </div>
+
+            <div className="ow-card p-4 sm:p-5">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                <span>Questions Attempted</span>
+                <Target className="w-4 h-4 text-[#1E1B4B]" />
+              </div>
+              <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-2">
+                {analytics.totalQuestionsAttempted}
+              </div>
+              <div className="text-[11px] text-slate-500 mt-1 inline-flex items-center gap-1">
+                <Clock className="w-3 h-3" />
+                Practice time: <strong className="text-slate-700">{analytics.practiceTimeLabel}</strong>
+              </div>
+            </div>
+
+            <div className="ow-card p-4 sm:p-5">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                <span>Overall Accuracy</span>
+                <CheckCircle2 className="w-4 h-4 text-[#15803D]" />
+              </div>
+              <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-2">
+                {analytics.totalTests > 0 ? `${analytics.overallAccuracy}%` : '—'}
+              </div>
+              <div className="text-[11px] text-slate-500 mt-1">
+                {analytics.totalTests > 0
+                  ? 'Correct out of evaluated answers'
+                  : 'Complete a test to measure accuracy'}
+              </div>
+            </div>
+
+            <div className="ow-card p-4 sm:p-5">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                <span>Average Score</span>
+                <Award className="w-4 h-4 text-[#C2410C]" />
+              </div>
+              <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-2">
+                {analytics.totalTests > 0 ? `${analytics.averageScorePct}%` : '—'}
+              </div>
+              <div className="text-[11px] text-slate-500 mt-1 tabular-nums">
+                {analytics.totalTests > 0
+                  ? `Best: ${analytics.bestScorePct}% • Latest: ${analytics.latestScorePct}%`
+                  : 'No scores recorded yet'}
+              </div>
+            </div>
+          </div>
+
+          {/* Lazy-Loaded Analytics Charts */}
+          <Suspense
+            fallback={
+              <div className="ow-card p-8 flex items-center justify-center gap-2 text-xs font-semibold text-slate-500">
+                <Loader2 className="w-4 h-4 animate-spin text-[#1E1B4B]" />
+                <span>Loading performance charts…</span>
+              </div>
+            }
+          >
+            <DashboardCharts
+              trendSeries={analytics.trendSeries}
+              subjectPerformance={analytics.subjectPerformance}
+              sectionPerformance={analytics.sectionPerformance}
+              latestScorePct={analytics.latestScorePct}
+              onViewResult={onViewResult}
+              onNavigate={onNavigate}
+            />
+          </Suspense>
+
+          {/* Lower Grid: Recent Activity + Quick Workspace Tools */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            {/* Recent Activity Feed */}
+            <section className="lg:col-span-7 ow-card overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Activity className="w-4 h-4 text-[#1E1B4B]" />
+                  <div>
+                    <h2 className="text-base font-extrabold text-slate-900">Recent Activity</h2>
+                    <p className="text-xs text-slate-500">
+                      Latest tests, bookmarked papers, and Result PDF downloads
+                    </p>
+                  </div>
+                </div>
+                {analytics.totalTests > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('results')}
+                    className="text-xs font-bold text-[#1E1B4B] hover:text-[#C2410C] hover:underline cursor-pointer"
+                  >
+                    All Results →
+                  </button>
+                )}
+              </div>
+
+              {recentActivity.length === 0 ? (
+                <div className="p-8 text-center space-y-2.5">
+                  <TrendingUp className="w-7 h-7 text-slate-300 mx-auto" />
+                  <p className="text-sm font-bold text-slate-800">No Recent Activity Yet</p>
+                  <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                    Start any PYQ paper, CBT exam, Mock Test, or Digital OMR sheet to see your
+                    activity timeline here.
+                  </p>
+                </div>
+              ) : (
+                <ul className="divide-y divide-slate-100">
+                  {recentActivity.map((item) => (
+                    <li
+                      key={item.id}
+                      className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70"
+                    >
+                      <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <div className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />
-                          <span className="truncate max-w-[140px] sm:max-w-xs">
-                            {t.testName}
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-[#1E1B4B]">
+                            {item.kind === 'attempt'
+                              ? item.mode?.toUpperCase() || 'TEST'
+                              : item.kind === 'bookmark'
+                                ? 'SAVED'
+                                : 'PDF'}
+                          </span>
+                          <span className="text-sm font-bold text-slate-900 truncate">
+                            {item.title}
                           </span>
                         </div>
-                      </td>
-                      <td className="px-4 py-3 text-slate-600 text-xs font-medium">
-                        {t.totalQuestions} Qs
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`text-xs font-black px-2.5 py-0.5 rounded-full border ${
-                            pct >= 80
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : pct >= 60
-                              ? 'bg-blue-50 text-blue-700 border-blue-200'
-                              : 'bg-amber-50 text-amber-700 border-amber-200'
-                          }`}
-                        >
-                          {t.score}/{t.maxScore} ({pct}%)
+                        <p className="text-xs text-slate-500 truncate mt-0.5">{item.subtitle}</p>
+                      </div>
+
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <span className="text-[11px] text-slate-400 hidden sm:inline tabular-nums">
+                          {item.dateLabel}
                         </span>
-                      </td>
-                      <td className="px-4 py-3 text-xs font-bold text-slate-700">
-                        {t.accuracy}%
-                      </td>
-                      <td className="px-4 py-3 text-xs text-slate-500 font-medium">
-                        {t.date}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => onViewResult(t.id)}
-                          className="text-xs font-bold text-blue-700 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-xl border border-blue-200 transition-colors cursor-pointer"
-                        >
-                          View
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                        {item.resultId ? (
+                          <button
+                            type="button"
+                            onClick={() => onViewResult(item.resultId!)}
+                            className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:border-[#1E1B4B] hover:text-[#1E1B4B] cursor-pointer"
+                          >
+                            Open
+                          </button>
+                        ) : item.route ? (
+                          <button
+                            type="button"
+                            onClick={() => onNavigate(item.route!)}
+                            className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:border-[#1E1B4B] hover:text-[#1E1B4B] cursor-pointer"
+                          >
+                            View
+                          </button>
+                        ) : null}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
 
-      {/* Lower Row: Progress Chart & Subject Performance */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 w-full min-w-0">
-        {/* Your Progress Line Visual */}
-        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs min-w-0 overflow-hidden">
-          <div className="flex items-center justify-between mb-4 min-w-0">
-            <div className="min-w-0 flex-1 pr-2">
-              <h2 className="font-extrabold text-base text-slate-900 truncate">
-                Your Progress
-              </h2>
-              <p className="text-xs text-slate-500 truncate">
-                Score progression across recent tests (Target: 85%+)
-              </p>
-            </div>
-            <span className="text-xs font-black px-2.5 py-1 bg-slate-100 text-slate-600 border border-slate-200 rounded-full shrink-0">
-              Latest: {stats.latestScorePct}%
-            </span>
-          </div>
+            {/* Quick Practice & OMR Tools Panel */}
+            <aside className="lg:col-span-5 ow-card p-5 space-y-3">
+              <div>
+                <h2 className="text-base font-extrabold text-slate-900">Quick Launch</h2>
+                <p className="text-xs text-slate-500">Jump straight into any free preparation mode</p>
+              </div>
 
-          {testResults.length === 0 ? (
-            <div className="h-40 sm:h-44 w-full flex flex-col items-center justify-center p-4 text-center border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
-              <TrendingUp className="w-8 h-8 text-slate-300 mb-2" />
-              <p className="text-xs font-bold text-slate-700">No Score History Yet</p>
-              <p className="text-xs text-slate-400 max-w-xs mt-0.5">
-                Take practice tests to plot your accuracy and score trend graph automatically.
-              </p>
-            </div>
-          ) : (
-            <div className="h-40 sm:h-44 w-full flex items-end justify-between gap-2 pt-6 pb-2 px-3 border border-slate-100 rounded-xl bg-slate-50/40">
-              {testResults
-                .slice(0, 8)
-                .reverse()
-                .map((tr, idx) => {
-                  const pct = Math.max(
-                    8,
-                    Math.min(
-                      100,
-                      Math.round(
-                        (tr.score / (tr.maxScore || tr.totalQuestions * 4)) * 100
-                      )
-                    )
-                  );
+              <div className="grid grid-cols-1 gap-2.5">
+                {[
+                  {
+                    title: 'Custom Test Builder',
+                    desc: 'Pick exam, subjects, topics, difficulty & timer',
+                    route: 'mock-tests/custom',
+                    icon: SlidersHorizontal,
+                  },
+                  {
+                    title: 'Daily Practice Test',
+                    desc: 'Fresh short timed drill generated for today',
+                    route: 'mock-tests/daily',
+                    icon: Play,
+                  },
+                  {
+                    title: 'Online Digital OMR Practice',
+                    desc: 'Interactive bubble sheet with answer key evaluation',
+                    route: 'practice',
+                    icon: PenTool,
+                  },
+                  {
+                    title: 'A4 OMR Sheet Creator',
+                    desc: 'Design & print custom OMR PDF sheets',
+                    route: 'creator',
+                    icon: Plus,
+                  },
+                  {
+                    title: 'Printable Exam OMR Templates',
+                    desc: 'NEET, JEE, SSC, CTET, UPSC ready templates',
+                    route: 'templates',
+                    icon: Layers,
+                  },
+                ].map((tool) => {
+                  const Icon = tool.icon;
                   return (
                     <button
-                      key={tr.id || idx}
+                      key={tool.route}
                       type="button"
-                      onClick={() => onViewResult(tr.id)}
-                      className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group cursor-pointer"
-                      title={`${tr.testName}: ${pct}%`}
+                      onClick={() => onNavigate(tool.route)}
+                      className="w-full p-3 rounded-xl border border-slate-200/90 hover:border-indigo-300 hover:bg-indigo-50/40 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer"
                     >
-                      <span className="text-[10px] font-black text-blue-700">
-                        {pct}%
-                      </span>
-                      <div className="w-full max-w-[36px] bg-blue-100 rounded-t-lg overflow-hidden flex items-end h-24">
-                        <div
-                          className="w-full bg-gradient-to-t from-blue-600 to-cyan-500 rounded-t-lg transition-all duration-500 group-hover:from-blue-700 group-hover:to-blue-500"
-                          style={{ height: `${pct}%` }}
-                        />
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-lg bg-indigo-50 border border-indigo-100 text-[#1E1B4B] flex items-center justify-center shrink-0">
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                            {tool.title}
+                          </div>
+                          <div className="text-[11px] text-slate-500 truncate">{tool.desc}</div>
+                        </div>
                       </div>
-                      <span className="text-[10px] font-bold text-slate-500 truncate max-w-[60px]">
-                        #{idx + 1}
-                      </span>
+                      <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     </button>
                   );
                 })}
+              </div>
+            </aside>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================== */}
+      {/* TAB 2: MY TESTS & RESULTS                                          */}
+      {/* ================================================================== */}
+      {activeTab === 'results' && (
+        <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <div className="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900">
+                My Tests &amp; Results ({filteredAttempts.length})
+              </h2>
+              <p className="text-xs text-slate-500">
+                Unified history across Digital OMR Practice, PYQ Papers, CBT Exams, and Mock Tests
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+              {(
+                [
+                  { id: 'all', label: `All (${analytics.totalTests})` },
+                  { id: 'pyq', label: `PYQ (${analytics.modeCounts.pyq})` },
+                  { id: 'cbt', label: `CBT (${analytics.modeCounts.cbt})` },
+                  { id: 'mock', label: `Mock (${analytics.modeCounts.mock})` },
+                  { id: 'omr', label: `OMR (${analytics.modeCounts.omr})` },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setModeFilter(f.id)}
+                  className={`px-2.5 py-1.5 rounded-lg border transition-colors cursor-pointer ${
+                    modeFilter === f.id
+                      ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {filteredAttempts.length === 0 ? (
+            <div className="p-10 text-center space-y-3">
+              <FileText className="w-8 h-8 text-slate-300 mx-auto" />
+              <h3 className="text-sm font-bold text-slate-900">
+                {analytics.totalTests === 0
+                  ? 'No Completed Tests Yet'
+                  : 'No Attempts in This Mode'}
+              </h3>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                Complete a free PYQ paper, CBT exam, Mock Test, or OMR session to review your
+                scorecard and download Result PDFs.
+              </p>
+              <div className="flex flex-wrap justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('pyq')}
+                  className="px-3.5 py-2 rounded-xl bg-[#1E1B4B] hover:bg-[#312E81] text-white text-xs font-bold cursor-pointer"
+                >
+                  Browse PYQ Library
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('mock-tests')}
+                  className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold cursor-pointer"
+                >
+                  Take a Mock Test
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="min-w-0">
+              <div className="px-4 py-2 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between text-[11px] font-semibold text-slate-500 md:hidden">
+                <span>All attempt columns</span>
+                <span className="text-[#1E1B4B]">Swipe horizontally for Accuracy, Date &amp; Actions →</span>
+              </div>
+              <div className="w-full overflow-x-auto touch-pan-x">
+                <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[680px]">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                    <th className="py-3 px-5">Assessment</th>
+                    <th className="py-3 px-3">Mode</th>
+                    <th className="py-3 px-3">Score</th>
+                    <th className="py-3 px-3">Accuracy</th>
+                    <th className="py-3 px-3">Date</th>
+                    <th className="py-3 px-5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredAttempts.map((att) => {
+                    const meta = MODE_META[att.mode];
+                    const modeDisplayLabel =
+                      att.modeLabel === 'Custom'
+                        ? 'Custom Mock'
+                        : att.modeLabel === 'Daily'
+                          ? 'Daily Mock'
+                          : meta.label;
+                    const isDownloading = downloadingId === att.id;
+                    return (
+                      <tr key={att.id} className="hover:bg-slate-50/70">
+                        <td className="py-3.5 px-5">
+                          <div className="font-bold text-slate-900 line-clamp-1">{att.title}</div>
+                          <div className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+                            {att.examName} • {att.attempted}/{att.totalQuestions}{' '}
+                            {att.totalQuestions === 1 ? 'Q' : 'Qs'} •{' '}
+                            {att.timeTaken}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-3 whitespace-nowrap">
+                          <span
+                            className={`inline-block px-2 py-0.5 rounded border text-[11px] font-bold ${meta.colorClass}`}
+                          >
+                            {modeDisplayLabel}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-3 font-bold text-slate-900 tabular-nums whitespace-nowrap">
+                          {att.score} / {att.maxScore}{' '}
+                          <span className="text-slate-500 font-semibold">
+                            ({Math.round(att.percentage)}%)
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-3 font-semibold text-slate-700 tabular-nums whitespace-nowrap">
+                          {Math.round(att.accuracy)}%
+                        </td>
+                        <td className="py-3.5 px-3 text-xs text-slate-500 whitespace-nowrap tabular-nums">
+                          {att.date}
+                        </td>
+                        <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => onViewResult(att.id)}
+                              className="px-3 py-1.5 rounded-lg bg-[#1E1B4B] hover:bg-[#312E81] text-white text-xs font-bold cursor-pointer"
+                            >
+                              Scorecard
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isDownloading}
+                              onClick={() => handleDownloadAttemptPdf(att)}
+                              className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-60 cursor-pointer"
+                              title="Download Result PDF"
+                            >
+                              {isDownloading ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Download className="w-3.5 h-3.5 text-[#1E1B4B]" />
+                              )}
+                              <span>PDF</span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              </div>
             </div>
           )}
-        </div>
+        </section>
+      )}
 
-        {/* Subject Performance Bars */}
-        <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs min-w-0 overflow-hidden">
-          <div className="mb-4 min-w-0">
-            <h2 className="font-extrabold text-base text-slate-900 truncate">
-              Subject Performance
+      {/* ================================================================== */}
+      {/* TAB 3: SAVED / BOOKMARKED PAPERS                                   */}
+      {/* ================================================================== */}
+      {activeTab === 'bookmarks' && (
+        <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <div className="p-5 border-b border-slate-200">
+            <h2 className="text-base font-extrabold text-slate-900">
+              Saved &amp; Bookmarked Papers ({bookmarks.length})
             </h2>
-            <p className="text-xs text-slate-500 truncate">
-              Average accuracy across test topics
+            <p className="text-xs text-slate-500">
+              Bookmark any PYQ paper, CBT exam, or Mock Test from its detail page for quick access
             </p>
           </div>
 
-          <div className="space-y-3.5">
-            {stats.subjectScores.map((sub) => (
-              <div key={sub.subject} className="space-y-1">
-                <div className="flex justify-between text-xs font-bold">
-                  <span className="text-slate-800">{sub.subject}</span>
-                  <span className="text-slate-600">{sub.score}%</span>
-                </div>
-                <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full ${sub.color} rounded-full transition-all duration-500`}
-                    style={{ width: `${sub.score}%` }}
-                  />
-                </div>
+          {bookmarks.length === 0 ? (
+            <div className="p-10 text-center space-y-3">
+              <Bookmark className="w-8 h-8 text-slate-300 mx-auto" />
+              <h3 className="text-sm font-bold text-slate-900">No Bookmarked Papers Yet</h3>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                Open any paper in the PYQ, CBT, or Mock Test library and click{' '}
+                <strong>Bookmark Paper</strong> to pin it here.
+              </p>
+              <div className="flex flex-wrap justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('pyq')}
+                  className="px-3.5 py-2 rounded-xl bg-[#1E1B4B] hover:bg-[#312E81] text-white text-xs font-bold cursor-pointer"
+                >
+                  Explore PYQ Library
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('cbt')}
+                  className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold cursor-pointer"
+                >
+                  Explore CBT Library
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('mock-tests')}
+                  className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold cursor-pointer"
+                >
+                  Explore Mock Tests
+                </button>
               </div>
-            ))}
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {bookmarks.map((bm) => (
+                <div
+                  key={bm.id}
+                  className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider">
+                      <span className="text-[#1E1B4B]">{bm.itemType}</span>
+                      <span className="text-slate-300">•</span>
+                      <span className="text-slate-600">{bm.examName}</span>
+                      {bm.isDemonstration && (
+                        <>
+                          <span className="text-slate-300">•</span>
+                          <span className="text-amber-700 normal-case">Demonstration Sample</span>
+                        </>
+                      )}
+                    </div>
+                    <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
+                      {bm.title}
+                    </h3>
+                    <p className="text-xs text-slate-500 tabular-nums">
+                      {bm.questionCount} Questions • {bm.durationMinutes} min
+                      {bm.language ? ` • ${bm.language}` : ''}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(bm.attemptRoute)}
+                      className="px-3.5 py-2 rounded-xl bg-[#1E1B4B] hover:bg-[#312E81] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Play className="w-3.5 h-3.5" />
+                      <span>Start Now</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(bm.route)}
+                      className="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                    >
+                      Details
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveBookmark(bm.id)}
+                      title="Remove bookmark"
+                      className="p-2 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* ================================================================== */}
+      {/* TAB 4: SAVED OMR SHEETS (PRESERVING EXISTING FEATURE)              */}
+      {/* ================================================================== */}
+      {activeTab === 'sheets' && (
+        <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <div className="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900">
+                Saved OMR Sheets ({effectiveSavedSheetsCount})
+              </h2>
+              <p className="text-xs text-slate-500">
+                Custom printable A4 OMR layouts saved in your workspace
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigate('creator')}
+                className="px-3.5 py-2 rounded-xl bg-[#1E1B4B] hover:bg-[#312E81] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Create New OMR</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('saved')}
+                className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Full Saved Sheets Manager
+              </button>
+            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onNavigate('practice')}
-            className="w-full mt-5 py-2.5 text-center text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl border border-blue-200 transition-colors cursor-pointer"
-          >
-            Start Practice Test →
-          </button>
+          {savedSheets.length === 0 ? (
+            <div className="p-10 text-center space-y-3">
+              <FolderOpen className="w-8 h-8 text-slate-300 mx-auto" />
+              <h3 className="text-sm font-bold text-slate-900">No Saved OMR Sheets Yet</h3>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                Customize a printable A4 OMR sheet in the Creator and save it to reuse or download
+                anytime.
+              </p>
+              <div className="flex flex-wrap justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('creator')}
+                  className="px-3.5 py-2 rounded-xl bg-[#1E1B4B] hover:bg-[#312E81] text-white text-xs font-bold cursor-pointer"
+                >
+                  Open OMR Sheet Creator
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('templates')}
+                  className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold cursor-pointer"
+                >
+                  Browse Free Templates
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {savedSheets.map((sheet) => (
+                <div
+                  key={sheet.id}
+                  className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <h3 className="text-sm sm:text-base font-extrabold text-slate-900 truncate">
+                      {sheet.title}
+                    </h3>
+                    <p className="text-xs text-slate-500 tabular-nums">
+                      {sheet.questionsCount} Questions • {sheet.optionsCount} Options • Updated{' '}
+                      {new Date(sheet.updatedAt).toLocaleDateString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {onLoadSheet && (
+                      <button
+                        type="button"
+                        onClick={() => onLoadSheet(sheet)}
+                        className="px-3.5 py-2 rounded-xl bg-[#1E1B4B] hover:bg-[#312E81] text-white text-xs font-bold cursor-pointer"
+                      >
+                        Open in Creator
+                      </button>
+                    )}
+                    {onDuplicateSheet && (
+                      <button
+                        type="button"
+                        onClick={() => onDuplicateSheet(sheet)}
+                        title="Duplicate sheet"
+                        className="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Duplicate</span>
+                      </button>
+                    )}
+                    {onDeleteSheet && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteSheet(sheet.id)}
+                        title="Delete sheet"
+                        className="p-2 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* ================================================================== */}
+      {/* TAB 5: RESULT PDF DOWNLOADS                                        */}
+      {/* ================================================================== */}
+      {activeTab === 'downloads' && (
+        <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <div className="p-5 border-b border-slate-200">
+            <h2 className="text-base font-extrabold text-slate-900">
+              Result Scorecard Downloads ({downloads.length})
+            </h2>
+            <p className="text-xs text-slate-500">
+              Result PDFs generated from your OMR, PYQ, CBT, and Mock Test scorecards
+            </p>
+          </div>
+
+          {downloads.length === 0 ? (
+            <div className="p-10 text-center space-y-3">
+              <Download className="w-8 h-8 text-slate-300 mx-auto" />
+              <h3 className="text-sm font-bold text-slate-900">No Scorecard PDFs Downloaded Yet</h3>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                Click <strong>Download Result PDF</strong> on any scorecard or inside{' '}
+                <strong>My Tests &amp; Results</strong> and it will appear here for quick
+                re-download.
+              </p>
+              {analytics.totalTests > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('results')}
+                  className="px-3.5 py-2 rounded-xl bg-[#1E1B4B] hover:bg-[#312E81] text-white text-xs font-bold cursor-pointer"
+                >
+                  Open My Tests &amp; Results
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {downloads.map((dl) => {
+                const isRedownloading = downloadingId === dl.id;
+                const meta = MODE_META[dl.mode];
+                return (
+                  <div
+                    key={dl.id}
+                    className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`inline-block px-2 py-0.5 rounded border text-[11px] font-bold ${meta.colorClass}`}
+                        >
+                          {meta.label}
+                        </span>
+                        <span className="text-xs font-bold text-slate-900 tabular-nums">
+                          {dl.scoreSummary}
+                        </span>
+                      </div>
+                      <h3 className="text-sm font-extrabold text-slate-900 truncate">{dl.title}</h3>
+                      <p className="text-[11px] text-slate-500 font-mono truncate">
+                        {dl.fileName} • {new Date(dl.downloadedAt).toLocaleString()}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        disabled={isRedownloading}
+                        onClick={() => handleRedownloadRecord(dl)}
+                        className="px-3.5 py-2 rounded-xl bg-[#1E1B4B] hover:bg-[#312E81] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
+                      >
+                        {isRedownloading ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Download className="w-3.5 h-3.5" />
+                        )}
+                        <span>Download PDF Again</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onViewResult(dl.resultId)}
+                        className="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                      >
+                        Scorecard
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveDownloadRecord(dl.id)}
+                        title="Remove from download history"
+                        className="p-2 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Subtle Student Feedback Strip */}
+      <div className="ow-card px-4 py-3 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0 text-xs text-slate-600">
+          <MessageSquare className="w-4 h-4 text-[#1E1B4B] shrink-0" />
+          <span className="leading-snug">
+            <strong className="text-[#1E1B4B]">Help improve OMRWallah:</strong> Share suggestions or
+            report an issue in under a minute (no sign-in needed).
+          </span>
         </div>
+        <a
+          href="https://forms.gle/DjjUcoDuq32gVnqQ8"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-[#C2410C]/30 bg-orange-50/70 hover:bg-[#C2410C] text-[#C2410C] hover:text-white text-xs font-bold transition-colors shrink-0"
+        >
+          <span>Give Feedback</span>
+          <ExternalLink className="w-3.5 h-3.5" />
+        </a>
       </div>
     </div>
   );

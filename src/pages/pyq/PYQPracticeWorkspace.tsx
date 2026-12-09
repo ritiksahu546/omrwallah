@@ -1,0 +1,1354 @@
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  Clock,
+  Eraser,
+  ExternalLink,
+  FileText,
+  FileUp,
+  HelpCircle,
+  Lock,
+  PlayCircle,
+  RotateCcw,
+  Send,
+  ShieldCheck,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { TestResult } from '../../types/omr';
+import {
+  AnswerKeyEntry,
+  DroppedQuestionPolicy,
+  PYQPaperRecord,
+  PersistedPYQSession,
+  UnifiedAttemptResult,
+} from '../../types/pyq';
+import {
+  clearActivePYQSession,
+  getCompletedPYQAttemptIds,
+  getPublishedPYQPaperBySlug,
+  loadActivePYQSession,
+  markPYQAttemptCompleted,
+  saveActivePYQSession,
+  saveUnifiedPYQResult,
+} from '../../services/pyqDataService';
+import {
+  evaluatePaperAttempt,
+  formatDurationSeconds,
+  parseBulkAnswerKeyText,
+  unifiedResultToTestResult,
+} from '../../utils/unifiedScoringEngine';
+import { trackOMREvent } from '../../utils/analytics';
+import { PYQResultView } from './PYQResultView';
+import { useOptionalAuth } from '../../context/AuthContext';
+import { resolveOwnerScope } from '../../services/studentWorkspaceService';
+
+const LazyPdfViewer = lazy(() => import('../../components/pyq/LazyPdfViewer'));
+
+export interface PYQPracticeWorkspaceProps {
+  mode: 'published' | 'local';
+  examSlug?: string;
+  paperSlug?: string;
+  onNavigate: (route: string) => void;
+  onRecordTestResult: (result: TestResult) => void;
+  showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
+}
+
+function generateAttemptId(paperId: string): string {
+  return `pyq_${paperId}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
+export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
+  mode,
+  examSlug,
+  paperSlug,
+  onNavigate,
+  onRecordTestResult,
+  showToast,
+}) => {
+  const authCtx = useOptionalAuth();
+  const ownerScope = resolveOwnerScope(authCtx?.user?.uid);
+
+  // Published paper resolved strictly to immutable published snapshot
+  const publishedPaper = useMemo(
+    () => (mode === 'published' && examSlug && paperSlug ? getPublishedPYQPaperBySlug(examSlug, paperSlug) : null),
+    [mode, examSlug, paperSlug]
+  );
+
+  // Student-Owned Local PDF Practice state (strictly in-memory — NEVER uploaded)
+  const [localPdfBytes, setLocalPdfBytes] = useState<Uint8Array | null>(null);
+  const [localPdfName, setLocalPdfName] = useState<string>('');
+  const [localTitle, setLocalTitle] = useState<string>('My Local PDF Practice Paper');
+  const [localTotalQ, setLocalTotalQ] = useState<number>(50);
+  const [localDurationMin, setLocalDurationMin] = useState<number>(60);
+  const [localMarksCorrect, setLocalMarksCorrect] = useState<number>(1);
+  const [localNegativeMarks, setLocalNegativeMarks] = useState<number>(0);
+  const [localOptionsCount, setLocalOptionsCount] = useState<4 | 5>(4);
+  const [localDroppedPolicy, setLocalDroppedPolicy] = useState<DroppedQuestionPolicy>('bonus_all');
+  const [localBulkKeyText, setLocalBulkKeyText] = useState<string>('');
+  const [localPaperRecord, setLocalPaperRecord] = useState<PYQPaperRecord | null>(null);
+
+  const activePaper: PYQPaperRecord | null = mode === 'published' ? publishedPaper : localPaperRecord;
+
+  // Exam session state
+  const [sessionPhase, setSessionPhase] = useState<'setup' | 'resume_prompt' | 'active' | 'result'>(
+    mode === 'local' ? 'setup' : 'active'
+  );
+  const [pendingResumeSession, setPendingResumeSession] = useState<PersistedPYQSession | null>(null);
+
+  const [attemptId, setAttemptId] = useState<string>('');
+  const [startedAtMs, setStartedAtMs] = useState<number>(0);
+  const [deadlineAtMs, setDeadlineAtMs] = useState<number>(0);
+  const [remainingSeconds, setRemainingSeconds] = useState<number>(0);
+
+  // Exam progress state preserved across mobile tab switches & page refreshes
+  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [currentQuestion, setCurrentQuestion] = useState<number>(1);
+  const [activeSectionId, setActiveSectionId] = useState<string>('all');
+  const [mobileTab, setMobileTab] = useState<'pdf' | 'omr'>('pdf');
+  const [pdfPage, setPdfPage] = useState<number>(1);
+  const [pdfZoom, setPdfZoom] = useState<number>(1);
+
+  // Modals
+  const [showInstructionsModal, setShowInstructionsModal] = useState(false);
+  const [showSubmitModal, setShowSubmitModal] = useState(false);
+  const [showClearAllModal, setShowClearAllModal] = useState(false);
+
+  // Final result
+  const [finalResult, setFinalResult] = useState<UnifiedAttemptResult | null>(null);
+
+  // Synchronous submission lock to guarantee zero duplicate submissions
+  const isSubmittingRef = useRef(false);
+  const hasStartedTrackingRef = useRef(false);
+
+  const startFreshSessionForPaper = useCallback((paper: PYQPaperRecord) => {
+    const now = Date.now();
+    const newAttemptId = generateAttemptId(paper.id);
+    const deadline = now + paper.durationMinutes * 60 * 1000;
+
+    isSubmittingRef.current = false;
+    setPendingResumeSession(null);
+    setAttemptId(newAttemptId);
+    setStartedAtMs(now);
+    setDeadlineAtMs(deadline);
+    setRemainingSeconds(paper.durationMinutes * 60);
+    setAnswers({});
+    setCurrentQuestion(1);
+    setActiveSectionId('all');
+    setPdfPage(1);
+    setPdfZoom(1);
+    setFinalResult(null);
+    setSessionPhase('active');
+
+    // Clear any stale checkpoint — do NOT write an empty 0-answer session to storage.
+    // A resumable checkpoint is only created once the student marks at least one answer.
+    if (paper.id && !paper.id.startsWith('local-pdf-')) {
+      clearActivePYQSession(paper.id, ownerScope);
+      if (ownerScope !== 'guest') {
+        clearActivePYQSession(paper.id, 'guest');
+      }
+    }
+
+    if (!hasStartedTrackingRef.current) {
+      hasStartedTrackingRef.current = true;
+      trackOMREvent('pyq_started', {
+        exam_id: paper.examId,
+        exam_category: paper.categoryId,
+        paper_id: paper.id,
+        paper_type: paper.paperType,
+        exam_mode: paper.examMode,
+        question_count: paper.totalQuestions,
+      });
+    }
+  }, [ownerScope]);
+
+  const finalizeSubmission = useCallback(
+    (
+      reason: 'manual' | 'auto_timer',
+      override?: {
+        paper: PYQPaperRecord;
+        attemptId: string;
+        startedAtMs: number;
+        answers: Record<number, string>;
+      }
+    ) => {
+      const targetPaper = override?.paper || activePaper;
+      const targetAttemptId = override?.attemptId || attemptId;
+      const targetStartedAt = override?.startedAtMs || startedAtMs;
+      const targetAnswers = override?.answers || answers;
+
+      if (!targetPaper || !targetAttemptId) return;
+      if (isSubmittingRef.current) return;
+      if (getCompletedPYQAttemptIds(ownerScope).includes(targetAttemptId)) return;
+
+      isSubmittingRef.current = true;
+      setShowSubmitModal(false);
+
+      const elapsedSec = Math.max(
+        1,
+        Math.min(
+          targetPaper.durationMinutes * 60,
+          Math.round((Date.now() - targetStartedAt) / 1000)
+        )
+      );
+
+      const evaluated = evaluatePaperAttempt({
+        attemptId: targetAttemptId,
+        paper: targetPaper,
+        answers: targetAnswers,
+        timeTakenSeconds: elapsedSec,
+        submissionReason: reason,
+        paperVersion: targetPaper.publishedVersionNumber || targetPaper.currentVersion || 1,
+        isLocalStudentPdf: targetPaper.id.startsWith('local-pdf-'),
+      });
+
+      saveUnifiedPYQResult(evaluated, ownerScope);
+      markPYQAttemptCompleted(targetAttemptId, ownerScope);
+      clearActivePYQSession(targetPaper.id, ownerScope);
+      if (ownerScope !== 'guest') {
+        clearActivePYQSession(targetPaper.id, 'guest');
+      }
+
+      try {
+        localStorage.setItem(`omrwallah_last_active_result_${ownerScope}`, evaluated.attemptId);
+      } catch {
+        // ignore storage quota errors
+      }
+
+      onRecordTestResult(unifiedResultToTestResult(evaluated));
+
+      trackOMREvent('pyq_completed', {
+        exam_id: targetPaper.examId,
+        exam_category: targetPaper.categoryId,
+        paper_id: targetPaper.id,
+        paper_type: targetPaper.paperType,
+        exam_mode: targetPaper.examMode,
+        question_count: targetPaper.totalQuestions,
+        score_percentage: evaluated.percentage,
+        duration_seconds: elapsedSec,
+        attempt_id: targetAttemptId,
+      });
+
+      setPendingResumeSession(null);
+      setAttemptId('');
+      setFinalResult(evaluated);
+      setSessionPhase('result');
+      showToast(
+        reason === 'auto_timer'
+          ? 'Time expired. Your OMR sheet was automatically submitted.'
+          : 'Test submitted and scorecard generated.',
+        'success'
+      );
+      onNavigate(`results?attempt=${encodeURIComponent(evaluated.attemptId)}`);
+    },
+    [activePaper, attemptId, startedAtMs, answers, onRecordTestResult, onNavigate, showToast, ownerScope]
+  );
+
+  // Initialize published paper session (check for resumable incomplete session!)
+  useEffect(() => {
+    if (mode !== 'published' || !publishedPaper) return;
+    if (authCtx?.loading) return;
+    hasStartedTrackingRef.current = false;
+
+    // Clean up any legacy guest 0-answer checkpoint when signed in
+    if (ownerScope !== 'guest') {
+      const guestSession = loadActivePYQSession(publishedPaper.id, 'guest');
+      if (guestSession) {
+        const guestAnswered = Object.values(guestSession.answers || {}).filter(Boolean).length;
+        const guestRemSec = Math.floor((guestSession.deadlineAt - Date.now()) / 1000);
+        if (guestAnswered === 0 || guestRemSec <= 0) {
+          markPYQAttemptCompleted(guestSession.attemptId, 'guest');
+          clearActivePYQSession(publishedPaper.id, 'guest');
+        }
+      }
+    }
+
+    const existing = loadActivePYQSession(publishedPaper.id, ownerScope);
+    if (existing) {
+      const savedAnswerCount = Object.values(existing.answers || {}).filter(Boolean).length;
+      const remSec = Math.floor((existing.deadlineAt - Date.now()) / 1000);
+      if (remSec <= 0 || savedAnswerCount === 0) {
+        // Stale expired OR empty 0-answer phantom session -> tombstone and clear cleanly
+        markPYQAttemptCompleted(existing.attemptId, ownerScope);
+        clearActivePYQSession(publishedPaper.id, ownerScope);
+        setPendingResumeSession(null);
+        startFreshSessionForPaper(publishedPaper);
+        return;
+      }
+      setPendingResumeSession(existing);
+      setSessionPhase('resume_prompt');
+      return;
+    }
+
+    startFreshSessionForPaper(publishedPaper);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, publishedPaper?.id, ownerScope, authCtx?.loading]);
+
+  // Wall-clock countdown timer (immune to tab sleep & preserves original deadlineAt after refresh)
+  useEffect(() => {
+    if (sessionPhase !== 'active' || !deadlineAtMs || !activePaper) return;
+
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((deadlineAtMs - Date.now()) / 1000));
+      setRemainingSeconds(left);
+      if (left <= 0 && !isSubmittingRef.current) {
+        finalizeSubmission('auto_timer');
+      }
+    };
+
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [sessionPhase, deadlineAtMs, activePaper, finalizeSubmission]);
+
+  // Auto-save active session ONLY once at least one answer is marked (prevents phantom 0-answer checkpoints)
+  useEffect(() => {
+    if (
+      authCtx?.loading ||
+      isSubmittingRef.current ||
+      sessionPhase !== 'active' ||
+      !activePaper ||
+      !attemptId ||
+      activePaper.id.startsWith('local-pdf-')
+    ) {
+      return;
+    }
+    if (getCompletedPYQAttemptIds(ownerScope).includes(attemptId)) {
+      clearActivePYQSession(activePaper.id, ownerScope);
+      return;
+    }
+    const answeredCount = Object.values(answers).filter(Boolean).length;
+    if (answeredCount === 0) {
+      clearActivePYQSession(activePaper.id, ownerScope);
+      return;
+    }
+    saveActivePYQSession(
+      {
+        attemptId,
+        paperId: activePaper.id,
+        paperVersion: activePaper.publishedVersionNumber || activePaper.currentVersion || 1,
+        status: 'in_progress',
+        startedAt: startedAtMs,
+        deadlineAt: deadlineAtMs,
+        durationSeconds: activePaper.durationMinutes * 60,
+        answers,
+        currentQuestion,
+        activeSectionIndex: 0,
+        pdfPage,
+        pdfZoom,
+        language: activePaper.language,
+        updatedAt: Date.now(),
+      },
+      ownerScope
+    );
+  }, [
+    authCtx?.loading,
+    sessionPhase,
+    activePaper,
+    attemptId,
+    startedAtMs,
+    deadlineAtMs,
+    answers,
+    currentQuestion,
+    pdfPage,
+    pdfZoom,
+    ownerScope,
+  ]);
+
+  const handleResumeSavedSession = () => {
+    if (!publishedPaper || !pendingResumeSession) return;
+    const left = Math.max(0, Math.ceil((pendingResumeSession.deadlineAt - Date.now()) / 1000));
+    if (left <= 0) {
+      finalizeSubmission('auto_timer', {
+        paper: publishedPaper,
+        attemptId: pendingResumeSession.attemptId,
+        startedAtMs: pendingResumeSession.startedAt,
+        answers: pendingResumeSession.answers || {},
+      });
+      return;
+    }
+    isSubmittingRef.current = false;
+    setAttemptId(pendingResumeSession.attemptId);
+    setStartedAtMs(pendingResumeSession.startedAt);
+    setDeadlineAtMs(pendingResumeSession.deadlineAt);
+    setRemainingSeconds(left);
+    setAnswers(pendingResumeSession.answers || {});
+    setCurrentQuestion(pendingResumeSession.currentQuestion || 1);
+    setPdfPage(pendingResumeSession.pdfPage || 1);
+    setPendingResumeSession(null);
+    setSessionPhase('active');
+    showToast('Resumed your saved practice session with original timer.', 'info');
+  };
+
+  const handleDiscardAndStartFresh = () => {
+    if (!publishedPaper) return;
+    if (pendingResumeSession?.attemptId) {
+      markPYQAttemptCompleted(pendingResumeSession.attemptId, ownerScope);
+    }
+    clearActivePYQSession(publishedPaper.id, ownerScope);
+    if (ownerScope !== 'guest') {
+      clearActivePYQSession(publishedPaper.id, 'guest');
+    }
+    setPendingResumeSession(null);
+    startFreshSessionForPaper(publishedPaper);
+  };
+
+  // Handle Student-Owned Local PDF selection (100% browser memory — NEVER uploaded)
+  const handleSelectLocalPdf = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+      showToast('Please select a valid .pdf file.', 'error');
+      return;
+    }
+    try {
+      const arrayBuf = await file.arrayBuffer();
+      setLocalPdfBytes(new Uint8Array(arrayBuf));
+      setLocalPdfName(file.name);
+      if (localTitle === 'My Local PDF Practice Paper') {
+        setLocalTitle(file.name.replace(/\.pdf$/i, ''));
+      }
+      showToast(`Loaded "${file.name}" privately in browser memory.`, 'success');
+    } catch {
+      showToast('Could not read the selected PDF file.', 'error');
+    }
+  };
+
+  const handleStartLocalPractice = () => {
+    if (!localPdfBytes) {
+      showToast('Select a local PDF file first.', 'error');
+      return;
+    }
+    const qCount = Math.max(5, Math.min(200, Math.floor(localTotalQ || 50)));
+    const dur = Math.max(1, Math.min(360, Math.floor(localDurationMin || 60)));
+    const optLabels = localOptionsCount === 5 ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
+
+    let parsedKey: Record<number, AnswerKeyEntry> = {};
+    if (localBulkKeyText.trim()) {
+      const parsed = parseBulkAnswerKeyText(localBulkKeyText, qCount, optLabels);
+      parsedKey = parsed.entries;
+    }
+
+    const negSigned = localNegativeMarks > 0 ? -Math.abs(localNegativeMarks) : 0;
+    const nowIso = new Date().toISOString();
+    const record: PYQPaperRecord = {
+      id: `local-pdf-${Date.now().toString(36)}`,
+      title: localTitle.trim() || localPdfName || 'Local PDF Practice',
+      hindiTitle: '',
+      englishTitle: '',
+      categoryId: 'local-practice',
+      examId: 'local-pdf',
+      examSlug: 'local-practice',
+      examName: 'Local PDF Practice',
+      paperType: 'practice',
+      isDemonstration: false,
+      year: new Date().getFullYear(),
+      examDate: '',
+      shift: '',
+      paperCode: '',
+      language: 'English',
+      examMode: 'omr',
+      totalQuestions: qCount,
+      totalMarks: Number((qCount * localMarksCorrect).toFixed(2)),
+      durationMinutes: dur,
+      marksPerCorrect: localMarksCorrect,
+      negativeMarks: negSigned,
+      optionsCount: localOptionsCount,
+      optionLabels: optLabels,
+      droppedPolicy: localDroppedPolicy,
+      sections: [
+        {
+          id: 'local-sec-all',
+          name: 'All Questions',
+          subject: 'General Practice',
+          startQ: 1,
+          endQ: qCount,
+          marksPerCorrect: localMarksCorrect,
+          negativeMarks: negSigned,
+        },
+      ],
+      instructions: [
+        'Your PDF file stays strictly inside your browser memory and is never uploaded to any server.',
+        `Total Questions: ${qCount} | Duration: ${dur} minutes | Marking: +${localMarksCorrect} / -${Math.abs(negSigned)}.`,
+        Object.keys(parsedKey).length > 0
+          ? `Optional Answer Key loaded for ${Object.keys(parsedKey).length} question(s).`
+          : 'No answer key entered — your marked OMR responses and timing will still be recorded on submission.',
+      ],
+      pdfSourceType: 'none',
+      pdfUrl: '',
+      externalPdfUrl: '',
+      officialSourceUrl: '',
+      sourceAttribution:
+        'Student-owned local PDF opened strictly in browser memory (never uploaded).',
+      allowPdfDownload: false,
+      pdfFileName: localPdfName,
+      pdfPageCount: 0,
+      pdfSizeBytes: localPdfBytes.byteLength,
+      answerKey: parsedKey,
+      answerKeySourceUrl: '',
+      answerKeyPaperCode: '',
+      slug: 'local-pdf-practice',
+      seoTitle: 'Local PDF Practice | OMRWallah',
+      metaDescription: 'Browser-local PDF OMR practice.',
+      tags: ['Local PDF'],
+      featuredImage: '',
+      canonicalPath: '/pyq/local-practice',
+      status: 'published',
+      currentVersion: 1,
+      publishedVersionNumber: 1,
+      versions: [],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    setLocalPaperRecord(record);
+    startFreshSessionForPaper(record);
+  };
+
+  // Mark / Toggle Bubble
+  const handleSelectOption = (qNo: number, option: string) => {
+    setCurrentQuestion(qNo);
+    setAnswers((prev) => {
+      if (prev[qNo] === option) {
+        const next = { ...prev };
+        delete next[qNo];
+        return next;
+      }
+      return { ...prev, [qNo]: option };
+    });
+  };
+
+  const handleClearSingleResponse = (qNo: number) => {
+    setAnswers((prev) => {
+      if (!(qNo in prev)) return prev;
+      const next = { ...prev };
+      delete next[qNo];
+      return next;
+    });
+  };
+
+  const handleConfirmClearAll = () => {
+    setAnswers({});
+    setShowClearAllModal(false);
+    showToast('All marked OMR responses cleared.', 'info');
+  };
+
+  const visibleQuestionNumbers = useMemo(() => {
+    if (!activePaper) return [];
+    if (activeSectionId === 'all' || activePaper.sections.length === 0) {
+      return Array.from({ length: activePaper.totalQuestions }, (_, i) => i + 1);
+    }
+    const sec = activePaper.sections.find((s) => s.id === activeSectionId);
+    if (!sec) {
+      return Array.from({ length: activePaper.totalQuestions }, (_, i) => i + 1);
+    }
+    const list: number[] = [];
+    for (let q = sec.startQ; q <= sec.endQ; q++) list.push(q);
+    return list;
+  }, [activeSectionId, activePaper]);
+
+  // 1. Missing published paper fallback
+  if (mode === 'published' && !publishedPaper) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
+        <div className="max-w-md w-full ow-card p-7 text-center">
+          <AlertTriangle className="w-8 h-8 text-amber-600 mx-auto mb-3" />
+          <h1 className="text-lg font-bold text-slate-900">Paper Not Available for Practice</h1>
+          <p className="text-xs sm:text-sm text-slate-600 mt-2">
+            Only published papers can be practiced. Browse the PYQ Library or open your own local
+            PDF instead.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => onNavigate('pyq')}
+              className="ow-btn-primary px-4 py-2 text-xs"
+            >
+              Browse PYQ Library
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('pyq/local-practice')}
+              className="ow-btn-secondary px-4 py-2 text-xs"
+            >
+              Local PDF Practice
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 2. Result Screen
+  if (sessionPhase === 'result' && finalResult) {
+    return (
+      <PYQResultView
+        result={finalResult}
+        onRetry={() => {
+          if (activePaper) {
+            hasStartedTrackingRef.current = false;
+            startFreshSessionForPaper(activePaper);
+          }
+        }}
+        onNavigate={onNavigate}
+      />
+    );
+  }
+
+  // 3. Resume Saved Session Prompt
+  if (sessionPhase === 'resume_prompt' && publishedPaper && pendingResumeSession) {
+    const savedCount = Object.keys(pendingResumeSession.answers || {}).length;
+    const savedRem = Math.max(0, Math.ceil((pendingResumeSession.deadlineAt - Date.now()) / 1000));
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
+        <div className="max-w-lg w-full ow-card p-6 sm:p-8 space-y-5">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-[#1E1B4B]">
+              Incomplete Session Detected
+            </span>
+            <h1 className="text-xl font-bold text-slate-900 mt-1">{publishedPaper.title}</h1>
+            <p className="text-sm text-slate-600 mt-1.5">
+              You have an in-progress attempt saved in this browser. Your original exam timer is
+              preserved.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 text-xs">
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <div className="text-slate-500">Saved Answers</div>
+              <div className="text-lg font-bold text-slate-900 tabular-nums mt-0.5">
+                {savedCount} / {publishedPaper.totalQuestions}
+              </div>
+            </div>
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <div className="text-slate-500">Time Remaining</div>
+              <div className="text-lg font-bold text-[#1E1B4B] tabular-nums mt-0.5">
+                {formatDurationSeconds(savedRem)}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <button
+              type="button"
+              onClick={handleResumeSavedSession}
+              className="flex-1 ow-btn-primary px-4 py-2.5 text-sm"
+            >
+              <PlayCircle className="w-4 h-4" />
+              Resume Practice
+            </button>
+            <button
+              type="button"
+              onClick={handleDiscardAndStartFresh}
+              className="ow-btn-secondary px-4 py-2.5 text-sm"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Start Fresh
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 4. Student-Owned Local PDF Practice Setup Screen
+  if (mode === 'local' && sessionPhase === 'setup') {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] py-8 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-3xl mx-auto space-y-6">
+          <button
+            type="button"
+            onClick={() => onNavigate('pyq')}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#1E1B4B] cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to PYQ Library
+          </button>
+
+          <div className="ow-card p-6 sm:p-8 space-y-6">
+            <div>
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1E1B4B]">
+                <Lock className="w-3.5 h-3.5 text-[#C2410C]" />
+                100% Browser-Local &amp; Free
+              </div>
+              <h1 className="text-2xl font-extrabold text-slate-900 mt-1">
+                Practice With Your Own Local PDF
+              </h1>
+              <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
+                Open any question paper PDF stored on your phone or computer alongside our timed
+                Digital OMR Sheet.
+              </p>
+            </div>
+
+            {/* Privacy Guarantee Banner */}
+            <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200/80 flex items-start gap-3 text-xs text-slate-800">
+              <ShieldCheck className="w-5 h-5 text-[#1E1B4B] shrink-0 mt-0.5" />
+              <div>
+                <div className="font-bold text-slate-900">Zero Upload Privacy Guarantee</div>
+                <p className="mt-0.5 text-slate-700 leading-relaxed">
+                  Your PDF is read directly into local browser memory using PDF.js. It is{' '}
+                  <strong>never uploaded</strong> to any server, cloud bucket, or database.
+                </p>
+              </div>
+            </div>
+
+            {/* Step 1: Select Local PDF */}
+            <div className="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-slate-900">
+                  1. Select Your Question Paper PDF
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {localPdfName
+                    ? `Selected: ${localPdfName} (${((localPdfBytes?.byteLength || 0) / 1024).toFixed(1)} KB)`
+                    : 'Choose any .pdf file from your device.'}
+                </p>
+              </div>
+              <label className="ow-btn-brand px-4 py-2.5 text-xs shrink-0">
+                <FileUp className="w-4 h-4" />
+                {localPdfBytes ? 'Change PDF' : 'Choose Local PDF'}
+                <input
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  onChange={handleSelectLocalPdf}
+                  className="hidden"
+                />
+              </label>
+            </div>
+
+            {/* Step 2: Configure Exam */}
+            <div className="space-y-4">
+              <div className="text-sm font-bold text-slate-900">2. Configure Practice Sheet</div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Practice Session Title
+                </label>
+                <input
+                  type="text"
+                  value={localTitle}
+                  onChange={(e) => setLocalTitle(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Questions
+                  </label>
+                  <input
+                    type="number"
+                    min={5}
+                    max={200}
+                    value={localTotalQ}
+                    onChange={(e) => setLocalTotalQ(parseInt(e.target.value, 10) || 50)}
+                    className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Minutes
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={360}
+                    value={localDurationMin}
+                    onChange={(e) => setLocalDurationMin(parseInt(e.target.value, 10) || 60)}
+                    className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    +Correct
+                  </label>
+                  <input
+                    type="number"
+                    step="0.25"
+                    min={0.25}
+                    value={localMarksCorrect}
+                    onChange={(e) => setLocalMarksCorrect(parseFloat(e.target.value) || 1)}
+                    className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    -Negative
+                  </label>
+                  <input
+                    type="number"
+                    step="0.05"
+                    min={0}
+                    value={localNegativeMarks}
+                    onChange={(e) => setLocalNegativeMarks(parseFloat(e.target.value) || 0)}
+                    className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg tabular-nums"
+                  />
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Options
+                  </label>
+                  <select
+                    value={localOptionsCount}
+                    onChange={(e) =>
+                      setLocalOptionsCount(parseInt(e.target.value, 10) === 5 ? 5 : 4)
+                    }
+                    className="w-full px-2.5 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                  >
+                    <option value={4}>A–D (4)</option>
+                    <option value={5}>A–E (5)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Dropped Question Policy
+                </label>
+                <select
+                  value={localDroppedPolicy}
+                  onChange={(e) => setLocalDroppedPolicy(e.target.value as DroppedQuestionPolicy)}
+                  className="w-full max-w-md px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg"
+                >
+                  <option value="bonus_all">Bonus to All Candidates</option>
+                  <option value="bonus_attempted">Bonus to Attempted Candidates Only</option>
+                  <option value="exclude_from_max">Exclude Dropped from Maximum Marks</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Optional Answer Key for Instant Scoring (format: <code>1:A, 2:B|C, 3:DROPPED</code>)
+                </label>
+                <textarea
+                  rows={3}
+                  value={localBulkKeyText}
+                  onChange={(e) => setLocalBulkKeyText(e.target.value)}
+                  placeholder="Optional — paste answer key pairs to get instant score calculation, or leave blank to practice timed bubbling only."
+                  className="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg"
+                />
+              </div>
+            </div>
+
+            <div className="pt-2 flex justify-end">
+              <button
+                type="button"
+                disabled={!localPdfBytes}
+                onClick={handleStartLocalPractice}
+                className="ow-btn-primary px-6 py-3 text-sm disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <PlayCircle className="w-5 h-5" />
+                Start Split-View Practice
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 5. Active Split-View (Desktop) & Two-Tab (Mobile) Exam Workspace
+  if (!activePaper) return null;
+
+  const isDemo = activePaper.isDemonstration || activePaper.paperType === 'demonstration';
+  const answeredCount = Object.keys(answers).length;
+  const unansweredCount = Math.max(0, activePaper.totalQuestions - answeredCount);
+  const timerUrgent = remainingSeconds <= 60;
+  const timerWarn = !timerUrgent && remainingSeconds <= 300;
+
+  const isOfficialLinkOnly =
+    mode === 'published' &&
+    (activePaper.pdfSourceType === 'none' ||
+      activePaper.redistributionPermission === 'official_link_only');
+
+  const pdfSrc =
+    isOfficialLinkOnly
+      ? ''
+      : activePaper.pdfSourceType === 'external'
+      ? activePaper.externalPdfUrl
+      : activePaper.pdfUrl;
+
+  const renderOmrPanel = () => (
+    <div className="h-full flex flex-col bg-white overflow-hidden">
+      {/* OMR Header Counters */}
+      <div className="px-3.5 py-2.5 border-b border-slate-200 bg-slate-50 shrink-0 space-y-2">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <div className="font-bold text-slate-900">Digital OMR Sheet</div>
+          <div className="flex items-center gap-3 tabular-nums">
+            <span className="text-[#1E1B4B] font-semibold">
+              Answered: <strong>{answeredCount}</strong>
+            </span>
+            <span className="text-slate-600">
+              Left: <strong>{unansweredCount}</strong>
+            </span>
+          </div>
+        </div>
+
+        {/* Section Tabs */}
+        {activePaper.sections.length > 1 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            <button
+              type="button"
+              onClick={() => setActiveSectionId('all')}
+              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap border transition-colors cursor-pointer ${
+                activeSectionId === 'all'
+                  ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
+                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              All ({activePaper.totalQuestions})
+            </button>
+            {activePaper.sections.map((sec) => {
+              let secAnswered = 0;
+              for (let q = sec.startQ; q <= sec.endQ; q++) {
+                if (answers[q]) secAnswered++;
+              }
+              const secTotal = sec.endQ - sec.startQ + 1;
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => setActiveSectionId(sec.id)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap border transition-colors cursor-pointer ${
+                    activeSectionId === sec.id
+                      ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  {sec.subject} ({secAnswered}/{secTotal})
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Scrollable Bubble Rows */}
+      <div className="flex-1 overflow-y-auto px-3 py-2.5 divide-y divide-slate-100">
+        {visibleQuestionNumbers.map((qNo) => {
+          const marked = answers[qNo];
+          const isActiveRow = currentQuestion === qNo;
+          return (
+            <div
+              key={qNo}
+              onClick={() => setCurrentQuestion(qNo)}
+              className={`py-2 px-2 rounded-lg flex items-center justify-between gap-2 transition-colors ${
+                isActiveRow ? 'bg-indigo-50/70' : 'hover:bg-slate-50'
+              }`}
+            >
+              <div className="flex items-center gap-2 min-w-[44px]">
+                <span
+                  className={`text-xs font-bold tabular-nums ${
+                    marked ? 'text-[#1E1B4B]' : 'text-slate-700'
+                  }`}
+                >
+                  Q{qNo}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 sm:gap-2.5 flex-1 justify-center">
+                {activePaper.optionLabels.map((opt) => {
+                  const selected = marked === opt;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleSelectOption(qNo, opt);
+                      }}
+                      aria-label={`Question ${qNo} Option ${opt}`}
+                      aria-pressed={selected}
+                      className={`w-9 h-9 sm:w-8 sm:h-8 rounded-full text-xs font-bold border-2 transition-all flex items-center justify-center cursor-pointer ${
+                        selected
+                          ? 'bg-[#1E1B4B] border-[#1E1B4B] text-white shadow-sm scale-105'
+                          : 'bg-white border-slate-300 text-slate-700 hover:border-[#1E1B4B] hover:text-[#1E1B4B]'
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                disabled={!marked}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleClearSingleResponse(qNo);
+                }}
+                aria-label={`Clear response for question ${qNo}`}
+                title="Clear response"
+                className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-20 disabled:hover:bg-transparent disabled:hover:text-slate-400 transition-colors cursor-pointer"
+              >
+                <Eraser className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Bottom Utility Bar */}
+      <div className="px-3.5 py-2.5 border-t border-slate-200 bg-white shrink-0 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          disabled={answeredCount === 0}
+          onClick={() => setShowClearAllModal(true)}
+          className="ow-btn-secondary px-3 py-2 text-xs disabled:opacity-40"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+          Clear All
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowSubmitModal(true)}
+          className="ow-btn-primary px-4 py-2 text-xs"
+        >
+          <Send className="w-3.5 h-3.5" />
+          Submit Test ({answeredCount}/{activePaper.totalQuestions})
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="h-[100dvh] w-full flex flex-col bg-slate-100 overflow-hidden">
+      {/* Top Examination Bar */}
+      <header className="h-14 bg-white border-b border-slate-200 px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 z-20">
+        <div className="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={() =>
+              onNavigate(
+                mode === 'published' ? `pyq/${activePaper.examSlug}/${activePaper.slug}` : 'pyq'
+              )
+            }
+            className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 shrink-0 cursor-pointer"
+            title="Exit practice view (progress stays saved)"
+            aria-label="Exit practice view"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <h1 className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                {activePaper.title}
+              </h1>
+              {isDemo && (
+                <span className="hidden md:inline-block shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200">
+                  Demo / Not Official PYQ
+                </span>
+              )}
+            </div>
+            <div className="text-[11px] text-slate-500 hidden sm:flex items-center gap-2">
+              <span>{activePaper.language}</span>
+              <span>•</span>
+              <span className="tabular-nums">
+                +{activePaper.marksPerCorrect}/-{Math.abs(activePaper.negativeMarks)}
+              </span>
+              {mode === 'local' && (
+                <>
+                  <span>•</span>
+                  <span className="text-[#1E1B4B] font-semibold">Local Browser Only</span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Live Timer + Instructions + Submit */}
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs sm:text-sm font-bold tabular-nums ${
+              timerUrgent
+                ? 'bg-rose-50 border-rose-300 text-rose-700'
+                : timerWarn
+                ? 'bg-amber-50 border-amber-300 text-amber-800'
+                : 'bg-indigo-50 border-indigo-200 text-[#1E1B4B]'
+            }`}
+            aria-label="Remaining time"
+          >
+            <Clock className="w-3.5 h-3.5 shrink-0" />
+            <span>{formatDurationSeconds(remainingSeconds)}</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowInstructionsModal(true)}
+            className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+            title="Exam Instructions"
+            aria-label="Exam Instructions"
+          >
+            <HelpCircle className="w-4 h-4" />
+            <span className="hidden md:inline">Instructions</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowSubmitModal(true)}
+            className="ow-btn-primary px-3 sm:px-4 py-1.5 text-xs sm:text-sm"
+          >
+            <Send className="w-3.5 h-3.5" />
+            <span>Submit</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Mobile Demo Strip (if demo on small screens) */}
+      {isDemo && (
+        <div className="md:hidden bg-amber-50 border-b border-amber-200 px-3 py-1 text-[11px] font-semibold text-amber-900 text-center shrink-0">
+          Demonstration / Sample — Not an Official PYQ
+        </div>
+      )}
+
+      {/* Mobile Two-Tab Bar (< lg) */}
+      <div className="lg:hidden bg-white border-b border-slate-200 grid grid-cols-2 shrink-0">
+        <button
+          type="button"
+          onClick={() => setMobileTab('pdf')}
+          className={`py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
+            mobileTab === 'pdf'
+              ? 'border-[#1E1B4B] text-[#1E1B4B] bg-indigo-50/40'
+              : 'border-transparent text-slate-600'
+          }`}
+        >
+          <FileText className="w-3.5 h-3.5" />
+          Question Paper (p.{pdfPage})
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileTab('omr')}
+          className={`py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
+            mobileTab === 'omr'
+              ? 'border-[#1E1B4B] text-[#1E1B4B] bg-indigo-50/40'
+              : 'border-transparent text-slate-600'
+          }`}
+        >
+          <CheckCircle2 className="w-3.5 h-3.5" />
+          OMR Sheet ({answeredCount}/{activePaper.totalQuestions})
+        </button>
+      </div>
+
+      {/* Main Split-View Body (Desktop side-by-side; Mobile keeps both mounted via CSS so PDF & OMR state/page/scroll NEVER reset) */}
+      <div className="flex-1 min-h-0 flex lg:grid lg:grid-cols-12 overflow-hidden">
+        {/* Left Panel: Lazy PDF Viewer OR Official Source Link Card (zero unauthorized PDF mirroring) */}
+        <section
+          className={`${
+            mobileTab === 'pdf' ? 'flex' : 'hidden'
+          } lg:flex lg:col-span-7 flex-col min-h-0 w-full h-full p-2 sm:p-3 overflow-hidden`}
+        >
+          {isOfficialLinkOnly ? (
+            <div className="flex-1 flex items-center justify-center bg-white border border-slate-200 rounded-xl p-6 sm:p-8 overflow-y-auto">
+              <div className="max-w-md w-full space-y-4 text-center">
+                <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-[#1E1B4B] flex items-center justify-center mx-auto">
+                  <ExternalLink className="w-6 h-6" />
+                </div>
+                <div className="space-y-1.5">
+                  <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+                    Official-Source Reference Mode
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    To respect copyright and exam authority redistribution terms, OMRWallah does not
+                    host or embed a copy of this third-party PDF. Open the official paper from the
+                    exam portal below and mark your answers on the Digital OMR Sheet beside it.
+                  </p>
+                </div>
+                {activePaper.officialSourceUrl && (
+                  <a
+                    href={activePaper.officialSourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 ow-btn-primary text-xs sm:text-sm w-full"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    <span>Open Official Question Paper Source</span>
+                  </a>
+                )}
+                <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-500 space-y-2">
+                  <p>
+                    Have your own downloaded copy? You can also practice privately in browser memory
+                    using{' '}
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('pyq/local-practice')}
+                      className="text-[#1E1B4B] font-bold hover:underline cursor-pointer"
+                    >
+                      Local PDF Practice
+                    </button>
+                    .
+                  </p>
+                  {activePaper.sourceAttribution && (
+                    <p className="text-slate-500 italic">{activePaper.sourceAttribution}</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <Suspense
+              fallback={
+                <div className="flex-1 flex items-center justify-center bg-white border border-slate-200 rounded-xl text-xs text-slate-600">
+                  Loading Question Paper PDF viewer…
+                </div>
+              }
+            >
+              <LazyPdfViewer
+                src={mode === 'published' ? pdfSrc : undefined}
+                data={mode === 'local' ? localPdfBytes : undefined}
+                title={activePaper.title}
+                allowDownload={mode === 'published' && activePaper.allowPdfDownload}
+                downloadFileName={activePaper.pdfFileName || `${activePaper.slug}.pdf`}
+                externalFallbackUrl={activePaper.externalPdfUrl || activePaper.officialSourceUrl}
+                currentPage={pdfPage}
+                onPageChange={setPdfPage}
+                zoom={pdfZoom}
+                onZoomChange={setPdfZoom}
+                compact
+                className="flex-1 min-h-0"
+              />
+            </Suspense>
+          )}
+        </section>
+
+        {/* Right Panel: Digital OMR Sheet */}
+        <section
+          className={`${
+            mobileTab === 'omr' ? 'flex' : 'hidden'
+          } lg:flex lg:col-span-5 flex-col min-h-0 w-full h-full lg:border-l border-slate-200 overflow-hidden`}
+        >
+          {renderOmrPanel()}
+        </section>
+      </div>
+
+      {/* Instructions Modal */}
+      {showInstructionsModal && (
+        <div className="fixed inset-0 z-[110] bg-slate-900/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[80vh] overflow-y-auto shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
+              <div className="font-bold text-slate-900 text-sm">Examination Instructions</div>
+              <button
+                type="button"
+                onClick={() => setShowInstructionsModal(false)}
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3 text-xs sm:text-sm text-slate-700">
+              <ul className="list-disc pl-5 space-y-1.5">
+                {activePaper.instructions.map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
+              <div className="pt-2 border-t border-slate-100 text-xs text-slate-500">
+                Marking: +{activePaper.marksPerCorrect} correct, -{Math.abs(activePaper.negativeMarks)}{' '}
+                incorrect, 0 unattempted.
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Clear All Confirmation Modal */}
+      {showClearAllModal && (
+        <div className="fixed inset-0 z-[110] bg-slate-900/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 space-y-4">
+            <div className="font-bold text-slate-900 text-base">Clear All Marked Responses?</div>
+            <p className="text-xs sm:text-sm text-slate-600">
+              This will remove all <strong>{answeredCount}</strong> marked bubbles on your OMR
+              sheet. Your timer will continue running.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowClearAllModal(false)}
+                className="px-3.5 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmClearAll}
+                className="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold"
+              >
+                Yes, Clear All
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Submission Summary / Zero-Answer Confirmation Modal */}
+      {showSubmitModal && (
+        <div className="fixed inset-0 z-[110] bg-slate-900/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+            <div className="flex items-start gap-3">
+              {answeredCount === 0 ? (
+                <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+              ) : (
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 text-[#1E1B4B] flex items-center justify-center shrink-0">
+                  <Send className="w-5 h-5" />
+                </div>
+              )}
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  {answeredCount === 0 ? 'Submit With Zero Answers?' : 'Confirm Test Submission'}
+                </h2>
+                <p className="text-xs text-slate-600 mt-1">
+                  {answeredCount === 0
+                    ? 'You have not marked any answer bubble yet. Are you sure you want to submit an empty OMR sheet?'
+                    : 'Review your attempt summary before finalizing your scorecard.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 text-center text-xs">
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                <div className="text-slate-500">Answered</div>
+                <div className="text-lg font-bold text-[#1E1B4B] tabular-nums">{answeredCount}</div>
+              </div>
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                <div className="text-slate-500">Unanswered</div>
+                <div className="text-lg font-bold text-slate-700 tabular-nums">
+                  {unansweredCount}
+                </div>
+              </div>
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                <div className="text-slate-500">Time Left</div>
+                <div className="text-lg font-bold text-slate-900 tabular-nums">
+                  {formatDurationSeconds(remainingSeconds)}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowSubmitModal(false)}
+                className="ow-btn-secondary px-4 py-2 text-xs"
+              >
+                Continue Practice
+              </button>
+              <button
+                type="button"
+                onClick={() => finalizeSubmission('manual')}
+                className="ow-btn-primary px-4 py-2 text-xs"
+              >
+                Submit &amp; View Scorecard
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default PYQPracticeWorkspace;

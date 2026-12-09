@@ -104,12 +104,12 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
     <div className="space-y-5 text-sm">
       
       {/* 0. Exam Quick Presets */}
-      <div className="bg-blue-50/70 border border-blue-200 rounded-xl p-3">
-        <div className="flex items-center gap-1.5 text-blue-900 font-extrabold text-xs mb-2">
-          <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+      <div className="bg-indigo-50/70 border border-indigo-200/80 rounded-xl p-3">
+        <div className="flex items-center gap-1.5 text-[#1E1B4B] font-extrabold text-xs mb-2">
+          <Sparkles className="w-3.5 h-3.5 text-[#C2410C]" />
           Quick Exam Presets
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-2 gap-1.5">
           {[
             { id: 'neet', label: 'NEET (180 Qs)' },
             { id: 'jee', label: 'JEE Main (75 Qs)' },
@@ -120,7 +120,7 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
               key={preset.id}
               type="button"
               onClick={() => applyExamPreset(preset.id as any)}
-              className="px-2 py-1.5 bg-white border border-blue-200 hover:border-blue-400 text-blue-800 rounded-lg text-xs font-bold transition-all shadow-2xs hover:bg-blue-50 text-center cursor-pointer"
+              className="px-2.5 py-1.5 bg-white border border-indigo-200/80 hover:border-[#1E1B4B] text-[#1E1B4B] rounded-lg text-xs font-bold transition-all shadow-2xs hover:bg-indigo-50 text-center whitespace-nowrap cursor-pointer"
             >
               {preset.label}
             </button>
@@ -141,8 +141,8 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
               onClick={() => onChange({ questionsCount: q })}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
                 config.questionsCount === q
-                  ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                  : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
+                  ? 'bg-[#1E1B4B] text-white border-[#1E1B4B] shadow-xs'
+                  : 'bg-white text-slate-700 border-slate-300 hover:border-indigo-300'
               }`}
             >
               {q}
@@ -150,7 +150,7 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
           ))}
 
           {/* Custom count input */}
-          <div className="flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1 focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-600">
+          <div className="flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1 focus-within:ring-2 focus-within:ring-[#1E1B4B]/20 focus-within:border-[#1E1B4B]">
             <span className="text-xs text-slate-500 font-semibold">Custom:</span>
             <input
               type="number"
@@ -176,7 +176,7 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
             max="1000"
             value={config.startingQuestionNumber || 1}
             onChange={(e) => onChange({ startingQuestionNumber: Math.max(1, parseInt(e.target.value, 10) || 1) })}
-            className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+            className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
           />
           <p className="text-[10px] text-slate-500 mt-1">Useful for Paper-II or Multi-part booklets</p>
         </div>
@@ -188,7 +188,7 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
           <select
             value={config.gridDensity || 'standard'}
             onChange={(e) => onChange({ gridDensity: e.target.value as any })}
-            className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 cursor-pointer"
+            className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B] cursor-pointer"
           >
             <option value="compact">Compact (Recommended for &gt;100 Qs)</option>
             <option value="standard">Standard (Balanced fit)</option>
@@ -211,8 +211,8 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
               onClick={() => handleOptionCountChange(opt)}
               className={`w-11 h-8 rounded-lg text-xs font-bold border transition-all cursor-pointer flex items-center justify-center ${
                 config.optionsCount === opt
-                  ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                  : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
+                  ? 'bg-[#1E1B4B] text-white border-[#1E1B4B] shadow-xs'
+                  : 'bg-white text-slate-700 border-slate-300 hover:border-indigo-300'
               }`}
             >
               {opt}
@@ -231,7 +231,7 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
             <button
               type="button"
               onClick={() => setLabelPreset('alpha')}
-              className="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer"
+              className="text-[11px] font-bold text-[#1E1B4B] hover:underline cursor-pointer"
             >
               A, B, C...
             </button>
@@ -239,7 +239,7 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
             <button
               type="button"
               onClick={() => setLabelPreset('numeric')}
-              className="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer"
+              className="text-[11px] font-bold text-[#1E1B4B] hover:underline cursor-pointer"
             >
               1, 2, 3...
             </button>
@@ -258,7 +258,7 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
                 updated[i] = e.target.value.toUpperCase();
                 onChange({ optionLabels: updated });
               }}
-              className="w-10 h-8 text-center text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+              className="w-10 h-8 text-center text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
             />
           ))}
         </div>
@@ -284,8 +284,8 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
               onClick={() => onChange({ layoutColumns: col.id as any })}
               className={`py-1.5 px-2 rounded-lg text-xs font-bold border transition-all text-center cursor-pointer ${
                 config.layoutColumns === col.id
-                  ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                  : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
+                  ? 'bg-[#1E1B4B] text-white border-[#1E1B4B] shadow-xs'
+                  : 'bg-white text-slate-700 border-slate-300 hover:border-indigo-300'
               }`}
             >
               {col.label}
@@ -312,8 +312,8 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
               onClick={() => onChange({ numberingStyle: style.id as any })}
               className={`py-1.5 px-1 rounded-lg text-xs font-bold border transition-all text-center cursor-pointer ${
                 config.numberingStyle === style.id
-                  ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                  : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
+                  ? 'bg-[#1E1B4B] text-white border-[#1E1B4B] shadow-xs'
+                  : 'bg-white text-slate-700 border-slate-300 hover:border-indigo-300'
               }`}
             >
               {style.label}
@@ -357,7 +357,7 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
                   type="button"
                   onClick={() => onChange({ [item.key]: !isEnabled } as any)}
                   className={`w-10 h-5.5 rounded-full transition-colors relative cursor-pointer ${
-                    isEnabled ? 'bg-blue-600' : 'bg-slate-300'
+                    isEnabled ? 'bg-[#1E1B4B]' : 'bg-slate-300'
                   }`}
                 >
                   <span

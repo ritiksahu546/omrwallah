@@ -79,7 +79,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
                 type="button"
                 disabled={isDownloading}
                 onClick={onDownloadPdf}
-                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2 bg-[#C2410C] hover:bg-[#9A3412] disabled:opacity-60 text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 {isDownloading ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -93,7 +93,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
               <button
                 type="button"
                 onClick={onStartPractice}
-                className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2 bg-[#1E1B4B] hover:bg-[#312E81] text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5" />
                 <span>Start Online Practice</span>
@@ -103,7 +103,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
               <button
                 type="button"
                 onClick={onCustomize}
-                className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold text-xs rounded-xl transition-colors flex items-center gap-1 cursor-pointer"
+                className="px-3 py-2 bg-white hover:bg-indigo-50/70 text-[#1E1B4B] border border-slate-300 hover:border-indigo-300 font-bold text-xs rounded-xl transition-colors flex items-center gap-1 cursor-pointer"
               >
                 <span>Customize</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -130,7 +130,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
         {/* Modal Footer */}
         <div className="px-4 sm:px-6 py-3 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
           <div className="flex flex-wrap items-center gap-4">
-            <span className="flex items-center gap-1 font-semibold text-emerald-700">
+            <span className="flex items-center gap-1 font-semibold text-[#1E1B4B]">
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>Black &amp; White A4 Print Ready</span>
             </span>

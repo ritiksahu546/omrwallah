@@ -112,11 +112,11 @@ export const SscOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
         />
 
         <div className="text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">
+          <div className="ow-kicker inline-flex items-center gap-2">
             <Sparkles className="w-3.5 h-3.5" />
             <span>GOVERNMENT EXAM PREP • 100 QUESTIONS • 4 COLUMNS</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
             SSC &amp; State PSC 100-Question OMR Practice Guide
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
@@ -129,7 +129,7 @@ export const SscOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
                   onNavigate('creator');
                 }
               }}
-              className="text-emerald-700 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold hover:underline"
             >
               OMR Sheet Creator
             </a>
@@ -139,7 +139,7 @@ export const SscOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
             <a
               href="/pdfs/omr-sheet-100-questions.pdf"
               download="omr-sheet-100-questions.pdf"
-              className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center gap-2"
+              className="px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center gap-2"
             >
               <span>Download 100Q Practice PDF</span>
               <Download className="w-4 h-4" />
@@ -153,7 +153,7 @@ export const SscOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
                   else onNavigate('creator');
                 }
               }}
-              className="px-6 py-3 bg-white hover:bg-slate-100 text-emerald-700 font-bold text-sm rounded-xl border border-emerald-200 shadow-xs transition"
+              className="px-6 py-3 bg-white hover:bg-indigo-50 text-[#1E1B4B] font-bold text-sm rounded-xl border border-indigo-200 shadow-xs transition"
             >
               Customize 100Q Sheet
             </a>
@@ -185,7 +185,7 @@ export const SscOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               Standard 100-Question Exam Pattern &amp; 4-Column OMR Layout
             </h2>
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-lg">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E1B4B] bg-indigo-50 border border-indigo-200/80 px-3 py-1 rounded-lg">
               <Clock className="w-3.5 h-3.5" />
               <span>60 Mins (SSC Tier-1) • 100 Qs • 200 Marks</span>
             </span>
@@ -208,34 +208,34 @@ export const SscOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-600">
                 <tr>
-                  <td className="py-2.5 px-4 font-bold text-emerald-700">Column 1</td>
+                  <td className="py-2.5 px-4 font-bold text-[#1E1B4B]">Column 1</td>
                   <td className="py-2.5 px-4 font-semibold text-slate-900">Q1 – Q25</td>
                   <td className="py-2.5 px-4">General Intelligence &amp; Reasoning</td>
                   <td className="py-2.5 px-4">25 MCQs</td>
                   <td className="py-2.5 px-4 font-semibold">50 Marks</td>
                 </tr>
                 <tr>
-                  <td className="py-2.5 px-4 font-bold text-emerald-700">Column 2</td>
+                  <td className="py-2.5 px-4 font-bold text-[#1E1B4B]">Column 2</td>
                   <td className="py-2.5 px-4 font-semibold text-slate-900">Q26 – Q50</td>
                   <td className="py-2.5 px-4">General Awareness &amp; Static GK</td>
                   <td className="py-2.5 px-4">25 MCQs</td>
                   <td className="py-2.5 px-4 font-semibold">50 Marks</td>
                 </tr>
                 <tr>
-                  <td className="py-2.5 px-4 font-bold text-emerald-700">Column 3</td>
+                  <td className="py-2.5 px-4 font-bold text-[#1E1B4B]">Column 3</td>
                   <td className="py-2.5 px-4 font-semibold text-slate-900">Q51 – Q75</td>
                   <td className="py-2.5 px-4">Quantitative Aptitude</td>
                   <td className="py-2.5 px-4">25 MCQs</td>
                   <td className="py-2.5 px-4 font-semibold">50 Marks</td>
                 </tr>
                 <tr>
-                  <td className="py-2.5 px-4 font-bold text-emerald-700">Column 4</td>
+                  <td className="py-2.5 px-4 font-bold text-[#1E1B4B]">Column 4</td>
                   <td className="py-2.5 px-4 font-semibold text-slate-900">Q76 – Q100</td>
                   <td className="py-2.5 px-4">English Comprehension</td>
                   <td className="py-2.5 px-4">25 MCQs</td>
                   <td className="py-2.5 px-4 font-semibold">50 Marks</td>
                 </tr>
-                <tr className="bg-emerald-50/60 font-bold text-slate-900">
+                <tr className="bg-indigo-50/60 font-bold text-slate-900">
                   <td className="py-3 px-4" colSpan={2}>Total (Tier-1 Format)</td>
                   <td className="py-3 px-4">4 Balanced Sections (60 Minutes)</td>
                   <td className="py-3 px-4">100 MCQs</td>
@@ -247,22 +247,22 @@ export const SscOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <span className="text-xs font-bold text-emerald-700 uppercase">Column 1 (Q1–25)</span>
+              <span className="text-xs font-bold text-[#1E1B4B] uppercase">Column 1 (Q1–25)</span>
               <h3 className="font-bold text-slate-900 text-base">General Intelligence &amp; Reasoning</h3>
               <p className="text-xs text-slate-600">Analogy, number series, syllogism, coding-decoding, and mirror/paper-folding figures.</p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <span className="text-xs font-bold text-emerald-700 uppercase">Column 2 (Q26–50)</span>
+              <span className="text-xs font-bold text-[#1E1B4B] uppercase">Column 2 (Q26–50)</span>
               <h3 className="font-bold text-slate-900 text-base">General Awareness &amp; GS</h3>
               <p className="text-xs text-slate-600">Indian Polity, History, Geography, Economy, General Science, and Current Affairs.</p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <span className="text-xs font-bold text-emerald-700 uppercase">Column 3 (Q51–75)</span>
+              <span className="text-xs font-bold text-[#1E1B4B] uppercase">Column 3 (Q51–75)</span>
               <h3 className="font-bold text-slate-900 text-base">Quantitative Aptitude</h3>
               <p className="text-xs text-slate-600">Percentage, ratio, profit &amp; loss, geometry, trigonometry, mensuration, and DI.</p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <span className="text-xs font-bold text-emerald-700 uppercase">Column 4 (Q76–100)</span>
+              <span className="text-xs font-bold text-[#1E1B4B] uppercase">Column 4 (Q76–100)</span>
               <h3 className="font-bold text-slate-900 text-base">English / State Language</h3>
               <p className="text-xs text-slate-600">Cloze test, error spotting, active-passive voice, idioms, and vocabulary comprehension.</p>
             </div>
@@ -272,7 +272,7 @@ export const SscOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
         {/* Marking Schemes Across SSC & State PSC Exams */}
         <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5">
           <div className="flex items-center gap-2.5">
-            <Calculator className="w-5 h-5 text-emerald-600" />
+            <Calculator className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               Marking Scheme Comparison: SSC Tier-1, SSC Tier-2 &amp; State PSC Prelims
             </h2>
@@ -337,7 +337,7 @@ export const SscOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
         {/* 60-Minute Speed Plan & Offline OMR Tips */}
         <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5">
           <div className="flex items-center gap-2.5">
-            <ClipboardCheck className="w-5 h-5 text-emerald-600" />
+            <ClipboardCheck className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               60-Minute Pacing Plan &amp; Offline OMR Filling Best Practices
             </h2>
@@ -362,9 +362,9 @@ export const SscOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
             </div>
           </div>
 
-          <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-xl text-xs sm:text-sm text-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-4 bg-indigo-50/70 border border-indigo-200/80 rounded-xl text-xs sm:text-sm text-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-2">
-              <Printer className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+              <Printer className="w-4 h-4 text-[#1E1B4B] shrink-0 mt-0.5" />
               <span>
                 Need 150-question sheets for UPPSC, BPSC, or teacher recruitment exams? Explore our{' '}
                 <a
@@ -375,7 +375,7 @@ export const SscOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
                       onNavigate('ctet-omr-sheet');
                     }
                   }}
-                  className="text-emerald-800 font-bold hover:underline"
+                  className="text-[#1E1B4B] font-bold hover:underline"
                 >
                   150-Question CTET / TET OMR Guide
                 </a>{' '}
@@ -388,20 +388,20 @@ export const SscOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
                       onNavigate('templates');
                     }
                   }}
-                  className="text-emerald-800 font-bold hover:underline"
+                  className="text-[#1E1B4B] font-bold hover:underline"
                 >
                   Free OMR Templates Library
                 </a>
                 .
               </span>
             </div>
-            <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 hidden sm:block" />
+            <CheckCircle2 className="w-5 h-5 text-[#1E1B4B] shrink-0 hidden sm:block" />
           </div>
         </section>
 
         <section className="space-y-4">
           <div className="flex items-center gap-2">
-            <HelpCircle className="w-5 h-5 text-emerald-600" />
+            <HelpCircle className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               Frequently Asked Questions About SSC &amp; State PSC OMR Sheets
             </h2>
@@ -424,9 +424,9 @@ export const SscOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
           onNavigate={onNavigate}
         />
 
-        <div className="p-6 sm:p-8 bg-emerald-700 rounded-2xl text-white text-center space-y-4 shadow-md">
-          <h2 className="text-2xl sm:text-3xl font-black">Get Your Free 100-Question OMR Sheet Now</h2>
-          <p className="text-sm sm:text-base text-emerald-100 max-w-xl mx-auto">
+        <div className="ow-card bg-indigo-50/60 border-indigo-200/80 p-6 sm:p-8 text-center space-y-4">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Get Your Free 100-Question OMR Sheet Now</h2>
+          <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto">
             100% free black-and-white A4 vector PDF download without watermarks, or customize headers and 5-option grids in our Creator.
           </p>
           <a
@@ -438,7 +438,7 @@ export const SscOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
                 else onNavigate('creator');
               }
             }}
-            className="inline-block px-6 py-3 bg-white text-emerald-800 hover:bg-emerald-50 font-bold text-sm rounded-xl transition shadow-xs"
+            className="inline-block px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-sm rounded-xl transition shadow-xs"
           >
             Open 100Q Template
           </a>

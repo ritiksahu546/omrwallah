@@ -135,7 +135,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 w-full max-w-full overflow-x-hidden">
+    <div className="ow-container py-6 sm:py-8 lg:py-10 space-y-8 w-full min-w-0 box-border overflow-x-hidden">
       <Breadcrumbs
         items={[
           { label: 'Home', route: 'home', path: '/' },
@@ -146,8 +146,8 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
 
       {/* Top Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 w-full">
-        <div className="min-w-0 space-y-1.5">
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight">
+        <div className="min-w-0 space-y-2">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight">
             Free Printable OMR Sheet Templates Library
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 max-w-3xl leading-relaxed">
@@ -160,7 +160,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                   onNavigate('omr-sheet-pdf');
                 }
               }}
-              className="text-blue-600 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold hover:text-[#312E81] hover:underline"
             >
               Blank OMR Sheet PDF Downloads
             </a>
@@ -177,13 +177,13 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
             aria-label="Search OMR sheet templates"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 shadow-2xs"
+            className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B] shadow-2xs"
           />
         </div>
       </div>
 
       {/* Exam-wise & Question-count Filter Controls */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-2xs space-y-3">
+      <div className="ow-card p-4 sm:p-5 space-y-3.5">
         {/* Exam Filters */}
         <div className="space-y-1.5">
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
@@ -197,8 +197,8 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                 onClick={() => setSelectedExam(exam)}
                 className={`px-3 py-1.5 text-xs font-bold rounded-xl border transition-all whitespace-nowrap cursor-pointer ${
                   selectedExam === exam
-                    ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-400'
+                    ? 'bg-[#1E1B4B] text-white border-[#1E1B4B] shadow-xs'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-300 hover:text-[#1E1B4B]'
                 }`}
               >
                 {exam}
@@ -208,7 +208,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
         </div>
 
         {/* Question Count Filters */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2.5 border-t border-slate-100">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mr-1 shrink-0">
               Questions:
@@ -220,8 +220,8 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                 onClick={() => setSelectedCount(cnt.id)}
                 className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition-all whitespace-nowrap cursor-pointer ${
                   selectedCount === cnt.id
-                    ? 'bg-slate-900 text-white border-slate-900'
-                    : 'bg-white text-slate-700 border-slate-300 hover:border-slate-500'
+                    ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
+                    : 'bg-white text-slate-700 border-slate-300 hover:border-indigo-300 hover:text-[#1E1B4B]'
                 }`}
               >
                 {cnt.label}
@@ -229,7 +229,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
             ))}
           </div>
 
-          <div className="text-xs font-semibold text-slate-500 shrink-0">
+          <div className="text-xs font-semibold text-slate-500 shrink-0 ow-tabular">
             Showing <strong className="text-slate-900">{filteredTemplates.length}</strong> of{' '}
             {TEMPLATES_DATA.length} templates
           </div>
@@ -237,7 +237,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
       </div>
 
       {/* Unofficial Practice Notice */}
-      <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2.5 text-amber-950 text-xs">
+      <div className="p-4 bg-amber-50/80 border border-amber-200 rounded-xl flex items-start gap-2.5 text-amber-950 text-xs">
         <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
         <p>
           <strong>Unofficial Practice Templates:</strong> Exam-specific OMR templates (CTET, NEET, UPSC, MPPSC, UPTET, MP TET, REET) are unofficial educational practice formats based on published exam patterns. OMRWallah is not affiliated with CBSE, NTA, UPSC, MPPSC, RBSE, or any government exam board.
@@ -246,7 +246,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
 
       {/* Templates Grid */}
       {filteredTemplates.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-2">
+        <div className="ow-card p-8 text-center space-y-2.5">
           <p className="text-sm font-bold text-slate-800">No templates match your filter.</p>
           <p className="text-xs text-slate-500">
             Clear your search or reset filters to view all {TEMPLATES_DATA.length} printable OMR templates.
@@ -258,7 +258,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
               setSelectedCount('all');
               setSearchQuery('');
             }}
-            className="mt-2 px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 cursor-pointer"
+            className="mt-2 ow-btn-primary px-4 py-2 text-xs"
           >
             Reset All Filters
           </button>
@@ -271,14 +271,14 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
             return (
               <article
                 key={tmpl.id}
-                className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col justify-between group"
+                className="ow-card-interactive overflow-hidden flex flex-col justify-between group"
               >
                 {/* Sheet Visual Preview */}
                 <div className="p-4 bg-slate-100/75 border-b border-slate-200 flex justify-center items-center h-64 overflow-hidden relative">
                   <button
                     type="button"
                     onClick={() => setPreviewTemplate(tmpl)}
-                    className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-sm transition-transform group-hover:scale-[1.03]"
+                    className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1E1B4B] rounded-sm transition-transform group-hover:scale-[1.03]"
                     aria-label={`Preview full A4 layout for ${tmpl.name}`}
                     title={`Click to preview full A4 sheet for ${tmpl.name}`}
                   >
@@ -302,7 +302,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                     )}
 
                     {tmpl.badge && (
-                      <span className="text-[10px] font-black uppercase tracking-wider bg-white text-blue-700 border border-blue-200 px-2 py-0.5 rounded-md shadow-2xs">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider bg-indigo-50 text-[#1E1B4B] border border-indigo-200/80 px-2 py-0.5 rounded-md shadow-2xs">
                         {tmpl.badge}
                       </span>
                     )}
@@ -317,10 +317,10 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                 <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                   <div>
                     <div className="flex items-start justify-between gap-2 mb-1.5">
-                      <h2 className="font-extrabold text-base text-slate-900 leading-snug">
+                      <h2 className="font-bold text-base text-slate-900 leading-snug">
                         {tmpl.name}
                       </h2>
-                      <span className="text-xs font-black px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 shrink-0">
+                      <span className="text-xs font-extrabold px-2 py-0.5 rounded-md bg-indigo-50 text-[#1E1B4B] border border-indigo-200/80 shrink-0 ow-tabular">
                         {tmpl.questions} Qs
                       </span>
                     </div>
@@ -342,7 +342,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                             sourcePage: 'templates',
                           })
                         }
-                        className="py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="py-2.5 px-3 bg-[#C2410C] hover:bg-[#9A3412] disabled:opacity-60 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         {isThisDownloading ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -355,7 +355,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                       <button
                         type="button"
                         onClick={() => handleLaunchPractice(tmpl)}
-                        className="py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="py-2.5 px-3 bg-[#1E1B4B] hover:bg-[#312E81] text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <Play className="w-3.5 h-3.5" />
                         <span>Start Practice</span>
@@ -367,7 +367,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                       <button
                         type="button"
                         onClick={() => setPreviewTemplate(tmpl)}
-                        className="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl border border-slate-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="py-2 px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs rounded-xl border border-slate-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>Preview A4</span>
@@ -381,9 +381,9 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                             onSelectTemplate(tmpl.id);
                           }
                         }}
-                        className="py-2 px-3 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs rounded-xl border border-slate-300 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="py-2 px-3 bg-white hover:bg-indigo-50/70 text-[#1E1B4B] font-bold text-xs rounded-xl border border-slate-300 hover:border-indigo-300 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                       >
-                        <Sliders className="w-3.5 h-3.5 text-blue-600" />
+                        <Sliders className="w-3.5 h-3.5 text-[#1E1B4B]" />
                         <span>Customize</span>
                         <ArrowRight className="w-3 h-3" />
                       </a>
@@ -397,9 +397,9 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
       )}
 
       {/* Template Comparison Summary Table */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5 mt-8">
+      <section className="ow-card p-6 sm:p-8 space-y-5 mt-8">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-blue-600 text-xs font-bold uppercase tracking-wider">
+          <div className="ow-kicker inline-flex items-center gap-1.5">
             <Layers className="w-3.5 h-3.5" />
             <span>Template Specifications</span>
           </div>
@@ -416,7 +416,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                   onNavigate('creator');
                 }
               }}
-              className="text-blue-600 font-bold hover:underline"
+              className="text-[#1E1B4B] font-bold hover:text-[#312E81] hover:underline"
             >
               Custom OMR Sheet Creator
             </a>{' '}
@@ -424,8 +424,13 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
           </p>
         </div>
 
-        <div className="overflow-x-auto border border-slate-200 rounded-xl">
-          <table className="w-full text-left border-collapse text-xs">
+        <div className="space-y-2 min-w-0">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 md:hidden">
+            <span>Compare all 7 columns</span>
+            <span className="text-[#1E1B4B]">Swipe table horizontally →</span>
+          </div>
+          <div className="w-full overflow-x-auto border border-slate-200 rounded-xl touch-pan-x">
+            <table className="w-full min-w-[740px] text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
                 <th className="py-2.5 px-3">Template Name</th>
@@ -465,6 +470,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
               })}
             </tbody>
           </table>
+          </div>
         </div>
 
         {/* Internal Links Hub */}
@@ -481,7 +487,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                     onNavigate('ctet-omr-sheet');
                   }
                 }}
-                className="text-blue-600 font-semibold hover:underline"
+                className="text-[#1E1B4B] font-semibold hover:underline"
               >
                 CTET (150Q Paper 1 &amp; 2)
               </a>
@@ -494,7 +500,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                     onNavigate('neet-omr-sheet');
                   }
                 }}
-                className="text-blue-600 font-semibold hover:underline"
+                className="text-[#1E1B4B] font-semibold hover:underline"
               >
                 NEET UG
               </a>
@@ -507,7 +513,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                     onNavigate('jee-omr-sheet');
                   }
                 }}
-                className="text-blue-600 font-semibold hover:underline"
+                className="text-[#1E1B4B] font-semibold hover:underline"
               >
                 JEE Main
               </a>
@@ -520,7 +526,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                     onNavigate('ssc-omr-sheet');
                   }
                 }}
-                className="text-blue-600 font-semibold hover:underline"
+                className="text-[#1E1B4B] font-semibold hover:underline"
               >
                 SSC &amp; State PSC
               </a>
@@ -533,7 +539,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                     onNavigate('cuet-omr-sheet');
                   }
                 }}
-                className="text-blue-600 font-semibold hover:underline"
+                className="text-[#1E1B4B] font-semibold hover:underline"
               >
                 CUET (50Q)
               </a>
@@ -553,7 +559,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                     onNavigate('omr-sheet-pdf');
                   }
                 }}
-                className="text-blue-600 font-semibold hover:underline"
+                className="text-[#1E1B4B] font-semibold hover:underline"
               >
                 OMR Sheet PDF Download
               </a>{' '}
@@ -566,7 +572,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                     onNavigate('omr-sheet-for-schools');
                   }
                 }}
-                className="text-blue-600 font-semibold hover:underline"
+                className="text-[#1E1B4B] font-semibold hover:underline"
               >
                 OMR for Schools
               </a>{' '}
@@ -579,7 +585,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                     onNavigate('omr-sheet-for-coaching');
                   }
                 }}
-                className="text-blue-600 font-semibold hover:underline"
+                className="text-[#1E1B4B] font-semibold hover:underline"
               >
                 OMR for Coaching
               </a>
@@ -599,7 +605,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                     onNavigate('online-omr-sheet');
                   }
                 }}
-                className="text-blue-600 font-semibold hover:underline"
+                className="text-[#1E1B4B] font-semibold hover:underline"
               >
                 Online OMR Sheet Simulator
               </a>{' '}
@@ -612,7 +618,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                     onNavigate('practice');
                   }
                 }}
-                className="text-blue-600 font-semibold hover:underline"
+                className="text-[#1E1B4B] font-semibold hover:underline"
               >
                 Practice Portal
               </a>
