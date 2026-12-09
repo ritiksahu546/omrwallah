@@ -221,6 +221,25 @@ service cloud.firestore {
       allow create, update, delete: if isSuperAdmin();
     }
 
+    // Mock Tests catalog: public reads for published mocks; super_admin manages drafts/publishing
+    match /mockTests/{mockTestId} {
+      allow get, list: if resource.data.status == 'published' || isSuperAdmin();
+      allow create, update: if isSuperAdmin()
+                            && isValidId(mockTestId)
+                            && incoming().title is string && incoming().title.size() > 0 && incoming().title.size() <= 200
+                            && isValidStatus(incoming().status);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /mocks/{mockId} {
+      allow get, list: if resource.data.status == 'published' || isSuperAdmin();
+      allow create, update: if isSuperAdmin()
+                            && isValidId(mockId)
+                            && incoming().title is string && incoming().title.size() > 0 && incoming().title.size() <= 200
+                            && isValidStatus(incoming().status);
+      allow delete: if isSuperAdmin();
+    }
+
     // =========================================================================
     // 4. Student Private Examination State (attempts, results, bookmarks)
     // =========================================================================

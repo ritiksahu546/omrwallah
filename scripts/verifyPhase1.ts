@@ -232,7 +232,7 @@ function runCatalogAndConfigChecks() {
       PLATFORM_CONFIG.paymentsEnabled === false &&
       PLATFORM_CONFIG.institutesEnabled === false &&
       PLATFORM_CONFIG.physicalScannerEnabled === false &&
-      PLATFORM_CONFIG.useIsolatedAdminTestAdapter === true,
+      PLATFORM_CONFIG.useIsolatedAdminTestAdapter === false,
     'PLATFORM_CONFIG flags verified'
   );
 

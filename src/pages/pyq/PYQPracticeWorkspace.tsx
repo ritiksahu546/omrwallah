@@ -34,6 +34,7 @@ import {
   saveActivePYQSession,
   saveUnifiedPYQResult,
 } from '../../services/pyqDataService';
+import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
 import {
   evaluatePaperAttempt,
   formatDurationSeconds,
@@ -70,11 +71,16 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
 }) => {
   const authCtx = useOptionalAuth();
   const ownerScope = resolveOwnerScope(authCtx?.user?.uid);
+  const [cmsVersion, setCmsVersion] = useState<number>(0);
+
+  useEffect(() => {
+    return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
+  }, []);
 
   // Published paper resolved strictly to immutable published snapshot
   const publishedPaper = useMemo(
     () => (mode === 'published' && examSlug && paperSlug ? getPublishedPYQPaperBySlug(examSlug, paperSlug) : null),
-    [mode, examSlug, paperSlug]
+    [mode, examSlug, paperSlug, cmsVersion]
   );
 
   // Student-Owned Local PDF Practice state (strictly in-memory — NEVER uploaded)

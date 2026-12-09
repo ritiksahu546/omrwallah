@@ -34,6 +34,7 @@ import {
   saveActiveCBTSession,
   saveUnifiedCBTResult,
 } from '../../services/cbtDataService';
+import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
 import {
   evaluateCBTAttempt,
   formatDurationSeconds,
@@ -191,10 +192,15 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
 }) => {
   const authCtx = useOptionalAuth();
   const ownerScope = resolveOwnerScope(authCtx?.user?.uid);
+  const [cmsVersion, setCmsVersion] = useState<number>(0);
+
+  useEffect(() => {
+    return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
+  }, []);
 
   const paper: CBTPaperRecord | null = useMemo(
     () => (overridePaper !== undefined ? overridePaper : getPublishedCBTPaperBySlug(examSlug, paperSlug)),
-    [overridePaper, examSlug, paperSlug]
+    [overridePaper, examSlug, paperSlug, cmsVersion]
   );
 
   // Stage: resume_prompt | instructions | active | result

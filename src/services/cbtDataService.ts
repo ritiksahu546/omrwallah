@@ -10,6 +10,12 @@ import { UnifiedAttemptResult } from '../types/pyq';
 import { DEMO_SSC_CBT_PAPER_RECORD } from '../data/demoCbtPaper';
 import { appendAuditLog, slugifyText } from './adminDataService';
 import { validatePaperRightsAuthorization } from '../utils/unifiedScoringEngine';
+import {
+  getCachedCBTPapers,
+  setCachedCBTPapers,
+  writePaperToFirestore,
+  deletePaperFromFirestore,
+} from './cmsFirestoreService';
 
 export const CBT_STORAGE_KEYS = {
   papers: 'omrwallah_v23_isolated_cbt_papers',
@@ -85,7 +91,7 @@ export function snapshotQuestionForCBTPaper(
 
 export function listAllCBTPapers(): CBTPaperRecord[] {
   ensureDemoCbtSeeded();
-  const rows = readJson<CBTPaperRecord[]>(CBT_STORAGE_KEYS.papers, [DEMO_SSC_CBT_PAPER_RECORD]);
+  const rows = getCachedCBTPapers();
   return [...rows].sort(
     (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
   );
@@ -362,7 +368,13 @@ export function saveCBTPaperDraft(
     ? papers.map((p) => (p.id === record.id ? record : p))
     : [record, ...papers];
 
-  writeJson(CBT_STORAGE_KEYS.papers, next);
+  setCachedCBTPapers(next);
+
+  // Persist to Firestore backend
+  writePaperToFirestore(record, actor).catch((err) => {
+    console.warn('Firestore CBT paper draft write failed:', err);
+  });
+
   appendAuditLog({
     actorUid: actor.uid,
     actorEmail: actor.email,
@@ -437,10 +449,13 @@ export function publishCBTPaper(
     updatedAt: now,
   };
 
-  writeJson(
-    CBT_STORAGE_KEYS.papers,
-    papers.map((p) => (p.id === paperId ? updated : p))
-  );
+  const next = papers.map((p) => (p.id === paperId ? updated : p));
+  setCachedCBTPapers(next);
+
+  // Persist published CBT paper and immutable version to Firestore
+  writePaperToFirestore(updated, actor).catch((err) => {
+    console.warn('Firestore CBT paper publish failed:', err);
+  });
 
   appendAuditLog({
     actorUid: actor.uid,
@@ -468,10 +483,14 @@ export function unpublishCBTPaper(
     updatedAt: new Date().toISOString(),
   };
 
-  writeJson(
-    CBT_STORAGE_KEYS.papers,
-    papers.map((p) => (p.id === paperId ? updated : p))
-  );
+  const next = papers.map((p) => (p.id === paperId ? updated : p));
+  setCachedCBTPapers(next);
+
+  // Persist unpublish to Firestore backend
+  writePaperToFirestore(updated, actor).catch((err) => {
+    console.warn('Firestore CBT paper unpublish failed:', err);
+  });
+
   appendAuditLog({
     actorUid: actor.uid,
     actorEmail: actor.email,
@@ -498,10 +517,14 @@ export function archiveCBTPaper(
     updatedAt: new Date().toISOString(),
   };
 
-  writeJson(
-    CBT_STORAGE_KEYS.papers,
-    papers.map((p) => (p.id === paperId ? updated : p))
-  );
+  const next = papers.map((p) => (p.id === paperId ? updated : p));
+  setCachedCBTPapers(next);
+
+  // Persist archive to Firestore backend
+  writePaperToFirestore(updated, actor).catch((err) => {
+    console.warn('Firestore CBT paper archive failed:', err);
+  });
+
   appendAuditLog({
     actorUid: actor.uid,
     actorEmail: actor.email,
@@ -529,10 +552,14 @@ export function deleteDraftCBTPaper(
     };
   }
 
-  writeJson(
-    CBT_STORAGE_KEYS.papers,
-    papers.filter((p) => p.id !== paperId)
-  );
+  const next = papers.filter((p) => p.id !== paperId);
+  setCachedCBTPapers(next);
+
+  // Persist delete to Firestore backend
+  deletePaperFromFirestore(paperId).catch((err) => {
+    console.warn('Firestore CBT paper delete failed:', err);
+  });
+
   appendAuditLog({
     actorUid: actor.uid,
     actorEmail: actor.email,

@@ -15,6 +15,7 @@ import {
   resolveOwnerScope,
 } from './services/studentWorkspaceService';
 import { unifiedResultToTestResult } from './utils/unifiedScoringEngine';
+import { fetchPublishedCMSFromFirestore } from './services/cmsFirestoreService';
 
 import { Navbar } from './components/common/Navbar';
 import { Sidebar } from './components/common/Sidebar';
@@ -448,6 +449,13 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
   }, [ownerScope]);
 
   // Keep '/' accessible when users click the brand logo; AuthModal onSuccess handles post-login redirect to dashboard
+
+  // Initial fetch of published CMS content from Firestore for all public visitors
+  useEffect(() => {
+    fetchPublishedCMSFromFirestore().catch((err) => {
+      console.warn('Initial CMS fetch warning:', err);
+    });
+  }, []);
 
   // When user logs out, redirect account-only settings route to marketing Home page
   // (Dashboard & local test history support Guest Mode with locally saved browser results)

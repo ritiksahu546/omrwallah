@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -15,6 +15,7 @@ import {
   CalendarClock,
 } from 'lucide-react';
 import { getMockScheduleBadge, getPublishedMockTestBySlug } from '../../services/mockTestService';
+import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
 import { MOCK_TYPE_LABELS } from '../../types/mock';
 import { describeDroppedPolicy } from '../../utils/unifiedScoringEngine';
 import { trackEvent } from '../../utils/analytics';
@@ -31,9 +32,15 @@ export const MockTestDetailPage: React.FC<MockTestDetailPageProps> = ({
   mockSlug,
   onNavigate,
 }) => {
+  const [cmsVersion, setCmsVersion] = useState<number>(0);
+
+  useEffect(() => {
+    return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
+  }, []);
+
   const mock = useMemo(
     () => getPublishedMockTestBySlug(examSlug, mockSlug),
-    [examSlug, mockSlug]
+    [examSlug, mockSlug, cmsVersion]
   );
 
   useEffect(() => {

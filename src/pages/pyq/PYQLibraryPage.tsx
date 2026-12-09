@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { listExams } from '../../services/adminDataService';
 import { listPublishedPYQPapers } from '../../services/pyqDataService';
+import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
 import { PYQPaperRecord } from '../../types/pyq';
 
 interface PYQLibraryPageProps {
@@ -37,6 +38,11 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
   const [selectedYear, setSelectedYear] = useState<string>('all');
   const [selectedLanguage, setSelectedLanguage] = useState<string>('All');
   const [page, setPage] = useState<number>(1);
+  const [cmsVersion, setCmsVersion] = useState<number>(0);
+
+  useEffect(() => {
+    return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
+  }, []);
 
   useEffect(() => {
     setSearch(initialSearchQuery);
@@ -48,7 +54,10 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
     setPage(1);
   }, [examSlug]);
 
-  const exams = useMemo(() => listExams().filter((e) => e.status === 'published'), []);
+  const exams = useMemo(
+    () => listExams().filter((e) => e.status === 'published'),
+    [cmsVersion]
+  );
   const activeExam = useMemo(
     () => (examSlug ? exams.find((e) => e.slug === examSlug) || null : null),
     [exams, examSlug]
@@ -57,7 +66,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
   // Strictly read ONLY published papers resolved to immutable snapshots
   const allPublished = useMemo(
     () => listPublishedPYQPapers(examSlug ? { examSlug } : undefined),
-    [examSlug]
+    [examSlug, cmsVersion]
   );
 
   const availableYears = useMemo(() => {

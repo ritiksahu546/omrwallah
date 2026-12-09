@@ -201,6 +201,28 @@
         "updatedAt": { "type": "string", "description": "ISO timestamp" }
       }
     },
+    "MockTest": {
+      "collection": "mockTests",
+      "fields": {
+        "id": { "type": "string", "description": "Unique mock test ID" },
+        "title": { "type": "string", "description": "Mock test title" },
+        "examId": { "type": "string", "description": "Linked exam ID" },
+        "examSlug": { "type": "string", "description": "Linked exam slug" },
+        "categoryId": { "type": "string", "description": "Linked category ID" },
+        "slug": { "type": "string", "description": "Unique URL slug" },
+        "mockType": { "type": "string", "description": "full_length | subject_wise | chapter_wise | topic_wise | daily_practice" },
+        "status": { "type": "string", "description": "published | draft | archived" },
+        "questionCount": { "type": "number", "description": "Number of questions" },
+        "totalMarks": { "type": "number", "description": "Maximum marks" },
+        "durationMinutes": { "type": "number", "description": "Duration in minutes" },
+        "marksPerCorrect": { "type": "number", "description": "Marks for correct response" },
+        "negativeMarks": { "type": "number", "description": "Penalty for incorrect response" },
+        "currentVersion": { "type": "number", "description": "Current version number" },
+        "publishedVersionNumber": { "type": "number", "description": "Published version number" },
+        "createdAt": { "type": "string", "description": "ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp" }
+      }
+    },
     "StudentAttempt": {
       "collection": "attempts",
       "fields": {

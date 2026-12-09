@@ -8,6 +8,12 @@ import {
 } from '../types/cbt';
 import { DEMO_SSC_QUESTION_BANK_SEED } from '../data/demoCbtPaper';
 import { appendAuditLog } from './adminDataService';
+import {
+  getCachedQuestions,
+  setCachedQuestions,
+  writeQuestionToFirestore,
+  deleteQuestionFromFirestore,
+} from './cmsFirestoreService';
 
 export const QUESTION_BANK_STORAGE_KEYS = {
   questions: 'omrwallah_v23_isolated_question_bank',
@@ -60,10 +66,7 @@ export function listQuestions(filters?: {
   search?: string;
 }): QuestionBankRecord[] {
   ensureQuestionBankSeeded();
-  const rows = readJson<QuestionBankRecord[]>(
-    QUESTION_BANK_STORAGE_KEYS.questions,
-    DEMO_SSC_QUESTION_BANK_SEED
-  );
+  const rows = getCachedQuestions();
 
   const sorted = [...rows].sort(
     (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
@@ -159,7 +162,13 @@ export function saveQuestion(
     ? all.map((q) => (q.id === record.id ? record : q))
     : [record, ...all];
 
-  writeJson(QUESTION_BANK_STORAGE_KEYS.questions, next);
+  setCachedQuestions(next);
+
+  // Persist to Firestore backend
+  writeQuestionToFirestore(record, actor).catch((err) => {
+    console.warn('Firestore question write failed:', err);
+  });
+
   appendAuditLog({
     actorUid: actor.uid,
     actorEmail: actor.email,
@@ -188,10 +197,14 @@ export function updateQuestionStatus(
     updatedByUid: actor.uid,
   };
 
-  writeJson(
-    QUESTION_BANK_STORAGE_KEYS.questions,
-    all.map((q) => (q.id === id ? updated : q))
-  );
+  const next = all.map((q) => (q.id === id ? updated : q));
+  setCachedQuestions(next);
+
+  // Persist to Firestore backend
+  writeQuestionToFirestore(updated, actor).catch((err) => {
+    console.warn('Firestore question status update failed:', err);
+  });
+
   appendAuditLog({
     actorUid: actor.uid,
     actorEmail: actor.email,
@@ -212,10 +225,14 @@ export function deleteQuestion(
   const target = all.find((q) => q.id === id);
   if (!target) return false;
 
-  writeJson(
-    QUESTION_BANK_STORAGE_KEYS.questions,
-    all.filter((q) => q.id !== id)
-  );
+  const next = all.filter((q) => q.id !== id);
+  setCachedQuestions(next);
+
+  // Persist delete to Firestore backend
+  deleteQuestionFromFirestore(id).catch((err) => {
+    console.warn('Firestore question delete failed:', err);
+  });
+
   appendAuditLog({
     actorUid: actor.uid,
     actorEmail: actor.email,
@@ -264,7 +281,13 @@ export function commitQuestionImportBatch(params: {
     };
   });
 
-  writeJson(QUESTION_BANK_STORAGE_KEYS.questions, [...inserted, ...existing]);
+  const next = [...inserted, ...existing];
+  setCachedQuestions(next);
+
+  // Persist imported questions to Firestore
+  for (const q of inserted) {
+    writeQuestionToFirestore(q, params.actor).catch(() => {});
+  }
 
   const batch: BulkImportBatchRecord = {
     id: batchId,
@@ -358,7 +381,10 @@ export function rollbackLastQuestionImportBatch(
   );
   const removedCount = existing.length - remaining.length;
 
-  writeJson(QUESTION_BANK_STORAGE_KEYS.questions, remaining);
+  setCachedQuestions(remaining);
+  for (const id of removeSet) {
+    deleteQuestionFromFirestore(id).catch(() => {});
+  }
 
   const now = new Date().toISOString();
   const nextBatches = batches.map((b) =>

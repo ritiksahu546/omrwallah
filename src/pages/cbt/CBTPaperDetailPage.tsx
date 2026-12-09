@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -14,6 +14,7 @@ import {
   Info,
 } from 'lucide-react';
 import { getPublishedCBTPaperBySlug } from '../../services/cbtDataService';
+import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
 import { describeDroppedPolicy } from '../../utils/unifiedScoringEngine';
 import { trackEvent } from '../../utils/analytics';
 import { BookmarkButton } from '../../components/common/BookmarkButton';
@@ -29,9 +30,15 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
   paperSlug,
   onNavigate,
 }) => {
+  const [cmsVersion, setCmsVersion] = useState<number>(0);
+
+  useEffect(() => {
+    return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
+  }, []);
+
   const paper = useMemo(
     () => getPublishedCBTPaperBySlug(examSlug, paperSlug),
-    [examSlug, paperSlug]
+    [examSlug, paperSlug, cmsVersion]
   );
 
   useEffect(() => {

@@ -22,6 +22,7 @@ import {
   getMockScheduleBadge,
   listPublishedMockTests,
 } from '../../services/mockTestService';
+import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
 import { AdminMockTestType, MOCK_TYPE_LABELS } from '../../types/mock';
 
 interface MockTestsLibraryPageProps {
@@ -50,6 +51,11 @@ export const MockTestsLibraryPage: React.FC<MockTestsLibraryPageProps> = ({
   const [subjectFilter, setSubjectFilter] = useState<string>('All');
   const [mockTypeFilter, setMockTypeFilter] = useState<AdminMockTestType | 'all'>('all');
   const [page, setPage] = useState(1);
+  const [cmsVersion, setCmsVersion] = useState<number>(0);
+
+  useEffect(() => {
+    return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
+  }, []);
 
   useEffect(() => {
     setSearch(initialSearchQuery);
@@ -63,9 +69,12 @@ export const MockTestsLibraryPage: React.FC<MockTestsLibraryPageProps> = ({
 
   const activeExamSlug = examSlug || (selectedExamSlug === 'all' ? undefined : selectedExamSlug);
 
-  const allPublishedMocks = useMemo(() => listPublishedMockTests(), []);
-  const dailyMeta = useMemo(() => getDailyPracticeMock(), []);
-  const exams = useMemo(() => listExams().filter((e) => e.status === 'published'), []);
+  const allPublishedMocks = useMemo(() => listPublishedMockTests(), [cmsVersion]);
+  const dailyMeta = useMemo(() => getDailyPracticeMock(), [cmsVersion]);
+  const exams = useMemo(
+    () => listExams().filter((e) => e.status === 'published'),
+    [cmsVersion]
+  );
   const currentExam = useMemo(
     () => (examSlug ? exams.find((e) => e.slug === examSlug) || null : null),
     [examSlug, exams]
@@ -84,7 +93,7 @@ export const MockTestsLibraryPage: React.FC<MockTestsLibraryPageProps> = ({
       mockType: mockTypeFilter,
       search: search.trim() || undefined,
     });
-  }, [activeExamSlug, subjectFilter, mockTypeFilter, search]);
+  }, [activeExamSlug, subjectFilter, mockTypeFilter, search, cmsVersion]);
 
   const totalPages = Math.max(1, Math.ceil(filteredMocks.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);

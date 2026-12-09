@@ -12,6 +12,26 @@ import {
   PublicationStatus,
 } from '../types/admin';
 import { DEFAULT_PLATFORM_SETTINGS, SEED_CATEGORIES, SEED_EXAMS } from '../data/seedCatalog';
+import {
+  getCachedCategories,
+  setCachedCategories,
+  writeCategoryToFirestore,
+  deleteCategoryFromFirestore,
+  getCachedExams,
+  setCachedExams,
+  writeExamToFirestore,
+  deleteExamFromFirestore,
+  getCachedSettings,
+  setCachedSettings,
+  writeSettingsToFirestore,
+  getCachedAuditLogs,
+  setCachedAuditLogs,
+  writeAuditLogToFirestore,
+  getCachedPYQPapers,
+  getCachedCBTPapers,
+  getCachedQuestions,
+  getCachedMockTests,
+} from './cmsFirestoreService';
 
 const STORAGE_KEYS = {
   categories: 'omrwallah_v23_isolated_admin_categories',
@@ -257,10 +277,10 @@ function deduplicateAdminLoginLogs(logs: AuditLogEntry[]): {
 }
 
 export function listAuditLogs(): AuditLogEntry[] {
-  const raw = readStorageJson<AuditLogEntry[]>(STORAGE_KEYS.auditLogs, []);
-  const { cleaned, removedCount } = deduplicateAdminLoginLogs(raw);
+  const cached = getCachedAuditLogs();
+  const { cleaned, removedCount } = deduplicateAdminLoginLogs(cached);
   if (removedCount > 0) {
-    writeStorageJson(STORAGE_KEYS.auditLogs, cleaned);
+    setCachedAuditLogs(cleaned);
   }
   return cleaned;
 }
@@ -286,17 +306,25 @@ export function appendAuditLog(entry: Omit<AuditLogEntry, 'id' | 'timestamp'>): 
     id: `log_${nowMs}_${Math.random().toString(36).slice(2, 7)}`,
     timestamp: new Date(nowMs).toISOString(),
   };
-  writeStorageJson(STORAGE_KEYS.auditLogs, [full, ...existing].slice(0, 250));
+
+  const next = [full, ...existing].slice(0, 250);
+  setCachedAuditLogs(next);
+
+  // Write asynchronously to Firestore backend
+  writeAuditLogToFirestore(full).catch((err) => {
+    console.warn('Firestore audit log persist failed (offline cache active):', err);
+  });
+
   return full;
 }
 
 // ============================================================================
-// Categories CRUD (Isolated Test Adapter)
+// Categories CRUD (Firestore Backend + Local Offline Read Cache)
 // ============================================================================
 
 export function listCategories(): CategoryRecord[] {
   ensureIsolatedCatalogSeeded();
-  const rows = readStorageJson<CategoryRecord[]>(STORAGE_KEYS.categories, SEED_CATEGORIES);
+  const rows = getCachedCategories();
   return [...rows].sort((a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name));
 }
 
@@ -329,7 +357,13 @@ export function saveCategory(
     ? categories.map((c) => (c.id === record.id ? record : c))
     : [...categories, record];
 
-  writeStorageJson(STORAGE_KEYS.categories, next);
+  setCachedCategories(next);
+
+  // Persist to Firestore backend
+  writeCategoryToFirestore(record, actor).catch((err) => {
+    console.warn('Firestore category write failed:', err);
+  });
+
   appendAuditLog({
     actorUid: actor.uid,
     actorEmail: actor.email,
@@ -354,10 +388,14 @@ export function updateCategoryStatus(
     status,
     updatedAt: new Date().toISOString(),
   };
-  writeStorageJson(
-    STORAGE_KEYS.categories,
-    categories.map((c) => (c.id === id ? updated : c))
-  );
+  const next = categories.map((c) => (c.id === id ? updated : c));
+  setCachedCategories(next);
+
+  // Persist to Firestore backend
+  writeCategoryToFirestore(updated, actor).catch((err) => {
+    console.warn('Firestore category status update failed:', err);
+  });
+
   appendAuditLog({
     actorUid: actor.uid,
     actorEmail: actor.email,
@@ -373,10 +411,14 @@ export function deleteCategory(id: string, actor: { uid: string; email: string }
   const categories = listCategories();
   const target = categories.find((c) => c.id === id);
   if (!target) return false;
-  writeStorageJson(
-    STORAGE_KEYS.categories,
-    categories.filter((c) => c.id !== id)
-  );
+  const next = categories.filter((c) => c.id !== id);
+  setCachedCategories(next);
+
+  // Persist deletion to Firestore backend
+  deleteCategoryFromFirestore(id).catch((err) => {
+    console.warn('Firestore category delete failed:', err);
+  });
+
   appendAuditLog({
     actorUid: actor.uid,
     actorEmail: actor.email,
@@ -389,12 +431,12 @@ export function deleteCategory(id: string, actor: { uid: string; email: string }
 }
 
 // ============================================================================
-// Exams CRUD (Isolated Test Adapter)
+// Exams CRUD (Firestore Backend + Local Offline Read Cache)
 // ============================================================================
 
 export function listExams(): ExamRecord[] {
   ensureIsolatedCatalogSeeded();
-  const rows = readStorageJson<ExamRecord[]>(STORAGE_KEYS.exams, SEED_EXAMS);
+  const rows = getCachedExams();
   return [...rows].sort((a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name));
 }
 
@@ -427,7 +469,13 @@ export function saveExam(
     ? exams.map((e) => (e.id === record.id ? record : e))
     : [...exams, record];
 
-  writeStorageJson(STORAGE_KEYS.exams, next);
+  setCachedExams(next);
+
+  // Persist to Firestore backend
+  writeExamToFirestore(record, actor).catch((err) => {
+    console.warn('Firestore exam write failed:', err);
+  });
+
   appendAuditLog({
     actorUid: actor.uid,
     actorEmail: actor.email,
@@ -452,10 +500,14 @@ export function updateExamStatus(
     status,
     updatedAt: new Date().toISOString(),
   };
-  writeStorageJson(
-    STORAGE_KEYS.exams,
-    exams.map((e) => (e.id === id ? updated : e))
-  );
+  const next = exams.map((e) => (e.id === id ? updated : e));
+  setCachedExams(next);
+
+  // Persist to Firestore backend
+  writeExamToFirestore(updated, actor).catch((err) => {
+    console.warn('Firestore exam status update failed:', err);
+  });
+
   appendAuditLog({
     actorUid: actor.uid,
     actorEmail: actor.email,
@@ -471,10 +523,14 @@ export function deleteExam(id: string, actor: { uid: string; email: string }): b
   const exams = listExams();
   const target = exams.find((e) => e.id === id);
   if (!target) return false;
-  writeStorageJson(
-    STORAGE_KEYS.exams,
-    exams.filter((e) => e.id !== id)
-  );
+  const next = exams.filter((e) => e.id !== id);
+  setCachedExams(next);
+
+  // Persist deletion to Firestore backend
+  deleteExamFromFirestore(id).catch((err) => {
+    console.warn('Firestore exam delete failed:', err);
+  });
+
   appendAuditLog({
     actorUid: actor.uid,
     actorEmail: actor.email,
@@ -487,25 +543,31 @@ export function deleteExam(id: string, actor: { uid: string; email: string }): b
 }
 
 export function resetIsolatedSeedCatalog(actor: { uid: string; email: string }): void {
-  writeStorageJson(STORAGE_KEYS.categories, SEED_CATEGORIES);
-  writeStorageJson(STORAGE_KEYS.exams, SEED_EXAMS);
+  setCachedCategories(SEED_CATEGORIES);
+  setCachedExams(SEED_EXAMS);
+  for (const c of SEED_CATEGORIES) {
+    writeCategoryToFirestore(c, actor).catch(() => {});
+  }
+  for (const e of SEED_EXAMS) {
+    writeExamToFirestore(e, actor).catch(() => {});
+  }
   appendAuditLog({
     actorUid: actor.uid,
     actorEmail: actor.email,
     action: 'catalog.seed_reset',
     entityType: 'catalog',
     entityId: 'seed-v23',
-    summary: `Reset isolated test catalog to initial 6 categories and 27 exams`,
+    summary: `Reset catalog to initial 6 categories and 27 exams`,
   });
 }
 
 // ============================================================================
-// Platform SEO & Website Settings (Isolated Test Adapter)
+// Platform SEO & Website Settings (Firestore Backend + Local Offline Read Cache)
 // ============================================================================
 
 export function loadPlatformSettings(): PlatformSettingsRecord {
   ensureIsolatedCatalogSeeded();
-  return readStorageJson<PlatformSettingsRecord>(STORAGE_KEYS.settings, DEFAULT_PLATFORM_SETTINGS);
+  return getCachedSettings();
 }
 
 export function savePlatformSettings(
@@ -516,14 +578,20 @@ export function savePlatformSettings(
     ...next,
     updatedAt: new Date().toISOString(),
   };
-  writeStorageJson(STORAGE_KEYS.settings, record);
+  setCachedSettings(record);
+
+  // Persist to Firestore settings/platform
+  writeSettingsToFirestore(record, actor).catch((err) => {
+    console.warn('Firestore settings write failed:', err);
+  });
+
   appendAuditLog({
     actorUid: actor.uid,
     actorEmail: actor.email,
     action: 'settings.update',
     entityType: 'settings',
     entityId: 'platform-settings',
-    summary: 'Updated website and SEO configuration in isolated test adapter',
+    summary: 'Updated website and SEO configuration in Firestore backend',
   });
   return record;
 }
@@ -536,79 +604,23 @@ export function getAdminDashboardStats(): AdminDashboardStats {
   const categories = listCategories();
   const exams = listExams();
 
-  // Read genuine OMR PYQ papers from isolated test adapter (1 clearly labeled demo paper by default)
-  let omrTotal = 1;
-  let omrPublished = 1;
-  let omrDraft = 0;
-  let omrMock = 0;
+  const pyqPapers = getCachedPYQPapers();
+  const cbtPapers = getCachedCBTPapers();
+  const questions = getCachedQuestions();
+  const mockTests = getCachedMockTests();
 
-  // Read genuine CBT papers from isolated test adapter (1 clearly labeled SSC-style demo CBT paper by default)
-  let cbtTotal = 1;
-  let cbtPublished = 1;
-  let cbtDraft = 0;
-  let cbtMock = 0;
+  const omrTotal = pyqPapers.length;
+  const omrPublished = pyqPapers.filter((p) => p.status === 'published').length;
+  const omrDraft = pyqPapers.filter((p) => p.status === 'draft').length;
+  const omrMock = pyqPapers.filter((p) => p.paperType === 'mock').length;
 
-  // Read genuine Question Bank records (24 seeded demonstration SSC questions by default)
-  let questionBankCount = 24;
+  const cbtTotal = cbtPapers.length;
+  const cbtPublished = cbtPapers.filter((p) => p.status === 'published').length;
+  const cbtDraft = cbtPapers.filter((p) => p.status === 'draft').length;
+  const cbtMock = cbtPapers.filter((p) => p.paperType === 'mock').length;
 
-  // Read genuine Phase 4 Mock Tests (1 seeded demonstration full-length mock by default)
-  let phase4MockCount = 1;
-
-  if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-    try {
-      const rawPapers = localStorage.getItem('omrwallah_v23_isolated_pyq_papers');
-      if (rawPapers) {
-        const parsed = JSON.parse(rawPapers);
-        if (Array.isArray(parsed)) {
-          omrTotal = parsed.length;
-          omrPublished = parsed.filter((p) => p?.status === 'published').length;
-          omrDraft = parsed.filter((p) => p?.status === 'draft').length;
-          omrMock = parsed.filter((p) => p?.paperType === 'mock').length;
-        }
-      }
-    } catch {
-      // Keep default seeded demo OMR count (1)
-    }
-
-    try {
-      const rawCbtPapers = localStorage.getItem('omrwallah_v23_isolated_cbt_papers');
-      if (rawCbtPapers) {
-        const parsed = JSON.parse(rawCbtPapers);
-        if (Array.isArray(parsed)) {
-          cbtTotal = parsed.length;
-          cbtPublished = parsed.filter((p) => p?.status === 'published').length;
-          cbtDraft = parsed.filter((p) => p?.status === 'draft').length;
-          cbtMock = parsed.filter((p) => p?.paperType === 'mock').length;
-        }
-      }
-    } catch {
-      // Keep default seeded demo CBT count (1)
-    }
-
-    try {
-      const rawQuestions = localStorage.getItem('omrwallah_v23_isolated_question_bank');
-      if (rawQuestions) {
-        const parsed = JSON.parse(rawQuestions);
-        if (Array.isArray(parsed)) {
-          questionBankCount = parsed.length;
-        }
-      }
-    } catch {
-      // Keep default seeded demo Question Bank count (24)
-    }
-
-    try {
-      const rawMocks = localStorage.getItem('omrwallah_v23_isolated_mock_tests');
-      if (rawMocks) {
-        const parsed = JSON.parse(rawMocks);
-        if (Array.isArray(parsed)) {
-          phase4MockCount = parsed.length;
-        }
-      }
-    } catch {
-      // Keep default seeded demo Mock Test count (1)
-    }
-  }
+  const questionBankCount = questions.length;
+  const phase4MockCount = mockTests.length;
 
   // Read genuine locally recorded practice attempts (deduplicated, zero fabricated counts)
   const attemptIds = new Set<string>();

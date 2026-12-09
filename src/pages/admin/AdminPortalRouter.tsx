@@ -28,6 +28,11 @@ import {
   updateExamStatus,
   verifySuperAdminAccess,
 } from '../../services/adminDataService';
+import {
+  fetchAllCMSFromFirestoreForAdmin,
+  runCMSRescueSync,
+  subscribeToCMSUpdates,
+} from '../../services/cmsFirestoreService';
 import { AdminLayout } from './AdminLayout';
 import { AdminLoginPage } from './AdminLoginPage';
 import { AdminDashboardPage } from './AdminDashboardPage';
@@ -132,6 +137,32 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
       setAdminRecord(result.adminRecord);
       setDenyReason(undefined);
       refreshAllData();
+
+      // Pull fresh data from Firestore and run rescue sync for any missing local content
+      fetchAllCMSFromFirestoreForAdmin().then(() => {
+        refreshAllData();
+      });
+
+      runCMSRescueSync({
+        uid: result.adminRecord.uid,
+        email: result.adminRecord.email || '',
+      }).then((syncRes) => {
+        if (
+          syncRes.performed &&
+          (syncRes.rescuedPapers > 0 ||
+            syncRes.rescuedQuestions > 0 ||
+            syncRes.rescuedExams > 0 ||
+            syncRes.rescuedCategories > 0 ||
+            syncRes.rescuedMocks > 0)
+        ) {
+          refreshAllData();
+          showToast(
+            `Rescued ${syncRes.rescuedPapers} papers, ${syncRes.rescuedQuestions} questions to Firestore.`,
+            'success'
+          );
+        }
+      });
+
       const sessionKey = buildAdminLoginSessionKey(
         result.adminRecord.uid,
         user?.metadata?.lastSignInTime
@@ -156,7 +187,13 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
       setDenyReason(result.reason);
     }
     setCheckingAccess(false);
-  }, [user, refreshAllData]);
+  }, [user, refreshAllData, showToast]);
+
+  useEffect(() => {
+    return subscribeToCMSUpdates(() => {
+      refreshAllData();
+    });
+  }, [refreshAllData]);
 
   useEffect(() => {
     if (authLoading) return;

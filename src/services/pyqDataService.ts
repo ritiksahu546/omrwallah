@@ -8,6 +8,12 @@ import {
 import { DEMO_CTET_PAPER_RECORD } from '../data/demoPyqPaper';
 import { validatePaperBeforePublish } from '../utils/unifiedScoringEngine';
 import { appendAuditLog, slugifyText } from './adminDataService';
+import {
+  getCachedPYQPapers,
+  setCachedPYQPapers,
+  writePaperToFirestore,
+  deletePaperFromFirestore,
+} from './cmsFirestoreService';
 
 const PYQ_STORAGE_KEYS = {
   papers: 'omrwallah_v23_isolated_pyq_papers',
@@ -48,11 +54,11 @@ function cloneDeep<T>(obj: T): T {
 }
 
 /**
- * Lists all papers in the isolated test adapter (Draft, Published, Archived) for Admin CMS.
+ * Lists all papers backed by Firestore + local cache (Draft, Published, Archived) for Admin CMS.
  */
 export function listAllPYQPapers(): PYQPaperRecord[] {
   ensureDemoPaperSeeded();
-  const rows = readJson<PYQPaperRecord[]>(PYQ_STORAGE_KEYS.papers, [DEMO_CTET_PAPER_RECORD]);
+  const rows = getCachedPYQPapers();
   return [...rows].sort(
     (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
   );
@@ -219,7 +225,13 @@ export function savePYQPaperDraft(
     ? papers.map((p) => (p.id === record.id ? record : p))
     : [record, ...papers];
 
-  writeJson(PYQ_STORAGE_KEYS.papers, next);
+  setCachedPYQPapers(next);
+
+  // Persist to Firestore backend
+  writePaperToFirestore(record, actor).catch((err) => {
+    console.warn('Firestore PYQ paper draft write failed:', err);
+  });
+
   appendAuditLog({
     actorUid: actor.uid,
     actorEmail: actor.email,
@@ -315,10 +327,13 @@ export function publishPYQPaper(
     updatedAt: now,
   };
 
-  writeJson(
-    PYQ_STORAGE_KEYS.papers,
-    papers.map((p) => (p.id === paperId ? updated : p))
-  );
+  const next = papers.map((p) => (p.id === paperId ? updated : p));
+  setCachedPYQPapers(next);
+
+  // Persist published paper and immutable version to Firestore
+  writePaperToFirestore(updated, actor).catch((err) => {
+    console.warn('Firestore PYQ paper publish failed:', err);
+  });
 
   appendAuditLog({
     actorUid: actor.uid,
@@ -346,10 +361,13 @@ export function unpublishPYQPaper(
     updatedAt: new Date().toISOString(),
   };
 
-  writeJson(
-    PYQ_STORAGE_KEYS.papers,
-    papers.map((p) => (p.id === paperId ? updated : p))
-  );
+  const next = papers.map((p) => (p.id === paperId ? updated : p));
+  setCachedPYQPapers(next);
+
+  // Persist unpublish to Firestore backend
+  writePaperToFirestore(updated, actor).catch((err) => {
+    console.warn('Firestore PYQ paper unpublish failed:', err);
+  });
 
   appendAuditLog({
     actorUid: actor.uid,
@@ -377,10 +395,13 @@ export function archivePYQPaper(
     updatedAt: new Date().toISOString(),
   };
 
-  writeJson(
-    PYQ_STORAGE_KEYS.papers,
-    papers.map((p) => (p.id === paperId ? updated : p))
-  );
+  const next = papers.map((p) => (p.id === paperId ? updated : p));
+  setCachedPYQPapers(next);
+
+  // Persist archive to Firestore backend
+  writePaperToFirestore(updated, actor).catch((err) => {
+    console.warn('Firestore PYQ paper archive failed:', err);
+  });
 
   appendAuditLog({
     actorUid: actor.uid,
@@ -409,10 +430,14 @@ export function deleteDraftPYQPaper(
     };
   }
 
-  writeJson(
-    PYQ_STORAGE_KEYS.papers,
-    papers.filter((p) => p.id !== paperId)
-  );
+  const next = papers.filter((p) => p.id !== paperId);
+  setCachedPYQPapers(next);
+
+  // Persist delete to Firestore backend
+  deletePaperFromFirestore(paperId).catch((err) => {
+    console.warn('Firestore PYQ paper delete failed:', err);
+  });
+
   appendAuditLog({
     actorUid: actor.uid,
     actorEmail: actor.email,

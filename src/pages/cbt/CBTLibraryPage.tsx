@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { listExams } from '../../services/adminDataService';
 import { listPublishedCBTPapers } from '../../services/cbtDataService';
+import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
 
 interface CBTLibraryPageProps {
   examSlug?: string;
@@ -33,6 +34,11 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
   const [yearFilter, setYearFilter] = useState<string>('all');
   const [languageFilter, setLanguageFilter] = useState<string>('all');
   const [page, setPage] = useState(1);
+  const [cmsVersion, setCmsVersion] = useState<number>(0);
+
+  useEffect(() => {
+    return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
+  }, []);
 
   useEffect(() => {
     setSearch(initialSearchQuery);
@@ -46,8 +52,11 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
 
   const activeExamSlug = examSlug || (selectedExamSlug === 'all' ? undefined : selectedExamSlug);
 
-  const allPublishedPapers = useMemo(() => listPublishedCBTPapers(), []);
-  const exams = useMemo(() => listExams().filter((e) => e.status === 'published'), []);
+  const allPublishedPapers = useMemo(() => listPublishedCBTPapers(), [cmsVersion]);
+  const exams = useMemo(
+    () => listExams().filter((e) => e.status === 'published'),
+    [cmsVersion]
+  );
   const currentExam = useMemo(
     () => (examSlug ? exams.find((e) => e.slug === examSlug) || null : null),
     [examSlug, exams]
@@ -66,7 +75,7 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
       language: languageFilter === 'all' ? undefined : languageFilter,
       search: search.trim() || undefined,
     });
-  }, [activeExamSlug, yearFilter, languageFilter, search]);
+  }, [activeExamSlug, yearFilter, languageFilter, search, cmsVersion]);
 
   const totalPages = Math.max(1, Math.ceil(filteredPapers.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);

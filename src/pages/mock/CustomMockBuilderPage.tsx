@@ -20,6 +20,7 @@ import {
   listPrivateCustomTests,
   summarizeQuestionPool,
 } from '../../services/mockTestService';
+import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
 import { CustomMockTestRecord, DifficultyMixConfig } from '../../types/mock';
 import { trackEvent } from '../../utils/analytics';
 
@@ -82,8 +83,16 @@ export const CustomMockBuilderPage: React.FC<CustomMockBuilderPageProps> = ({
 }) => {
   const { user } = useAuth();
   const ownerScope = user?.uid || 'guest';
+  const [cmsVersion, setCmsVersion] = useState<number>(0);
 
-  const exams = useMemo(() => listExams().filter((e) => e.status === 'published'), []);
+  useEffect(() => {
+    return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
+  }, []);
+
+  const exams = useMemo(
+    () => listExams().filter((e) => e.status === 'published'),
+    [cmsVersion]
+  );
   const defaultExam = useMemo(
     () => exams.find((e) => e.slug === 'ssc-cgl') || exams[0],
     [exams]

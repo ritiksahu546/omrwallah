@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -21,6 +21,7 @@ import { listCategories, listExams } from '../services/adminDataService';
 import { listPublishedPYQPapers } from '../services/pyqDataService';
 import { listPublishedCBTPapers } from '../services/cbtDataService';
 import { listPublishedMockTests } from '../services/mockTestService';
+import { subscribeToCMSUpdates } from '../services/cmsFirestoreService';
 import { TEMPLATES_DATA } from '../data/templates';
 import { HOME_FAQS } from '../data/homeFaqs';
 import { trackOMREvent } from '../utils/analytics';
@@ -57,6 +58,11 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [cmsVersion, setCmsVersion] = useState<number>(0);
+
+  useEffect(() => {
+    return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
+  }, []);
 
   // Real catalog & library data only (zero fabricated counts, testimonials, or rankings)
   const categories = useMemo(
@@ -64,7 +70,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       listCategories()
         .filter((c) => c.status === 'published')
         .sort((a, b) => a.displayOrder - b.displayOrder),
-    []
+    [cmsVersion]
   );
 
   const exams = useMemo(
@@ -72,12 +78,12 @@ export const HomePage: React.FC<HomePageProps> = ({
       listExams()
         .filter((e) => e.status === 'published')
         .sort((a, b) => a.displayOrder - b.displayOrder),
-    []
+    [cmsVersion]
   );
 
-  const pyqPapers = useMemo(() => listPublishedPYQPapers(), []);
-  const cbtPapers = useMemo(() => listPublishedCBTPapers(), []);
-  const mockTests = useMemo(() => listPublishedMockTests(), []);
+  const pyqPapers = useMemo(() => listPublishedPYQPapers(), [cmsVersion]);
+  const cbtPapers = useMemo(() => listPublishedCBTPapers(), [cmsVersion]);
+  const mockTests = useMemo(() => listPublishedMockTests(), [cmsVersion]);
 
   const examCountByCategory = useMemo(() => {
     const map: Record<string, number> = {};

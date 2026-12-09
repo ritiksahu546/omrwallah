@@ -92,6 +92,8 @@ export interface AuditLogEntry {
     | 'mock_test.delete'
     | 'settings.update'
     | 'catalog.seed_reset'
+    | 'system.seed_initial'
+    | 'rescue_sync.completed'
     | 'admin.login';
   entityType:
     | 'category'
@@ -103,7 +105,8 @@ export interface AuditLogEntry {
     | 'mock_test'
     | 'settings'
     | 'auth'
-    | 'catalog';
+    | 'catalog'
+    | 'cms';
   entityId: string;
   summary: string;
   timestamp: string;

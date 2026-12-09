@@ -21,6 +21,12 @@ import { DEMO_FULL_LENGTH_MOCK_RECORD } from '../data/demoMockTest';
 import { appendAuditLog, listExams, slugifyText } from './adminDataService';
 import { listQuestions } from './questionBankService';
 import { getCBTPaperById, snapshotQuestionForCBTPaper } from './cbtDataService';
+import {
+  getCachedMockTests,
+  setCachedMockTests,
+  writeMockTestToFirestore,
+  deleteMockTestFromFirestore,
+} from './cmsFirestoreService';
 
 export const MOCK_STORAGE_KEYS = {
   mockTests: 'omrwallah_v23_isolated_mock_tests',
@@ -343,7 +349,7 @@ export function getMockScheduleBadge(
 
 export function listAllMockTests(): MockTestRecord[] {
   ensureDemoMockSeeded();
-  const rows = readJson<MockTestRecord[]>(MOCK_STORAGE_KEYS.mockTests, [DEMO_FULL_LENGTH_MOCK_RECORD]);
+  const rows = getCachedMockTests();
   return [...rows].sort(
     (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
   );
@@ -661,7 +667,12 @@ export function saveMockTestDraft(
   const next = existing
     ? all.map((m) => (m.id === record.id ? record : m))
     : [record, ...all];
-  writeJson(MOCK_STORAGE_KEYS.mockTests, next);
+  setCachedMockTests(next);
+
+  // Persist to Firestore backend
+  writeMockTestToFirestore(record, actor).catch((err) => {
+    console.warn('Firestore mock test draft write failed:', err);
+  });
 
   appendAuditLog({
     actorUid: actor.uid,
@@ -740,10 +751,13 @@ export function publishMockTest(
     updatedAt: now,
   };
 
-  writeJson(
-    MOCK_STORAGE_KEYS.mockTests,
-    all.map((m) => (m.id === mockId ? updated : m))
-  );
+  const next = all.map((m) => (m.id === mockId ? updated : m));
+  setCachedMockTests(next);
+
+  // Persist published mock test to Firestore backend
+  writeMockTestToFirestore(updated, actor).catch((err) => {
+    console.warn('Firestore mock test publish failed:', err);
+  });
 
   appendAuditLog({
     actorUid: actor.uid,
@@ -771,10 +785,13 @@ export function unpublishMockTest(
     updatedAt: new Date().toISOString(),
   };
 
-  writeJson(
-    MOCK_STORAGE_KEYS.mockTests,
-    all.map((m) => (m.id === mockId ? updated : m))
-  );
+  const next = all.map((m) => (m.id === mockId ? updated : m));
+  setCachedMockTests(next);
+
+  // Persist unpublish to Firestore backend
+  writeMockTestToFirestore(updated, actor).catch((err) => {
+    console.warn('Firestore mock test unpublish failed:', err);
+  });
 
   appendAuditLog({
     actorUid: actor.uid,
@@ -802,10 +819,13 @@ export function archiveMockTest(
     updatedAt: new Date().toISOString(),
   };
 
-  writeJson(
-    MOCK_STORAGE_KEYS.mockTests,
-    all.map((m) => (m.id === mockId ? updated : m))
-  );
+  const next = all.map((m) => (m.id === mockId ? updated : m));
+  setCachedMockTests(next);
+
+  // Persist archive to Firestore backend
+  writeMockTestToFirestore(updated, actor).catch((err) => {
+    console.warn('Firestore mock test archive failed:', err);
+  });
 
   appendAuditLog({
     actorUid: actor.uid,
@@ -833,10 +853,13 @@ export function deleteDraftMockTest(
     };
   }
 
-  writeJson(
-    MOCK_STORAGE_KEYS.mockTests,
-    all.filter((m) => m.id !== mockId)
-  );
+  const next = all.filter((m) => m.id !== mockId);
+  setCachedMockTests(next);
+
+  // Persist delete to Firestore backend
+  deleteMockTestFromFirestore(mockId).catch((err) => {
+    console.warn('Firestore mock test delete failed:', err);
+  });
 
   appendAuditLog({
     actorUid: actor.uid,

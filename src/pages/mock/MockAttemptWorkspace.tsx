@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ClipboardList } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -8,6 +8,7 @@ import {
   getPublishedMockTestBySlug,
   mockTestToCBTPaper,
 } from '../../services/mockTestService';
+import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
 import { CBTExamWorkspace } from '../cbt/CBTExamWorkspace';
 import { TestResult } from '../../types/omr';
 import { MockTestType } from '../../types/mock';
@@ -33,6 +34,11 @@ export const MockAttemptWorkspace: React.FC<MockAttemptWorkspaceProps> = ({
 }) => {
   const { user } = useAuth();
   const ownerScope = user?.uid || 'guest';
+  const [cmsVersion, setCmsVersion] = useState<number>(0);
+
+  useEffect(() => {
+    return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
+  }, []);
 
   // Memoize overridePaper cleanly so paper.id stays stable across parent re-renders
   const resolved = useMemo(() => {
@@ -67,7 +73,7 @@ export const MockAttemptWorkspace: React.FC<MockAttemptWorkspaceProps> = ({
     }
 
     return null;
-  }, [mode, examSlug, mockSlug, customId, ownerScope]);
+  }, [mode, examSlug, mockSlug, customId, ownerScope, cmsVersion]);
 
   if (!resolved) {
     return (

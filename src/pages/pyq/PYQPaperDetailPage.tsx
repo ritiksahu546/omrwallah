@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -16,6 +16,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { getPublishedPYQPaperBySlug } from '../../services/pyqDataService';
+import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
 import { describeDroppedPolicy } from '../../utils/unifiedScoringEngine';
 import { trackOMREvent } from '../../utils/analytics';
 import { BookmarkButton } from '../../components/common/BookmarkButton';
@@ -31,7 +32,16 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
   paperSlug,
   onNavigate,
 }) => {
-  const paper = getPublishedPYQPaperBySlug(examSlug, paperSlug);
+  const [cmsVersion, setCmsVersion] = useState<number>(0);
+
+  useEffect(() => {
+    return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
+  }, []);
+
+  const paper = useMemo(
+    () => getPublishedPYQPaperBySlug(examSlug, paperSlug),
+    [examSlug, paperSlug, cmsVersion]
+  );
 
   useEffect(() => {
     if (!paper) return;

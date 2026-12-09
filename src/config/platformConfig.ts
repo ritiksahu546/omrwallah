@@ -29,7 +29,7 @@ export const PLATFORM_CONFIG = {
    * storage adapter instead of production Firestore. Set to false ONLY when connected to
    * a dedicated staging/production Firebase project with deployed V23 security rules.
    */
-  useIsolatedAdminTestAdapter: true,
+  useIsolatedAdminTestAdapter: false,
 } as const;
 
 export function isProductionHost(): boolean {
