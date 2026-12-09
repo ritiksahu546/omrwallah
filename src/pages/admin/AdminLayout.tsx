@@ -21,6 +21,10 @@ import {
   ShieldCheck,
   FlaskConical,
   ExternalLink,
+  RefreshCw,
+  AlertTriangle,
+  CheckCircle,
+  Info,
 } from 'lucide-react';
 import { AdminRecord } from '../../types/admin';
 import { isIsolatedAdminAdapterActive } from '../../services/adminDataService';
@@ -31,6 +35,14 @@ interface AdminLayoutProps {
   adminRecord: AdminRecord;
   onNavigate: (route: string) => void;
   onLogout: () => void;
+  syncNotice?: {
+    type: 'error' | 'success' | 'info';
+    message: string;
+    details?: string[];
+  } | null;
+  onDismissSyncNotice?: () => void;
+  onManualSync?: () => Promise<any> | void;
+  isSyncingCloud?: boolean;
   children: React.ReactNode;
 }
 
@@ -64,6 +76,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   adminRecord,
   onNavigate,
   onLogout,
+  syncNotice,
+  onDismissSyncNotice,
+  onManualSync,
+  isSyncingCloud = false,
   children,
 }) => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -172,6 +188,24 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {onManualSync && (
+            <button
+              type="button"
+              disabled={isSyncingCloud}
+              onClick={onManualSync}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-[#1E1B4B] text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+              title="Sync local catalog & seed data directly to cloud Firestore database"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isSyncingCloud ? 'animate-spin text-[#C2410C]' : 'text-[#1E1B4B]'}`}
+              />
+              <span className="hidden sm:inline">
+                {isSyncingCloud ? 'Syncing...' : 'Sync to Cloud'}
+              </span>
+              <span className="sm:hidden">{isSyncingCloud ? '...' : 'Sync'}</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => onNavigate('home')}
@@ -281,6 +315,75 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 
         {/* Main Workspace Surface */}
         <main className="flex-1 min-w-0 p-3 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full overflow-x-hidden">
+          {/* Visible Admin Cloud Sync / Firestore Error Notice Banner */}
+          {syncNotice && (
+            <div
+              role="status"
+              className={`mb-6 p-4 rounded-xl border flex items-start justify-between gap-3 shadow-2xs ${
+                syncNotice.type === 'error'
+                  ? 'bg-rose-50 border-rose-300 text-rose-950'
+                  : syncNotice.type === 'success'
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                  : 'bg-indigo-50 border-indigo-300 text-indigo-950'
+              }`}
+            >
+              <div className="flex items-start gap-3 min-w-0">
+                {syncNotice.type === 'error' ? (
+                  <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                ) : syncNotice.type === 'success' ? (
+                  <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                ) : (
+                  <Info className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
+                )}
+                <div className="space-y-1.5 min-w-0">
+                  <div className="text-xs font-extrabold flex items-center gap-2">
+                    <span>
+                      {syncNotice.type === 'error'
+                        ? 'Firestore Notice / Sync Failure'
+                        : syncNotice.type === 'success'
+                        ? 'Cloud Database Sync Succeeded'
+                        : 'Cloud Database Status'}
+                    </span>
+                  </div>
+                  <p className="text-xs font-medium leading-relaxed break-words">
+                    {syncNotice.message}
+                  </p>
+                  {syncNotice.details && syncNotice.details.length > 0 && (
+                    <ul className="text-[11px] list-disc list-inside space-y-0.5 text-slate-700 pt-1 font-mono">
+                      {syncNotice.details.map((d, i) => (
+                        <li key={i} className="break-all">
+                          {d}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {syncNotice.type === 'error' && onManualSync && (
+                  <button
+                    type="button"
+                    disabled={isSyncingCloud}
+                    onClick={onManualSync}
+                    className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] rounded-lg cursor-pointer transition-colors disabled:opacity-50"
+                  >
+                    {isSyncingCloud ? 'Retrying...' : 'Retry Cloud Sync'}
+                  </button>
+                )}
+                {onDismissSyncNotice && (
+                  <button
+                    type="button"
+                    onClick={onDismissSyncNotice}
+                    className="p-1 rounded-lg hover:bg-black/5 text-slate-500 cursor-pointer"
+                    aria-label="Dismiss notice"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           {children}
         </main>
       </div>

@@ -11,6 +11,8 @@ import {
   ShieldCheck,
   Clock,
   CheckCircle2,
+  RefreshCw,
+  Cloud,
 } from 'lucide-react';
 import {
   AdminRecord,
@@ -23,7 +25,10 @@ export const AdminSettingsModulePage: React.FC<{
   settings: PlatformSettingsRecord;
   initialTab: 'seo' | 'website';
   onSaveSettings: (next: Omit<PlatformSettingsRecord, 'updatedAt'>) => void;
-}> = ({ settings, initialTab, onSaveSettings }) => {
+  onManualSync?: () => Promise<any> | void;
+  isSyncingCloud?: boolean;
+  syncNotice?: any;
+}> = ({ settings, initialTab, onSaveSettings, onManualSync, isSyncingCloud = false, syncNotice }) => {
   const [tab, setTab] = useState<'seo' | 'website'>(initialTab);
   const [siteTitle, setSiteTitle] = useState(settings.siteTitle);
   const [tagline, setTagline] = useState(settings.tagline);
@@ -185,6 +190,34 @@ export const AdminSettingsModulePage: React.FC<{
           </button>
         </div>
       </form>
+
+      {/* Cloud Database & CMS Rescue Sync Section */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3.5 text-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div className="flex items-center gap-2">
+            <Cloud className="w-4 h-4 text-[#1E1B4B]" />
+            <h2 className="text-sm font-extrabold text-slate-900">
+              Cloud Database &amp; Catalog Seeding Sync
+            </h2>
+          </div>
+          {onManualSync && (
+            <button
+              type="button"
+              disabled={isSyncingCloud}
+              onClick={onManualSync}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#1E1B4B] hover:bg-[#312E81] text-white font-bold rounded-lg transition-colors cursor-pointer disabled:opacity-50 shadow-xs"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isSyncingCloud ? 'animate-spin text-[#C2410C]' : 'text-indigo-200'}`}
+              />
+              <span>{isSyncingCloud ? 'Syncing to Cloud...' : 'Sync Local Data to Cloud'}</span>
+            </button>
+          )}
+        </div>
+        <p className="text-slate-600 leading-relaxed">
+          Executes cloud seeding of bundled demonstration categories, exams, mock tests, and sample PYQ/CBT papers, plus rescues any locally authored drafts and questions directly into your live Firestore database (<code className="font-mono text-slate-900">ai-studio-omrwallah-...</code>).
+        </p>
+      </div>
 
       {tab === 'website' && (
         <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 text-xs">

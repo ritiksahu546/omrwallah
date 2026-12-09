@@ -451,121 +451,324 @@ export async function fetchAllCMSFromFirestoreForAdmin(): Promise<void> {
 }
 
 // ============================================================================
+// Centralized Admin Firestore Error Reporting & Event Bus
+// ============================================================================
+
+export interface FirestoreAdminErrorEvent {
+  id: string;
+  timestamp: string;
+  operation: string;
+  collection: string;
+  error: string;
+  code?: string;
+}
+
+const adminErrorListeners = new Set<(event: FirestoreAdminErrorEvent) => void>();
+let latestAdminErrors: FirestoreAdminErrorEvent[] = [];
+
+export function subscribeToAdminErrors(
+  listener: (event: FirestoreAdminErrorEvent) => void
+): () => void {
+  adminErrorListeners.add(listener);
+  return () => {
+    adminErrorListeners.delete(listener);
+  };
+}
+
+export function reportFirestoreAdminError(
+  operation: string,
+  collectionName: string,
+  error: unknown
+): FirestoreAdminErrorEvent {
+  const errMsg = error instanceof Error ? error.message : String(error);
+  const code = (error as { code?: string })?.code;
+  const event: FirestoreAdminErrorEvent = {
+    id: `err-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    timestamp: new Date().toISOString(),
+    operation,
+    collection: collectionName,
+    error: errMsg,
+    code,
+  };
+  console.error(`[Firestore Super Admin Error] [${operation} ${collectionName}]`, error);
+  latestAdminErrors = [event, ...latestAdminErrors].slice(0, 50);
+  adminErrorListeners.forEach((l) => {
+    try {
+      l(event);
+    } catch (e) {
+      console.error('Error notifying admin error listener:', e);
+    }
+  });
+  return event;
+}
+
+export function getLatestAdminErrors(): FirestoreAdminErrorEvent[] {
+  return latestAdminErrors;
+}
+
+export function clearAdminErrors(): void {
+  latestAdminErrors = [];
+}
+
+// ============================================================================
 // Seeding Bundled Demo Catalog to Firestore
 // ============================================================================
+
+export interface SeedBundledResult {
+  seededCount: number;
+  categoriesSeeded: number;
+  examsSeeded: number;
+  papersSeeded: number;
+  questionsSeeded: number;
+  mocksSeeded: number;
+  settingsSeeded: number;
+  errors: string[];
+}
 
 export async function seedBundledContentToFirestore(actor: {
   uid: string;
   email: string;
-}): Promise<{ seededCount: number }> {
+}): Promise<SeedBundledResult> {
   let seededCount = 0;
+  let categoriesSeeded = 0;
+  let examsSeeded = 0;
+  let papersSeeded = 0;
+  let questionsSeeded = 0;
+  let mocksSeeded = 0;
+  let settingsSeeded = 0;
+  const errors: string[] = [];
 
+  // 1. Categories
   try {
-    // 1. Categories
     const catSnap = await getDocs(collection(db, 'categories'));
     if (catSnap.empty) {
       for (const cat of SEED_CATEGORIES) {
-        await setDoc(doc(db, 'categories', cat.id), cleanForFirestore(cat));
-        seededCount++;
+        try {
+          await setDoc(doc(db, 'categories', cat.id), cleanForFirestore(cat));
+          seededCount++;
+          categoriesSeeded++;
+        } catch (catErr) {
+          const msg = `Category "${cat.name}" write failed: ${catErr instanceof Error ? catErr.message : String(catErr)}`;
+          reportFirestoreAdminError('CREATE', `categories/${cat.id}`, catErr);
+          errors.push(msg);
+        }
       }
     }
+  } catch (err) {
+    const msg = `Categories collection inspection failed: ${err instanceof Error ? err.message : String(err)}`;
+    reportFirestoreAdminError('LIST', 'categories', err);
+    errors.push(msg);
+  }
 
-    // 2. Exams
+  // 2. Exams
+  try {
     const examSnap = await getDocs(collection(db, 'exams'));
     if (examSnap.empty) {
       for (const exam of SEED_EXAMS) {
-        await setDoc(doc(db, 'exams', exam.id), cleanForFirestore(exam));
-        seededCount++;
+        try {
+          await setDoc(doc(db, 'exams', exam.id), cleanForFirestore(exam));
+          seededCount++;
+          examsSeeded++;
+        } catch (examErr) {
+          const msg = `Exam "${exam.name}" write failed: ${examErr instanceof Error ? examErr.message : String(examErr)}`;
+          reportFirestoreAdminError('CREATE', `exams/${exam.id}`, examErr);
+          errors.push(msg);
+        }
       }
     }
+  } catch (err) {
+    const msg = `Exams collection inspection failed: ${err instanceof Error ? err.message : String(err)}`;
+    reportFirestoreAdminError('LIST', 'exams', err);
+    errors.push(msg);
+  }
 
-    // 3. Papers (CTET PYQ Demo)
+  // 3. Papers (CTET PYQ Demo)
+  try {
     const ctetDoc = await getDoc(doc(db, 'papers', DEMO_CTET_PAPER_RECORD.id));
     if (!ctetDoc.exists()) {
-      await setDoc(doc(db, 'papers', DEMO_CTET_PAPER_RECORD.id), cleanForFirestore(DEMO_CTET_PAPER_RECORD));
+      await setDoc(
+        doc(db, 'papers', DEMO_CTET_PAPER_RECORD.id),
+        cleanForFirestore(DEMO_CTET_PAPER_RECORD)
+      );
       seededCount++;
-    }
+      papersSeeded++;
 
-    // 4. Papers (SSC CBT Demo)
+      if (
+        Array.isArray(DEMO_CTET_PAPER_RECORD.versions) &&
+        DEMO_CTET_PAPER_RECORD.versions.length > 0
+      ) {
+        for (const ver of DEMO_CTET_PAPER_RECORD.versions) {
+          const verId = sanitizeFirestoreId(
+            `${DEMO_CTET_PAPER_RECORD.id}_v${ver.versionNumber}`,
+            'pv'
+          );
+          await setDoc(
+            doc(db, 'paperVersions', verId),
+            cleanForFirestore({
+              id: verId,
+              paperId: DEMO_CTET_PAPER_RECORD.id,
+              versionNumber: ver.versionNumber,
+              status: 'published',
+              snapshot: ver,
+              publishedAt: ver.publishedAt || new Date().toISOString(),
+              publishedBy: ver.publishedByUid || actor.uid,
+            })
+          );
+        }
+      }
+    }
+  } catch (err) {
+    const msg = `Demo CTET paper write failed: ${err instanceof Error ? err.message : String(err)}`;
+    reportFirestoreAdminError('WRITE', `papers/${DEMO_CTET_PAPER_RECORD.id}`, err);
+    errors.push(msg);
+  }
+
+  // 4. Papers (SSC CBT Demo)
+  try {
     const sscDoc = await getDoc(doc(db, 'papers', DEMO_SSC_CBT_PAPER_RECORD.id));
     if (!sscDoc.exists()) {
-      await setDoc(doc(db, 'papers', DEMO_SSC_CBT_PAPER_RECORD.id), cleanForFirestore(DEMO_SSC_CBT_PAPER_RECORD));
+      await setDoc(
+        doc(db, 'papers', DEMO_SSC_CBT_PAPER_RECORD.id),
+        cleanForFirestore(DEMO_SSC_CBT_PAPER_RECORD)
+      );
       seededCount++;
-    }
+      papersSeeded++;
 
-    // 5. Questions (24 SSC bilingual demo questions)
+      if (
+        Array.isArray(DEMO_SSC_CBT_PAPER_RECORD.versions) &&
+        DEMO_SSC_CBT_PAPER_RECORD.versions.length > 0
+      ) {
+        for (const ver of DEMO_SSC_CBT_PAPER_RECORD.versions) {
+          const verId = sanitizeFirestoreId(
+            `${DEMO_SSC_CBT_PAPER_RECORD.id}_v${ver.versionNumber}`,
+            'pv'
+          );
+          await setDoc(
+            doc(db, 'paperVersions', verId),
+            cleanForFirestore({
+              id: verId,
+              paperId: DEMO_SSC_CBT_PAPER_RECORD.id,
+              versionNumber: ver.versionNumber,
+              status: 'published',
+              snapshot: ver,
+              publishedAt: ver.publishedAt || new Date().toISOString(),
+              publishedBy: ver.publishedByUid || actor.uid,
+            })
+          );
+        }
+      }
+    }
+  } catch (err) {
+    const msg = `Demo SSC CBT paper write failed: ${err instanceof Error ? err.message : String(err)}`;
+    reportFirestoreAdminError('WRITE', `papers/${DEMO_SSC_CBT_PAPER_RECORD.id}`, err);
+    errors.push(msg);
+  }
+
+  // 5. Questions (24 SSC bilingual demo questions)
+  try {
     const qSnap = await getDocs(collection(db, 'questions'));
     if (qSnap.empty) {
       for (const q of DEMO_SSC_QUESTION_BANK_SEED) {
-        await setDoc(doc(db, 'questions', q.id), cleanForFirestore(q));
-        seededCount++;
+        try {
+          await setDoc(doc(db, 'questions', q.id), cleanForFirestore(q));
+          seededCount++;
+          questionsSeeded++;
+        } catch (qErr) {
+          const msg = `Question "${q.id}" write failed: ${qErr instanceof Error ? qErr.message : String(qErr)}`;
+          reportFirestoreAdminError('CREATE', `questions/${q.id}`, qErr);
+          errors.push(msg);
+        }
       }
     }
+  } catch (err) {
+    const msg = `Questions collection inspection failed: ${err instanceof Error ? err.message : String(err)}`;
+    reportFirestoreAdminError('LIST', 'questions', err);
+    errors.push(msg);
+  }
 
-    // 6. Mock Tests (Demo full-length mock)
+  // 6. Mock Tests (Demo full-length mock)
+  try {
     const mockDoc = await getDoc(doc(db, 'mockTests', DEMO_FULL_LENGTH_MOCK_RECORD.id));
     if (!mockDoc.exists()) {
-      await setDoc(doc(db, 'mockTests', DEMO_FULL_LENGTH_MOCK_RECORD.id), cleanForFirestore(DEMO_FULL_LENGTH_MOCK_RECORD));
+      await setDoc(
+        doc(db, 'mockTests', DEMO_FULL_LENGTH_MOCK_RECORD.id),
+        cleanForFirestore(DEMO_FULL_LENGTH_MOCK_RECORD)
+      );
       seededCount++;
+      mocksSeeded++;
     }
+  } catch (err) {
+    const msg = `Demo mock test write failed: ${err instanceof Error ? err.message : String(err)}`;
+    reportFirestoreAdminError('WRITE', `mockTests/${DEMO_FULL_LENGTH_MOCK_RECORD.id}`, err);
+    errors.push(msg);
+  }
 
-    // 7. Platform Settings
+  // 7. Platform Settings
+  try {
     const setDocRef = await getDoc(doc(db, 'settings', 'platform'));
     if (!setDocRef.exists()) {
       await setDoc(doc(db, 'settings', 'platform'), cleanForFirestore(DEFAULT_PLATFORM_SETTINGS));
       seededCount++;
+      settingsSeeded++;
     }
+  } catch (err) {
+    const msg = `Platform settings write failed: ${err instanceof Error ? err.message : String(err)}`;
+    reportFirestoreAdminError('WRITE', 'settings/platform', err);
+    errors.push(msg);
+  }
 
-    if (seededCount > 0) {
+  // 8. Record audit log for initial seeding
+  if (seededCount > 0) {
+    try {
       await writeAuditLogToFirestore({
         actorUid: actor.uid,
         actorEmail: actor.email,
         action: 'system.seed_initial',
         entityType: 'catalog',
         entityId: 'seed-v23',
-        summary: `Seeded ${seededCount} bundled demo catalog records into Firestore database`,
+        summary: `Seeded ${seededCount} bundled demo catalog records into Firestore (${categoriesSeeded} categories, ${examsSeeded} exams, ${papersSeeded} papers, ${questionsSeeded} questions, ${mocksSeeded} mocks, ${settingsSeeded} settings)`,
       });
+    } catch (logErr) {
+      reportFirestoreAdminError('CREATE', 'auditLogs', logErr);
     }
-  } catch (err) {
-    console.error('Error seeding demo catalog to Firestore:', err);
   }
 
-  return { seededCount };
+  return {
+    seededCount,
+    categoriesSeeded,
+    examsSeeded,
+    papersSeeded,
+    questionsSeeded,
+    mocksSeeded,
+    settingsSeeded,
+    errors,
+  };
 }
 
 // ============================================================================
-// One-Time Rescue Sync for Super Admin
+// Rescue Sync for Super Admin (Initial Seeding + Local Drafts Migration)
 // ============================================================================
 
 export interface RescueSyncResult {
   performed: boolean;
+  seededCount: number;
   rescuedPapers: number;
   rescuedQuestions: number;
   rescuedExams: number;
   rescuedCategories: number;
   rescuedMocks: number;
   rescuedLogs: number;
+  totalUploaded: number;
   details: string[];
+  errors: string[];
 }
 
 export async function runCMSRescueSync(actor: {
   uid: string;
   email: string;
 }): Promise<RescueSyncResult> {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
-    return {
-      performed: false,
-      rescuedPapers: 0,
-      rescuedQuestions: 0,
-      rescuedExams: 0,
-      rescuedCategories: 0,
-      rescuedMocks: 0,
-      rescuedLogs: 0,
-      details: ['Window/localStorage unavailable'],
-    };
-  }
-
   const details: string[] = [];
+  const errors: string[] = [];
   let rescuedPapers = 0;
   let rescuedQuestions = 0;
   let rescuedExams = 0;
@@ -573,11 +776,45 @@ export async function runCMSRescueSync(actor: {
   let rescuedMocks = 0;
   let rescuedLogs = 0;
 
-  try {
-    // First ensure seed catalog is in Firestore
-    await seedBundledContentToFirestore(actor);
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
+    return {
+      performed: false,
+      seededCount: 0,
+      rescuedPapers: 0,
+      rescuedQuestions: 0,
+      rescuedExams: 0,
+      rescuedCategories: 0,
+      rescuedMocks: 0,
+      rescuedLogs: 0,
+      totalUploaded: 0,
+      details: ['Window/localStorage unavailable'],
+      errors: ['Window/localStorage unavailable'],
+    };
+  }
 
-    // Fetch existing IDs from Firestore to deduplicate
+  // 1. Seed bundled demo catalog into Firestore first
+  const seedRes = await seedBundledContentToFirestore(actor);
+  if (seedRes.errors.length > 0) {
+    errors.push(...seedRes.errors);
+  }
+  if (seedRes.seededCount > 0) {
+    details.push(
+      `Seeded ${seedRes.seededCount} bundled demo catalog records (${seedRes.categoriesSeeded} categories, ${seedRes.examsSeeded} exams, ${seedRes.papersSeeded} papers, ${seedRes.questionsSeeded} questions, ${seedRes.mocksSeeded} mocks, ${seedRes.settingsSeeded} settings).`
+    );
+  }
+
+  // 2. Fetch existing IDs from Firestore to deduplicate local rescue writes
+  const existingCatIds = new Set<string>();
+  const existingCatSlugs = new Set<string>();
+  const existingExamIds = new Set<string>();
+  const existingExamSlugs = new Set<string>();
+  const existingPaperIds = new Set<string>();
+  const existingPaperSlugs = new Set<string>();
+  const existingQIds = new Set<string>();
+  const existingMockIds = new Set<string>();
+  const existingMockSlugs = new Set<string>();
+
+  try {
     const [catSnap, examSnap, paperSnap, qSnap, mockSnap] = await Promise.all([
       getDocs(collection(db, 'categories')),
       getDocs(collection(db, 'exams')),
@@ -586,112 +823,129 @@ export async function runCMSRescueSync(actor: {
       getDocs(collection(db, 'mockTests')),
     ]);
 
-    const existingCatIds = new Set<string>();
-    const existingCatSlugs = new Set<string>();
     catSnap.forEach((d) => {
       existingCatIds.add(d.id);
       const s = d.data().slug;
       if (s) existingCatSlugs.add(s);
     });
 
-    const existingExamIds = new Set<string>();
-    const existingExamSlugs = new Set<string>();
     examSnap.forEach((d) => {
       existingExamIds.add(d.id);
       const s = d.data().slug;
       if (s) existingExamSlugs.add(s);
     });
 
-    const existingPaperIds = new Set<string>();
-    const existingPaperSlugs = new Set<string>();
     paperSnap.forEach((d) => {
       existingPaperIds.add(d.id);
       const s = d.data().slug;
       if (s) existingPaperSlugs.add(s);
     });
 
-    const existingQIds = new Set<string>();
     qSnap.forEach((d) => existingQIds.add(d.id));
 
-    const existingMockIds = new Set<string>();
-    const existingMockSlugs = new Set<string>();
     mockSnap.forEach((d) => {
       existingMockIds.add(d.id);
       const s = d.data().slug;
       if (s) existingMockSlugs.add(s);
     });
+  } catch (inspectErr) {
+    const msg = `Catalog deduplication fetch failed: ${inspectErr instanceof Error ? inspectErr.message : String(inspectErr)}`;
+    reportFirestoreAdminError('LIST', 'catalog', inspectErr);
+    errors.push(msg);
+  }
 
-    // 1. Rescue Categories (check both isolated and legacy keys)
-    const localCategories = [
-      ...readStorage<CategoryRecord[]>(CMS_STORAGE_KEYS.categories, []),
-      ...readStorage<CategoryRecord[]>(CMS_STORAGE_KEYS.legacyCategories, []),
-    ];
-    for (const cat of localCategories) {
-      if (!cat?.id) continue;
-      const safeId = sanitizeFirestoreId(cat.id, 'cat');
-      if (!existingCatIds.has(safeId) && !existingCatSlugs.has(cat.slug)) {
+  // 3. Rescue Categories
+  const localCategories = [
+    ...readStorage<CategoryRecord[]>(CMS_STORAGE_KEYS.categories, []),
+    ...readStorage<CategoryRecord[]>(CMS_STORAGE_KEYS.legacyCategories, []),
+  ];
+  for (const cat of localCategories) {
+    if (!cat?.id) continue;
+    const safeId = sanitizeFirestoreId(cat.id, 'cat');
+    if (!existingCatIds.has(safeId) && !existingCatSlugs.has(cat.slug)) {
+      try {
         await setDoc(doc(db, 'categories', safeId), cleanForFirestore({ ...cat, id: safeId }));
         existingCatIds.add(safeId);
         if (cat.slug) existingCatSlugs.add(cat.slug);
         rescuedCategories++;
+      } catch (err) {
+        const msg = `Rescue category "${cat.name}" failed: ${err instanceof Error ? err.message : String(err)}`;
+        reportFirestoreAdminError('CREATE', `categories/${safeId}`, err);
+        errors.push(msg);
       }
     }
+  }
 
-    // 2. Rescue Exams
-    const localExams = [
-      ...readStorage<ExamRecord[]>(CMS_STORAGE_KEYS.exams, []),
-      ...readStorage<ExamRecord[]>(CMS_STORAGE_KEYS.legacyExams, []),
-    ];
-    for (const exam of localExams) {
-      if (!exam?.id) continue;
-      const safeId = sanitizeFirestoreId(exam.id, 'exam');
-      if (!existingExamIds.has(safeId) && !existingExamSlugs.has(exam.slug)) {
+  // 4. Rescue Exams
+  const localExams = [
+    ...readStorage<ExamRecord[]>(CMS_STORAGE_KEYS.exams, []),
+    ...readStorage<ExamRecord[]>(CMS_STORAGE_KEYS.legacyExams, []),
+  ];
+  for (const exam of localExams) {
+    if (!exam?.id) continue;
+    const safeId = sanitizeFirestoreId(exam.id, 'exam');
+    if (!existingExamIds.has(safeId) && !existingExamSlugs.has(exam.slug)) {
+      try {
         await setDoc(doc(db, 'exams', safeId), cleanForFirestore({ ...exam, id: safeId }));
         existingExamIds.add(safeId);
         if (exam.slug) existingExamSlugs.add(exam.slug);
         rescuedExams++;
+      } catch (err) {
+        const msg = `Rescue exam "${exam.name}" failed: ${err instanceof Error ? err.message : String(err)}`;
+        reportFirestoreAdminError('CREATE', `exams/${safeId}`, err);
+        errors.push(msg);
       }
     }
+  }
 
-    // 3. Rescue PYQ Papers
-    const localPyqPapers = [
-      ...readStorage<PYQPaperRecord[]>(CMS_STORAGE_KEYS.pyqPapers, []),
-      ...readStorage<PYQPaperRecord[]>(CMS_STORAGE_KEYS.legacyPapers, []),
-    ];
-    for (const p of localPyqPapers) {
-      if (!p?.id) continue;
-      const safeId = sanitizeFirestoreId(p.id, 'paper');
-      if (!existingPaperIds.has(safeId) && !existingPaperSlugs.has(p.slug)) {
+  // 5. Rescue PYQ Papers
+  const localPyqPapers = [
+    ...readStorage<PYQPaperRecord[]>(CMS_STORAGE_KEYS.pyqPapers, []),
+    ...readStorage<PYQPaperRecord[]>(CMS_STORAGE_KEYS.legacyPapers, []),
+  ];
+  for (const p of localPyqPapers) {
+    if (!p?.id) continue;
+    const safeId = sanitizeFirestoreId(p.id, 'paper');
+    if (!existingPaperIds.has(safeId) && !existingPaperSlugs.has(p.slug)) {
+      try {
         const payload = cleanForFirestore({ ...p, id: safeId, examMode: 'omr', mode: 'omr' });
         await setDoc(doc(db, 'papers', safeId), payload);
         existingPaperIds.add(safeId);
         if (p.slug) existingPaperSlugs.add(p.slug);
         rescuedPapers++;
 
-        // Save versions to paperVersions if present
         if (Array.isArray(p.versions)) {
           for (const ver of p.versions) {
             const verId = sanitizeFirestoreId(`${safeId}_v${ver.versionNumber}`, 'pv');
-            await setDoc(doc(db, 'paperVersions', verId), cleanForFirestore({
-              id: verId,
-              paperId: safeId,
-              versionNumber: ver.versionNumber,
-              status: 'published',
-              snapshot: ver,
-              publishedAt: ver.publishedAt || new Date().toISOString(),
-              publishedBy: ver.publishedByUid || actor.uid,
-            }));
+            await setDoc(
+              doc(db, 'paperVersions', verId),
+              cleanForFirestore({
+                id: verId,
+                paperId: safeId,
+                versionNumber: ver.versionNumber,
+                status: 'published',
+                snapshot: ver,
+                publishedAt: ver.publishedAt || new Date().toISOString(),
+                publishedBy: ver.publishedByUid || actor.uid,
+              })
+            );
           }
         }
+      } catch (err) {
+        const msg = `Rescue PYQ paper "${p.title}" failed: ${err instanceof Error ? err.message : String(err)}`;
+        reportFirestoreAdminError('CREATE', `papers/${safeId}`, err);
+        errors.push(msg);
       }
     }
+  }
 
-    // 4. Rescue CBT Papers
-    const localCbtPapers = readStorage<CBTPaperRecord[]>(CMS_STORAGE_KEYS.cbtPapers, []);
-    for (const p of localCbtPapers) {
-      if (!p?.id) continue;
-      const safeId = sanitizeFirestoreId(p.id, 'paper');
-      if (!existingPaperIds.has(safeId) && !existingPaperSlugs.has(p.slug)) {
+  // 6. Rescue CBT Papers
+  const localCbtPapers = readStorage<CBTPaperRecord[]>(CMS_STORAGE_KEYS.cbtPapers, []);
+  for (const p of localCbtPapers) {
+    if (!p?.id) continue;
+    const safeId = sanitizeFirestoreId(p.id, 'paper');
+    if (!existingPaperIds.has(safeId) && !existingPaperSlugs.has(p.slug)) {
+      try {
         const payload = cleanForFirestore({ ...p, id: safeId, examMode: 'cbt', mode: 'cbt' });
         await setDoc(doc(db, 'papers', safeId), payload);
         existingPaperIds.add(safeId);
@@ -701,128 +955,160 @@ export async function runCMSRescueSync(actor: {
         if (Array.isArray(p.versions)) {
           for (const ver of p.versions) {
             const verId = sanitizeFirestoreId(`${safeId}_v${ver.versionNumber}`, 'pv');
-            await setDoc(doc(db, 'paperVersions', verId), cleanForFirestore({
-              id: verId,
-              paperId: safeId,
-              versionNumber: ver.versionNumber,
-              status: 'published',
-              snapshot: ver,
-              publishedAt: ver.publishedAt || new Date().toISOString(),
-              publishedBy: ver.publishedByUid || actor.uid,
-            }));
+            await setDoc(
+              doc(db, 'paperVersions', verId),
+              cleanForFirestore({
+                id: verId,
+                paperId: safeId,
+                versionNumber: ver.versionNumber,
+                status: 'published',
+                snapshot: ver,
+                publishedAt: ver.publishedAt || new Date().toISOString(),
+                publishedBy: ver.publishedByUid || actor.uid,
+              })
+            );
           }
         }
+      } catch (err) {
+        const msg = `Rescue CBT paper "${p.title}" failed: ${err instanceof Error ? err.message : String(err)}`;
+        reportFirestoreAdminError('CREATE', `papers/${safeId}`, err);
+        errors.push(msg);
       }
     }
+  }
 
-    // 5. Rescue Question Bank
-    const localQuestions = [
-      ...readStorage<QuestionBankRecord[]>(CMS_STORAGE_KEYS.questions, []),
-      ...readStorage<QuestionBankRecord[]>(CMS_STORAGE_KEYS.legacyQuestions, []),
-    ];
-    for (const q of localQuestions) {
-      if (!q?.id) continue;
-      const safeId = sanitizeFirestoreId(q.id, 'qb');
-      if (!existingQIds.has(safeId)) {
+  // 7. Rescue Question Bank
+  const localQuestions = [
+    ...readStorage<QuestionBankRecord[]>(CMS_STORAGE_KEYS.questions, []),
+    ...readStorage<QuestionBankRecord[]>(CMS_STORAGE_KEYS.legacyQuestions, []),
+  ];
+  for (const q of localQuestions) {
+    if (!q?.id) continue;
+    const safeId = sanitizeFirestoreId(q.id, 'qb');
+    if (!existingQIds.has(safeId)) {
+      try {
         await setDoc(doc(db, 'questions', safeId), cleanForFirestore({ ...q, id: safeId }));
         existingQIds.add(safeId);
         rescuedQuestions++;
+      } catch (err) {
+        const msg = `Rescue question "${safeId}" failed: ${err instanceof Error ? err.message : String(err)}`;
+        reportFirestoreAdminError('CREATE', `questions/${safeId}`, err);
+        errors.push(msg);
       }
     }
+  }
 
-    // 6. Rescue Mock Tests
-    const localMocks = [
-      ...readStorage<MockTestRecord[]>(CMS_STORAGE_KEYS.mockTests, []),
-      ...readStorage<MockTestRecord[]>(CMS_STORAGE_KEYS.legacyMockTests, []),
-    ];
-    for (const m of localMocks) {
-      if (!m?.id) continue;
-      const safeId = sanitizeFirestoreId(m.id, 'mock');
-      if (!existingMockIds.has(safeId) && !existingMockSlugs.has(m.slug)) {
+  // 8. Rescue Mock Tests
+  const localMocks = [
+    ...readStorage<MockTestRecord[]>(CMS_STORAGE_KEYS.mockTests, []),
+    ...readStorage<MockTestRecord[]>(CMS_STORAGE_KEYS.legacyMockTests, []),
+  ];
+  for (const m of localMocks) {
+    if (!m?.id) continue;
+    const safeId = sanitizeFirestoreId(m.id, 'mock');
+    if (!existingMockIds.has(safeId) && !existingMockSlugs.has(m.slug)) {
+      try {
         await setDoc(doc(db, 'mockTests', safeId), cleanForFirestore({ ...m, id: safeId }));
         existingMockIds.add(safeId);
         if (m.slug) existingMockSlugs.add(m.slug);
         rescuedMocks++;
+      } catch (err) {
+        const msg = `Rescue mock test "${m.title}" failed: ${err instanceof Error ? err.message : String(err)}`;
+        reportFirestoreAdminError('CREATE', `mockTests/${safeId}`, err);
+        errors.push(msg);
       }
     }
+  }
 
-    // 7. Rescue Settings
-    const localSettings =
-      readStorage<PlatformSettingsRecord | null>(CMS_STORAGE_KEYS.settings, null) ||
-      readStorage<PlatformSettingsRecord | null>(CMS_STORAGE_KEYS.legacySettings, null);
-    if (localSettings && localSettings.siteTitle) {
+  // 9. Rescue Settings
+  const localSettings =
+    readStorage<PlatformSettingsRecord | null>(CMS_STORAGE_KEYS.settings, null) ||
+    readStorage<PlatformSettingsRecord | null>(CMS_STORAGE_KEYS.legacySettings, null);
+  if (localSettings && localSettings.siteTitle) {
+    try {
       await setDoc(doc(db, 'settings', 'platform'), cleanForFirestore(localSettings));
+    } catch (err) {
+      const msg = `Rescue settings failed: ${err instanceof Error ? err.message : String(err)}`;
+      reportFirestoreAdminError('WRITE', 'settings/platform', err);
+      errors.push(msg);
     }
+  }
 
-    // 8. Rescue Audit Logs
-    const localLogs = [
-      ...readStorage<AuditLogEntry[]>(CMS_STORAGE_KEYS.auditLogs, []),
-      ...readStorage<AuditLogEntry[]>(CMS_STORAGE_KEYS.legacyAuditLogs, []),
-    ];
-    for (const log of localLogs.slice(0, 50)) {
-      if (!log?.id) continue;
-      const safeId = sanitizeFirestoreId(log.id, 'log');
-      try {
-        await setDoc(
-          doc(db, 'auditLogs', safeId),
-          cleanForFirestore({
-            ...log,
-            id: safeId,
-            actorUid: actor.uid, // Required by auditLogs security rule
-          })
-        );
-        rescuedLogs++;
-      } catch {
-        // Skip log if blocked
-      }
-    }
-
-    const totalRescued =
-      rescuedPapers + rescuedQuestions + rescuedExams + rescuedCategories + rescuedMocks;
-
-    if (totalRescued > 0) {
-      details.push(
-        `Rescued ${rescuedPapers} papers, ${rescuedQuestions} questions, ${rescuedExams} exams, ${rescuedCategories} categories, ${rescuedMocks} mock tests.`
+  // 10. Rescue Audit Logs
+  const localLogs = [
+    ...readStorage<AuditLogEntry[]>(CMS_STORAGE_KEYS.auditLogs, []),
+    ...readStorage<AuditLogEntry[]>(CMS_STORAGE_KEYS.legacyAuditLogs, []),
+  ];
+  for (const log of localLogs.slice(0, 50)) {
+    if (!log?.id) continue;
+    const safeId = sanitizeFirestoreId(log.id, 'log');
+    try {
+      await setDoc(
+        doc(db, 'auditLogs', safeId),
+        cleanForFirestore({
+          ...log,
+          id: safeId,
+          actorUid: actor.uid,
+        })
       );
+      rescuedLogs++;
+    } catch (err) {
+      // Non-fatal if individual old log write is rejected
+      reportFirestoreAdminError('CREATE', `auditLogs/${safeId}`, err);
+    }
+  }
+
+  const totalUploaded =
+    seedRes.seededCount +
+    rescuedPapers +
+    rescuedQuestions +
+    rescuedExams +
+    rescuedCategories +
+    rescuedMocks;
+
+  if (totalUploaded > 0) {
+    const summaryText = `Rescue sync completed: ${totalUploaded} total records saved to Firestore (${seedRes.seededCount} initial seed records, ${rescuedPapers} papers, ${rescuedQuestions} questions, ${rescuedExams} exams, ${rescuedCategories} categories, ${rescuedMocks} mock tests).`;
+    details.push(summaryText);
+    try {
       await writeAuditLogToFirestore({
         actorUid: actor.uid,
         actorEmail: actor.email,
         action: 'rescue_sync.completed',
         entityType: 'cms',
         entityId: 'rescue-sync',
-        summary: `One-time rescue sync completed: ${details[0]}`,
+        summary: summaryText,
       });
-    } else {
-      details.push('All local CMS records were already present in Firestore. No migration needed.');
+    } catch (logErr) {
+      reportFirestoreAdminError('CREATE', 'auditLogs', logErr);
     }
-
-    // Refresh memory cache from Firestore to reflect any rescued records
-    await fetchAllCMSFromFirestoreForAdmin();
-
-    return {
-      performed: true,
-      rescuedPapers,
-      rescuedQuestions,
-      rescuedExams,
-      rescuedCategories,
-      rescuedMocks,
-      rescuedLogs,
-      details,
-    };
-  } catch (error) {
-    console.error('Rescue sync failed:', error);
-    details.push(`Error during rescue sync: ${String(error)}`);
-    return {
-      performed: false,
-      rescuedPapers,
-      rescuedQuestions,
-      rescuedExams,
-      rescuedCategories,
-      rescuedMocks,
-      rescuedLogs,
-      details,
-    };
+  } else {
+    details.push(
+      'All local CMS records were already present in Firestore. Cloud database is up to date.'
+    );
   }
+
+  // Refresh in-memory cache from Firestore
+  try {
+    await fetchAllCMSFromFirestoreForAdmin();
+  } catch (refreshErr) {
+    const msg = `Post-sync cache refresh failed: ${refreshErr instanceof Error ? refreshErr.message : String(refreshErr)}`;
+    reportFirestoreAdminError('GET', 'cms_cache', refreshErr);
+    errors.push(msg);
+  }
+
+  return {
+    performed: errors.length === 0,
+    seededCount: seedRes.seededCount,
+    rescuedPapers,
+    rescuedQuestions,
+    rescuedExams,
+    rescuedCategories,
+    rescuedMocks,
+    rescuedLogs,
+    totalUploaded,
+    details,
+    errors,
+  };
 }
 
 // ============================================================================
@@ -835,12 +1121,22 @@ export async function writeCategoryToFirestore(
 ): Promise<void> {
   const safeId = sanitizeFirestoreId(cat.id, 'cat');
   const payload = cleanForFirestore({ ...cat, id: safeId });
-  await setDoc(doc(db, 'categories', safeId), payload);
+  try {
+    await setDoc(doc(db, 'categories', safeId), payload);
+  } catch (err) {
+    reportFirestoreAdminError('WRITE', `categories/${safeId}`, err);
+    throw err;
+  }
 }
 
 export async function deleteCategoryFromFirestore(categoryId: string): Promise<void> {
   const safeId = sanitizeFirestoreId(categoryId, 'cat');
-  await deleteDoc(doc(db, 'categories', safeId));
+  try {
+    await deleteDoc(doc(db, 'categories', safeId));
+  } catch (err) {
+    reportFirestoreAdminError('DELETE', `categories/${safeId}`, err);
+    throw err;
+  }
 }
 
 export async function writeExamToFirestore(
@@ -849,12 +1145,22 @@ export async function writeExamToFirestore(
 ): Promise<void> {
   const safeId = sanitizeFirestoreId(exam.id, 'exam');
   const payload = cleanForFirestore({ ...exam, id: safeId });
-  await setDoc(doc(db, 'exams', safeId), payload);
+  try {
+    await setDoc(doc(db, 'exams', safeId), payload);
+  } catch (err) {
+    reportFirestoreAdminError('WRITE', `exams/${safeId}`, err);
+    throw err;
+  }
 }
 
 export async function deleteExamFromFirestore(examId: string): Promise<void> {
   const safeId = sanitizeFirestoreId(examId, 'exam');
-  await deleteDoc(doc(db, 'exams', safeId));
+  try {
+    await deleteDoc(doc(db, 'exams', safeId));
+  } catch (err) {
+    reportFirestoreAdminError('DELETE', `exams/${safeId}`, err);
+    throw err;
+  }
 }
 
 export async function writePaperToFirestore(
@@ -863,29 +1169,51 @@ export async function writePaperToFirestore(
 ): Promise<void> {
   const safeId = sanitizeFirestoreId(paper.id, 'paper');
   const payload = cleanForFirestore({ ...paper, id: safeId });
-  await setDoc(doc(db, 'papers', safeId), payload);
+  try {
+    await setDoc(doc(db, 'papers', safeId), payload);
 
-  // If published and has versions, store immutable version snapshot in paperVersions
-  if (paper.status === 'published' && paper.publishedVersionNumber && Array.isArray(paper.versions)) {
-    const activeVersion = paper.versions.find((v) => v.versionNumber === paper.publishedVersionNumber);
-    if (activeVersion) {
-      const verId = sanitizeFirestoreId(`${safeId}_v${paper.publishedVersionNumber}`, 'pv');
-      await setDoc(doc(db, 'paperVersions', verId), cleanForFirestore({
-        id: verId,
-        paperId: safeId,
-        versionNumber: paper.publishedVersionNumber,
-        status: 'published',
-        snapshot: activeVersion,
-        publishedAt: activeVersion.publishedAt || new Date().toISOString(),
-        publishedBy: activeVersion.publishedByUid || actor.uid,
-      }));
+    // If published and has versions, store immutable version snapshot in paperVersions
+    if (
+      paper.status === 'published' &&
+      paper.publishedVersionNumber &&
+      Array.isArray(paper.versions)
+    ) {
+      const activeVersion = paper.versions.find(
+        (v) => v.versionNumber === paper.publishedVersionNumber
+      );
+      if (activeVersion) {
+        const verId = sanitizeFirestoreId(
+          `${safeId}_v${paper.publishedVersionNumber}`,
+          'pv'
+        );
+        await setDoc(
+          doc(db, 'paperVersions', verId),
+          cleanForFirestore({
+            id: verId,
+            paperId: safeId,
+            versionNumber: paper.publishedVersionNumber,
+            status: 'published',
+            snapshot: activeVersion,
+            publishedAt: activeVersion.publishedAt || new Date().toISOString(),
+            publishedBy: activeVersion.publishedByUid || actor.uid,
+          })
+        );
+      }
     }
+  } catch (err) {
+    reportFirestoreAdminError('WRITE', `papers/${safeId}`, err);
+    throw err;
   }
 }
 
 export async function deletePaperFromFirestore(paperId: string): Promise<void> {
   const safeId = sanitizeFirestoreId(paperId, 'paper');
-  await deleteDoc(doc(db, 'papers', safeId));
+  try {
+    await deleteDoc(doc(db, 'papers', safeId));
+  } catch (err) {
+    reportFirestoreAdminError('DELETE', `papers/${safeId}`, err);
+    throw err;
+  }
 }
 
 export async function writeQuestionToFirestore(
@@ -894,12 +1222,22 @@ export async function writeQuestionToFirestore(
 ): Promise<void> {
   const safeId = sanitizeFirestoreId(question.id, 'qb');
   const payload = cleanForFirestore({ ...question, id: safeId });
-  await setDoc(doc(db, 'questions', safeId), payload);
+  try {
+    await setDoc(doc(db, 'questions', safeId), payload);
+  } catch (err) {
+    reportFirestoreAdminError('WRITE', `questions/${safeId}`, err);
+    throw err;
+  }
 }
 
 export async function deleteQuestionFromFirestore(questionId: string): Promise<void> {
   const safeId = sanitizeFirestoreId(questionId, 'qb');
-  await deleteDoc(doc(db, 'questions', safeId));
+  try {
+    await deleteDoc(doc(db, 'questions', safeId));
+  } catch (err) {
+    reportFirestoreAdminError('DELETE', `questions/${safeId}`, err);
+    throw err;
+  }
 }
 
 export async function writeMockTestToFirestore(
@@ -908,12 +1246,22 @@ export async function writeMockTestToFirestore(
 ): Promise<void> {
   const safeId = sanitizeFirestoreId(mock.id, 'mock');
   const payload = cleanForFirestore({ ...mock, id: safeId });
-  await setDoc(doc(db, 'mockTests', safeId), payload);
+  try {
+    await setDoc(doc(db, 'mockTests', safeId), payload);
+  } catch (err) {
+    reportFirestoreAdminError('WRITE', `mockTests/${safeId}`, err);
+    throw err;
+  }
 }
 
 export async function deleteMockTestFromFirestore(mockId: string): Promise<void> {
   const safeId = sanitizeFirestoreId(mockId, 'mock');
-  await deleteDoc(doc(db, 'mockTests', safeId));
+  try {
+    await deleteDoc(doc(db, 'mockTests', safeId));
+  } catch (err) {
+    reportFirestoreAdminError('DELETE', `mockTests/${safeId}`, err);
+    throw err;
+  }
 }
 
 export async function writeSettingsToFirestore(
@@ -921,14 +1269,22 @@ export async function writeSettingsToFirestore(
   actor: { uid: string; email: string }
 ): Promise<void> {
   const payload = cleanForFirestore(settings);
-  await setDoc(doc(db, 'settings', 'platform'), payload);
+  try {
+    await setDoc(doc(db, 'settings', 'platform'), payload);
+  } catch (err) {
+    reportFirestoreAdminError('WRITE', 'settings/platform', err);
+    throw err;
+  }
 }
 
 export async function writeAuditLogToFirestore(
   log: Omit<AuditLogEntry, 'id' | 'timestamp'> & { id?: string; timestamp?: string }
 ): Promise<AuditLogEntry> {
   const nowMs = Date.now();
-  const safeId = sanitizeFirestoreId(log.id || `log_${nowMs}_${Math.random().toString(36).slice(2, 7)}`, 'log');
+  const safeId = sanitizeFirestoreId(
+    log.id || `log_${nowMs}_${Math.random().toString(36).slice(2, 7)}`,
+    'log'
+  );
   const fullLog: AuditLogEntry = {
     ...log,
     id: safeId,
@@ -940,6 +1296,8 @@ export async function writeAuditLogToFirestore(
     await setDoc(doc(db, 'auditLogs', safeId), payload);
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `auditLogs/${safeId}`);
+    reportFirestoreAdminError('CREATE', `auditLogs/${safeId}`, err);
+    throw err;
   }
 
   return fullLog;

@@ -13,6 +13,8 @@ import {
   Upload,
   Lock,
   Activity,
+  RefreshCw,
+  CloudUpload,
 } from 'lucide-react';
 import { AdminDashboardStats, AuditLogEntry } from '../../types/admin';
 import { PLATFORM_CONFIG } from '../../config/platformConfig';
@@ -21,12 +23,16 @@ interface AdminDashboardPageProps {
   stats: AdminDashboardStats;
   recentLogs: AuditLogEntry[];
   onNavigate: (route: string) => void;
+  onManualSync?: () => Promise<any> | void;
+  isSyncingCloud?: boolean;
 }
 
 export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   stats,
   recentLogs,
   onNavigate,
+  onManualSync,
+  isSyncingCloud = false,
 }) => {
   const kpiCards = [
     {
@@ -109,8 +115,24 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             Real database counts only — manage dynamic exam categories, exams, SEO settings, and platform governance.
           </p>
         </div>
-        <div className="text-xs font-semibold text-[#1E1B4B] bg-indigo-50 border border-indigo-200/80 rounded-lg px-3 py-1.5">
-          Student Launch Mode: 100% Free
+        <div className="flex flex-wrap items-center gap-2.5">
+          {onManualSync && (
+            <button
+              type="button"
+              disabled={isSyncingCloud}
+              onClick={onManualSync}
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-[#1E1B4B] hover:bg-[#312E81] text-white font-bold text-xs rounded-lg transition-colors cursor-pointer disabled:opacity-50 shadow-xs"
+              title="Upload local papers, questions, exams and seed catalog to cloud Firestore"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isSyncingCloud ? 'animate-spin text-[#C2410C]' : 'text-indigo-200'}`}
+              />
+              <span>{isSyncingCloud ? 'Syncing to Cloud...' : 'Sync Local Data to Cloud'}</span>
+            </button>
+          )}
+          <div className="text-xs font-semibold text-[#1E1B4B] bg-indigo-50 border border-indigo-200/80 rounded-lg px-3 py-1.5">
+            Student Launch Mode: 100% Free
+          </div>
         </div>
       </div>
 
@@ -169,6 +191,19 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               </button>
             );
           })}
+          {onManualSync && (
+            <button
+              type="button"
+              disabled={isSyncingCloud}
+              onClick={onManualSync}
+              className="flex items-center gap-2 px-3.5 py-2.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer bg-indigo-50 hover:bg-indigo-100 text-[#1E1B4B] border-indigo-300 disabled:opacity-50"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isSyncingCloud ? 'animate-spin text-[#C2410C]' : 'text-[#1E1B4B]'}`}
+              />
+              <span className="truncate">{isSyncingCloud ? 'Syncing...' : 'Sync to Cloud'}</span>
+            </button>
+          )}
         </div>
       </section>
 

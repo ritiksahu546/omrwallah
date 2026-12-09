@@ -32,6 +32,8 @@ import {
   fetchAllCMSFromFirestoreForAdmin,
   runCMSRescueSync,
   subscribeToCMSUpdates,
+  subscribeToAdminErrors,
+  RescueSyncResult,
 } from '../../services/cmsFirestoreService';
 import { AdminLayout } from './AdminLayout';
 import { AdminLoginPage } from './AdminLoginPage';
@@ -96,6 +98,12 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
   const [checkingAccess, setCheckingAccess] = useState(true);
   const [adminRecord, setAdminRecord] = useState<AdminRecord | null>(null);
   const [denyReason, setDenyReason] = useState<string | undefined>(undefined);
+  const [isSyncingCloud, setIsSyncingCloud] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<{
+    type: 'error' | 'success' | 'info';
+    message: string;
+    details?: string[];
+  } | null>(null);
 
   // Refs prevent re-running access verification or unmounting active editors when parent re-renders (e.g. showToast)
   const onNavigateRef = useRef(onNavigate);
@@ -139,29 +147,52 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
       refreshAllData();
 
       // Pull fresh data from Firestore and run rescue sync for any missing local content
-      fetchAllCMSFromFirestoreForAdmin().then(() => {
-        refreshAllData();
-      });
+      fetchAllCMSFromFirestoreForAdmin()
+        .then(() => refreshAllData())
+        .catch((e) => console.warn('fetchAllCMSFromFirestoreForAdmin failed:', e));
 
+      setIsSyncingCloud(true);
       runCMSRescueSync({
         uid: result.adminRecord.uid,
         email: result.adminRecord.email || '',
-      }).then((syncRes) => {
-        if (
-          syncRes.performed &&
-          (syncRes.rescuedPapers > 0 ||
-            syncRes.rescuedQuestions > 0 ||
-            syncRes.rescuedExams > 0 ||
-            syncRes.rescuedCategories > 0 ||
-            syncRes.rescuedMocks > 0)
-        ) {
+      })
+        .then((syncRes) => {
           refreshAllData();
-          showToast(
-            `Rescued ${syncRes.rescuedPapers} papers, ${syncRes.rescuedQuestions} questions to Firestore.`,
-            'success'
-          );
-        }
-      });
+          if (syncRes.errors.length > 0) {
+            setSyncNotice({
+              type: 'error',
+              message: `Cloud sync encountered ${syncRes.errors.length} issue(s) while writing to production Firestore.`,
+              details: syncRes.errors,
+            });
+            showToast(
+              `Cloud sync notice: ${syncRes.errors.length} Firestore write error(s) detected.`,
+              'error'
+            );
+          } else if (syncRes.totalUploaded > 0) {
+            setSyncNotice({
+              type: 'success',
+              message: `Synchronized ${syncRes.totalUploaded} item(s) to production Firestore.`,
+              details: syncRes.details,
+            });
+            showToast(
+              `Cloud sync: ${syncRes.totalUploaded} records uploaded (${syncRes.seededCount} catalog seed, ${syncRes.rescuedPapers} papers, ${syncRes.rescuedQuestions} questions).`,
+              'success'
+            );
+          }
+        })
+        .catch((err) => {
+          console.error('Super Admin rescue sync failed:', err);
+          const errMsg = err instanceof Error ? err.message : String(err);
+          setSyncNotice({
+            type: 'error',
+            message: `Automated cloud sync failed on login: ${errMsg}`,
+            details: [errMsg],
+          });
+          showToast(`Cloud sync failed on login: ${errMsg}`, 'error');
+        })
+        .finally(() => {
+          setIsSyncingCloud(false);
+        });
 
       const sessionKey = buildAdminLoginSessionKey(
         result.adminRecord.uid,
@@ -188,6 +219,73 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
     }
     setCheckingAccess(false);
   }, [user, refreshAllData, showToast]);
+
+  const handleManualSync = useCallback(async () => {
+    if (!adminRecord) return;
+    setIsSyncingCloud(true);
+    setSyncNotice(null);
+    try {
+      showToast('Syncing local catalog & drafts to Firestore...', 'info');
+      const syncRes = await runCMSRescueSync({
+        uid: adminRecord.uid,
+        email: adminRecord.email || '',
+      });
+      await fetchAllCMSFromFirestoreForAdmin();
+      refreshAllData();
+
+      if (syncRes.errors.length > 0) {
+        setSyncNotice({
+          type: 'error',
+          message: `Cloud sync encountered ${syncRes.errors.length} issue(s) during Firestore operations.`,
+          details: syncRes.errors,
+        });
+        showToast(
+          `Sync completed with issues: ${syncRes.totalUploaded} uploaded, ${syncRes.errors.length} failed.`,
+          'error'
+        );
+      } else if (syncRes.totalUploaded > 0) {
+        setSyncNotice({
+          type: 'success',
+          message: `Successfully synchronized ${syncRes.totalUploaded} item(s) with production Firestore.`,
+          details: syncRes.details,
+        });
+        showToast(
+          `Cloud sync successful: ${syncRes.totalUploaded} items uploaded (${syncRes.seededCount} catalog seed, ${syncRes.rescuedPapers} papers, ${syncRes.rescuedQuestions} questions).`,
+          'success'
+        );
+      } else {
+        setSyncNotice({
+          type: 'info',
+          message: 'All categories, exams, papers, and questions are already up-to-date in production Firestore.',
+          details: syncRes.details,
+        });
+        showToast('Cloud database is already up to date.', 'info');
+      }
+      return syncRes;
+    } catch (err: any) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      console.error('Manual cloud sync failed:', err);
+      setSyncNotice({
+        type: 'error',
+        message: `Manual cloud sync failed: ${errMsg}`,
+        details: [errMsg],
+      });
+      showToast(`Cloud sync failed: ${errMsg}`, 'error');
+    } finally {
+      setIsSyncingCloud(false);
+    }
+  }, [adminRecord, refreshAllData, showToast]);
+
+  // Subscribe to central Firestore admin error reporting
+  useEffect(() => {
+    return subscribeToAdminErrors((errEvent) => {
+      setSyncNotice({
+        type: 'error',
+        message: `Firestore write error [${errEvent.operation} on ${errEvent.collection}]: ${errEvent.error}`,
+        details: errEvent.code ? [`Error code: ${errEvent.code}`] : undefined,
+      });
+    });
+  }, []);
 
   useEffect(() => {
     return subscribeToCMSUpdates(() => {
@@ -374,6 +472,8 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
           stats={stats}
           recentLogs={auditLogs}
           onNavigate={onNavigate}
+          onManualSync={handleManualSync}
+          isSyncingCloud={isSyncingCloud}
         />
       );
     }
@@ -447,6 +547,9 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
             refreshAllData();
             showToast('SEO & platform settings saved in isolated test adapter.', 'success');
           }}
+          onManualSync={handleManualSync}
+          isSyncingCloud={isSyncingCloud}
+          syncNotice={syncNotice}
         />
       );
     }
@@ -461,6 +564,9 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
             refreshAllData();
             showToast('Website settings saved in isolated test adapter.', 'success');
           }}
+          onManualSync={handleManualSync}
+          isSyncingCloud={isSyncingCloud}
+          syncNotice={syncNotice}
         />
       );
     }
@@ -701,6 +807,8 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
         stats={stats}
         recentLogs={auditLogs}
         onNavigate={onNavigate}
+        onManualSync={handleManualSync}
+        isSyncingCloud={isSyncingCloud}
       />
     );
   };
@@ -711,6 +819,10 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
       adminRecord={adminRecord}
       onNavigate={onNavigate}
       onLogout={handleLogout}
+      syncNotice={syncNotice}
+      onDismissSyncNotice={() => setSyncNotice(null)}
+      onManualSync={handleManualSync}
+      isSyncingCloud={isSyncingCloud}
     >
       {renderAdminContent()}
     </AdminLayout>
