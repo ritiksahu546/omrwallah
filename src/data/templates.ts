@@ -128,11 +128,11 @@ export const TEMPLATES_DATA: OMRTemplate[] = [
       printMode: 'monochrome',
       enableSections: true,
       sections: [
-        { id: 'cdp', name: 'CDP', startQ: 1, endQ: 30, startQuestion: 1, endQuestion: 30 },
-        { id: 'lang1', name: 'Language I', startQ: 31, endQ: 60, startQuestion: 31, endQuestion: 60 },
-        { id: 'lang2', name: 'Language II', startQ: 61, endQ: 90, startQuestion: 61, endQuestion: 90 },
-        { id: 'math', name: 'Mathematics', startQ: 91, endQ: 120, startQuestion: 91, endQuestion: 120 },
-        { id: 'evs', name: 'EVS', startQ: 121, endQ: 150, startQuestion: 121, endQuestion: 150 },
+        { id: 'sec1', name: 'Part I: CDP', startQ: 1, endQ: 30, startQuestion: 1, endQuestion: 30 },
+        { id: 'sec2', name: 'Part II: Language I', startQ: 31, endQ: 60, startQuestion: 31, endQuestion: 60 },
+        { id: 'sec3', name: 'Part III: Language II', startQ: 61, endQ: 90, startQuestion: 61, endQuestion: 90 },
+        { id: 'sec4', name: 'Part IV: Mathematics', startQ: 91, endQ: 120, startQuestion: 91, endQuestion: 120 },
+        { id: 'sec5', name: 'Part V: EVS', startQ: 121, endQ: 150, startQuestion: 121, endQuestion: 150 },
       ],
       header: {
         ...DEFAULT_OMR_CONFIG.header,
@@ -172,10 +172,10 @@ export const TEMPLATES_DATA: OMRTemplate[] = [
       printMode: 'monochrome',
       enableSections: true,
       sections: [
-        { id: 'cdp', name: 'CDP', startQ: 1, endQ: 30, startQuestion: 1, endQuestion: 30 },
-        { id: 'lang1', name: 'Language I', startQ: 31, endQ: 60, startQuestion: 31, endQuestion: 60 },
-        { id: 'lang2', name: 'Language II', startQ: 61, endQ: 90, startQuestion: 61, endQuestion: 90 },
-        { id: 'elective', name: 'Math & Sci / SST', startQ: 91, endQ: 150, startQuestion: 91, endQuestion: 150 },
+        { id: 'sec1', name: 'Part I: CDP', startQ: 1, endQ: 30, startQuestion: 1, endQuestion: 30 },
+        { id: 'sec2', name: 'Part II: Language I', startQ: 31, endQ: 60, startQuestion: 31, endQuestion: 60 },
+        { id: 'sec3', name: 'Part III: Language II', startQ: 61, endQ: 90, startQuestion: 61, endQuestion: 90 },
+        { id: 'sec4', name: 'Part IV: Math/Sci or SST', startQ: 91, endQ: 150, startQuestion: 91, endQuestion: 150 },
       ],
       header: {
         ...DEFAULT_OMR_CONFIG.header,

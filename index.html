@@ -53,6 +53,22 @@
         document.head.appendChild(gaScript);
       })();
     </script>
+    <script>
+      (function() {
+        try {
+          var p = (window.location && window.location.pathname) ? window.location.pathname : '';
+          if (p === '/admin' || p.indexOf('/admin/') === 0) {
+            var m = document.querySelector('meta[name="robots"]');
+            if (!m) {
+              m = document.createElement('meta');
+              m.setAttribute('name', 'robots');
+              document.head.appendChild(m);
+            }
+            m.setAttribute('content', 'noindex, nofollow');
+          }
+        } catch(e) {}
+      })();
+    </script>
     <title>OMRWallah — Free Online OMR Sheet Creator, Templates &amp; Practice Portal</title>
     <meta name="description" content="Practice Today. Perform Better Tomorrow. India's free OMR & exam practice platform for students, schools, and educators. Create custom A4 OMR sheets, download print-ready PDFs, and practice online with timers." />
     <meta property="og:title" content="OMRWallah — Free Online OMR Sheet Creator, Templates &amp; Practice Portal" />

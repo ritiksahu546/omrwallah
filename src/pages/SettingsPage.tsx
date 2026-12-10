@@ -184,6 +184,29 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         </p>
       </div>
 
+      {!user && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/90 border border-amber-200 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+          <div className="flex items-start gap-3">
+            <div className="p-2 rounded-xl bg-amber-100 text-amber-800 shrink-0 mt-0.5">
+              <Users className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-amber-950">Guest Mode Preferences</h2>
+              <p className="text-xs text-amber-800/90 mt-0.5 leading-relaxed">
+                You are managing preferences on this local browser. Sign in or create a free student/teacher account to sync your test history, custom sheets, and scorecard analytics across devices.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate?.('login')}
+            className="px-4 py-2 rounded-xl bg-[#1E1B4B] text-white text-xs font-bold shrink-0 hover:bg-[#2A2663] transition-colors cursor-pointer self-start sm:self-center"
+          >
+            Sign In / Register (100% Free)
+          </button>
+        </div>
+      )}
+
       <form onSubmit={handleSave} className="space-y-6">
         {/* Online Practice & Evaluation Preferences */}
         <div className="ow-card p-6 space-y-4">

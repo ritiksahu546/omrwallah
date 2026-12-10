@@ -17,9 +17,11 @@ import {
   History,
   MessageSquare,
   ExternalLink,
+  BookOpen,
 } from 'lucide-react';
 import { TestResult } from '../types/omr';
 import { AnswerKeyModal } from '../components/omr/AnswerKeyModal';
+import { TestAnswerReviewView } from '../components/omr/TestAnswerReviewView';
 import {
   evaluatePracticeAttempt,
   formatMarksLabel,
@@ -97,6 +99,7 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
     initialResult || (allHistoryResults.length > 0 ? allHistoryResults[0] : null)
   );
   const [showKeyModal, setShowKeyModal] = useState(false);
+  const [showAnswerReview, setShowAnswerReview] = useState(false);
   const [filterMode, setFilterMode] = useState<'all' | 'correct' | 'wrong' | 'skipped'>('all');
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -110,6 +113,10 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
       setLocalResult(null);
     }
   }, [initialResult, allHistoryResults]);
+
+  useEffect(() => {
+    setShowAnswerReview(false);
+  }, [localResult?.id, localResult?.attemptId]);
 
   const handleUpdateAnswerKey = (newKey: Record<number, string>) => {
     if (!localResult) return;
@@ -226,6 +233,22 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
           </button>
         </div>
       </div>
+    );
+  }
+
+  if (showAnswerReview) {
+    return (
+      <TestAnswerReviewView
+        result={localResult}
+        ownerScope={ownerScope}
+        onBackToScorecard={() => {
+          setShowAnswerReview(false);
+          if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+            window.scrollTo({ top: 0, behavior: 'auto' });
+          }
+        }}
+        onRetake={onRetake}
+      />
     );
   }
 
@@ -531,10 +554,24 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
-            onClick={onRetake}
+            onClick={() => {
+              setShowAnswerReview(true);
+              if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+                window.scrollTo({ top: 0, behavior: 'auto' });
+              }
+            }}
             className="px-4 py-2.5 ow-btn-primary text-xs"
           >
-            <RotateCcw className="w-4 h-4" />
+            <BookOpen className="w-4 h-4" />
+            <span>Review Answers / Solutions</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onRetake}
+            className="px-4 py-2.5 ow-btn-secondary text-xs"
+          >
+            <RotateCcw className="w-4 h-4 text-[#1E1B4B]" />
             <span>Practice Again</span>
           </button>
 
@@ -576,11 +613,24 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
               Question-by-Question Analysis
             </h3>
             <p className="text-xs text-slate-500">
-              Compare your marked bubbles against the official answer key
+              Compare your marked bubbles against the practice answer key, or open full question solutions
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => {
+                setShowAnswerReview(true);
+                if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+                  window.scrollTo({ top: 0, behavior: 'auto' });
+                }
+              }}
+              className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[#1E1B4B] font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>Review Answers / Solutions</span>
+            </button>
             {/* Filter Buttons */}
             <div className="flex flex-wrap items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold max-w-full">
               <Filter className="w-3.5 h-3.5 text-slate-400 ml-1.5 mr-1 shrink-0" />

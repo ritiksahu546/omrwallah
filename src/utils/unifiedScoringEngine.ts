@@ -205,6 +205,8 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
         explanationHi: entry?.explanationHi,
         questionText: entry?.questionText,
         questionTextHi: entry?.questionTextHi,
+        options: entry?.options,
+        questionType: entry?.questionType || (isMultipleCorrectType ? 'multiple_correct' : 'single_correct'),
       });
       continue;
     }
@@ -238,6 +240,8 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
         explanationHi: entry?.explanationHi,
         questionText: entry?.questionText,
         questionTextHi: entry?.questionTextHi,
+        options: entry?.options,
+        questionType: entry?.questionType || (isMultipleCorrectType ? 'multiple_correct' : 'single_correct'),
       });
     } else if (isAnswerCorrect) {
       correct++;
@@ -256,6 +260,8 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
         explanationHi: entry?.explanationHi,
         questionText: entry?.questionText,
         questionTextHi: entry?.questionTextHi,
+        options: entry?.options,
+        questionType: entry?.questionType || (isMultipleCorrectType ? 'multiple_correct' : 'single_correct'),
       });
     } else {
       incorrect++;
@@ -275,6 +281,8 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
         explanationHi: entry?.explanationHi,
         questionText: entry?.questionText,
         questionTextHi: entry?.questionTextHi,
+        options: entry?.options,
+        questionType: entry?.questionType || (isMultipleCorrectType ? 'multiple_correct' : 'single_correct'),
       });
     }
   }
@@ -531,6 +539,11 @@ export function evaluateCBTAttempt(params: {
       topic: q.topic,
       questionText: q.questionEn,
       questionTextHi: q.questionHi,
+      options: q.options?.map((opt) => ({
+        label: opt.label,
+        textEn: opt.textEn,
+        textHi: opt.textHi,
+      })),
       explanation: q.explanationEn,
       explanationHi: q.explanationHi,
     };
@@ -614,6 +627,9 @@ export function unifiedResultToTestResult(res: UnifiedAttemptResult): TestResult
       total: sub.maxScore,
       percentage: Math.round(sub.percentage),
     })),
+    questionReviews: res.questionReviews,
+    paperId: res.paperId,
+    examMode: res.examMode === 'cbt' ? 'cbt' : 'omr',
   };
 }
 
@@ -915,7 +931,7 @@ export function parseBulkAnswerKeyText(
 
   const tokens = trimmed.split(/[\n,;]+/).map((t) => t.trim()).filter(Boolean);
   for (const token of tokens) {
-    const match = token.match(/^Q?\.?\s*(\d+)\s*[:.\-=)\s]\s*(.+)$/i);
+    const match = token.match(/^Q?\.?\s*(\d+)\s*[:.\-=)\s]*\s*(.+)$/i);
     if (!match) {
       errors.push(`Could not parse line/token: "${token}"`);
       continue;

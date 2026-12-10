@@ -47,11 +47,11 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
       staticPdf: paper1Static,
       paperLabel: 'PAPER 1 • CLASSES I–V (PRIMARY)',
       highlights: [
-        'Q1–30: Child Development & Pedagogy (30 Qs)',
-        'Q31–60: Language I — Compulsory (30 Qs)',
-        'Q61–90: Language II — Chosen (30 Qs)',
-        'Q91–120: Mathematics (30 Qs)',
-        'Q121–150: Environmental Studies (30 Qs)',
+        'Child Development & Pedagogy (30 Qs)',
+        'Language I — Compulsory (30 Qs)',
+        'Language II — Compulsory (30 Qs)',
+        'Mathematics (30 Qs)',
+        'Environmental Studies (30 Qs)',
       ],
     },
     {
@@ -59,10 +59,10 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
       staticPdf: paper2Static,
       paperLabel: 'PAPER 2 • CLASSES VI–VIII (ELEMENTARY)',
       highlights: [
-        'Q1–30: Child Development & Pedagogy (30 Qs)',
-        'Q31–60: Language I — Compulsory (30 Qs)',
-        'Q61–90: Language II — Chosen (30 Qs)',
-        'Q91–150: Mathematics & Science (60 Qs) OR Social Studies / Social Science (60 Qs)',
+        'Child Development & Pedagogy (30 Qs)',
+        'Language I — Compulsory (30 Qs)',
+        'Language II — Compulsory (30 Qs)',
+        'Mathematics & Science (60 Qs) OR Social Studies / Social Science (60 Qs)',
       ],
     },
   ];
@@ -74,7 +74,7 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
     },
     {
       q: 'What is the difference between CTET Paper 1 and Paper 2 OMR sections?',
-      a: 'Both papers include Child Development & Pedagogy (Q1–30), Language I (Q31–60), and Language II (Q61–90). Paper 1 covers Mathematics (Q91–120) and Environmental Studies (Q121–150), while Paper 2 covers Mathematics & Science or Social Studies/Social Science (Q91–150).',
+      a: 'Both papers include five subject areas totaling 150 marks. Paper 1 covers Child Development & Pedagogy, Language I, Language II, Mathematics, and Environmental Studies (30 questions each). Paper 2 covers Child Development & Pedagogy, Language I, Language II (30 questions each), plus an elective 60-question section for Mathematics & Science or Social Studies / Social Science.',
     },
     {
       q: 'Which pen should be used to fill a CTET OMR sheet?',
@@ -397,7 +397,7 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
             <table className="w-full text-left border-collapse text-xs sm:text-sm">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-slate-800 font-bold">
-                  <th className="py-3 px-4">Question Range</th>
+                  <th className="py-3 px-4">Section / Part</th>
                   <th className="py-3 px-4">Paper 1 (Classes I–V)</th>
                   <th className="py-3 px-4">Paper 2 (Classes VI–VIII)</th>
                   <th className="py-3 px-4">Marks</th>
@@ -405,25 +405,25 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-600">
                 <tr>
-                  <td className="py-2.5 px-4 font-bold text-slate-900">Q1 – Q30</td>
+                  <td className="py-2.5 px-4 font-bold text-slate-900">Part I (30 Qs)</td>
                   <td className="py-2.5 px-4">Child Development &amp; Pedagogy</td>
                   <td className="py-2.5 px-4">Child Development &amp; Pedagogy</td>
                   <td className="py-2.5 px-4 font-semibold">30</td>
                 </tr>
                 <tr>
-                  <td className="py-2.5 px-4 font-bold text-slate-900">Q31 – Q60</td>
+                  <td className="py-2.5 px-4 font-bold text-slate-900">Part II (30 Qs)</td>
                   <td className="py-2.5 px-4">Language I (Compulsory)</td>
                   <td className="py-2.5 px-4">Language I (Compulsory)</td>
                   <td className="py-2.5 px-4 font-semibold">30</td>
                 </tr>
                 <tr>
-                  <td className="py-2.5 px-4 font-bold text-slate-900">Q61 – Q90</td>
+                  <td className="py-2.5 px-4 font-bold text-slate-900">Part III (30 Qs)</td>
                   <td className="py-2.5 px-4">Language II (Compulsory)</td>
                   <td className="py-2.5 px-4">Language II (Compulsory)</td>
                   <td className="py-2.5 px-4 font-semibold">30</td>
                 </tr>
                 <tr>
-                  <td className="py-2.5 px-4 font-bold text-slate-900">Q91 – Q120</td>
+                  <td className="py-2.5 px-4 font-bold text-slate-900">Part IV (30 / 60 Qs)</td>
                   <td className="py-2.5 px-4">Mathematics (30 Qs)</td>
                   <td className="py-2.5 px-4" rowSpan={2}>
                     Mathematics &amp; Science (60 Qs) <strong>OR</strong> Social Studies / Social Science (60 Qs)
@@ -431,7 +431,7 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
                   <td className="py-2.5 px-4 font-semibold">30 / 60</td>
                 </tr>
                 <tr>
-                  <td className="py-2.5 px-4 font-bold text-slate-900">Q121 – Q150</td>
+                  <td className="py-2.5 px-4 font-bold text-slate-900">Part V (30 Qs)</td>
                   <td className="py-2.5 px-4">Environmental Studies (30 Qs)</td>
                   <td className="py-2.5 px-4 font-semibold">30</td>
                 </tr>
@@ -463,9 +463,9 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
               </p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
-              <h3 className="font-bold text-slate-900">3. Verify Language I (Q31–60) &amp; Language II (Q61–90)</h3>
+              <h3 className="font-bold text-slate-900">3. Verify Language I &amp; Language II Sections</h3>
               <p>
-                A frequent CTET mistake is swapping Language I and Language II question ranges. Confirm your chosen Language I and II codes on your admit card before bubbling Q31–90.
+                A frequent CTET mistake is swapping Language I and Language II sections. Confirm your chosen Language I and II medium codes on your admit card before bubbling the corresponding sections.
               </p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">

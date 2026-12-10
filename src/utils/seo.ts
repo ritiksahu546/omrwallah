@@ -1,4 +1,9 @@
 import { BLOG_ARTICLES } from '../data/blogArticles';
+import {
+  getCachedCBTPapers,
+  getCachedMockTests,
+  getCachedPYQPapers,
+} from '../services/cmsFirestoreService';
 
 export interface SEOProps {
   title: string;
@@ -110,8 +115,6 @@ const BLOG_SITEMAP_ROUTES: SitemapRouteEntry[] = BLOG_ARTICLES.map((art) => ({
  */
 export const CANONICALIZED_SECONDARY_ROUTES: SitemapRouteEntry[] = [
   { routeKey: 'omr-sheet-generator', path: '/omr-sheet-generator', changefreq: 'weekly', priority: 0.8 },
-  { routeKey: 'omr-sheet-maker', path: '/omr-sheet-maker', changefreq: 'weekly', priority: 0.8 },
-  { routeKey: 'online-omr-sheet', path: '/online-omr-sheet', changefreq: 'weekly', priority: 0.8 },
   { routeKey: 'omr-practice', path: '/omr-practice', changefreq: 'weekly', priority: 0.8 },
 ];
 
@@ -122,6 +125,8 @@ export const CANONICALIZED_SECONDARY_ROUTES: SitemapRouteEntry[] = [
 export const PUBLIC_SITEMAP_ROUTES: SitemapRouteEntry[] = [
   { routeKey: 'home', path: '/', changefreq: 'daily', priority: 1.0 },
   { routeKey: 'creator', path: '/creator', changefreq: 'weekly', priority: 0.9 },
+  { routeKey: 'omr-sheet-maker', path: '/omr-sheet-maker', changefreq: 'weekly', priority: 0.85 },
+  { routeKey: 'online-omr-sheet', path: '/online-omr-sheet', changefreq: 'weekly', priority: 0.85 },
   { routeKey: 'templates', path: '/templates', changefreq: 'weekly', priority: 0.9 },
   { routeKey: 'omr-sheet-pdf', path: '/omr-sheet-pdf', changefreq: 'weekly', priority: 0.9 },
   { routeKey: 'practice', path: '/practice', changefreq: 'weekly', priority: 0.9 },
@@ -163,18 +168,106 @@ export const PUBLIC_SITEMAP_ROUTES: SitemapRouteEntry[] = [
   { routeKey: 'pricing', path: '/pricing', changefreq: 'monthly', priority: 0.7 },
   { routeKey: 'about', path: '/about', changefreq: 'monthly', priority: 0.7 },
   { routeKey: 'contact', path: '/contact', changefreq: 'monthly', priority: 0.7 },
+  { routeKey: 'copyright-policy', path: '/copyright-policy', changefreq: 'monthly', priority: 0.6 },
   { routeKey: 'privacy-policy', path: '/privacy-policy', changefreq: 'monthly', priority: 0.6 },
   { routeKey: 'terms', path: '/terms', changefreq: 'monthly', priority: 0.6 },
 ];
 
 /**
+ * Dynamically resolves all published papers, mock tests, and exam hubs
+ * alongside static indexable pages for sitemap.xml.
+ */
+export function getAllPublishedSitemapRoutes(): SitemapRouteEntry[] {
+  const routes: SitemapRouteEntry[] = [...PUBLIC_SITEMAP_ROUTES];
+  const seenPaths = new Set(routes.map((r) => r.path));
+
+  // Dynamically include all published PYQ papers from CMS cache
+  try {
+    const pyqPapers = getCachedPYQPapers();
+    for (const paper of pyqPapers) {
+      if (paper.status === 'published' && paper.examSlug && paper.slug) {
+        const path = `/pyq/${paper.examSlug}/${paper.slug}`;
+        if (!seenPaths.has(path)) {
+          seenPaths.add(path);
+          routes.push({
+            routeKey: `pyq/${paper.examSlug}/${paper.slug}`,
+            path,
+            changefreq: 'monthly',
+            priority: 0.8,
+          });
+        }
+      }
+    }
+  } catch {
+    // Graceful fallback if invoked outside CMS environment
+  }
+
+  // Dynamically include all published CBT papers from CMS cache
+  try {
+    const cbtPapers = getCachedCBTPapers();
+    for (const paper of cbtPapers) {
+      if (paper.status === 'published' && paper.examSlug && paper.slug) {
+        const path = `/cbt/${paper.examSlug}/${paper.slug}`;
+        if (!seenPaths.has(path)) {
+          seenPaths.add(path);
+          routes.push({
+            routeKey: `cbt/${paper.examSlug}/${paper.slug}`,
+            path,
+            changefreq: 'monthly',
+            priority: 0.8,
+          });
+        }
+      }
+    }
+  } catch {
+    // Graceful fallback
+  }
+
+  // Dynamically include all published Mock Tests from CMS cache
+  try {
+    const mockTests = getCachedMockTests();
+    for (const mock of mockTests) {
+      if (mock.status === 'published' && mock.examSlug && mock.slug) {
+        const path = `/mock-tests/${mock.examSlug}/${mock.slug}`;
+        if (!seenPaths.has(path)) {
+          seenPaths.add(path);
+          routes.push({
+            routeKey: `mock-tests/${mock.examSlug}/${mock.slug}`,
+            path,
+            changefreq: 'monthly',
+            priority: 0.8,
+          });
+        }
+      }
+    }
+  } catch {
+    // Graceful fallback
+  }
+
+  return routes;
+}
+
+/**
  * Full list of public routes pre-rendered to static HTML at build time
- * (all canonical sitemap routes + canonicalized secondary routes so every URL serves full HTML with proper canonical tags).
+ * (all canonical sitemap routes + dynamic published papers + canonicalized secondary routes).
  */
 export const ALL_PRERENDER_ROUTES: SitemapRouteEntry[] = [
   ...PUBLIC_SITEMAP_ROUTES,
   ...CANONICALIZED_SECONDARY_ROUTES,
 ];
+
+export function getAllPrerenderRoutes(): SitemapRouteEntry[] {
+  const dynamic = getAllPublishedSitemapRoutes();
+  const seenPaths = new Set(dynamic.map((r) => r.path));
+  const full = [...dynamic];
+  for (const r of CANONICALIZED_SECONDARY_ROUTES) {
+    if (!seenPaths.has(r.path)) {
+      seenPaths.add(r.path);
+      full.push(r);
+    }
+  }
+  return full;
+}
 
 export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): string {
   const graphs: Record<string, unknown>[] = [

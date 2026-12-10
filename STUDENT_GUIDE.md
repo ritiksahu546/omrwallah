@@ -104,7 +104,7 @@ OMRWallah's **Mock Tests** section (`/mock-tests`) gives you full-length, subjec
 ### A. Browsing the Free Mock Tests Library (`/mock-tests`)
 1. Open **Mock Tests** from the top navigation bar or sidebar (`/mock-tests`).
 2. Filter published mock tests by **Search**, **Exam**, **Subject**, or **Mock Type** (`Full-Length`, `Subject-Wise`, `Chapter-Wise`, `Topic-Wise`, `Daily Practice`).
-3. Try the 24-question bilingual **SSC CGL Full-Length Mock Test (Demonstration Sample)** — clearly labeled `"Demonstration / Sample — Not an Official PYQ"`.
+3. Try the 24-question bilingual **SSC CGL Mini / Demonstration Mock Test (24 Qs)** — clearly labeled `"Demonstration / Sample — Not an Official PYQ"`.
 4. Click **View Details** to check sections, marking scheme, and instructions, or click **Start Free Mock** to launch directly into the authentic 5-state CBT exam interface.
 
 ### B. Today's Daily Practice Test (`/mock-tests/daily`)

@@ -457,14 +457,6 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     });
   }, []);
 
-  // When user logs out, redirect account-only settings route to marketing Home page
-  // (Dashboard & local test history support Guest Mode with locally saved browser results)
-  useEffect(() => {
-    if (!loading && !user && currentRoute === 'settings') {
-      setCurrentRoute('home');
-    }
-  }, [user, loading, currentRoute]);
-
   // Sync savedSheets strictly to the active ownerScope key
   useEffect(() => {
     if (activeStorageScopeRef.current !== ownerScope) return;

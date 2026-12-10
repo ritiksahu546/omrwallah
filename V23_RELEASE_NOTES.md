@@ -49,7 +49,7 @@
    - **Private Custom Tests:** Students choose Exam, Subject(s), Topic(s), Difficulty Mix, Question Count, and Duration; validates against real published pool counts; stored strictly privately per `'guest'` or signed-in Firebase `uid` and never leaked into the public Mock Library.
 5. **Zero-Duplication CBT & Unified Scoring Reuse:**
    - All published, daily, and custom mock attempts launch directly inside the Phase 3 authentic 5-state CBT Exam Workspace (`CBTExamWorkspace`) with wall-clock `deadlineAt` timer/resume, direct post-submission navigation to `PYQResultView`, Phase 2 Unified Scoring Engine (`evaluateCBTAttempt`), Dashboard `TestResult` bridge, and real `%PDF-` scorecard export.
-6. **One Clearly Labeled Demonstration Full-Length Mock:**
+6. **One Clearly Labeled Demonstration Mini Mock:**
    - 24 original bilingual SSC Tier-1 pattern questions across 4 sections (`ssc-cgl-demonstration-full-length-mock-24q`), immutable `v1`, prominently labeled `"Demonstration / Sample — Not an Official PYQ"` with official SSC board link (`https://ssc.gov.in/`).
 7. **Privacy-Safe Mock Analytics:**
    - Added `mock_viewed`, `mock_started`, `mock_completed`, and `custom_test_created` with whitelisted non-PII params (`mock_type`, `subject_count`, `difficulty_mix`), permanent per-`attempt_id` dedupe on `mock_completed`, and production-host gating (`omrwallah.in` only).

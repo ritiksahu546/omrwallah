@@ -82,14 +82,14 @@ const DEMO_MOCK_INSTRUCTIONS: string[] = [
 ];
 
 /**
- * ONE clearly labeled Demonstration Full-Length Mock Test published for Phase 4.
+ * ONE clearly labeled Demonstration Mini Mock Test published for Phase 4.
  * Reuses the 24 original published bilingual questions from the Central Question Bank.
  */
 export const DEMO_FULL_LENGTH_MOCK_RECORD: MockTestRecord = {
   id: DEMO_FULL_LENGTH_MOCK_ID,
-  title: 'SSC CGL Full-Length Mock Test — Demonstration Sample (24 Qs)',
-  hindiTitle: 'SSC CGL पूर्ण-लंबाई मॉक टेस्ट — डेमो सैंपल (24 प्रश्न)',
-  englishTitle: 'SSC CGL Full-Length Mock Test — Demonstration Sample (24 Questions)',
+  title: 'SSC CGL Mini / Demonstration Mock Test (24 Qs)',
+  hindiTitle: 'SSC CGL मिनी / प्रदर्शन मॉक टेस्ट — डेमो सैंपल (24 प्रश्न)',
+  englishTitle: 'SSC CGL Mini / Demonstration Mock Test (24 Questions)',
   mockType: 'full_length',
   categoryId: 'cat-ssc',
   examId: 'exam-ssc-cgl',
@@ -121,10 +121,10 @@ export const DEMO_FULL_LENGTH_MOCK_RECORD: MockTestRecord = {
     'Demonstration / Sample — Original bilingual mock questions from OMRWallah Central Question Bank (Not an Official SSC PYQ). Official SSC portal: https://ssc.gov.in/.',
   questions: DEMO_MOCK_QUESTIONS,
   slug: DEMO_FULL_LENGTH_MOCK_SLUG,
-  seoTitle: 'SSC CGL Full-Length Mock Test (Demonstration Sample, Free CBT) | OMRWallah',
+  seoTitle: 'SSC CGL Mini / Demonstration Mock Test (Sample CBT) | OMRWallah',
   metaDescription:
-    'Practice a free bilingual 24-question SSC CGL Tier-1 pattern demonstration full-length mock test with authentic 5-state CBT palette, +2/-0.5 marking, and instant PDF scorecard.',
-  tags: ['SSC CGL', 'Full-Length Mock', 'Bilingual', 'CBT', 'Demonstration', 'Free'],
+    'Practice a free bilingual 24-question SSC CGL Tier-1 pattern mini demonstration mock test with authentic 5-state CBT palette, +2/-0.5 marking, and instant PDF scorecard.',
+  tags: ['SSC CGL', 'Mini Mock', 'Demonstration', 'Bilingual', 'CBT', 'Free'],
   canonicalPath: `/mock-tests/ssc-cgl/${DEMO_FULL_LENGTH_MOCK_SLUG}`,
   status: 'published',
   currentVersion: 1,
@@ -135,9 +135,9 @@ export const DEMO_FULL_LENGTH_MOCK_RECORD: MockTestRecord = {
       publishedAt: DEMO_MOCK_CREATED_AT,
       publishedByUid: 'system-seed',
       publishedByEmail: 'system@omrwallah.in',
-      title: 'SSC CGL Full-Length Mock Test — Demonstration Sample (24 Qs)',
-      hindiTitle: 'SSC CGL पूर्ण-लंबाई मॉक टेस्ट — डेमो सैंपल (24 प्रश्न)',
-      englishTitle: 'SSC CGL Full-Length Mock Test — Demonstration Sample (24 Questions)',
+      title: 'SSC CGL Mini / Demonstration Mock Test (24 Qs)',
+      hindiTitle: 'SSC CGL मिनी / प्रदर्शन मॉक टेस्ट — डेमो सैंपल (24 प्रश्न)',
+      englishTitle: 'SSC CGL Mini / Demonstration Mock Test (24 Questions)',
       mockType: 'full_length',
       subjects: [
         'General Intelligence & Reasoning',

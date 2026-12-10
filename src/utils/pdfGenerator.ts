@@ -329,16 +329,17 @@ function drawPage1Header(
     yCursor += cLogo + 1.2;
   }
 
-  // School / Institute Name
-  const titleFontPt = h.headerFontSize === 'large' ? 14 : h.headerFontSize === 'small' ? 10.5 : 12.2;
+  // School / Institute Name (auto-scaled dynamically to prevent silent clipping)
+  let titleFontPt = h.headerFontSize === 'large' ? 14 : h.headerFontSize === 'small' ? 10.5 : 12.2;
+  const rawSchoolName = (h.schoolName || 'OMR ANSWER SHEET').toUpperCase();
   pdf.setFont(fontFamily, 'bold');
   pdf.setFontSize(titleFontPt);
+  while (titleFontPt > 7.5 && pdf.getTextWidth(pdfText(rawSchoolName)) > textAreaW) {
+    titleFontPt = Number((titleFontPt - 0.4).toFixed(1));
+    pdf.setFontSize(titleFontPt);
+  }
   pdf.setTextColor(primaryRgb[0], primaryRgb[1], primaryRgb[2]);
-  const schoolName = truncateTextToWidth(
-    pdf,
-    (h.schoolName || 'OMR ANSWER SHEET').toUpperCase(),
-    textAreaW
-  );
+  const schoolName = truncateTextToWidth(pdf, rawSchoolName, textAreaW);
   pdf.text(schoolName, anchorX, yCursor + titleFontPt * 0.34, { align });
   yCursor += titleFontPt * 0.42 + 0.8;
 
@@ -657,8 +658,8 @@ function drawMetaFieldsBox(
           pdf.setFont(fontFamily, 'normal');
           let valFontPt = labelFontPt;
           pdf.setFontSize(valFontPt);
-          while (valFontPt > 5.2 && pdf.getTextWidth(cleanVal) > maxValW) {
-            valFontPt = Number((valFontPt - 0.3).toFixed(1));
+          while (valFontPt > 4.5 && pdf.getTextWidth(cleanVal) > maxValW) {
+            valFontPt = Number((valFontPt - 0.25).toFixed(2));
             pdf.setFontSize(valFontPt);
           }
           pdf.setTextColor(30, 41, 59);
@@ -1199,10 +1200,40 @@ function drawFooter(
 }
 
 /**
+ * Validates option labels for vector PDF export.
+ * Standard PDF fonts (WinAnsi encoding) do not support Devanagari script (अ, ब, स...)
+ * or characters outside the printable Latin / basic multilingual range.
+ */
+export function checkUnsupportedOptionLabels(optionLabels?: string[]): { unsupported: boolean; message?: string } {
+  if (!optionLabels || !Array.isArray(optionLabels)) return { unsupported: false };
+  for (const lbl of optionLabels) {
+    if (!lbl) continue;
+    if (/[\u0900-\u097F]/.test(lbl)) {
+      return {
+        unsupported: true,
+        message: 'Devanagari script option labels (e.g. अ, ब, स, द) cannot be rendered by standard vector PDF fonts. Please use Latin (A, B, C, D) or numeric (1, 2, 3, 4) option labels before downloading.',
+      };
+    }
+    if (/[^\x20-\x7E\xA0-\xFF]/.test(lbl)) {
+      return {
+        unsupported: true,
+        message: `Option label "${lbl}" contains characters unsupported by standard PDF fonts. Please use Latin letters (A-Z) or numbers (1-9).`,
+      };
+    }
+  }
+  return { unsupported: false };
+}
+
+/**
  * Generates a true vector-based A4 (210 × 297 mm) jsPDF document directly from OMRConfig
  * using the shared deterministic layout engine. Supports single-page and automatic multi-page sheets.
  */
 export async function generateOMRVectorPdf(config: OMRConfig): Promise<jsPDF> {
+  const labelCheck = checkUnsupportedOptionLabels(config.optionLabels);
+  if (labelCheck.unsupported) {
+    throw new Error(labelCheck.message);
+  }
+
   const { jsPDF: JsPDFCtor } = await import('jspdf');
   const layout = computeOMRLayout(config);
   const logoAsset = await resolveLogoDataUrl(config.header?.logoUrl);
@@ -1285,6 +1316,11 @@ export async function downloadOMRVectorPdf(
   filename: string = 'OMRWallah-Sheet.pdf'
 ): Promise<boolean> {
   try {
+    const labelCheck = checkUnsupportedOptionLabels(config.optionLabels);
+    if (labelCheck.unsupported) {
+      console.warn('[PDF Download Rejected]:', labelCheck.message);
+      return false;
+    }
     const pdf = await generateOMRVectorPdf(config);
     const safeName = filename.toLowerCase().endsWith('.pdf') ? filename : `${filename}.pdf`;
     pdf.save(safeName);

@@ -4,11 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig, Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { BASE_URL, PUBLIC_SITEMAP_ROUTES } from './src/utils/seo';
+import { BASE_URL, getAllPublishedSitemapRoutes } from './src/utils/seo';
 
 /**
  * Custom Vite plugin that automatically generates sitemap.xml inside dist/
- * during every production build containing all 19 public routes (Home + 18 internal pages).
+ * during every production build containing all public routes (static + published papers).
  */
 function omrSitemapPlugin(): Plugin {
   return {
@@ -16,7 +16,7 @@ function omrSitemapPlugin(): Plugin {
     apply: 'build',
     closeBundle() {
       const today = new Date().toISOString().split('T')[0];
-      const urlEntries = PUBLIC_SITEMAP_ROUTES.map((route) => {
+      const urlEntries = getAllPublishedSitemapRoutes().map((route) => {
         const loc = route.path === '/' ? `${BASE_URL}/` : `${BASE_URL}${route.path}`;
         return [
           '  <url>',

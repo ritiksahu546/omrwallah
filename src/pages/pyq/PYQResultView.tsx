@@ -15,10 +15,15 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { UnifiedAttemptResult } from '../../types/pyq';
-import { describeDroppedPolicy, formatDurationSeconds } from '../../utils/unifiedScoringEngine';
+import {
+  describeDroppedPolicy,
+  formatDurationSeconds,
+  unifiedResultToTestResult,
+} from '../../utils/unifiedScoringEngine';
 import { downloadUnifiedResultPdf } from '../../utils/resultPdfExporter';
 import { useOptionalAuth } from '../../context/AuthContext';
 import { resolveOwnerScope } from '../../services/studentWorkspaceService';
+import { TestAnswerReviewView } from '../../components/omr/TestAnswerReviewView';
 
 interface PYQResultViewProps {
   result: UnifiedAttemptResult;
@@ -41,11 +46,14 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
     'all' | 'correct' | 'incorrect' | 'unattempted' | 'dropped'
   >('all');
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [showAnswerReview, setShowAnswerReview] = useState(false);
 
   const filteredReviews = useMemo(() => {
     if (reviewFilter === 'all') return result.questionReviews;
     return result.questionReviews.filter((r) => r.status === reviewFilter);
   }, [result.questionReviews, reviewFilter]);
+
+  const convertedResult = useMemo(() => unifiedResultToTestResult(result), [result]);
 
   const handleDownloadPdf = async () => {
     setDownloadingPdf(true);
@@ -55,6 +63,24 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
       setDownloadingPdf(false);
     }
   };
+
+  if (showAnswerReview) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] pb-20">
+        <TestAnswerReviewView
+          result={convertedResult}
+          ownerScope={ownerScope}
+          onBackToScorecard={() => {
+            setShowAnswerReview(false);
+            if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+              window.scrollTo({ top: 0, behavior: 'auto' });
+            }
+          }}
+          onRetake={onRetry}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-20">
@@ -99,9 +125,22 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
+                onClick={() => {
+                  setShowAnswerReview(true);
+                  if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+                    window.scrollTo({ top: 0, behavior: 'auto' });
+                  }
+                }}
+                className="ow-btn-primary px-4 py-2.5 text-xs sm:text-sm"
+              >
+                <BookOpen className="w-4 h-4" />
+                Review Answers / Solutions
+              </button>
+              <button
+                type="button"
                 onClick={handleDownloadPdf}
                 disabled={downloadingPdf}
-                className="ow-btn-primary px-4 py-2.5 text-xs sm:text-sm disabled:opacity-60"
+                className="ow-btn-brand px-4 py-2.5 text-xs sm:text-sm disabled:opacity-60"
               >
                 {downloadingPdf ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

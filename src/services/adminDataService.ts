@@ -13,6 +13,7 @@ import {
 } from '../types/admin';
 import { DEFAULT_PLATFORM_SETTINGS, SEED_CATEGORIES, SEED_EXAMS } from '../data/seedCatalog';
 import {
+  deduplicateExamsBySlug,
   getCachedCategories,
   setCachedCategories,
   writeCategoryToFirestore,
@@ -437,7 +438,8 @@ export function deleteCategory(id: string, actor: { uid: string; email: string }
 export function listExams(): ExamRecord[] {
   ensureIsolatedCatalogSeeded();
   const rows = getCachedExams();
-  return [...rows].sort((a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name));
+  const deduped = deduplicateExamsBySlug(rows);
+  return [...deduped].sort((a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name));
 }
 
 export function saveExam(
@@ -447,13 +449,13 @@ export function saveExam(
   const exams = listExams();
   const now = new Date().toISOString();
   const cleanSlug = slugifyText(input.slug || input.name) || `exam-${Date.now()}`;
-  const isUpdate = Boolean(input.id && exams.some((e) => e.id === input.id));
+  const isUpdate = Boolean((input.id && exams.some((e) => e.id === input.id)) || exams.some((e) => e.slug === cleanSlug));
 
   const record: ExamRecord = isUpdate
     ? {
-        ...exams.find((e) => e.id === input.id)!,
+        ...exams.find((e) => e.id === input.id || e.slug === cleanSlug)!,
         ...input,
-        id: input.id!,
+        id: input.id || exams.find((e) => e.slug === cleanSlug)?.id || `exam-${cleanSlug}`,
         slug: cleanSlug,
         updatedAt: now,
       }
@@ -466,7 +468,7 @@ export function saveExam(
       };
 
   const next = isUpdate
-    ? exams.map((e) => (e.id === record.id ? record : e))
+    ? exams.map((e) => (e.id === record.id || e.slug === record.slug ? record : e))
     : [...exams, record];
 
   setCachedExams(next);

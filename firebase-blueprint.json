@@ -54,6 +54,9 @@
         "sectionPerformance": { "type": "array", "description": "Section-wise score breakdown" },
         "answers": { "type": "object", "description": "Student answers map" },
         "answerKey": { "type": "object", "description": "Official answer key map" },
+        "questionReviews": { "type": "array", "description": "Question-by-question solutions review snapshot" },
+        "paperId": { "type": "string", "description": "Associated paper ID" },
+        "examMode": { "type": "string", "description": "Exam mode (cbt or omr)" },
         "createdAt": { "type": "string", "description": "ISO timestamp" }
       }
     },

@@ -1,3 +1,5 @@
+import { UnifiedQuestionReview } from './pyq';
+
 export type BubbleShape = 'circle' | 'square' | 'rounded';
 export type QuestionLayout = 'auto' | '1' | '2' | '3' | '4' | '5';
 export type PageSize = 'A4' | 'A5' | 'Letter';
@@ -219,6 +221,9 @@ export interface TestResult {
     total: number;
     percentage: number;
   }[];
+  questionReviews?: UnifiedQuestionReview[];
+  paperId?: string;
+  examMode?: 'cbt' | 'omr';
 }
 
 export interface PracticeTest {

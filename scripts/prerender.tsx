@@ -4,11 +4,12 @@ import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import {
-  ALL_PRERENDER_ROUTES,
   BASE_URL,
   DEFAULT_OG_IMAGE,
   PUBLIC_SITEMAP_ROUTES,
   buildStructuredDataJson,
+  getAllPublishedSitemapRoutes,
+  getAllPrerenderRoutes,
 } from '../src/utils/seo';
 import { getRouteSEO } from '../src/utils/seoConfig';
 import { STATIC_OMR_PDFS, CTET_STATIC_OMR_PDFS, StaticOMRPdfItem } from '../src/data/staticPdfs';
@@ -117,7 +118,8 @@ export function generateSitemapXml(): string {
     '/ctet-omr-sheet': CTET_STATIC_OMR_PDFS,
   };
 
-  const urlNodes = PUBLIC_SITEMAP_ROUTES.map((route) => {
+  const sitemapRoutes = getAllPublishedSitemapRoutes();
+  const urlNodes = sitemapRoutes.map((route) => {
     const loc = route.path === '/' ? `${BASE_URL}/` : `${BASE_URL}${route.path}`;
     const pageImages = routeImagesMap[route.path] || [];
     const imageNodes = pageImages.map((img) =>
@@ -258,7 +260,8 @@ async function runPrerender() {
   if (fs.existsSync(DIST_DIR)) {
     fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), sitemapXml, 'utf-8');
   }
-  console.log(`[SEO] Generated sitemap.xml with ${PUBLIC_SITEMAP_ROUTES.length} routes.`);
+  const sitemapRoutes = getAllPublishedSitemapRoutes();
+  console.log(`[SEO] Generated sitemap.xml with ${sitemapRoutes.length} routes.`);
 
   if (isSitemapOnly) {
     process.exit(0);
@@ -277,7 +280,7 @@ async function runPrerender() {
 
   let renderedCount = 0;
 
-  for (const route of ALL_PRERENDER_ROUTES) {
+  for (const route of getAllPrerenderRoutes()) {
     setupBrowserShims(route.path);
 
     const appHtml = renderToString(React.createElement(App, { initialRoute: route.routeKey }));
@@ -312,6 +315,7 @@ async function runPrerender() {
     'analytics',
     'profile',
     'settings',
+    'admin',
   ];
 
   for (const routeKey of SPA_APP_ROUTES) {

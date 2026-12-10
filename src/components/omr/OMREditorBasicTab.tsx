@@ -262,6 +262,11 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
             />
           ))}
         </div>
+        {config.optionLabels.some((lbl) => /[\u0900-\u097F]/.test(lbl)) && (
+          <p className="mt-1.5 text-[11px] font-semibold text-rose-600 bg-rose-50 border border-rose-200/80 rounded-lg p-2 leading-tight">
+            ⚠️ Devanagari option labels (अ, ब, स...) are not supported by the vector PDF engine. Please use Latin letters (A, B, C, D) or numbers (1, 2, 3, 4) before downloading.
+          </p>
+        )}
       </div>
 
       {/* 4. Question Layout Columns */}
@@ -337,7 +342,7 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
             { key: 'enableSetSeries', label: 'Set / Series Box (A, B, C, D)' },
             { key: 'enableDateField', label: 'Exam Date Field' },
             { key: 'enableClassBatch', label: 'Class / Batch Field' },
-            { key: 'enableCornerMarks', label: 'Scanner Timing Corner Marks' },
+            { key: 'enableCornerMarks', label: 'Print registration marks' },
             { key: 'enableInstructions', label: 'Candidate Instructions Box' },
             { key: 'enableSignatureBox', label: 'Candidate Signature Box' },
             { key: 'enableInvigilatorSign', label: 'Invigilator Signature Box' },

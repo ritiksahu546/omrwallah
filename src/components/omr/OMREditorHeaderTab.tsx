@@ -153,16 +153,25 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
 
       {/* School / Institute Name */}
       <div>
-        <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-1">
-          School / Coaching / Institute Name
-        </label>
+        <div className="flex items-center justify-between mb-1">
+          <label className="text-xs font-black uppercase tracking-wider text-slate-700">
+            School / Coaching / Institute Name
+          </label>
+          <span className="text-[10px] font-semibold text-slate-400">
+            {(header.schoolName || '').length}/80
+          </span>
+        </div>
         <input
           type="text"
+          maxLength={80}
           value={header.schoolName}
           onChange={(e) => updateHeader({ schoolName: e.target.value })}
           placeholder="e.g. APEX ACADEMY OF EXCELLENCE"
           className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
         />
+        <p className="mt-1 text-[10px] text-slate-400">
+          Max 80 characters. Long titles auto-scale font size to fit neatly without clipping.
+        </p>
       </div>
 
       {/* Tagline / Subtitle */}
@@ -226,16 +235,25 @@ export const OMREditorHeaderTab: React.FC<OMREditorHeaderTabProps> = ({
 
       {/* Exam Name */}
       <div>
-        <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-1">
-          Exam Title
-        </label>
+        <div className="flex items-center justify-between mb-1">
+          <label className="text-xs font-black uppercase tracking-wider text-slate-700">
+            Exam Title
+          </label>
+          <span className="text-[10px] font-semibold text-slate-400">
+            {(header.examName || '').length}/65
+          </span>
+        </div>
         <input
           type="text"
+          maxLength={65}
           value={header.examName}
           onChange={(e) => updateHeader({ examName: e.target.value })}
           placeholder="e.g. All India Scholarship Test / Unit Assessment"
           className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
         />
+        <p className="mt-1 text-[10px] text-slate-400">
+          Max 65 characters. Scaled to fit neatly in candidate metadata bar.
+        </p>
       </div>
 
       {/* Subject & Set Series in a 2-col row */}

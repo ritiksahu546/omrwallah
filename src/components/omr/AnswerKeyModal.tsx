@@ -141,82 +141,87 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
     const newKey: Record<number, string> = {};
     const text = pasteText.trim().toUpperCase();
     let highestDetectedQ = 0;
+    const errors: string[] = [];
 
-    // Try format 1: Line by line "1. A", "1-A", "1: A", "1 A", "Q1: A"
-    const lines = text.split(/[\r\n]+/);
-    let matchedLines = 0;
+    // Format 1: Global scan for numbered pairs: "1-A, 2-B", "1. A\n2. B", "1: A; 2: B", "1 A", "Q1: A", "1A"
+    const numberedRegex = /(?:Q\s*)?(\d+)\s*[:.\-=)\s]*\s*([A-E])(?![A-Za-z0-9])/gi;
+    const numberedMatches = [...text.matchAll(numberedRegex)];
 
-    for (const line of lines) {
-      const match = line.match(/(?:Q\s*)?(\d+)[\s.:\-=]+([A-E])/i);
-      if (match) {
+    if (numberedMatches.length > 0) {
+      for (const match of numberedMatches) {
         const qNo = parseInt(match[1], 10);
         const ans = match[2].toUpperCase();
-        if (qNo >= 1 && qNo <= 300 && currentOptionsList.includes(ans)) {
-          newKey[qNo] = ans;
-          matchedLines++;
-          if (qNo > highestDetectedQ) highestDetectedQ = qNo;
+        if (qNo >= 1 && qNo <= 300) {
+          if (currentOptionsList.includes(ans)) {
+            newKey[qNo] = ans;
+            if (qNo > highestDetectedQ) highestDetectedQ = qNo;
+          } else {
+            errors.push(`Q.${qNo}: Invalid option "${ans}"`);
+          }
         }
       }
     }
 
-    // Try format 2: Comma or space separated "1-A, 2-B, 3-C" or "A, B, C, D"
-    if (matchedLines === 0) {
-      const items = text.split(/[\s,]+/);
+    // Format 2: Comma, space, or newline separated individual option letters: "A, B, C, D" or "A B C D"
+    if (Object.keys(newKey).length === 0) {
+      const tokens = text.split(/[\s,;]+/).map((t) => t.trim()).filter(Boolean);
       let sequentialIdx = 1;
-
-      for (const item of items) {
-        const trimmed = item.trim();
-        if (!trimmed) continue;
-
-        // Check if item is "1:A" or "1-A"
-        const pairMatch = trimmed.match(/^(\d+)[:\-=]([A-E])$/i);
-        if (pairMatch) {
-          const q = parseInt(pairMatch[1], 10);
-          const a = pairMatch[2].toUpperCase();
-          if (q >= 1 && q <= 300 && currentOptionsList.includes(a)) {
-            newKey[q] = a;
-            matchedLines++;
-            if (q > highestDetectedQ) highestDetectedQ = q;
-          }
-        } else if (trimmed.length === 1 && currentOptionsList.includes(trimmed)) {
-          // It's just an answer letter in sequence
+      for (const token of tokens) {
+        if (token.length === 1 && currentOptionsList.includes(token)) {
           if (sequentialIdx <= 300) {
-            newKey[sequentialIdx] = trimmed;
+            newKey[sequentialIdx] = token;
             if (sequentialIdx > highestDetectedQ) highestDetectedQ = sequentialIdx;
             sequentialIdx++;
-            matchedLines++;
           }
         }
       }
     }
 
-    // Try format 3: Continuous string like "ABCDABCD..."
-    if (matchedLines === 0) {
+    // Format 3: Continuous stream of characters: "ABCDABCD..."
+    if (Object.keys(newKey).length === 0) {
       const pureLetters = text.replace(/[^A-E]/gi, '');
       if (pureLetters.length > 0) {
         for (let i = 0; i < Math.min(pureLetters.length, 300); i++) {
           const char = pureLetters[i].toUpperCase();
           if (currentOptionsList.includes(char)) {
             newKey[i + 1] = char;
-            matchedLines++;
             if (i + 1 > highestDetectedQ) highestDetectedQ = i + 1;
           }
         }
       }
     }
 
-    if (matchedLines > 0) {
+    const parsedCount = Object.keys(newKey).length;
+    if (parsedCount > 0) {
       if (highestDetectedQ > qCount) {
         setQCount(highestDetectedQ);
       }
       setAnswers(newKey);
       setActiveTab('grid');
-      if (showToast) {
-        showToast(`${matchedLines} questions ki answer key successfully load hui! (Total Qs: ${Math.max(qCount, highestDetectedQ)})`, 'success');
+
+      const targetTotal = Math.max(qCount, highestDetectedQ);
+      if (parsedCount === targetTotal && errors.length === 0) {
+        if (showToast) {
+          showToast(`All ${parsedCount} questions parsed and loaded successfully!`, 'success');
+        }
+      } else if (parsedCount < targetTotal) {
+        if (showToast) {
+          showToast(
+            `Partial parse: Loaded ${parsedCount} of ${targetTotal} questions (${targetTotal - parsedCount} questions missing or unparsed). Please verify the grid.`,
+            'info'
+          );
+        }
+      } else {
+        if (showToast) {
+          showToast(`${parsedCount} questions parsed and loaded into answer key grid.`, 'success');
+        }
       }
     } else {
       if (showToast) {
-        showToast('Answer format recognize nahi hua. E.g. "1-A, 2-B" ya "A B C D" try karein.', 'error');
+        showToast(
+          'Answer format recognize nahi hua. E.g. "1-A, 2-B, 3-C..." ya "A B C D" try karein.',
+          'error'
+        );
       }
     }
   };

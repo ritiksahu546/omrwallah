@@ -94,6 +94,27 @@ function writeStorage<T>(key: string, value: T): void {
   }
 }
 
+export function sanitizeMockRecords(mocks: MockTestRecord[]): MockTestRecord[] {
+  return mocks.map((m) => {
+    if (
+      m.id === DEMO_FULL_LENGTH_MOCK_RECORD.id ||
+      m.slug === DEMO_FULL_LENGTH_MOCK_RECORD.slug ||
+      (m.isDemonstration && m.title?.includes('Full-Length'))
+    ) {
+      return {
+        ...m,
+        title: DEMO_FULL_LENGTH_MOCK_RECORD.title,
+        hindiTitle: DEMO_FULL_LENGTH_MOCK_RECORD.hindiTitle,
+        englishTitle: DEMO_FULL_LENGTH_MOCK_RECORD.englishTitle,
+        seoTitle: DEMO_FULL_LENGTH_MOCK_RECORD.seoTitle,
+        tags: DEMO_FULL_LENGTH_MOCK_RECORD.tags,
+        versions: DEMO_FULL_LENGTH_MOCK_RECORD.versions,
+      };
+    }
+    return m;
+  });
+}
+
 // In-Memory Read Cache initialized with localStorage / bundled demo seeds
 let cachedCategories: CategoryRecord[] = readStorage<CategoryRecord[]>(
   CMS_STORAGE_KEYS.categories,
@@ -115,9 +136,8 @@ let cachedQuestions: QuestionBankRecord[] = readStorage<QuestionBankRecord[]>(
   CMS_STORAGE_KEYS.questions,
   DEMO_SSC_QUESTION_BANK_SEED
 );
-let cachedMockTests: MockTestRecord[] = readStorage<MockTestRecord[]>(
-  CMS_STORAGE_KEYS.mockTests,
-  [DEMO_FULL_LENGTH_MOCK_RECORD]
+let cachedMockTests: MockTestRecord[] = sanitizeMockRecords(
+  readStorage<MockTestRecord[]>(CMS_STORAGE_KEYS.mockTests, [DEMO_FULL_LENGTH_MOCK_RECORD])
 );
 let cachedSettings: PlatformSettingsRecord = readStorage<PlatformSettingsRecord>(
   CMS_STORAGE_KEYS.settings,
@@ -187,9 +207,31 @@ export function setCachedCategories(categories: CategoryRecord[]): void {
   notifyCMSListeners();
 }
 
+export function deduplicateExamsBySlug(exams: ExamRecord[]): ExamRecord[] {
+  const seen = new Map<string, ExamRecord>();
+  for (const e of exams) {
+    const slug = (e.slug || e.id || '').trim().toLowerCase();
+    if (!slug) {
+      seen.set(e.id, e);
+      continue;
+    }
+    if (!seen.has(slug)) {
+      seen.set(slug, e);
+    } else {
+      const existing = seen.get(slug)!;
+      // Prefer published or newer records
+      if (existing.status !== 'published' && e.status === 'published') {
+        seen.set(slug, e);
+      }
+    }
+  }
+  return Array.from(seen.values());
+}
+
 export function setCachedExams(exams: ExamRecord[]): void {
-  cachedExams = exams;
-  writeStorage(CMS_STORAGE_KEYS.exams, exams);
+  const deduped = deduplicateExamsBySlug(exams);
+  cachedExams = deduped;
+  writeStorage(CMS_STORAGE_KEYS.exams, deduped);
   notifyCMSListeners();
 }
 
@@ -212,8 +254,9 @@ export function setCachedQuestions(questions: QuestionBankRecord[]): void {
 }
 
 export function setCachedMockTests(mockTests: MockTestRecord[]): void {
-  cachedMockTests = mockTests;
-  writeStorage(CMS_STORAGE_KEYS.mockTests, mockTests);
+  const sanitized = sanitizeMockRecords(mockTests);
+  cachedMockTests = sanitized;
+  writeStorage(CMS_STORAGE_KEYS.mockTests, sanitized);
   notifyCMSListeners();
 }
 
@@ -265,8 +308,7 @@ export async function fetchPublishedCMSFromFirestore(): Promise<void> {
       const list: ExamRecord[] = [];
       snap.forEach((d) => list.push(d.data() as ExamRecord));
       if (list.length > 0) {
-        const ids = new Set(list.map((e) => e.id));
-        const merged = [...list, ...SEED_EXAMS.filter((e) => !ids.has(e.id))];
+        const merged = deduplicateExamsBySlug([...list, ...SEED_EXAMS]);
         setCachedExams(merged);
       }
     } catch (e) {
@@ -686,7 +728,7 @@ export async function seedBundledContentToFirestore(actor: {
     errors.push(msg);
   }
 
-  // 6. Mock Tests (Demo full-length mock)
+  // 6. Mock Tests (Demo mini/demonstration mock)
   try {
     const mockDoc = await getDoc(doc(db, 'mockTests', DEMO_FULL_LENGTH_MOCK_RECORD.id));
     if (!mockDoc.exists()) {
@@ -696,6 +738,16 @@ export async function seedBundledContentToFirestore(actor: {
       );
       seededCount++;
       mocksSeeded++;
+    } else {
+      const existingData = mockDoc.data();
+      if (existingData?.title?.includes('Full-Length') || !existingData?.title?.includes('Mini')) {
+        await setDoc(
+          doc(db, 'mockTests', DEMO_FULL_LENGTH_MOCK_RECORD.id),
+          cleanForFirestore(DEMO_FULL_LENGTH_MOCK_RECORD),
+          { merge: true }
+        );
+        mocksSeeded++;
+      }
     }
   } catch (err) {
     const msg = `Demo mock test write failed: ${err instanceof Error ? err.message : String(err)}`;

@@ -28,7 +28,7 @@ import { OMREditorDesignTab } from '../components/omr/OMREditorDesignTab';
 import { OMREditorPageTab } from '../components/omr/OMREditorPageTab';
 import { OMREditorInstructionsTab } from '../components/omr/OMREditorInstructionsTab';
 import { OMREditorAdvancedTab } from '../components/omr/OMREditorAdvancedTab';
-import { downloadOMRVectorPdf, printOMRSheet } from '../utils/pdfGenerator';
+import { checkUnsupportedOptionLabels, downloadOMRVectorPdf, printOMRSheet } from '../utils/pdfGenerator';
 import { computeOMRLayout } from '../utils/omrLayoutEngine';
 import { trackOMREvent } from '../utils/analytics';
 import { generateUniqueSheetId, isSharedStaticSheetId } from '../services/omrFirebaseService';
@@ -149,6 +149,12 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
   const layoutSummary = computeOMRLayout(config);
 
   const handleDownloadPdf = async () => {
+    const labelCheck = checkUnsupportedOptionLabels(config.optionLabels);
+    if (labelCheck.unsupported) {
+      showToast(labelCheck.message || 'Unsupported option labels for PDF generation.', 'error');
+      return;
+    }
+
     setIsDownloadingPdf(true);
     showToast('Generating print-ready vector A4 PDF...', 'info');
 

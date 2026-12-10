@@ -48,6 +48,12 @@ export interface PaperSectionConfig {
   negativeMarks?: number;
 }
 
+export interface ReviewOptionSnapshot {
+  label: string; // 'A' | 'B' | 'C' | 'D' | 'E'
+  textEn?: string;
+  textHi?: string;
+}
+
 export interface AnswerKeyEntry {
   questionNo: number;
   /** Supports single (['A']) or multiple accepted options (['A', 'C']). Empty allowed only when isDropped is true. */
@@ -65,6 +71,7 @@ export interface AnswerKeyEntry {
   explanationHi?: string;
   questionText?: string;
   questionTextHi?: string;
+  options?: ReviewOptionSnapshot[];
   subject?: string;
   topic?: string;
 }
@@ -207,6 +214,8 @@ export interface UnifiedQuestionReview {
   explanationHi?: string;
   questionText?: string;
   questionTextHi?: string;
+  options?: ReviewOptionSnapshot[];
+  questionType?: 'single_correct' | 'multiple_correct' | 'true_false';
 }
 
 export interface UnifiedSectionScore {

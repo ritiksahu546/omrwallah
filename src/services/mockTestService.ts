@@ -59,8 +59,40 @@ function cloneDeep<T>(obj: T): T {
 
 function ensureDemoMockSeeded(): void {
   if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
-  if (!localStorage.getItem(MOCK_STORAGE_KEYS.mockTests)) {
+  const raw = localStorage.getItem(MOCK_STORAGE_KEYS.mockTests);
+  if (!raw) {
     writeJson(MOCK_STORAGE_KEYS.mockTests, [DEMO_FULL_LENGTH_MOCK_RECORD]);
+    return;
+  }
+  try {
+    const list = JSON.parse(raw) as MockTestRecord[];
+    if (Array.isArray(list)) {
+      let migrated = false;
+      const updated = list.map((m) => {
+        if (
+          m.id === DEMO_FULL_LENGTH_MOCK_RECORD.id ||
+          m.slug === DEMO_FULL_LENGTH_MOCK_RECORD.slug ||
+          (m.isDemonstration && m.title?.includes('Full-Length'))
+        ) {
+          migrated = true;
+          return {
+            ...m,
+            title: DEMO_FULL_LENGTH_MOCK_RECORD.title,
+            hindiTitle: DEMO_FULL_LENGTH_MOCK_RECORD.hindiTitle,
+            englishTitle: DEMO_FULL_LENGTH_MOCK_RECORD.englishTitle,
+            seoTitle: DEMO_FULL_LENGTH_MOCK_RECORD.seoTitle,
+            tags: DEMO_FULL_LENGTH_MOCK_RECORD.tags,
+            versions: DEMO_FULL_LENGTH_MOCK_RECORD.versions,
+          };
+        }
+        return m;
+      });
+      if (migrated) {
+        writeJson(MOCK_STORAGE_KEYS.mockTests, updated);
+      }
+    }
+  } catch {
+    // Ignore parse error
   }
 }
 
@@ -397,6 +429,17 @@ export function resolveImmutablePublishedMockTest(
     sourceAttribution: snap.sourceAttribution,
     questions: cloneDeep(snap.questions),
   };
+
+  if (
+    mock.id === DEMO_FULL_LENGTH_MOCK_RECORD.id ||
+    mock.slug === DEMO_FULL_LENGTH_MOCK_RECORD.slug ||
+    (mock.isDemonstration && (resolved.title.includes('Full-Length') || snap.title.includes('Full-Length')))
+  ) {
+    resolved.title = DEMO_FULL_LENGTH_MOCK_RECORD.title;
+    resolved.hindiTitle = DEMO_FULL_LENGTH_MOCK_RECORD.hindiTitle;
+    resolved.englishTitle = DEMO_FULL_LENGTH_MOCK_RECORD.englishTitle;
+    resolved.seoTitle = DEMO_FULL_LENGTH_MOCK_RECORD.seoTitle;
+  }
 
   if (!isMockCurrentlyVisible(resolved, nowMs)) {
     return null;

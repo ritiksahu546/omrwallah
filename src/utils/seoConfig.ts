@@ -216,7 +216,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     title: 'OMR Sheet Maker Online | Custom Bubble Grid & Roll Matrix Designer - OMRWallah',
     description:
       'Make custom OMR answer sheets with precise bubble sizing, multi-digit roll matrices, custom section titles, and 2-up per A4 page paper-saving options.',
-    canonicalPath: '/creator',
+    canonicalPath: '/omr-sheet-maker',
     type: 'website',
     breadcrumbs: [
       { name: 'Home', path: '/' },
@@ -284,7 +284,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     title: 'Online OMR Sheet Simulator | Interactive Digital Test Platform - OMRWallah',
     description:
       'Practice on an interactive digital OMR sheet on your phone or laptop. Features live countdown timer, realistic bubble darkening, and instant automated grading.',
-    canonicalPath: '/creator',
+    canonicalPath: '/online-omr-sheet',
     type: 'website',
     breadcrumbs: [
       { name: 'Home', path: '/' },
@@ -669,7 +669,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       {
         question: 'What is the difference between CTET Paper 1 and Paper 2 OMR sections?',
         answer:
-          'Both papers include Child Development & Pedagogy (Q1–30), Language I (Q31–60), and Language II (Q61–90). Paper 1 covers Mathematics (Q91–120) and Environmental Studies (Q121–150), while Paper 2 covers Mathematics & Science or Social Studies/Social Science (Q91–150).',
+          'Both papers consist of five subject sections totaling 150 marks. Paper 1 covers Child Development & Pedagogy, Language I, Language II, Mathematics, and Environmental Studies (30 questions each). Paper 2 covers Child Development & Pedagogy, Language I, Language II (30 questions each), plus an elective 60-question section for Mathematics & Science or Social Studies / Social Science.',
       },
       {
         question: 'Which pen should be used to fill a CTET OMR sheet?',
