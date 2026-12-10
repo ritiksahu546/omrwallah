@@ -13,6 +13,7 @@ import {
 } from '../src/utils/seo';
 import { getRouteSEO } from '../src/utils/seoConfig';
 import { STATIC_OMR_PDFS, CTET_STATIC_OMR_PDFS, StaticOMRPdfItem } from '../src/data/staticPdfs';
+import { fetchPublishedCMSFromFirestore } from '../src/services/cmsFirestoreService';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -251,6 +252,14 @@ function injectSeoAndHtml(templateHtml: string, routeKey: string, appHtml: strin
 // ---------------------------------------------------------------------------
 async function runPrerender() {
   const isSitemapOnly = process.argv.includes('--sitemap-only');
+
+  // Pre-fetch live published CMS papers, mocks, and exams directly from production Firestore
+  try {
+    console.log('[SSG] Fetching live published CMS records from Firestore for sitemap & SSG...');
+    await fetchPublishedCMSFromFirestore();
+  } catch (err) {
+    console.warn('[SSG] Live Firestore fetch warning (falling back to snapshot/bundled data):', err);
+  }
 
   // Always generate sitemap.xml in public/ and dist/ (if dist exists)
   const sitemapXml = generateSitemapXml();

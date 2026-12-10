@@ -15,6 +15,13 @@ function omrSitemapPlugin(): Plugin {
     name: 'omr-sitemap-generator',
     apply: 'build',
     closeBundle() {
+      const distDir = path.resolve(__dirname, 'dist');
+      const publicSitemap = path.resolve(__dirname, 'public', 'sitemap.xml');
+      if (fs.existsSync(publicSitemap) && fs.existsSync(distDir)) {
+        fs.copyFileSync(publicSitemap, path.join(distDir, 'sitemap.xml'));
+        return;
+      }
+
       const today = new Date().toISOString().split('T')[0];
       const urlEntries = getAllPublishedSitemapRoutes().map((route) => {
         const loc = route.path === '/' ? `${BASE_URL}/` : `${BASE_URL}${route.path}`;
@@ -36,7 +43,6 @@ function omrSitemapPlugin(): Plugin {
         '',
       ].join('\n');
 
-      const distDir = path.resolve(__dirname, 'dist');
       if (fs.existsSync(distDir)) {
         fs.writeFileSync(path.join(distDir, 'sitemap.xml'), xml, 'utf-8');
       }

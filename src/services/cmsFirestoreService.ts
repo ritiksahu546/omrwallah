@@ -31,6 +31,7 @@ import {
   DEMO_SSC_QUESTION_BANK_SEED,
 } from '../data/demoCbtPaper';
 import { DEMO_FULL_LENGTH_MOCK_RECORD } from '../data/demoMockTest';
+import PUBLISHED_CMS_SNAPSHOT from '../data/publishedCmsSnapshot.json';
 
 export const VALID_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
 
@@ -115,7 +116,22 @@ export function sanitizeMockRecords(mocks: MockTestRecord[]): MockTestRecord[] {
   });
 }
 
-// In-Memory Read Cache initialized with localStorage / bundled demo seeds
+const defaultPYQPapers: PYQPaperRecord[] =
+  Array.isArray(PUBLISHED_CMS_SNAPSHOT?.pyqPapers) && PUBLISHED_CMS_SNAPSHOT.pyqPapers.length > 0
+    ? (PUBLISHED_CMS_SNAPSHOT.pyqPapers as unknown as PYQPaperRecord[])
+    : [DEMO_CTET_PAPER_RECORD];
+
+const defaultCBTPapers: CBTPaperRecord[] =
+  Array.isArray(PUBLISHED_CMS_SNAPSHOT?.cbtPapers) && PUBLISHED_CMS_SNAPSHOT.cbtPapers.length > 0
+    ? (PUBLISHED_CMS_SNAPSHOT.cbtPapers as unknown as CBTPaperRecord[])
+    : [DEMO_SSC_CBT_PAPER_RECORD];
+
+const defaultMockTests: MockTestRecord[] =
+  Array.isArray(PUBLISHED_CMS_SNAPSHOT?.mockTests) && PUBLISHED_CMS_SNAPSHOT.mockTests.length > 0
+    ? (PUBLISHED_CMS_SNAPSHOT.mockTests as unknown as MockTestRecord[])
+    : [DEMO_FULL_LENGTH_MOCK_RECORD];
+
+// In-Memory Read Cache initialized with localStorage / published CMS snapshot / bundled demo seeds
 let cachedCategories: CategoryRecord[] = readStorage<CategoryRecord[]>(
   CMS_STORAGE_KEYS.categories,
   SEED_CATEGORIES
@@ -126,18 +142,18 @@ let cachedExams: ExamRecord[] = readStorage<ExamRecord[]>(
 );
 let cachedPYQPapers: PYQPaperRecord[] = readStorage<PYQPaperRecord[]>(
   CMS_STORAGE_KEYS.pyqPapers,
-  [DEMO_CTET_PAPER_RECORD]
+  defaultPYQPapers
 );
 let cachedCBTPapers: CBTPaperRecord[] = readStorage<CBTPaperRecord[]>(
   CMS_STORAGE_KEYS.cbtPapers,
-  [DEMO_SSC_CBT_PAPER_RECORD]
+  defaultCBTPapers
 );
 let cachedQuestions: QuestionBankRecord[] = readStorage<QuestionBankRecord[]>(
   CMS_STORAGE_KEYS.questions,
   DEMO_SSC_QUESTION_BANK_SEED
 );
 let cachedMockTests: MockTestRecord[] = sanitizeMockRecords(
-  readStorage<MockTestRecord[]>(CMS_STORAGE_KEYS.mockTests, [DEMO_FULL_LENGTH_MOCK_RECORD])
+  readStorage<MockTestRecord[]>(CMS_STORAGE_KEYS.mockTests, defaultMockTests)
 );
 let cachedSettings: PlatformSettingsRecord = readStorage<PlatformSettingsRecord>(
   CMS_STORAGE_KEYS.settings,
@@ -282,8 +298,6 @@ export function setCachedAuditLogs(logs: AuditLogEntry[]): void {
  * the complete demonstration catalog.
  */
 export async function fetchPublishedCMSFromFirestore(): Promise<void> {
-  if (typeof window === 'undefined') return;
-
   try {
     // 1. Categories
     try {
@@ -383,6 +397,24 @@ export async function fetchPublishedCMSFromFirestore(): Promise<void> {
       }
     } catch (e) {
       handleFirestoreError(e, OperationType.GET, 'settings/platform');
+    }
+
+    // In Node.js build environments, save the fetched snapshot to disk
+    if (typeof window === 'undefined') {
+      try {
+        const fsMod = await import('node:fs');
+        const pathMod = await import('node:path');
+        const snapshotFile = pathMod.resolve(process.cwd(), 'src/data/publishedCmsSnapshot.json');
+        const payload = {
+          updatedAt: new Date().toISOString(),
+          pyqPapers: getCachedPYQPapers(),
+          cbtPapers: getCachedCBTPapers(),
+          mockTests: getCachedMockTests(),
+        };
+        fsMod.writeFileSync(snapshotFile, JSON.stringify(payload, null, 2), 'utf-8');
+      } catch {
+        // Non-fatal if filesystem is read-only
+      }
     }
   } catch (error) {
     console.warn('Public CMS fetch warning:', error);
