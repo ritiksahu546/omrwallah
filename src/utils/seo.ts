@@ -1,4 +1,5 @@
 import { BLOG_ARTICLES } from '../data/blogArticles';
+import PUBLISHED_CMS_ROUTES from '../data/publishedCmsRoutes.json';
 import {
   getCachedCBTPapers,
   getCachedMockTests,
@@ -180,6 +181,21 @@ export const PUBLIC_SITEMAP_ROUTES: SitemapRouteEntry[] = [
 export function getAllPublishedSitemapRoutes(): SitemapRouteEntry[] {
   const routes: SitemapRouteEntry[] = [...PUBLIC_SITEMAP_ROUTES];
   const seenPaths = new Set(routes.map((r) => r.path));
+
+  // Include persisted published CMS routes manifest (ensures published papers remain in sitemap even if Firestore is offline/throttled during build)
+  if (Array.isArray(PUBLISHED_CMS_ROUTES?.routes)) {
+    for (const entry of PUBLISHED_CMS_ROUTES.routes) {
+      if (entry?.path && entry?.routeKey && !seenPaths.has(entry.path)) {
+        seenPaths.add(entry.path);
+        routes.push({
+          routeKey: entry.routeKey,
+          path: entry.path,
+          changefreq: 'monthly',
+          priority: 0.8,
+        });
+      }
+    }
+  }
 
   // Dynamically include all published PYQ papers from CMS cache
   try {

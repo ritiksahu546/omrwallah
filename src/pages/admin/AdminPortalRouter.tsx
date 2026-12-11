@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import {
   AdminRecord,
@@ -48,8 +48,12 @@ import {
 import { AdminPapersListPage } from './AdminPapersListPage';
 import { AdminPaperEditorPage } from './AdminPaperEditorPage';
 import { AdminQuestionsPage } from './AdminQuestionsPage';
-import { AdminImportPage } from './AdminImportPage';
-import { AdminCBTPaperEditorPage } from './AdminCBTPaperEditorPage';
+const AdminImportPage = lazy(() =>
+  import('./AdminImportPage').then((m) => ({ default: m.AdminImportPage }))
+);
+const AdminCBTPaperEditorPage = lazy(() =>
+  import('./AdminCBTPaperEditorPage').then((m) => ({ default: m.AdminCBTPaperEditorPage }))
+);
 import { AdminMockTestsListPage } from './AdminMockTestsListPage';
 import { AdminMockTestEditorPage } from './AdminMockTestEditorPage';
 import { PYQPaperRecord } from '../../types/pyq';
@@ -276,9 +280,15 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
     }
   }, [adminRecord, refreshAllData, showToast]);
 
-  // Subscribe to central Firestore admin error reporting
+  // Subscribe to central Firestore admin error reporting (never show banners for non-blocking auditLogs)
   useEffect(() => {
     return subscribeToAdminErrors((errEvent) => {
+      if (
+        errEvent.collection === 'auditLogs' ||
+        errEvent.collection?.startsWith('auditLogs/')
+      ) {
+        return;
+      }
       setSyncNotice({
         type: 'error',
         message: `Firestore write error [${errEvent.operation} on ${errEvent.collection}]: ${errEvent.error}`,
@@ -824,7 +834,15 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
       onManualSync={handleManualSync}
       isSyncingCloud={isSyncingCloud}
     >
-      {renderAdminContent()}
+      <Suspense
+        fallback={
+          <div className="p-8 text-xs font-bold text-slate-500">
+            Loading admin module...
+          </div>
+        }
+      >
+        {renderAdminContent()}
+      </Suspense>
     </AdminLayout>
   );
 };

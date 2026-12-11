@@ -75,14 +75,18 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
       const activeKeys = currentKey ? Object.keys(currentKey).map(Number) : [];
       const maxExistingQ = activeKeys.length > 0 ? Math.max(...activeKeys) : 0;
       const initialTotal = Math.max(totalQuestions || 50, maxExistingQ || 0);
+      const hasOptionEInKey = Object.values(currentKey || {}).some(
+        (v) => String(v || '').trim().toUpperCase() === 'E'
+      );
 
       setAnswers(currentKey ? { ...currentKey } : {});
       setQCount(initialTotal);
+      setOptionsCount(initialOptionsList.length === 5 || hasOptionEInKey ? 5 : 4);
       setPasteText('');
       setGridRange('all');
       setSearchQ('');
     }
-  }, [isOpen, currentKey, totalQuestions]);
+  }, [isOpen, currentKey, totalQuestions, initialOptionsList.length]);
 
   if (!isOpen) return null;
 

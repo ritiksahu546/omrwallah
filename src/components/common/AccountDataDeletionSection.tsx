@@ -37,6 +37,8 @@ export const AccountDataDeletionSection: React.FC<AccountDataDeletionSectionProp
   const [deleteFeedback, setDeleteFeedback] = useState<{
     type: 'error' | 'success';
     text: string;
+    retryable?: boolean;
+    failedSteps?: string[];
   } | null>(null);
 
   const handleClearLocalBrowserData = () => {
@@ -95,7 +97,12 @@ export const AccountDataDeletionSection: React.FC<AccountDataDeletionSectionProp
         if (res.requiresReauth) {
           setRequiresReauthProvider(res.providerId || 'password');
         }
-        setDeleteFeedback({ type: 'error', text: res.message });
+        setDeleteFeedback({
+          type: 'error',
+          text: res.message,
+          retryable: res.retryable,
+          failedSteps: res.failedSteps,
+        });
       }
     } finally {
       setDeletingAccount(false);
@@ -177,7 +184,7 @@ export const AccountDataDeletionSection: React.FC<AccountDataDeletionSectionProp
           {user ? (
             <p className="text-xs text-slate-700 leading-relaxed">
               Signed in as <strong className="text-slate-900">{user.email}</strong>. Deleting your
-              account immediately removes your Firebase Authentication login, your{' '}
+              account removes your Firebase Authentication login, your{' '}
               <code className="bg-white px-1 py-0.5 rounded border border-rose-200 font-mono text-[11px]">
                 users
               </code>{' '}
@@ -185,11 +192,24 @@ export const AccountDataDeletionSection: React.FC<AccountDataDeletionSectionProp
               <code className="bg-white px-1 py-0.5 rounded border border-rose-200 font-mono text-[11px]">
                 omr_sheets
               </code>
-              , all cloud-saved{' '}
+              ,{' '}
+              <code className="bg-white px-1 py-0.5 rounded border border-rose-200 font-mono text-[11px]">
+                attempts
+              </code>
+              ,{' '}
+              <code className="bg-white px-1 py-0.5 rounded border border-rose-200 font-mono text-[11px]">
+                results
+              </code>
+              ,{' '}
               <code className="bg-white px-1 py-0.5 rounded border border-rose-200 font-mono text-[11px]">
                 test_results
               </code>
-              , and local browser data. This action cannot be undone.
+              ,{' '}
+              <code className="bg-white px-1 py-0.5 rounded border border-rose-200 font-mono text-[11px]">
+                bookmarks
+              </code>
+              , private Storage files, and local browser data. If any required cleanup step fails,
+              your login stays intact so you can safely retry.
             </p>
           ) : (
             <p className="text-xs text-slate-600 leading-relaxed">
@@ -276,13 +296,18 @@ export const AccountDataDeletionSection: React.FC<AccountDataDeletionSectionProp
 
             {deleteFeedback && (
               <div
-                className={`p-3 rounded-xl text-xs font-semibold ${
+                className={`p-3 rounded-xl text-xs font-semibold space-y-1.5 ${
                   deleteFeedback.type === 'error'
                     ? 'bg-rose-50 border border-rose-200 text-rose-800'
                     : 'bg-green-50 border border-green-200 text-green-900'
                 }`}
               >
-                {deleteFeedback.text}
+                <p>{deleteFeedback.text}</p>
+                {deleteFeedback.failedSteps && deleteFeedback.failedSteps.length > 0 && (
+                  <p className="text-[11px] font-mono text-rose-700">
+                    Pending cleanup steps: {deleteFeedback.failedSteps.join(', ')}
+                  </p>
+                )}
               </div>
             )}
 
@@ -315,7 +340,9 @@ export const AccountDataDeletionSection: React.FC<AccountDataDeletionSectionProp
                 >
                   {deletingAccount
                     ? 'Deleting Account & Data...'
-                    : 'Permanently Delete Account & Data'}
+                    : deleteFeedback?.retryable
+                      ? 'Retry Account Deletion'
+                      : 'Permanently Delete Account & Data'}
                 </button>
               )}
               <button

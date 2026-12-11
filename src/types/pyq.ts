@@ -182,6 +182,10 @@ export interface PYQPaperRecord {
   featuredImage: string;
   canonicalPath: string;
 
+  // Competitive / Trusted Server-Side Scoring Governance (optional)
+  competitiveLocked?: boolean;
+  scoringMode?: 'client_practice' | 'server_only';
+
   // Publishing Workflow & Immutable Versioning
   status: PublicationStatus;
   currentVersion: number;
@@ -292,6 +296,8 @@ export interface UnifiedAttemptResult {
 
   marksPerCorrect: number;
   negativeMarkingPerWrong: number;
+  optionsCount?: 4 | 5;
+  optionLabels?: string[];
   droppedPolicy: DroppedQuestionPolicy;
   droppedPolicyExplanation: string;
 
@@ -299,6 +305,11 @@ export interface UnifiedAttemptResult {
   sectionPerformance: UnifiedSectionScore[];
   subjectPerformance: UnifiedSubjectScore[];
   questionReviews: UnifiedQuestionReview[];
+
+  /** Strictly true ONLY when scored and persisted by /api/scoring/evaluate; client-evaluated practice results MUST be false */
+  verifiedByServer?: boolean;
+  serverEvaluationId?: string;
+  scoringSource?: 'server_verified' | 'client_practice';
 }
 
 export interface PersistedPYQSession {

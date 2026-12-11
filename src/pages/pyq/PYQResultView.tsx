@@ -111,6 +111,15 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
                     Auto-Submitted on Timer Expiry
                   </span>
                 )}
+                {result.verifiedByServer === true ? (
+                  <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 normal-case">
+                    Server-Verified Score
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 normal-case">
+                    Practice Score (Client-Evaluated)
+                  </span>
+                )}
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5">
                 {result.paperTitle}

@@ -1,0 +1,138 @@
+{
+  "updatedAt": "2026-12-10T10:24:41.319Z",
+  "routes": [
+    {
+      "kind": "pyq",
+      "examSlug": "ctet",
+      "slug": "ctet-paper-1-december-2024-set-h",
+      "path": "/pyq/ctet/ctet-paper-1-december-2024-set-h",
+      "routeKey": "pyq/ctet/ctet-paper-1-december-2024-set-h"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "ctet",
+      "slug": "ctet-paper-1-february-2026-set-s",
+      "path": "/pyq/ctet/ctet-paper-1-february-2026-set-s",
+      "routeKey": "pyq/ctet/ctet-paper-1-february-2026-set-s"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "ctet",
+      "slug": "ctet-paper-2-december-2024-set-d-mathematics-science",
+      "path": "/pyq/ctet/ctet-paper-2-december-2024-set-d-mathematics-science",
+      "routeKey": "pyq/ctet/ctet-paper-2-december-2024-set-d-mathematics-science"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "ctet",
+      "slug": "ctet-paper-2-december-2024-set-d-social-science",
+      "path": "/pyq/ctet/ctet-paper-2-december-2024-set-d-social-science",
+      "routeKey": "pyq/ctet/ctet-paper-2-december-2024-set-d-social-science"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "ctet",
+      "slug": "ctet-paper-2-february-2026-set-w-mathematics-science",
+      "path": "/pyq/ctet/ctet-paper-2-february-2026-set-w-mathematics-science",
+      "routeKey": "pyq/ctet/ctet-paper-2-february-2026-set-w-mathematics-science"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "ctet",
+      "slug": "ctet-paper-2-february-2026-set-w-social-science",
+      "path": "/pyq/ctet/ctet-paper-2-february-2026-set-w-social-science",
+      "routeKey": "pyq/ctet/ctet-paper-2-february-2026-set-w-social-science"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "ctet",
+      "slug": "ctet-paper-1-demonstration-sample-30q",
+      "path": "/pyq/ctet/ctet-paper-1-demonstration-sample-30q",
+      "routeKey": "pyq/ctet/ctet-paper-1-demonstration-sample-30q"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "jee-main",
+      "slug": "jee-main-jee-main-2026-session-2-paper-1-2-april-2026-shift-1-mcq-practice",
+      "path": "/pyq/jee-main/jee-main-jee-main-2026-session-2-paper-1-2-april-2026-shift-1-mcq-practice",
+      "routeKey": "pyq/jee-main/jee-main-jee-main-2026-session-2-paper-1-2-april-2026-shift-1-mcq-practice"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "uptet",
+      "slug": "uptet-paper-1-2021-series-d",
+      "path": "/pyq/uptet/uptet-paper-1-2021-series-d",
+      "routeKey": "pyq/uptet/uptet-paper-1-2021-series-d"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "uptet",
+      "slug": "uptet-paper-2-2021-series-c-mathematics-science",
+      "path": "/pyq/uptet/uptet-paper-2-2021-series-c-mathematics-science",
+      "routeKey": "pyq/uptet/uptet-paper-2-2021-series-c-mathematics-science"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "uptet",
+      "slug": "uptet-paper-2-2021-series-c-social-science",
+      "path": "/pyq/uptet/uptet-paper-2-2021-series-c-social-science",
+      "routeKey": "pyq/uptet/uptet-paper-2-2021-series-c-social-science"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "reet",
+      "slug": "reet-level-1-2024-shift-1-series-a",
+      "path": "/pyq/reet/reet-level-1-2024-shift-1-series-a",
+      "routeKey": "pyq/reet/reet-level-1-2024-shift-1-series-a"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "reet",
+      "slug": "reet-level-2-2024-shift-2-series-a-mathematics-science",
+      "path": "/pyq/reet/reet-level-2-2024-shift-2-series-a-mathematics-science",
+      "routeKey": "pyq/reet/reet-level-2-2024-shift-2-series-a-mathematics-science"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "reet",
+      "slug": "reet-level-2-2024-shift-2-series-a-social-studies",
+      "path": "/pyq/reet/reet-level-2-2024-shift-2-series-a-social-studies",
+      "routeKey": "pyq/reet/reet-level-2-2024-shift-2-series-a-social-studies"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "reet",
+      "slug": "reet-level-2-2024-shift-3-series-a-mathematics-science",
+      "path": "/pyq/reet/reet-level-2-2024-shift-3-series-a-mathematics-science",
+      "routeKey": "pyq/reet/reet-level-2-2024-shift-3-series-a-mathematics-science"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "reet",
+      "slug": "reet-level-2-2024-shift-3-series-a-social-studies",
+      "path": "/pyq/reet/reet-level-2-2024-shift-3-series-a-social-studies",
+      "routeKey": "pyq/reet/reet-level-2-2024-shift-3-series-a-social-studies"
+    },
+    {
+      "kind": "cbt",
+      "examSlug": "ssc-cgl",
+      "slug": "ssc-cgl-demonstration-sample-cbt-24q",
+      "path": "/cbt/ssc-cgl/ssc-cgl-demonstration-sample-cbt-24q",
+      "routeKey": "cbt/ssc-cgl/ssc-cgl-demonstration-sample-cbt-24q"
+    },
+    {
+      "kind": "cbt",
+      "examSlug": "mp-police",
+      "slug": "mp-police-constable-01-feb-2022-shift-1",
+      "path": "/cbt/mp-police/mp-police-constable-01-feb-2022-shift-1",
+      "routeKey": "cbt/mp-police/mp-police-constable-01-feb-2022-shift-1"
+    },
+    {
+      "kind": "mock",
+      "examSlug": "ssc-cgl",
+      "slug": "ssc-cgl-demonstration-full-length-mock-24q",
+      "path": "/mock-tests/ssc-cgl/ssc-cgl-demonstration-full-length-mock-24q",
+      "routeKey": "mock-tests/ssc-cgl/ssc-cgl-demonstration-full-length-mock-24q"
+    }
+  ]
+}

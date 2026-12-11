@@ -238,8 +238,11 @@ export function sanitizePagePath(rawPath: string): string {
 function sanitizeSafeLabel(value: string, maxLen: number): string | undefined {
   const cleaned = String(value).trim();
   if (!cleaned) return undefined;
-  // Never allow email-like strings or obvious PII patterns into GA parameters
+  // Never allow email addresses, phone numbers, Aadhaar/roll numbers, or obvious PII patterns into GA4
   if (/[^\s@]+@[^\s@]+\.[^\s@]+/.test(cleaned)) {
+    return undefined;
+  }
+  if (/(?:\+?\d[\d\s-]{8,}\d)/.test(cleaned)) {
     return undefined;
   }
   return cleaned.slice(0, maxLen);
@@ -419,9 +422,12 @@ export function trackOMREvent(
     if (val) safeParams.target_route = val;
   }
 
-  // Strict permanent dedupe for completion events per attempt_id (attempt_id itself is NEVER sent to GA4)
+  // Strict permanent dedupe for completion and result-view events per attempt_id
+  // (attempt_id itself is NEVER sent to GA4)
   if (
-    (eventName === 'pyq_completed' ||
+    (eventName === 'practice_completed' ||
+      eventName === 'result_viewed' ||
+      eventName === 'pyq_completed' ||
       eventName === 'cbt_completed' ||
       eventName === 'mock_completed') &&
     params.attempt_id

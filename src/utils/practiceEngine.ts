@@ -41,6 +41,9 @@ export interface PracticeEvaluationOutput {
   percentage: number;
   markingCorrect: number;
   markingWrong: number;
+  evaluatedQuestionsCount: number;
+  unkeyedAttempted: number;
+  evaluationPending: boolean;
   sectionPerformance?: SectionPerformance[];
 }
 
@@ -68,24 +71,33 @@ export function evaluatePracticeAttempt(input: PracticeEvaluationInput): Practic
   let wrong = 0;
   let unattempted = 0;
   let attempted = 0;
+  let evaluatedQuestionsCount = 0;
+  let unkeyedAttempted = 0;
 
   for (let q = 1; q <= totalQuestions; q++) {
     const studentAns = input.answers[q]?.trim().toUpperCase();
     const keyAns = input.answerKey[q]?.trim().toUpperCase();
+    const hasValidKey = Boolean(keyAns && ['A', 'B', 'C', 'D', 'E'].includes(keyAns));
 
-    if (studentAns) {
-      attempted++;
+    if (hasValidKey) {
+      evaluatedQuestionsCount++;
     }
 
-    if (!studentAns || !keyAns) {
+    if (!studentAns) {
       unattempted++;
-    } else if (studentAns === keyAns) {
-      correct++;
     } else {
-      wrong++;
+      attempted++;
+      if (!hasValidKey) {
+        unkeyedAttempted++;
+      } else if (studentAns === keyAns) {
+        correct++;
+      } else {
+        wrong++;
+      }
     }
   }
 
+  const evaluationPending = evaluatedQuestionsCount < totalQuestions;
   const score = roundMarks(correct * markingCorrect + wrong * markingWrong);
   const maxScore = roundMarks(totalQuestions * markingCorrect);
   const evaluatedAttempted = correct + wrong;
@@ -106,12 +118,15 @@ export function evaluatePracticeAttempt(input: PracticeEvaluationInput): Practic
         for (let q = startQ; q <= endQ; q++) {
           const sAns = input.answers[q]?.trim().toUpperCase();
           const kAns = input.answerKey[q]?.trim().toUpperCase();
-          if (!sAns || !kAns) {
+          const hasKey = Boolean(kAns && ['A', 'B', 'C', 'D', 'E'].includes(kAns));
+          if (!sAns) {
             sUnattempted++;
-          } else if (sAns === kAns) {
-            sCorrect++;
-          } else {
-            sWrong++;
+          } else if (hasKey) {
+            if (sAns === kAns) {
+              sCorrect++;
+            } else {
+              sWrong++;
+            }
           }
         }
 
@@ -148,6 +163,9 @@ export function evaluatePracticeAttempt(input: PracticeEvaluationInput): Practic
     percentage,
     markingCorrect,
     markingWrong,
+    evaluatedQuestionsCount,
+    unkeyedAttempted,
+    evaluationPending,
     sectionPerformance,
   };
 }
@@ -222,3 +240,79 @@ export function createAttemptId(): string {
   const rand = Math.random().toString(36).slice(2, 8);
   return `att_${Date.now()}_${rand}`;
 }
+
+export const COMPLETED_ATTEMPTS_STORAGE_KEY = 'omrwallah_completed_attempt_ids';
+const ATTEMPT_SUBMIT_LOCK_PREFIX = 'omrwallah_attempt_submit_lock_';
+
+export function getCompletedAttemptIdsFromStorage(): string[] {
+  if (typeof localStorage === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(COMPLETED_ATTEMPTS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function isAttemptCompletedAnywhere(attemptId: string): boolean {
+  if (!attemptId) return false;
+  return getCompletedAttemptIdsFromStorage().includes(attemptId);
+}
+
+/**
+ * Cross-tab submission lock to prevent duplicate attempt submissions across browser tabs.
+ */
+export function acquireAttemptSubmitLock(
+  attemptId: string,
+  ownerToken: string,
+  ttlMs = 15000
+): boolean {
+  if (!attemptId) return false;
+  if (isAttemptCompletedAnywhere(attemptId)) return false;
+  if (typeof localStorage === 'undefined') return true;
+
+  const lockKey = `${ATTEMPT_SUBMIT_LOCK_PREFIX}${attemptId}`;
+  const now = Date.now();
+  try {
+    const existingRaw = localStorage.getItem(lockKey);
+    if (existingRaw) {
+      const existing = JSON.parse(existingRaw) as { owner?: string; expiresAt?: number };
+      if (
+        existing &&
+        existing.owner &&
+        existing.owner !== ownerToken &&
+        typeof existing.expiresAt === 'number' &&
+        existing.expiresAt > now
+      ) {
+        return false;
+      }
+    }
+    localStorage.setItem(lockKey, JSON.stringify({ owner: ownerToken, expiresAt: now + ttlMs }));
+    const verifyRaw = localStorage.getItem(lockKey);
+    if (!verifyRaw) return false;
+    const verified = JSON.parse(verifyRaw) as { owner?: string };
+    return verified.owner === ownerToken;
+  } catch {
+    return true;
+  }
+}
+
+export function releaseAttemptSubmitLock(attemptId: string, ownerToken?: string): void {
+  if (!attemptId || typeof localStorage === 'undefined') return;
+  const lockKey = `${ATTEMPT_SUBMIT_LOCK_PREFIX}${attemptId}`;
+  try {
+    if (ownerToken) {
+      const existingRaw = localStorage.getItem(lockKey);
+      if (existingRaw) {
+        const existing = JSON.parse(existingRaw) as { owner?: string };
+        if (existing.owner && existing.owner !== ownerToken) return;
+      }
+    }
+    localStorage.removeItem(lockKey);
+  } catch {
+    // ignore storage errors
+  }
+}
+

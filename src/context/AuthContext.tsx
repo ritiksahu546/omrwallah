@@ -15,7 +15,10 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, googleProvider } from '../lib/firebase';
-import { deleteAllUserFirestoreData } from '../services/omrFirebaseService';
+import {
+  deleteAllUserCloudData,
+  requestServerAccountDeletion,
+} from '../services/omrFirebaseService';
 import {
   AgeGroup,
   ParentalConsentStatus,
@@ -52,10 +55,16 @@ export interface SignUpConsentMetadata {
 export interface DeleteAccountResult {
   ok: boolean;
   requiresReauth?: boolean;
+  retryable?: boolean;
+  failedSteps?: string[];
   providerId?: string;
   message: string;
   deletedSheets?: number;
   deletedResults?: number;
+  deletedAttempts?: number;
+  deletedBookmarks?: number;
+  deletedStorageFiles?: number;
+  deletionMode?: 'server' | 'client_verified';
 }
 
 interface AuthContextType {
@@ -552,14 +561,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await reauthenticateWithPopup(currentUser, googleProvider);
       }
 
-      // Check if Firebase requires recent login before deleting cloud docs by verifying last sign-in age
-      const lastSignInMs = currentUser.metadata?.lastSignInTime
-        ? Date.parse(currentUser.metadata.lastSignInTime)
-        : 0;
-      const isRecentSignIn = !lastSignInMs || Date.now() - lastSignInMs < 4 * 60 * 1000;
       const didReauthNow = Boolean(options?.password || options?.reauthWithGoogle);
 
-      if (!isRecentSignIn && !didReauthNow) {
+      // Verify recent authentication from Firebase ID token authTime (<= 5 minutes)
+      const tokenResult = await currentUser.getIdTokenResult(true);
+      const authTimeMs = tokenResult.authTime ? Date.parse(tokenResult.authTime) : 0;
+      const isRecentAuth = Boolean(authTimeMs && Date.now() - authTimeMs <= 5 * 60 * 1000);
+
+      if (!isRecentAuth && !didReauthNow) {
         return {
           ok: false,
           requiresReauth: true,
@@ -571,13 +580,78 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
       }
 
-      // 1. Delete all owned Firestore documents (omr_sheets, test_results, users/{uid})
-      const deletionCounts = await deleteAllUserFirestoreData(currentUser.uid);
+      // 1. Primary path: authenticated server-side account deletion (/api/account/delete)
+      const idToken = tokenResult.token;
+      const serverResult = await requestServerAccountDeletion(idToken);
 
-      // 2. Delete the Firebase Authentication user record
+      if (!serverResult.unavailable) {
+        if (serverResult.ok) {
+          clearAllStudentLocalData();
+          try {
+            await signOut(auth);
+          } catch {
+            // Auth user already deleted on server
+          }
+          fetchedUidRef.current = null;
+          setUser(null);
+          setUserProfile(null);
+
+          return {
+            ok: true,
+            deletionMode: 'server',
+            message:
+              serverResult.message ||
+              'Your account, profile, OMR sheets, attempts, results, bookmarks, private files, and local browser data have been permanently deleted.',
+            deletedSheets: serverResult.deletedCounts?.omr_sheets ?? 0,
+            deletedResults: serverResult.deletedCounts?.test_results ?? 0,
+            deletedAttempts: serverResult.deletedCounts?.attempts ?? 0,
+            deletedBookmarks: serverResult.deletedCounts?.bookmarks ?? 0,
+            deletedStorageFiles: serverResult.deletedCounts?.storageFiles ?? 0,
+          };
+        }
+
+        if (serverResult.requiresReauth) {
+          return {
+            ok: false,
+            requiresReauth: true,
+            providerId,
+            message:
+              serverResult.message ||
+              'Recent authentication is required before deleting your account.',
+          };
+        }
+
+        // Fail closed: never report success or sign out when required server cleanup failed
+        return {
+          ok: false,
+          retryable: serverResult.retryable ?? true,
+          failedSteps: serverResult.failedSteps || ['server_cleanup'],
+          message:
+            serverResult.message ||
+            'Some cloud records could not be deleted yet. Your login was preserved so you can safely retry deletion.',
+        };
+      }
+
+      // 2. Verified client fallback (used only when serverless endpoint is unavailable in local dev
+      //    or before FIREBASE_SERVICE_ACCOUNT_JSON is configured). Strict fail-closed behavior:
+      //    NEVER delete the Firebase Auth login unless EVERY required cloud cleanup step succeeds.
+      const cleanup = await deleteAllUserCloudData(currentUser.uid);
+      if (!cleanup.ok || cleanup.failedSteps.length > 0) {
+        return {
+          ok: false,
+          retryable: true,
+          failedSteps: cleanup.failedSteps,
+          message: `Account deletion paused because cleanup could not complete for: ${cleanup.failedSteps.join(
+            ', '
+          )}. Your sign-in has been preserved so you can retry cleanly.`,
+        };
+      }
+
+      // 3. Only after every cloud collection + private storage + profile deletion succeeded,
+      //    delete the Firebase Authentication user record.
       await deleteUser(currentUser);
 
-      // 3. Erase all student local browser data
+      // 4. Erase all student local browser data
       clearAllStudentLocalData();
       fetchedUidRef.current = null;
       setUser(null);
@@ -585,10 +659,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       return {
         ok: true,
+        deletionMode: 'client_verified',
         message:
-          'Your account, cloud-saved OMR sheets, test results, and local browser data have been permanently deleted.',
-        deletedSheets: deletionCounts.deletedSheets,
-        deletedResults: deletionCounts.deletedResults,
+          'Your account, profile, cloud-saved OMR sheets, attempts, results, bookmarks, private files, and local browser data have been permanently deleted.',
+        deletedSheets: cleanup.deletedSheets,
+        deletedResults: cleanup.deletedResults,
+        deletedAttempts: cleanup.deletedAttempts,
+        deletedBookmarks: cleanup.deletedBookmarks,
+        deletedStorageFiles: cleanup.deletedStorageFiles,
       };
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code || '';
@@ -621,9 +699,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return {
         ok: false,
+        retryable: true,
         message:
           (err as Error)?.message ||
-          'Could not complete account deletion automatically. Please email omrwallah@gmail.com from your registered email for manual erasure within 15 days.',
+          'Could not complete account deletion automatically. Your sign-in was preserved so you can retry, or email omrwallah@gmail.com for assisted erasure within 15 days.',
       };
     }
   };

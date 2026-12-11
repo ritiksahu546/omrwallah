@@ -95,8 +95,13 @@ export function resolveImmutablePublishedPaper(paper: PYQPaperRecord): PYQPaperR
     durationMinutes: snap.durationMinutes,
     marksPerCorrect: snap.marksPerCorrect,
     negativeMarks: snap.negativeMarks,
-    optionsCount: snap.optionsCount,
-    optionLabels: [...snap.optionLabels],
+    optionsCount: snap.optionsCount === 5 ? 5 : 4,
+    optionLabels:
+      Array.isArray(snap.optionLabels) && snap.optionLabels.length >= 4
+        ? [...snap.optionLabels]
+        : snap.optionsCount === 5
+        ? ['A', 'B', 'C', 'D', 'E']
+        : ['A', 'B', 'C', 'D'],
     droppedPolicy: snap.droppedPolicy,
     sections: cloneDeep(snap.sections),
     instructions: [...snap.instructions],
@@ -192,11 +197,17 @@ export function savePYQPaperDraft(
   const canonicalPath =
     input.canonicalPath?.trim() || `/pyq/${input.examSlug}/${cleanSlug}`;
 
+  const normalizedOptionsCount: 4 | 5 = input.optionsCount === 5 ? 5 : 4;
+  const normalizedOptionLabels =
+    normalizedOptionsCount === 5 ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
+
   const record: PYQPaperRecord = existing
     ? {
         ...existing,
         ...input,
         id: existing.id,
+        optionsCount: normalizedOptionsCount,
+        optionLabels: normalizedOptionLabels,
         slug: cleanSlug,
         canonicalPath,
         // Preserve existing status, immutable versions, and publishedVersionNumber safely
@@ -211,6 +222,8 @@ export function savePYQPaperDraft(
     : {
         ...input,
         id: input.id || `paper-${cleanSlug}-${Date.now().toString(36).slice(-4)}`,
+        optionsCount: normalizedOptionsCount,
+        optionLabels: normalizedOptionLabels,
         slug: cleanSlug,
         canonicalPath,
         status: 'draft',
@@ -294,8 +307,13 @@ export function publishPYQPaper(
     durationMinutes: target.durationMinutes,
     marksPerCorrect: target.marksPerCorrect,
     negativeMarks: target.negativeMarks,
-    optionsCount: target.optionsCount,
-    optionLabels: [...target.optionLabels],
+    optionsCount: target.optionsCount === 5 ? 5 : 4,
+    optionLabels:
+      Array.isArray(target.optionLabels) && target.optionLabels.length >= 4
+        ? [...target.optionLabels]
+        : target.optionsCount === 5
+        ? ['A', 'B', 'C', 'D', 'E']
+        : ['A', 'B', 'C', 'D'],
     droppedPolicy: target.droppedPolicy,
     sections: cloneDeep(target.sections),
     instructions: [...target.instructions],

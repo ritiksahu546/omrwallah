@@ -224,6 +224,13 @@ export interface TestResult {
   questionReviews?: UnifiedQuestionReview[];
   paperId?: string;
   examMode?: 'cbt' | 'omr';
+  optionsCount?: 4 | 5;
+  evaluationPending?: boolean;
+  evaluatedQuestionsCount?: number;
+  /** Strictly true ONLY when verified by /api/scoring/evaluate; client-generated practice results are false */
+  verifiedByServer?: boolean;
+  serverEvaluationId?: string;
+  scoringSource?: 'server_verified' | 'client_practice';
 }
 
 export interface PracticeTest {

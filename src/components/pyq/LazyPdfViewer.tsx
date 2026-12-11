@@ -364,12 +364,12 @@ export const LazyPdfViewer: React.FC<LazyPdfViewerProps> = ({
         }`}
       >
         {/* Page controls */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => setPage(activePage - 1)}
             disabled={loadingDoc || activePage <= 1}
-            className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
             aria-label="Previous PDF page"
             title="Previous page"
           >
@@ -388,7 +388,7 @@ export const LazyPdfViewer: React.FC<LazyPdfViewerProps> = ({
                 if (!Number.isNaN(parsed)) setPage(parsed);
                 else setPageInput(String(activePage));
               }}
-              className="w-10 text-center py-1 px-1 border border-slate-300 rounded-md text-xs font-semibold tabular-nums text-slate-900 focus:outline-none focus:ring-2 focus:ring-green-700/20 focus:border-green-700"
+              className="w-10 min-h-[36px] sm:min-h-[32px] text-center py-1 px-1 border border-slate-300 rounded-md text-xs font-semibold tabular-nums text-slate-900 focus:outline-none focus:ring-2 focus:ring-green-700/20 focus:border-green-700"
             />
             <span className="text-slate-500 tabular-nums">/ {numPages || '—'}</span>
           </form>
@@ -397,7 +397,7 @@ export const LazyPdfViewer: React.FC<LazyPdfViewerProps> = ({
             type="button"
             onClick={() => setPage(activePage + 1)}
             disabled={loadingDoc || numPages === 0 || activePage >= numPages}
-            className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
             aria-label="Next PDF page"
             title="Next page"
           >
@@ -406,25 +406,25 @@ export const LazyPdfViewer: React.FC<LazyPdfViewerProps> = ({
         </div>
 
         {/* Zoom & Utility Controls */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => setZoomValue(activeZoom - 0.15)}
             disabled={loadingDoc || activeZoom <= 0.6}
-            className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition-colors"
+            className="min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition-colors cursor-pointer"
             aria-label="Zoom out"
             title="Zoom out"
           >
             <ZoomOut className="w-4 h-4" />
           </button>
-          <span className="text-xs font-semibold text-slate-700 tabular-nums min-w-[42px] text-center">
+          <span className="text-xs font-semibold text-slate-700 tabular-nums min-w-[38px] text-center">
             {Math.round(activeZoom * 100)}%
           </span>
           <button
             type="button"
             onClick={() => setZoomValue(activeZoom + 0.15)}
             disabled={loadingDoc || activeZoom >= 2.2}
-            className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition-colors"
+            className="min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition-colors cursor-pointer"
             aria-label="Zoom in"
             title="Zoom in"
           >
@@ -434,7 +434,7 @@ export const LazyPdfViewer: React.FC<LazyPdfViewerProps> = ({
             type="button"
             onClick={() => setZoomValue(1)}
             disabled={loadingDoc || activeZoom === 1}
-            className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 transition-colors"
+            className="min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 transition-colors cursor-pointer"
             aria-label="Reset zoom"
             title="Fit width (100%)"
           >
@@ -445,7 +445,7 @@ export const LazyPdfViewer: React.FC<LazyPdfViewerProps> = ({
             <button
               type="button"
               onClick={handleDownload}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-green-700/30 bg-green-50 text-green-800 hover:bg-green-100 text-xs font-semibold transition-colors"
+              className="min-h-[40px] sm:min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-green-700/30 bg-green-50 text-green-800 hover:bg-green-100 text-xs font-semibold transition-colors cursor-pointer"
               title="Download authorized question paper PDF"
             >
               <Download className="w-3.5 h-3.5" />
@@ -456,7 +456,7 @@ export const LazyPdfViewer: React.FC<LazyPdfViewerProps> = ({
           <button
             type="button"
             onClick={handleToggleFullscreen}
-            className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
+            className="min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
             aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen PDF viewer'}
             title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
           >

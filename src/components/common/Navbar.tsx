@@ -100,7 +100,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90">
       <div className="ow-container">
-        <div className="flex items-center justify-between h-16 gap-3 sm:gap-5">
+        <div className="flex items-center justify-between h-16 gap-2 sm:gap-5">
           {/* Brand Logo */}
           <a
             href="/"
@@ -111,7 +111,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               }
             }}
             aria-label="OMR Wallah Homepage"
-            className="flex items-center gap-2.5 text-left group cursor-pointer focus:outline-none shrink-0"
+            className="flex items-center gap-2 sm:gap-2.5 text-left group cursor-pointer focus:outline-none shrink-0"
           >
             <div className="relative rounded-full p-[1.5px] bg-[#1E1B4B] shadow-xs shrink-0 transition-transform duration-200 group-hover:scale-105">
               <img
@@ -119,6 +119,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 alt="OMR Wallah logo"
                 width={40}
                 height={40}
+                fetchPriority="high"
+                decoding="async"
                 className="w-9 h-9 sm:w-10 sm:h-10 object-contain rounded-full block bg-[#0F172A]"
               />
             </div>
@@ -310,7 +312,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Mobile & Tablet Drawer Toggle */}
             <div className="flex lg:hidden items-center gap-1.5 shrink-0">
-              <PWAInstallButton variant="nav" className="text-[11px] px-2 py-1 md:hidden" />
+              <PWAInstallButton variant="nav" className="hidden sm:inline-flex text-[11px] px-2 py-1 md:hidden" />
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -358,7 +360,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setMobileMenuOpen(false);
                     }
                   }}
-                  className={`w-full text-left py-3 text-sm font-semibold flex items-center justify-between cursor-pointer transition-colors ${
+                  className={`w-full min-h-[44px] text-left py-2.5 text-sm font-semibold flex items-center justify-between cursor-pointer transition-colors ${
                     active ? 'text-[#1E1B4B] font-bold' : 'text-slate-700 hover:text-[#1E1B4B]'
                   }`}
                 >

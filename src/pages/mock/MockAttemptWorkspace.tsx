@@ -8,7 +8,10 @@ import {
   getPublishedMockTestBySlug,
   mockTestToCBTPaper,
 } from '../../services/mockTestService';
-import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
+import {
+  fetchPublishedQuestionsFromFirestore,
+  subscribeToCMSUpdates,
+} from '../../services/cmsFirestoreService';
 import { CBTExamWorkspace } from '../cbt/CBTExamWorkspace';
 import { TestResult } from '../../types/omr';
 import { MockTestType } from '../../types/mock';
@@ -37,8 +40,11 @@ export const MockAttemptWorkspace: React.FC<MockAttemptWorkspaceProps> = ({
   const [cmsVersion, setCmsVersion] = useState<number>(0);
 
   useEffect(() => {
+    if (mode === 'daily') {
+      fetchPublishedQuestionsFromFirestore().catch(() => {});
+    }
     return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
-  }, []);
+  }, [mode]);
 
   // Memoize overridePaper cleanly so paper.id stays stable across parent re-renders
   const resolved = useMemo(() => {

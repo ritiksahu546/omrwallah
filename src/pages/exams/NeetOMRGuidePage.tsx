@@ -57,6 +57,20 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
 
   const relatedExamsAndTools = [
     {
+      title: 'NEET PYQ Practice Library',
+      desc: 'Browse NEET previous year papers or open your own NEET question paper PDF privately in Split-View OMR mode.',
+      route: 'pyq/neet',
+      path: 'pyq/neet',
+      tag: 'PYQ Hub',
+    },
+    {
+      title: 'Free Mock Tests & Custom Builder',
+      desc: 'Attempt timed mock tests or assemble custom subject-wise practice drills completely free.',
+      route: 'mock-tests',
+      path: 'mock-tests',
+      tag: 'Mock Hub',
+    },
+    {
       title: 'JEE Mock OMR Sheet',
       desc: 'PCM engineering entrance layout with 75 compulsory questions (MCQs + numerical value) and offline coaching practice tips.',
       route: 'jee-omr-sheet',

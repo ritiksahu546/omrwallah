@@ -5,6 +5,91 @@ import { listExams } from '../services/adminDataService';
 import { getPublishedPYQPaperBySlug, listPublishedPYQPapers } from '../services/pyqDataService';
 import { getPublishedCBTPaperBySlug, listPublishedCBTPapers } from '../services/cbtDataService';
 import { getPublishedMockTestBySlug, listPublishedMockTests } from '../services/mockTestService';
+import PUBLISHED_CMS_ROUTES from '../data/publishedCmsRoutes.json';
+
+interface ManifestRouteEntry {
+  kind: 'pyq' | 'cbt' | 'mock';
+  examSlug: string;
+  slug: string;
+  path: string;
+  routeKey: string;
+}
+
+const MANIFEST_ROUTES: ManifestRouteEntry[] = Array.isArray(
+  (PUBLISHED_CMS_ROUTES as { routes?: ManifestRouteEntry[] })?.routes
+)
+  ? ((PUBLISHED_CMS_ROUTES as { routes: ManifestRouteEntry[] }).routes)
+  : [];
+
+const UPPERCASE_SEO_TOKENS = new Set([
+  'ctet',
+  'uptet',
+  'mptet',
+  'reet',
+  'ssc',
+  'cgl',
+  'chsl',
+  'cpo',
+  'mts',
+  'mp',
+  'up',
+  'jee',
+  'neet',
+  'upsc',
+  'mppsc',
+  'bpsc',
+  'tre',
+  'cbt',
+  'omr',
+  'mcq',
+  'pyq',
+  'pdf',
+  'rrb',
+  'ntpc',
+  'ibps',
+  'sbi',
+  'po',
+  'tgt',
+  'pgt',
+  'prt',
+  'ii',
+  'iii',
+]);
+
+function humanizeRouteSlug(slug: string): string {
+  const rawTokens = slug.split('-').filter(Boolean);
+  // Deduplicate accidental doubled leading exam prefix (e.g. "jee-main-jee-main-...")
+  const tokens =
+    rawTokens.length >= 4 && rawTokens[0] === rawTokens[2] && rawTokens[1] === rawTokens[3]
+      ? rawTokens.slice(2)
+      : rawTokens;
+  return tokens
+    .map((tok) => {
+      const lower = tok.toLowerCase();
+      if (UPPERCASE_SEO_TOKENS.has(lower) || lower.length === 1) {
+        return lower.toUpperCase();
+      }
+      if (/^\d+q$/i.test(tok)) {
+        return tok.toUpperCase();
+      }
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    })
+    .join(' ');
+}
+
+function findManifestRoute(
+  kind: 'pyq' | 'cbt' | 'mock',
+  examSlug: string,
+  slug: string
+): ManifestRouteEntry | undefined {
+  return MANIFEST_ROUTES.find(
+    (entry) => entry.kind === kind && entry.examSlug === examSlug && entry.slug === slug
+  );
+}
+
+function hasManifestExam(kind: 'pyq' | 'cbt' | 'mock', examSlug: string): boolean {
+  return MANIFEST_ROUTES.some((entry) => entry.kind === kind && entry.examSlug === examSlug);
+}
 
 function parseBlogDateToIso(dateStr: string): string {
   const parsed = Date.parse(dateStr);
@@ -849,6 +934,31 @@ export function getRouteSEO(route: string): SEOProps {
         };
       }
 
+      const manifestEntry = findManifestRoute('pyq', examSlug, paperSlug);
+      if (manifestEntry) {
+        const exam = listExams().find((e) => e.slug === examSlug);
+        const examName = exam?.name || humanizeRouteSlug(examSlug);
+        const paperTitle = humanizeRouteSlug(paperSlug);
+        return {
+          title: `${paperTitle} — Free Online OMR PYQ Practice | OMRWallah`,
+          description: `Practice ${paperTitle} (${examName}) free online with OMRWallah’s split-view PDF viewer, Digital OMR answer sheet, and instant scorecard.`,
+          canonicalPath: manifestEntry.path || `/pyq/${examSlug}/${paperSlug}`,
+          type: 'website',
+          breadcrumbs: [
+            { name: 'Home', path: '/' },
+            { name: 'PYQ Library', path: '/pyq' },
+            { name: examName, path: `/pyq/${examSlug}` },
+            { name: paperTitle, path: manifestEntry.path || `/pyq/${examSlug}/${paperSlug}` },
+          ],
+          learningResource: {
+            name: paperTitle,
+            about: examName,
+            educationalLevel: examName,
+            isAccessibleForFree: true,
+          },
+        };
+      }
+
       return {
         title: 'Paper Not Found | OMRWallah PYQ Library',
         description: 'This paper is unavailable or not yet published in the OMRWallah PYQ Library.',
@@ -861,18 +971,34 @@ export function getRouteSEO(route: string): SEOProps {
     if (examSlug) {
       const exam = listExams().find((e) => e.slug === examSlug);
       const publishedForExam = listPublishedPYQPapers({ examSlug });
+      const hasPublished = publishedForExam.length > 0 || hasManifestExam('pyq', examSlug);
       if (exam) {
         return {
           title: `${exam.name} OMR Practice Papers & PYQ Library (Free) | OMRWallah`,
           description: `Practice ${exam.name} (${exam.englishName}) papers free online with OMRWallah’s split-view PDF viewer, Digital OMR bubble sheet, and instant scorecard.`,
           canonicalPath: `/pyq/${exam.slug}`,
           // Prevent thin/empty exam hubs from being indexed before published papers exist
-          noindex: publishedForExam.length === 0,
+          noindex: !hasPublished,
           type: 'website',
           breadcrumbs: [
             { name: 'Home', path: '/' },
             { name: 'PYQ Library', path: '/pyq' },
             { name: exam.name, path: `/pyq/${exam.slug}` },
+          ],
+        };
+      }
+
+      if (hasPublished) {
+        const examName = humanizeRouteSlug(examSlug);
+        return {
+          title: `${examName} OMR Practice Papers & PYQ Library (Free) | OMRWallah`,
+          description: `Practice ${examName} papers free online with OMRWallah’s split-view PDF viewer, Digital OMR bubble sheet, and instant scorecard.`,
+          canonicalPath: `/pyq/${examSlug}`,
+          type: 'website',
+          breadcrumbs: [
+            { name: 'Home', path: '/' },
+            { name: 'PYQ Library', path: '/pyq' },
+            { name: examName, path: `/pyq/${examSlug}` },
           ],
         };
       }
@@ -931,6 +1057,31 @@ export function getRouteSEO(route: string): SEOProps {
         };
       }
 
+      const manifestEntry = findManifestRoute('cbt', examSlug, paperSlug);
+      if (manifestEntry) {
+        const exam = listExams().find((e) => e.slug === examSlug);
+        const examName = exam?.name || humanizeRouteSlug(examSlug);
+        const paperTitle = humanizeRouteSlug(paperSlug);
+        return {
+          title: `${paperTitle} — Free Online CBT Practice Test | OMRWallah`,
+          description: `Attempt ${paperTitle} (${examName}) free online in OMRWallah’s authentic Computer-Based Test simulator with bilingual support, live timer, and instant scorecard.`,
+          canonicalPath: manifestEntry.path || `/cbt/${examSlug}/${paperSlug}`,
+          type: 'website',
+          breadcrumbs: [
+            { name: 'Home', path: '/' },
+            { name: 'CBT Library', path: '/cbt' },
+            { name: examName, path: `/cbt/${examSlug}` },
+            { name: paperTitle, path: manifestEntry.path || `/cbt/${examSlug}/${paperSlug}` },
+          ],
+          learningResource: {
+            name: paperTitle,
+            about: examName,
+            educationalLevel: examName,
+            isAccessibleForFree: true,
+          },
+        };
+      }
+
       return {
         title: 'CBT Paper Not Found | OMRWallah CBT Library',
         description: 'This CBT paper is unavailable or not yet published in the OMRWallah CBT Library.',
@@ -943,18 +1094,34 @@ export function getRouteSEO(route: string): SEOProps {
     if (examSlug) {
       const exam = listExams().find((e) => e.slug === examSlug);
       const publishedForExam = listPublishedCBTPapers({ examSlug });
+      const hasPublished = publishedForExam.length > 0 || hasManifestExam('cbt', examSlug);
       if (exam) {
         return {
           title: `${exam.name} Online CBT Practice Tests & Mock Simulator (Free) | OMRWallah`,
           description: `Attempt ${exam.name} (${exam.englishName}) online CBT practice papers free with authentic Indian CBT interface, 5-state palette, bilingual support, and instant PDF scorecard.`,
           canonicalPath: `/cbt/${exam.slug}`,
           // Prevent empty exam hubs from being indexed before published CBT papers exist
-          noindex: publishedForExam.length === 0,
+          noindex: !hasPublished,
           type: 'website',
           breadcrumbs: [
             { name: 'Home', path: '/' },
             { name: 'CBT Library', path: '/cbt' },
             { name: exam.name, path: `/cbt/${exam.slug}` },
+          ],
+        };
+      }
+
+      if (hasPublished) {
+        const examName = humanizeRouteSlug(examSlug);
+        return {
+          title: `${examName} Online CBT Practice Tests & Mock Simulator (Free) | OMRWallah`,
+          description: `Attempt ${examName} online CBT practice papers free with authentic Indian CBT interface, 5-state palette, bilingual support, and instant PDF scorecard.`,
+          canonicalPath: `/cbt/${examSlug}`,
+          type: 'website',
+          breadcrumbs: [
+            { name: 'Home', path: '/' },
+            { name: 'CBT Library', path: '/cbt' },
+            { name: examName, path: `/cbt/${examSlug}` },
           ],
         };
       }
@@ -1035,6 +1202,31 @@ export function getRouteSEO(route: string): SEOProps {
         };
       }
 
+      const manifestEntry = findManifestRoute('mock', examSlug, mockSlug);
+      if (manifestEntry) {
+        const exam = listExams().find((e) => e.slug === examSlug);
+        const examName = exam?.name || humanizeRouteSlug(examSlug);
+        const mockTitle = humanizeRouteSlug(mockSlug);
+        return {
+          title: `${mockTitle} — Free Online Mock Test | OMRWallah`,
+          description: `Attempt ${mockTitle} (${examName}) free online on OMRWallah with instant scoring, section analytics, and downloadable PDF scorecard.`,
+          canonicalPath: manifestEntry.path || `/mock-tests/${examSlug}/${mockSlug}`,
+          type: 'website',
+          breadcrumbs: [
+            { name: 'Home', path: '/' },
+            { name: 'Mock Tests', path: '/mock-tests' },
+            { name: examName, path: `/mock-tests/${examSlug}` },
+            { name: mockTitle, path: manifestEntry.path || `/mock-tests/${examSlug}/${mockSlug}` },
+          ],
+          learningResource: {
+            name: mockTitle,
+            about: examName,
+            educationalLevel: examName,
+            isAccessibleForFree: true,
+          },
+        };
+      }
+
       return {
         title: 'Mock Test Not Found | OMRWallah',
         description:
@@ -1048,17 +1240,33 @@ export function getRouteSEO(route: string): SEOProps {
     if (examSlug) {
       const exam = listExams().find((e) => e.slug === examSlug);
       const publishedForExam = listPublishedMockTests({ examSlug });
+      const hasPublished = publishedForExam.length > 0 || hasManifestExam('mock', examSlug);
       if (exam) {
         return {
           title: `${exam.name} Free Online Mock Tests & Practice Series | OMRWallah`,
           description: `Practice ${exam.name} (${exam.englishName}) free online mock tests — Full-Length, Subject-Wise, Chapter-Wise, Topic-Wise, Daily Practice, and Custom Tests.`,
           canonicalPath: `/mock-tests/${exam.slug}`,
-          noindex: publishedForExam.length === 0,
+          noindex: !hasPublished,
           type: 'website',
           breadcrumbs: [
             { name: 'Home', path: '/' },
             { name: 'Mock Tests', path: '/mock-tests' },
             { name: exam.name, path: `/mock-tests/${exam.slug}` },
+          ],
+        };
+      }
+
+      if (hasPublished) {
+        const examName = humanizeRouteSlug(examSlug);
+        return {
+          title: `${examName} Free Online Mock Tests & Practice Series | OMRWallah`,
+          description: `Practice ${examName} free online mock tests on OMRWallah.`,
+          canonicalPath: `/mock-tests/${examSlug}`,
+          type: 'website',
+          breadcrumbs: [
+            { name: 'Home', path: '/' },
+            { name: 'Mock Tests', path: '/mock-tests' },
+            { name: examName, path: `/mock-tests/${examSlug}` },
           ],
         };
       }

@@ -20,7 +20,10 @@ import {
   listPrivateCustomTests,
   summarizeQuestionPool,
 } from '../../services/mockTestService';
-import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
+import {
+  fetchPublishedQuestionsFromFirestore,
+  subscribeToCMSUpdates,
+} from '../../services/cmsFirestoreService';
 import { CustomMockTestRecord, DifficultyMixConfig } from '../../types/mock';
 import { trackEvent } from '../../utils/analytics';
 
@@ -86,6 +89,7 @@ export const CustomMockBuilderPage: React.FC<CustomMockBuilderPageProps> = ({
   const [cmsVersion, setCmsVersion] = useState<number>(0);
 
   useEffect(() => {
+    fetchPublishedQuestionsFromFirestore().catch(() => {});
     return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
   }, []);
 

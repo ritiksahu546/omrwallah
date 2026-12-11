@@ -165,6 +165,10 @@ export interface CBTPaperRecord {
   featuredImage: string;
   canonicalPath: string;
 
+  // Competitive / Trusted Server-Side Scoring Governance (optional)
+  competitiveLocked?: boolean;
+  scoringMode?: 'client_practice' | 'server_only';
+
   // Publishing workflow & immutable versioning
   status: PublicationStatus;
   currentVersion: number;

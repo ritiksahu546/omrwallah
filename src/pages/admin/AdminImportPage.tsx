@@ -422,7 +422,8 @@ export const AdminImportPage: React.FC<AdminImportPageProps> = ({ admin, onNavig
                 >
                   {pyqPapers.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.title} ({p.totalQuestions} Qs)
+                      {p.title} ({p.totalQuestions} Qs •{' '}
+                      {p.optionsCount === 5 ? '5 opts A–E' : '4 opts A–D'})
                     </option>
                   ))}
                 </select>

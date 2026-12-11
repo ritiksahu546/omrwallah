@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import { readXlsxFirstSheetMatrix, writeRowsToXlsxBuffer } from './xlsxCodec';
 import { ExamRecord } from '../types/admin';
 import {
   BulkImportFormat,
@@ -187,11 +187,7 @@ export function parseXlsxBuffer(buffer: ArrayBuffer | Uint8Array): {
   headers: string[];
   rows: Record<string, string>[];
 } {
-  const wb = XLSX.read(buffer, { type: 'array' });
-  const firstSheetName = wb.SheetNames[0];
-  if (!firstSheetName) return { headers: [], rows: [] };
-  const sheet = wb.Sheets[firstSheetName];
-  const rawMatrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' });
+  const rawMatrix = readXlsxFirstSheetMatrix(buffer);
   if (!rawMatrix || rawMatrix.length === 0) return { headers: [], rows: [] };
 
   const headers = (rawMatrix[0] || []).map((h) => String(h ?? '').trim()).filter(Boolean);
@@ -688,7 +684,7 @@ export function previewAnswerKeyImport(params: {
         return { rowNumber: idx + 1, obj: { _rawError: `Could not parse "${tok}" (expected 1:A or 2:B|C or 3:DROPPED)` } };
       }
       const val = m[2].trim();
-      const isDrop = /^(DROPPED|DROP|BONUS|CANCELLED)$/i.test(val);
+      const isDrop = /^(DROPPED|DROP|BONUS|CANCELLED|DELETED)$/i.test(val);
       return {
         rowNumber: idx + 1,
         obj: {
@@ -713,19 +709,31 @@ export function previewAnswerKeyImport(params: {
       );
     }
 
-    const dropRaw = String(obj.isDropped ?? obj.is_dropped ?? obj.dropped ?? 'false').trim().toLowerCase();
-    const isDropped = dropRaw === 'true' || dropRaw === '1' || dropRaw === 'yes' || dropRaw === 'dropped';
-
     const ansRaw = Array.isArray(obj.acceptedAnswers)
       ? obj.acceptedAnswers.join('|')
       : String(obj.acceptedAnswers ?? obj.accepted_answers ?? obj.answer ?? obj.ans ?? '').trim();
 
+    const dropRaw = String(obj.isDropped ?? obj.is_dropped ?? obj.dropped ?? obj.deleted ?? 'false')
+      .trim()
+      .toLowerCase();
+    const isDropped =
+      dropRaw === 'true' ||
+      dropRaw === '1' ||
+      dropRaw === 'yes' ||
+      dropRaw === 'dropped' ||
+      dropRaw === 'deleted' ||
+      /^(DROPPED|DROP|BONUS|CANCELLED|DELETED)$/i.test(ansRaw);
+
+    const isAllCorrect = !isDropped && /^(ALL|ALL_CORRECT|\*)$/i.test(ansRaw);
+
     const acceptedAnswers = isDropped
       ? []
+      : isAllCorrect
+      ? Array.from(validOpts).sort()
       : Array.from(
           new Set(
             ansRaw
-              .split(/[|,;\s/]+/)
+              .split(/[|,;\s/&]+/)
               .map((a) => a.trim().toUpperCase())
               .filter(Boolean)
           )
@@ -733,11 +741,15 @@ export function previewAnswerKeyImport(params: {
 
     if (!isDropped) {
       if (acceptedAnswers.length === 0) {
-        errors.push('Missing accepted answer (provide A–E or set isDropped=true).');
+        errors.push(
+          `Missing accepted answer (provide ${Array.from(validOpts).sort().join('/')}, ALL, or set isDropped=true).`
+        );
       } else {
         const bad = acceptedAnswers.filter((a) => !validOpts.has(a));
         if (bad.length > 0) {
-          errors.push(`Invalid option label(s): ${bad.join(', ')}.`);
+          errors.push(
+            `Invalid option label(s): ${bad.join(', ')} (allowed for this paper: ${Array.from(validOpts).sort().join(', ')}).`
+          );
         }
       }
     }
@@ -890,14 +902,14 @@ export function generateTemplateContent(
     target === 'questions' ? SAMPLE_QUESTION_TEMPLATE_ROWS : SAMPLE_ANSWER_KEY_TEMPLATE_ROWS;
 
   if (format === 'xlsx') {
-    const ws = XLSX.utils.json_to_sheet(rows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, target === 'questions' ? 'Questions' : 'AnswerKey');
-    const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
+    const out = writeRowsToXlsxBuffer(
+      rows as Array<Record<string, unknown>>,
+      target === 'questions' ? 'Questions' : 'AnswerKey'
+    );
     return {
       fileName: `omrwallah-${target}-template.xlsx`,
       mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      content: new Uint8Array(out),
+      content: out,
     };
   }
 
@@ -930,6 +942,9 @@ export function generateTemplateContent(
               { label: 'B', textEn: r.optionBEn, textHi: r.optionBHi },
               ...(r.optionCEn ? [{ label: 'C', textEn: r.optionCEn, textHi: r.optionCHi }] : []),
               ...(r.optionDEn ? [{ label: 'D', textEn: r.optionDEn, textHi: r.optionDHi }] : []),
+              ...(r.optionEEn || r.optionEHi
+                ? [{ label: 'E', textEn: r.optionEEn, textHi: r.optionEHi }]
+                : []),
             ],
             correctAnswers: r.correctAnswers.split('|'),
             explanationEn: r.explanationEn,

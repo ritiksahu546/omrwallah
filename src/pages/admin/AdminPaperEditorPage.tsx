@@ -90,8 +90,13 @@ function buildInitialDraft(
       durationMinutes: existing.durationMinutes,
       marksPerCorrect: existing.marksPerCorrect,
       negativeMarks: existing.negativeMarks,
-      optionsCount: existing.optionsCount,
-      optionLabels: existing.optionLabels,
+      optionsCount: existing.optionsCount === 5 ? 5 : 4,
+      optionLabels:
+        Array.isArray(existing.optionLabels) && existing.optionLabels.length >= 4
+          ? [...existing.optionLabels]
+          : existing.optionsCount === 5
+          ? ['A', 'B', 'C', 'D', 'E']
+          : ['A', 'B', 'C', 'D'],
       droppedPolicy: existing.droppedPolicy,
       sections: existing.sections.map((s) => ({ ...s })),
       instructions: [...existing.instructions],
@@ -949,7 +954,9 @@ export const AdminPaperEditorPage: React.FC<AdminPaperEditorPageProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Options</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Options per question
+              </label>
               <select
                 value={form.optionsCount}
                 onChange={(e) => {
@@ -1531,14 +1538,25 @@ export const AdminPaperEditorPage: React.FC<AdminPaperEditorPageProps> = ({
           {importMode === 'bulk' && (
             <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-4">
               <div className="text-xs font-semibold text-slate-800">
-                Bulk Text Entry — Format: <code>1:A, 2:B|C, 3:DROPPED, 4:D</code> (one per line or
-                comma-separated)
+                Bulk Text Entry ({form.optionsCount === 5 ? 'Options A–E' : 'Options A–D'}) —
+                Format:{' '}
+                <code>
+                  {form.optionsCount === 5
+                    ? '1:A, 2:E, 3:A|E, 4:ALL, 5:DELETED'
+                    : '1:A, 2:B|C, 3:ALL, 4:DROPPED'}
+                </code>{' '}
+                (<code>ALL</code> selects all {optionLabels.join('|')}; <code>DROPPED</code>/
+                <code>DELETED</code>/<code>BONUS</code> marks bonus/deleted)
               </div>
               <textarea
                 rows={6}
                 value={bulkText}
                 onChange={(e) => setBulkText(e.target.value)}
-                placeholder={'1:A, 2:B, 3:C|D, 4:DROPPED\n5:A\n6:B'}
+                placeholder={
+                  form.optionsCount === 5
+                    ? '1:A, 2:E, 3:A|E, 4:B|E, 5:ALL, 6:DELETED\n7:C\n8:E'
+                    : '1:A, 2:B, 3:C|D, 4:DROPPED\n5:A\n6:B'
+                }
                 className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
               />
               <button
@@ -1573,7 +1591,9 @@ export const AdminPaperEditorPage: React.FC<AdminPaperEditorPageProps> = ({
                 value={csvText}
                 onChange={(e) => setCsvText(e.target.value)}
                 placeholder={
-                  'questionNo,acceptedAnswers,isDropped,bonusMarks,subject,explanation\n1,A,false,,Mathematics,Direct formula\n2,B|C,false,,Science,Both options accepted\n3,,true,1,Science,Question cancelled'
+                  form.optionsCount === 5
+                    ? 'questionNo,acceptedAnswers,isDropped,bonusMarks,subject,explanation\n1,E,false,,General Studies,None of the above\n2,A|E,false,,Mathematics,Both A and E accepted\n3,ALL,false,,Science,All options A-E accepted\n4,DELETED,true,1,Science,Question deleted'
+                    : 'questionNo,acceptedAnswers,isDropped,bonusMarks,subject,explanation\n1,A,false,,Mathematics,Direct formula\n2,B|C,false,,Science,Both options accepted\n3,,true,1,Science,Question cancelled'
                 }
                 className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
               />
@@ -1592,7 +1612,19 @@ export const AdminPaperEditorPage: React.FC<AdminPaperEditorPageProps> = ({
             <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs font-semibold text-slate-800">
-                  JSON Array or Map (e.g. <code>[{`{"questionNo":1,"acceptedAnswers":["A","C"]}`}]</code> or <code>{`{"1":"A","2":"DROPPED"}`}</code>)
+                  JSON Array or Map (e.g.{' '}
+                  <code>
+                    [{form.optionsCount === 5
+                      ? '{"questionNo":1,"acceptedAnswers":["A","E"]}'
+                      : '{"questionNo":1,"acceptedAnswers":["A","C"]}'}]
+                  </code>{' '}
+                  or{' '}
+                  <code>
+                    {form.optionsCount === 5
+                      ? '{"1":"E","2":"A|E","3":"ALL","4":"DELETED"}'
+                      : '{"1":"A","2":"DROPPED"}'}
+                  </code>
+                  )
                 </div>
                 <label className="text-xs font-semibold text-[#1E1B4B] underline cursor-pointer">
                   Load .json file
@@ -1608,7 +1640,11 @@ export const AdminPaperEditorPage: React.FC<AdminPaperEditorPageProps> = ({
                 rows={6}
                 value={jsonText}
                 onChange={(e) => setJsonText(e.target.value)}
-                placeholder={'[{"questionNo":1,"acceptedAnswers":["A"],"isDropped":false,"explanation":""}]'}
+                placeholder={
+                  form.optionsCount === 5
+                    ? '[{"questionNo":1,"acceptedAnswers":["E"],"isDropped":false,"explanation":""}]'
+                    : '[{"questionNo":1,"acceptedAnswers":["A"],"isDropped":false,"explanation":""}]'
+                }
                 className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
               />
               <button
@@ -1701,9 +1737,33 @@ export const AdminPaperEditorPage: React.FC<AdminPaperEditorPageProps> = ({
                                   </button>
                                 );
                               })}
+                              <button
+                                type="button"
+                                disabled={entry.isDropped}
+                                onClick={() => {
+                                  const allSelected = optionLabels.every((opt) =>
+                                    entry.acceptedAnswers.includes(opt)
+                                  );
+                                  updateAnswerEntry(qNo, {
+                                    acceptedAnswers: allSelected ? [] : [...optionLabels],
+                                  });
+                                }}
+                                title={`Toggle all options (${optionLabels.join('|')}) as accepted`}
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition-colors ${
+                                  entry.isDropped
+                                    ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                                    : optionLabels.every((opt) => entry.acceptedAnswers.includes(opt))
+                                    ? 'bg-indigo-700 text-white border-indigo-700'
+                                    : 'bg-white text-slate-600 border-slate-300 hover:border-indigo-500'
+                                }`}
+                              >
+                                All
+                              </button>
                               {entry.acceptedAnswers.length > 1 && (
                                 <span className="text-[10px] font-semibold text-emerald-700 ml-1">
-                                  Multi-key
+                                  {optionLabels.every((opt) => entry.acceptedAnswers.includes(opt))
+                                    ? `All (${optionLabels.join('|')})`
+                                    : 'Multi-key'}
                                 </span>
                               )}
                             </div>
@@ -2004,10 +2064,16 @@ export const AdminPaperEditorPage: React.FC<AdminPaperEditorPageProps> = ({
                 </h3>
                 {form.hindiTitle && <p className="text-xs text-slate-500 mt-0.5">{form.hindiTitle}</p>}
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
                 <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
                   <div className="text-slate-500">Questions</div>
                   <div className="font-bold text-slate-900 tabular-nums">{form.totalQuestions}</div>
+                </div>
+                <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                  <div className="text-slate-500">Options</div>
+                  <div className="font-bold text-slate-900 tabular-nums">
+                    {form.optionsCount === 5 ? '5 (A–E)' : '4 (A–D)'}
+                  </div>
                 </div>
                 <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
                   <div className="text-slate-500">Max Marks</div>

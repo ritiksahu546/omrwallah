@@ -27,7 +27,12 @@ import {
 import { TestResult } from '../../types/omr';
 import { UnifiedAttemptResult } from '../../types/pyq';
 import {
+  acquireAttemptSubmitLock,
+  releaseAttemptSubmitLock,
+} from '../../utils/practiceEngine';
+import {
   clearActiveCBTSession,
+  getCompletedCBTAttemptIds,
   getPublishedCBTPaperBySlug,
   loadActiveCBTSession,
   markCBTAttemptCompleted,
@@ -47,6 +52,14 @@ import {
   findUnifiedResultById,
   resolveOwnerScope,
 } from '../../services/studentWorkspaceService';
+import {
+  applyServerEvaluationToUnifiedResult,
+  isCompetitiveServerOnlyPaper,
+  isPaperEligibleForServerScoring,
+  requestServerSideScoring,
+  requestStartServerAttempt,
+} from '../../services/omrFirebaseService';
+import { auth } from '../../lib/firebase';
 
 const POST_SUBMIT_RECOVERY_TTL_MS = 2 * 60 * 1000;
 
@@ -237,6 +250,12 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
     (activeSession: PersistedCBTSession, reason: 'manual' | 'timeout') => {
       if (!paper) return;
       if (isSubmittingRef.current) return;
+      if (getCompletedCBTAttemptIds(ownerScope).includes(activeSession.attemptId)) return;
+      const lockOwner = `cbt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      if (!acquireAttemptSubmitLock(activeSession.attemptId, lockOwner)) {
+        showToastRef.current?.('This exam attempt is already being submitted in another tab.', 'info');
+        return;
+      }
       isSubmittingRef.current = true;
 
       const elapsedSeconds = Math.max(
@@ -256,60 +275,144 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
         paperVersion: activeSession.paperVersion,
       });
 
-      saveUnifiedCBTResult(evaluated, ownerScope);
-      if (ownerScope !== 'guest') {
-        clearActiveCBTSession(paper.id, 'guest');
-      }
-      writePostSubmitRecovery(ownerScope, paper.id, evaluated.attemptId);
-
-      if (onRecordTestResultRef.current) {
-        onRecordTestResultRef.current(unifiedResultToTestResult(evaluated));
+      const stringAnswers: Record<string, string> = {};
+      for (const [qKey, val] of Object.entries(activeSession.answers || {})) {
+        if (val) stringAnswers[String(qKey)] = String(val);
       }
 
-      if (analyticsNamespace === 'mock') {
-        trackEvent('mock_completed', {
-          attempt_id: evaluated.attemptId,
-          exam_slug: paper.examSlug,
-          paper_id: paper.id,
-          paper_type: paper.paperType,
-          mock_type: mockType || 'full_length',
-          score_pct: Math.round(evaluated.percentage),
-          question_count: evaluated.totalQuestions,
-          duration_seconds: elapsedSeconds,
-          reason: reason === 'timeout' ? 'timeout' : 'manual',
-        });
-      } else {
-        trackEvent('cbt_completed', {
-          attempt_id: evaluated.attemptId,
-          exam_slug: paper.examSlug,
-          paper_id: paper.id,
-          paper_type: paper.paperType,
-          score_pct: Math.round(evaluated.percentage),
-          reason: reason === 'timeout' ? 'timeout' : 'manual',
-        });
+      const persistAndFinish = (finalAttempt: UnifiedAttemptResult) => {
+        saveUnifiedCBTResult(finalAttempt, ownerScope);
+        if (ownerScope !== 'guest') {
+          clearActiveCBTSession(paper.id, 'guest');
+        }
+        releaseAttemptSubmitLock(activeSession.attemptId, lockOwner);
+        writePostSubmitRecovery(ownerScope, paper.id, finalAttempt.attemptId);
+
+        if (onRecordTestResultRef.current) {
+          onRecordTestResultRef.current(unifiedResultToTestResult(finalAttempt));
+        }
+
+        if (analyticsNamespace === 'mock') {
+          trackEvent('mock_completed', {
+            attempt_id: finalAttempt.attemptId,
+            exam_slug: paper.examSlug,
+            paper_id: paper.id,
+            paper_type: paper.paperType,
+            mock_type: mockType || 'full_length',
+            score_pct: Math.round(finalAttempt.percentage),
+            question_count: finalAttempt.totalQuestions,
+            duration_seconds: elapsedSeconds,
+            reason: reason === 'timeout' ? 'timeout' : 'manual',
+          });
+        } else {
+          trackEvent('cbt_completed', {
+            attempt_id: finalAttempt.attemptId,
+            exam_slug: paper.examSlug,
+            paper_id: paper.id,
+            paper_type: paper.paperType,
+            score_pct: Math.round(finalAttempt.percentage),
+            reason: reason === 'timeout' ? 'timeout' : 'manual',
+          });
+        }
+
+        setShowSubmitModal(false);
+        setMobilePaletteOpen(false);
+        setFinalResult(finalAttempt);
+        setStage('result');
+
+        if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }
+
+        if (showToastRef.current) {
+          showToastRef.current(
+            reason === 'timeout'
+              ? `Time expired — your ${analyticsNamespace === 'mock' ? 'mock test' : 'CBT'} attempt was auto-submitted.`
+              : finalAttempt.verifiedByServer
+              ? `${analyticsNamespace === 'mock' ? 'Mock test' : 'CBT exam'} submitted with server-verified scoring.`
+              : `${analyticsNamespace === 'mock' ? 'Mock test' : 'CBT exam'} submitted and scored.`,
+            'success'
+          );
+        }
+
+        // Navigate directly to the persisted scorecard URL so even a page reload or
+        // Vite dev-server reconnect lands on the newly generated scorecard instead of instructions.
+        onNavigateRef.current(`results?attempt=${encodeURIComponent(finalAttempt.attemptId)}`);
+      };
+
+      const isLockedCompetitive = isCompetitiveServerOnlyPaper(paper);
+      const canRequestServerScoring =
+        isPaperEligibleForServerScoring(paper) && Boolean(auth.currentUser);
+
+      if (isLockedCompetitive) {
+        if (!auth.currentUser) {
+          releaseAttemptSubmitLock(activeSession.attemptId, lockOwner);
+          isSubmittingRef.current = false;
+          showToastRef.current?.(
+            'Please sign in to submit this competitive exam for server-verified scoring.',
+            'error'
+          );
+          return;
+        }
+        // Locked competitive exam: await authoritative server-side evaluation (never fake verifiedByServer)
+        void (async () => {
+          try {
+            const idToken = await auth.currentUser?.getIdToken();
+            const serverRes = idToken
+              ? await requestServerSideScoring(idToken, {
+                  paperId: paper.id,
+                  attemptId: activeSession.attemptId,
+                  answers: stringAnswers,
+                  timeTakenSeconds: elapsedSeconds,
+                })
+              : null;
+            const merged = applyServerEvaluationToUnifiedResult(
+              { ...evaluated, questionReviews: [] },
+              serverRes
+            );
+            if (!merged.verifiedByServer) {
+              showToastRef.current?.(
+                serverRes?.error ||
+                  'Server-verified scoring is temporarily unavailable. Your answers were recorded as an unverified practice copy.',
+                'info'
+              );
+            }
+            persistAndFinish(merged);
+          } catch {
+            persistAndFinish({ ...evaluated, questionReviews: [], verifiedByServer: false, scoringSource: 'client_practice' });
+          }
+        })();
+        return;
       }
 
-      setShowSubmitModal(false);
-      setMobilePaletteOpen(false);
-      setFinalResult(evaluated);
-      setStage('result');
+      // Free practice (guest or signed-in): instant client scorecard (explicitly verifiedByServer: false)
+      persistAndFinish(evaluated);
 
-      if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
-        window.scrollTo({ top: 0, behavior: 'auto' });
+      // For signed-in users on eligible published papers, opportunistically verify on server in background
+      if (canRequestServerScoring && auth.currentUser) {
+        void (async () => {
+          try {
+            const idToken = await auth.currentUser?.getIdToken();
+            if (!idToken) return;
+            const serverRes = await requestServerSideScoring(idToken, {
+              paperId: paper.id,
+              attemptId: activeSession.attemptId,
+              answers: stringAnswers,
+              timeTakenSeconds: elapsedSeconds,
+            });
+            if (serverRes.ok && serverRes.verifiedByServer === true && serverRes.evaluationId) {
+              const verified = applyServerEvaluationToUnifiedResult(evaluated, serverRes);
+              saveUnifiedCBTResult(verified, ownerScope);
+              setFinalResult(verified);
+              if (onRecordTestResultRef.current) {
+                onRecordTestResultRef.current(unifiedResultToTestResult(verified));
+              }
+            }
+          } catch {
+            // Keep verifiedByServer: false client practice result intact
+          }
+        })();
       }
-
-      if (showToastRef.current) {
-        showToastRef.current(
-          reason === 'timeout'
-            ? `Time expired — your ${analyticsNamespace === 'mock' ? 'mock test' : 'CBT'} attempt was auto-submitted.`
-            : `${analyticsNamespace === 'mock' ? 'Mock test' : 'CBT exam'} submitted and scored.`,
-          'success'
-        );
-      }
-
-      // Navigate directly to the persisted scorecard URL so even a page reload or
-      // Vite dev-server reconnect lands on the newly generated scorecard instead of instructions.
-      onNavigateRef.current(`results?attempt=${encodeURIComponent(evaluated.attemptId)}`);
     },
     [paper, analyticsNamespace, mockType, ownerScope]
   );
@@ -387,34 +490,27 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
     [ownerScope]
   );
 
-  const startFreshAttempt = () => {
+  const launchSessionWithId = (attemptId: string, startedAtMs: number, deadlineAtMs: number) => {
     if (!paper) return;
-    isSubmittingRef.current = false;
-    clearPostSubmitRecovery(ownerScope, paper.id);
-    clearActiveCBTSession(paper.id, ownerScope);
-    if (ownerScope !== 'guest') {
-      clearActiveCBTSession(paper.id, 'guest');
-    }
-    const now = Date.now();
     const durationSeconds = Math.max(60, paper.durationMinutes * 60);
     const fresh: PersistedCBTSession = {
-      attemptId: `cbt_${paper.id}_${now}_${Math.random().toString(36).slice(2, 6)}`,
+      attemptId,
       paperId: paper.id,
       paperVersion: paper.publishedVersionNumber || paper.currentVersion || 1,
       status: 'in_progress',
-      startedAt: now,
-      deadlineAt: now + durationSeconds * 1000,
+      startedAt: startedAtMs,
+      deadlineAt: deadlineAtMs,
       durationSeconds,
       answers: {},
       visitedQuestions: [1],
       markedForReview: [],
       currentQuestion: 1,
       language: paper.language === 'Hindi' ? 'Hindi' : 'English',
-      updatedAt: now,
+      updatedAt: startedAtMs,
     };
     saveActiveCBTSession(fresh, ownerScope);
     setSession(fresh);
-    setRemainingSeconds(durationSeconds);
+    setRemainingSeconds(Math.max(1, Math.ceil((deadlineAtMs - Date.now()) / 1000)));
     setStage('active');
 
     if (analyticsNamespace === 'mock') {
@@ -434,6 +530,62 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
         resumed: 'false',
       });
     }
+  };
+
+  const startFreshAttempt = () => {
+    if (!paper) return;
+    isSubmittingRef.current = false;
+    clearPostSubmitRecovery(ownerScope, paper.id);
+    clearActiveCBTSession(paper.id, ownerScope);
+    if (ownerScope !== 'guest') {
+      clearActiveCBTSession(paper.id, 'guest');
+    }
+
+    if (isCompetitiveServerOnlyPaper(paper)) {
+      if (!auth.currentUser) {
+        showToastRef.current?.(
+          'Please sign in to start this competitive exam with server-authorized scoring.',
+          'error'
+        );
+        return;
+      }
+      void (async () => {
+        try {
+          const idToken = await auth.currentUser?.getIdToken();
+          if (!idToken) {
+            showToastRef.current?.('Authentication required to start this competitive exam.', 'error');
+            return;
+          }
+          const startRes = await requestStartServerAttempt(idToken, {
+            paperId: paper.id,
+            mode: analyticsNamespace === 'mock' ? 'mock' : 'cbt',
+          });
+          if (!startRes.ok || !startRes.attemptId) {
+            showToastRef.current?.(
+              startRes.error || 'Could not authorize a new competitive exam attempt.',
+              'error'
+            );
+            return;
+          }
+          const startedAtMs = startRes.startedAt ? Date.parse(startRes.startedAt) : Date.now();
+          const deadlineAtMs = startRes.deadlineAt
+            ? Date.parse(startRes.deadlineAt)
+            : startedAtMs + Math.max(60, paper.durationMinutes * 60) * 1000;
+          launchSessionWithId(startRes.attemptId, startedAtMs, deadlineAtMs);
+        } catch {
+          showToastRef.current?.('Failed to start server-authorized exam attempt.', 'error');
+        }
+      })();
+      return;
+    }
+
+    const now = Date.now();
+    const durationSeconds = Math.max(60, paper.durationMinutes * 60);
+    launchSessionWithId(
+      `cbt_${paper.id}_${now}_${Math.random().toString(36).slice(2, 6)}`,
+      now,
+      now + durationSeconds * 1000
+    );
   };
 
   const resumeSavedAttempt = () => {

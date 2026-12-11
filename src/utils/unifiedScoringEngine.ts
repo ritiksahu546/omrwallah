@@ -37,6 +37,8 @@ export interface UnifiedEvaluationInput {
   timeTakenSeconds: number;
   marksPerCorrect: number;
   negativeMarks: number; // <= 0
+  optionsCount?: 4 | 5;
+  optionLabels?: string[];
   droppedPolicy: DroppedQuestionPolicy;
   sections?: PaperSectionConfig[];
   answers: Record<number, string>;
@@ -461,6 +463,10 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
 
     marksPerCorrect: defaultPositive,
     negativeMarkingPerWrong: defaultNegative,
+    ...(input.optionsCount ? { optionsCount: input.optionsCount } : {}),
+    ...(input.optionLabels && input.optionLabels.length > 0
+      ? { optionLabels: [...input.optionLabels] }
+      : {}),
     droppedPolicy: policy,
     droppedPolicyExplanation: describeDroppedPolicy(policy),
 
@@ -468,6 +474,8 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
     sectionPerformance,
     subjectPerformance,
     questionReviews,
+    verifiedByServer: false,
+    scoringSource: 'client_practice',
   };
 }
 
@@ -503,6 +511,13 @@ export function evaluatePaperAttempt(params: {
     timeTakenSeconds: params.timeTakenSeconds,
     marksPerCorrect: paper.marksPerCorrect,
     negativeMarks: paper.negativeMarks,
+    optionsCount: paper.optionsCount === 5 ? 5 : 4,
+    optionLabels:
+      paper.optionLabels && paper.optionLabels.length >= 4
+        ? [...paper.optionLabels]
+        : paper.optionsCount === 5
+        ? ['A', 'B', 'C', 'D', 'E']
+        : ['A', 'B', 'C', 'D'],
     droppedPolicy: paper.droppedPolicy,
     sections: paper.sections,
     answers: params.answers,
@@ -630,6 +645,10 @@ export function unifiedResultToTestResult(res: UnifiedAttemptResult): TestResult
     questionReviews: res.questionReviews,
     paperId: res.paperId,
     examMode: res.examMode === 'cbt' ? 'cbt' : 'omr',
+    ...(res.optionsCount ? { optionsCount: res.optionsCount } : {}),
+    verifiedByServer: res.verifiedByServer === true,
+    ...(res.serverEvaluationId ? { serverEvaluationId: res.serverEvaluationId } : {}),
+    scoringSource: res.verifiedByServer === true ? 'server_verified' : 'client_practice',
   };
 }
 
@@ -942,8 +961,18 @@ export function parseBulkAnswerKeyText(
       continue;
     }
     const rawVal = match[2].trim().toUpperCase();
-    if (rawVal === 'DROP' || rawVal === 'DROPPED' || rawVal === 'BONUS') {
+    if (
+      rawVal === 'DROP' ||
+      rawVal === 'DROPPED' ||
+      rawVal === 'BONUS' ||
+      rawVal === 'DELETED' ||
+      rawVal === 'CANCELLED'
+    ) {
       entries[qNo] = { questionNo: qNo, acceptedAnswers: [], isDropped: true };
+      continue;
+    }
+    if (rawVal === 'ALL' || rawVal === 'ALL_CORRECT' || rawVal === '*') {
+      entries[qNo] = { questionNo: qNo, acceptedAnswers: [...validOptions], isDropped: false };
       continue;
     }
     const opts = Array.from(
@@ -956,7 +985,9 @@ export function parseBulkAnswerKeyText(
     );
     const invalid = opts.filter((o) => !validOptions.includes(o));
     if (invalid.length > 0 || opts.length === 0) {
-      errors.push(`Q.${qNo}: Invalid option(s) "${rawVal}". Allowed: ${validOptions.join(', ')} or DROP.`);
+      errors.push(
+        `Q.${qNo}: Invalid option(s) "${rawVal}". Allowed: ${validOptions.join(', ')}, ALL, or DROPPED/DELETED.`
+      );
       continue;
     }
     entries[qNo] = { questionNo: qNo, acceptedAnswers: opts, isDropped: false };
@@ -999,6 +1030,9 @@ export function parseAnswerKeyCsv(
     const dropFlag =
       rawAns === 'DROP' ||
       rawAns === 'DROPPED' ||
+      rawAns === 'BONUS' ||
+      rawAns === 'DELETED' ||
+      rawAns === 'CANCELLED' ||
       (cols[2] || '').toLowerCase() === 'true' ||
       (cols[2] || '') === '1';
     const bonusMarksRaw = cols[3] !== undefined && cols[3] !== '' ? Number(cols[3]) : undefined;
@@ -1013,6 +1047,16 @@ export function parseAnswerKeyCsv(
           bonusMarksRaw !== undefined && Number.isFinite(bonusMarksRaw) && bonusMarksRaw >= 0
             ? bonusMarksRaw
             : undefined,
+        explanation,
+      };
+      return;
+    }
+
+    if (rawAns === 'ALL' || rawAns === 'ALL_CORRECT' || rawAns === '*') {
+      entries[qNo] = {
+        questionNo: qNo,
+        acceptedAnswers: [...validOptions],
+        isDropped: false,
         explanation,
       };
       return;
@@ -1069,16 +1113,26 @@ export function parseAnswerKeyJson(
     }
     if (typeof val === 'string') {
       const up = val.trim().toUpperCase();
-      if (up === 'DROP' || up === 'DROPPED') {
+      if (
+        up === 'DROP' ||
+        up === 'DROPPED' ||
+        up === 'BONUS' ||
+        up === 'DELETED' ||
+        up === 'CANCELLED'
+      ) {
         entries[qNo] = { questionNo: qNo, acceptedAnswers: [], isDropped: true };
         return;
       }
-      const opts = up.split(/[|/\s]+/).filter(Boolean);
+      if (up === 'ALL' || up === 'ALL_CORRECT' || up === '*') {
+        entries[qNo] = { questionNo: qNo, acceptedAnswers: [...validOptions], isDropped: false };
+        return;
+      }
+      const opts = up.split(/[|/&\s]+/).filter(Boolean);
       if (opts.length === 0 || opts.some((o) => !validOptions.includes(o))) {
         errors.push(`Q.${qNo}: Invalid answer "${val}".`);
         return;
       }
-      entries[qNo] = { questionNo: qNo, acceptedAnswers: opts, isDropped: false };
+      entries[qNo] = { questionNo: qNo, acceptedAnswers: Array.from(new Set(opts)), isDropped: false };
       return;
     }
     if (Array.isArray(val)) {
@@ -1091,7 +1145,7 @@ export function parseAnswerKeyJson(
       return;
     }
     if (val && typeof val === 'object') {
-      const isDropped = Boolean(val.isDropped || val.dropped);
+      const isDropped = Boolean(val.isDropped || val.dropped || val.deleted);
       const bonusMarks =
         typeof val.bonusMarks === 'number' && Number.isFinite(val.bonusMarks) && val.bonusMarks >= 0
           ? val.bonusMarks
@@ -1107,10 +1161,22 @@ export function parseAnswerKeyJson(
         };
         return;
       }
+      if (
+        typeof val.answer === 'string' &&
+        ['ALL', 'ALL_CORRECT', '*'].includes(val.answer.trim().toUpperCase())
+      ) {
+        entries[qNo] = {
+          questionNo: qNo,
+          acceptedAnswers: [...validOptions],
+          isDropped: false,
+          explanation,
+        };
+        return;
+      }
       const rawArr = Array.isArray(val.acceptedAnswers)
         ? val.acceptedAnswers
         : typeof val.answer === 'string'
-        ? val.answer.split(/[|/\s]+/)
+        ? val.answer.split(/[|/&\s]+/)
         : [];
       const opts = Array.from(
         new Set(rawArr.map((v: unknown) => normalizeOptionToken(String(v))).filter(Boolean))

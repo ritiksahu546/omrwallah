@@ -56,6 +56,20 @@ export const SscOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
 
   const relatedExamsAndTools = [
     {
+      title: 'SSC CGL Online CBT Simulator',
+      desc: 'Practice bilingual English/Hindi Computer-Based Test papers with a 5-state question palette and instant answer review.',
+      route: 'cbt/ssc-cgl',
+      path: 'cbt/ssc-cgl',
+      tag: 'CBT Practice',
+    },
+    {
+      title: 'SSC CGL Mock Tests & Drills',
+      desc: 'Attempt timed SSC mock tests and custom topic-wise practice sessions with automatic negative marking.',
+      route: 'mock-tests/ssc-cgl',
+      path: 'mock-tests/ssc-cgl',
+      tag: 'Mock Tests',
+    },
+    {
       title: 'CTET 150Q OMR Sheet',
       desc: '150-question mock format for Central Teacher Eligibility Test and State TET exams.',
       route: 'ctet-omr-sheet',

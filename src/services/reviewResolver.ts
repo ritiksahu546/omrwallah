@@ -57,12 +57,17 @@ function cleanExplanationText(text: string | undefined | null): string | undefin
 
 function buildDefaultOptionLabels(
   accepted: string[],
-  studentAns: string | null
+  studentAns: string | null,
+  defaultLabels?: string[]
 ): ResolvedQuestionOption[] {
-  const labels = new Set(['A', 'B', 'C', 'D']);
+  const baseLabels =
+    defaultLabels && defaultLabels.length >= 4
+      ? defaultLabels.map((l) => l.trim().toUpperCase()).filter(Boolean)
+      : ['A', 'B', 'C', 'D'];
+  const labels = new Set(baseLabels);
   accepted.forEach((a) => {
     const clean = a.trim().toUpperCase();
-    if (clean && clean !== 'DROP' && clean !== 'BONUS') labels.add(clean);
+    if (clean && clean !== 'DROP' && clean !== 'BONUS' && clean !== 'DELETED') labels.add(clean);
   });
   splitAnswerTokens(studentAns).forEach((tok) => labels.add(tok));
 
@@ -70,9 +75,20 @@ function buildDefaultOptionLabels(
   return sorted.map((label) => ({ label }));
 }
 
+function getExpectedOptionLabels(
+  optionsCount?: number,
+  explicitLabels?: string[]
+): string[] {
+  if (explicitLabels && explicitLabels.length >= 4) {
+    return explicitLabels.map((l) => l.trim().toUpperCase()).filter(Boolean);
+  }
+  return optionsCount === 5 ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
+}
+
 function mapUnifiedReviews(
   reviews: UnifiedQuestionReview[],
-  fallbackAnswers: Record<number, string>
+  fallbackAnswers: Record<number, string>,
+  defaultLabels?: string[]
 ): ResolvedQuestionReview[] {
   return reviews
     .map((r) => {
@@ -99,7 +115,7 @@ function mapUnifiedReviews(
                 textEn: o.textEn,
                 textHi: o.textHi,
               }))
-            : buildDefaultOptionLabels(acceptedAnswers, studentAnswer),
+            : buildDefaultOptionLabels(acceptedAnswers, studentAnswer, defaultLabels),
         studentAnswer,
         acceptedAnswers,
         status: r.status,
@@ -141,9 +157,11 @@ export function resolveAttemptQuestionReviews(
 
   const answersMap = result.answers || {};
 
+  const defaultOptionLabels = getExpectedOptionLabels(result.optionsCount);
+
   // 1. Saved snapshot directly embedded on TestResult (persisted in Firestore test_results)
   if (hasOptionText(result.questionReviews)) {
-    return mapUnifiedReviews(result.questionReviews!, answersMap);
+    return mapUnifiedReviews(result.questionReviews!, answersMap, defaultOptionLabels);
   }
 
   // 2. Stored UnifiedAttemptResult (local cache for CBT / Mock / PYQ attempts)
@@ -151,9 +169,13 @@ export function resolveAttemptQuestionReviews(
   const unifiedResult: UnifiedAttemptResult | null = unifiedKey
     ? findUnifiedResultById(unifiedKey, ownerScope)
     : null;
+  const unifiedOptionLabels = getExpectedOptionLabels(
+    unifiedResult?.optionsCount ?? result.optionsCount,
+    unifiedResult?.optionLabels
+  );
 
   if (hasOptionText(unifiedResult?.questionReviews)) {
-    return mapUnifiedReviews(unifiedResult!.questionReviews, answersMap);
+    return mapUnifiedReviews(unifiedResult!.questionReviews, answersMap, unifiedOptionLabels);
   }
 
   // 3. Look up matching CBT / Mock / Custom paper from catalog or bundled demo seeds
@@ -248,6 +270,10 @@ export function resolveAttemptQuestionReviews(
     const isDemoCtet = pyqPaper.id === DEMO_CTET_PAPER_RECORD.id;
     const defaultPositive = result.markingCorrect ?? pyqPaper.marksPerCorrect ?? 1;
     const defaultNegative = result.markingWrong ?? pyqPaper.negativeMarks ?? 0;
+    const pyqOptionLabels = getExpectedOptionLabels(
+      pyqPaper.optionsCount ?? result.optionsCount,
+      pyqPaper.optionLabels
+    );
     const rows: ResolvedQuestionReview[] = [];
 
     for (let qNum = 1; qNum <= (pyqPaper.totalQuestions || result.totalQuestions); qNum++) {
@@ -271,6 +297,13 @@ export function resolveAttemptQuestionReviews(
         status = 'dropped';
       } else if (!studentAnswer || acceptedAnswers.length === 0) {
         status = 'unattempted';
+      } else if (entry?.questionType === 'multiple_correct') {
+        const uniqueStudent = Array.from(new Set(studentTokens)).sort();
+        const sortedAccepted = Array.from(new Set(acceptedAnswers)).sort();
+        const isExact =
+          uniqueStudent.length === sortedAccepted.length &&
+          uniqueStudent.every((tok, idx) => tok === sortedAccepted[idx]);
+        status = isExact ? 'correct' : 'incorrect';
       } else if (studentTokens.length === 1 && acceptedAnswers.includes(studentTokens[0])) {
         status = 'correct';
       } else {
@@ -296,7 +329,7 @@ export function resolveAttemptQuestionReviews(
           }))
         : entry?.options && entry.options.length > 0
           ? entry.options
-          : buildDefaultOptionLabels(acceptedAnswers, studentAnswer);
+          : buildDefaultOptionLabels(acceptedAnswers, studentAnswer, pyqOptionLabels);
 
       rows.push({
         questionNo: qNum,
@@ -321,10 +354,10 @@ export function resolveAttemptQuestionReviews(
 
   // 5. Partial saved snapshot fallback (e.g. saved questionReviews without option texts)
   if (result.questionReviews && result.questionReviews.length > 0) {
-    return mapUnifiedReviews(result.questionReviews, answersMap);
+    return mapUnifiedReviews(result.questionReviews, answersMap, unifiedOptionLabels);
   }
   if (unifiedResult?.questionReviews && unifiedResult.questionReviews.length > 0) {
-    return mapUnifiedReviews(unifiedResult.questionReviews, answersMap);
+    return mapUnifiedReviews(unifiedResult.questionReviews, answersMap, unifiedOptionLabels);
   }
 
   // 6. Clean fallback for manual OMR Practice tests (option-level key comparison, zero invented explanations)
@@ -380,7 +413,7 @@ export function resolveAttemptQuestionReviews(
       isDropped,
       marksAwarded,
       maxQuestionMarks: markingCorrect,
-      options: buildDefaultOptionLabels(acceptedAnswers, studentAnswer),
+      options: buildDefaultOptionLabels(acceptedAnswers, studentAnswer, unifiedOptionLabels),
       questionText: `Question ${qNum}`,
       explanation: undefined,
       explanationHi: undefined,

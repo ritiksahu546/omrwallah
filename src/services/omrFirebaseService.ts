@@ -7,10 +7,13 @@ import {
   deleteDoc,
   query,
   where,
+  limit,
   onSnapshot,
 } from 'firebase/firestore';
-import { db, auth } from '../lib/firebase';
+import { ref as storageRef, listAll, deleteObject } from 'firebase/storage';
+import { db, auth, storage, getAppCheckTokenSafe } from '../lib/firebase';
 import { OMRConfig, TestResult } from '../types/omr';
+import { UnifiedAttemptResult } from '../types/pyq';
 import { DEFAULT_OMR_CONFIG, TEMPLATES_DATA } from '../data/templates';
 
 const VALID_FIRESTORE_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
@@ -77,6 +80,55 @@ export interface FirestoreErrorInfo {
   };
 }
 
+const QUOTA_COOLDOWN_MS = 10 * 60 * 1000;
+const QUOTA_COOLDOWN_KEY = 'omrwallah_firestore_quota_cooldown_until';
+let quotaCooldownUntilMem = 0;
+let quotaWarnLogged = false;
+
+export const isQuotaExceededError = (error: unknown): boolean => {
+  if (!error || typeof error !== 'object') return false;
+  const code = String((error as { code?: string }).code || '').toLowerCase();
+  const message = String((error as { message?: string }).message || '').toLowerCase();
+  return (
+    code === 'resource-exhausted' ||
+    message.includes('quota limit exceeded') ||
+    message.includes('quota exceeded') ||
+    message.includes('free daily read units')
+  );
+};
+
+export const markFirestoreQuotaExceeded = (): void => {
+  const until = Date.now() + QUOTA_COOLDOWN_MS;
+  quotaCooldownUntilMem = until;
+  if (typeof window !== 'undefined' && typeof sessionStorage !== 'undefined') {
+    try {
+      sessionStorage.setItem(QUOTA_COOLDOWN_KEY, String(until));
+    } catch {
+      // Ignore storage access errors
+    }
+  }
+};
+
+export const isFirestoreQuotaCooldownActive = (): boolean => {
+  const now = Date.now();
+  if (quotaCooldownUntilMem > now) return true;
+  if (typeof window !== 'undefined' && typeof sessionStorage !== 'undefined') {
+    try {
+      const raw = sessionStorage.getItem(QUOTA_COOLDOWN_KEY);
+      if (raw) {
+        const parsed = Number(raw);
+        if (Number.isFinite(parsed) && parsed > now) {
+          quotaCooldownUntilMem = parsed;
+          return true;
+        }
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }
+  return false;
+};
+
 export function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
@@ -94,6 +146,16 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
     operationType,
     path
   };
+  if (isQuotaExceededError(error)) {
+    markFirestoreQuotaExceeded();
+    if (!quotaWarnLogged) {
+      quotaWarnLogged = true;
+      console.warn(
+        'Firestore daily free-tier read quota reached; using cached/local data until quota resets at midnight Pacific.'
+      );
+    }
+    return errInfo;
+  }
   console.error('Firestore Error: ', JSON.stringify(errInfo));
   return errInfo;
 }
@@ -194,14 +256,14 @@ export const subscribeToUserOMRSheets = (
   callback: (sheets: OMRConfig[]) => void
 ) => {
   const activeUid = auth.currentUser?.uid || userId;
-  if (!activeUid) {
-    callback([]);
+  if (!activeUid || isFirestoreQuotaCooldownActive()) {
     return () => {};
   }
   const path = 'omr_sheets';
   const q = query(
     collection(db, 'omr_sheets'),
-    where('userId', '==', activeUid)
+    where('userId', '==', activeUid),
+    limit(100)
   );
 
   return onSnapshot(q, (snapshot) => {
@@ -220,10 +282,10 @@ export const subscribeToUserOMRSheets = (
 // Fetch user's saved OMR sheets one-shot (strictly bounded to owner UID)
 export const getUserOMRSheets = async (userId: string): Promise<OMRConfig[]> => {
   const activeUid = auth.currentUser?.uid || userId;
-  if (!activeUid) return [];
+  if (!activeUid || isFirestoreQuotaCooldownActive()) return [];
   const path = 'omr_sheets';
   try {
-    const q = query(collection(db, 'omr_sheets'), where('userId', '==', activeUid));
+    const q = query(collection(db, 'omr_sheets'), where('userId', '==', activeUid), limit(100));
     const snap = await getDocs(q);
     const sheets: OMRConfig[] = [];
     snap.forEach((docSnap) => {
@@ -241,10 +303,14 @@ export const getUserOMRSheets = async (userId: string): Promise<OMRConfig[]> => 
 export const subscribeToPublicOMRSheets = (
   callback: (sheets: OMRConfig[]) => void
 ) => {
+  if (isFirestoreQuotaCooldownActive()) {
+    return () => {};
+  }
   const path = 'omr_sheets';
   const q = query(
     collection(db, 'omr_sheets'),
-    where('isPublic', '==', true)
+    where('isPublic', '==', true),
+    limit(50)
   );
 
   return onSnapshot(q, (snapshot) => {
@@ -332,14 +398,14 @@ export const subscribeToUserTestResults = (
   callback: (results: TestResult[]) => void
 ) => {
   const activeUid = auth.currentUser?.uid || userId;
-  if (!activeUid) {
-    callback([]);
+  if (!activeUid || isFirestoreQuotaCooldownActive()) {
     return () => {};
   }
   const path = 'test_results';
   const q = query(
     collection(db, 'test_results'),
-    where('userId', '==', activeUid)
+    where('userId', '==', activeUid),
+    limit(100)
   );
 
   return onSnapshot(q, (snapshot) => {
@@ -356,10 +422,10 @@ export const subscribeToUserTestResults = (
 // Fetch user's test results one-shot (strictly bounded to owner UID)
 export const getUserTestResults = async (userId: string): Promise<TestResult[]> => {
   const activeUid = auth.currentUser?.uid || userId;
-  if (!activeUid) return [];
+  if (!activeUid || isFirestoreQuotaCooldownActive()) return [];
   const path = 'test_results';
   try {
-    const q = query(collection(db, 'test_results'), where('userId', '==', activeUid));
+    const q = query(collection(db, 'test_results'), where('userId', '==', activeUid), limit(100));
     const snap = await getDocs(q);
     const results: TestResult[] = [];
     snap.forEach((docSnap) => {
@@ -372,57 +438,500 @@ export const getUserTestResults = async (userId: string): Promise<TestResult[]> 
   }
 };
 
-/**
- * Deletes all Firestore records owned by the authenticated user
- * (omr_sheets, test_results, and users/{uid}) as part of self-service account deletion.
- */
-export const deleteAllUserFirestoreData = async (
-  userId: string
-): Promise<{ deletedSheets: number; deletedResults: number; deletedProfile: boolean }> => {
-  const activeUid = auth.currentUser?.uid || userId;
-  if (!activeUid) {
-    return { deletedSheets: 0, deletedResults: 0, deletedProfile: false };
-  }
+export interface CloudDeletionStepReport {
+  step: string;
+  ok: boolean;
+  deletedCount: number;
+  error?: string;
+}
 
-  let deletedSheets = 0;
-  let deletedResults = 0;
-  let deletedProfile = false;
+export interface FullCloudDeletionReport {
+  ok: boolean;
+  deletedSheets: number;
+  deletedResults: number;
+  deletedAttempts: number;
+  deletedEvaluatedResults: number;
+  deletedBookmarks: number;
+  deletedStorageFiles: number;
+  deletedProfile: boolean;
+  failedSteps: string[];
+  steps: CloudDeletionStepReport[];
+}
 
-  // 1. Delete user's omr_sheets
-  try {
-    const sheetsQuery = query(collection(db, 'omr_sheets'), where('userId', '==', activeUid));
-    const sheetsSnap = await getDocs(sheetsQuery);
-    for (const docSnap of sheetsSnap.docs) {
-      if (!isSharedStaticSheetId(docSnap.id)) {
-        await deleteDoc(doc(db, 'omr_sheets', docSnap.id));
-        deletedSheets += 1;
+const isMissingNotFoundError = (error: unknown): boolean => {
+  const code = String((error as { code?: string })?.code || '').toLowerCase();
+  return code === 'not-found' || code === 'storage/object-not-found';
+};
+
+async function deleteStoragePrefixRecursive(prefixPath: string): Promise<number> {
+  const folderRef = storageRef(storage, prefixPath);
+  const listed = await listAll(folderRef);
+  let deleted = 0;
+
+  for (const item of listed.items) {
+    try {
+      await deleteObject(item);
+      deleted += 1;
+    } catch (err) {
+      if (!isMissingNotFoundError(err)) {
+        throw err;
       }
     }
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, `omr_sheets (uid=${activeUid})`);
   }
 
-  // 2. Delete user's test_results
-  try {
-    const resultsQuery = query(collection(db, 'test_results'), where('userId', '==', activeUid));
-    const resultsSnap = await getDocs(resultsQuery);
-    for (const docSnap of resultsSnap.docs) {
-      await deleteDoc(doc(db, 'test_results', docSnap.id));
-      deletedResults += 1;
+  for (const subPrefix of listed.prefixes) {
+    deleted += await deleteStoragePrefixRecursive(subPrefix.fullPath);
+  }
+
+  return deleted;
+}
+
+/**
+ * Fail-closed deletion of all Firestore records and private Storage files owned by the
+ * authenticated user: omr_sheets, test_results, attempts, results, bookmarks,
+ * Storage users/{uid}/**, and users/{uid} profile.
+ *
+ * Never reports ok=true if any required cleanup step fails.
+ */
+export const deleteAllUserCloudData = async (userId: string): Promise<FullCloudDeletionReport> => {
+  const activeUid = auth.currentUser?.uid || userId;
+  if (!activeUid) {
+    return {
+      ok: false,
+      deletedSheets: 0,
+      deletedResults: 0,
+      deletedAttempts: 0,
+      deletedEvaluatedResults: 0,
+      deletedBookmarks: 0,
+      deletedStorageFiles: 0,
+      deletedProfile: false,
+      failedSteps: ['auth'],
+      steps: [{ step: 'auth', ok: false, deletedCount: 0, error: 'No authenticated user.' }],
+    };
+  }
+
+  const steps: CloudDeletionStepReport[] = [];
+  let deletedSheets = 0;
+  let deletedResults = 0;
+  let deletedAttempts = 0;
+  let deletedEvaluatedResults = 0;
+  let deletedBookmarks = 0;
+  let deletedStorageFiles = 0;
+  let deletedProfile = false;
+
+  const deleteOwnedCollection = async (
+    collectionName: 'omr_sheets' | 'test_results' | 'attempts' | 'results' | 'bookmarks',
+    skipStaticSheets = false
+  ): Promise<number> => {
+    try {
+      const q = query(collection(db, collectionName), where('userId', '==', activeUid), limit(250));
+      const snap = await getDocs(q);
+      let count = 0;
+      for (const docSnap of snap.docs) {
+        if (skipStaticSheets && isSharedStaticSheetId(docSnap.id)) {
+          continue;
+        }
+        await deleteDoc(doc(db, collectionName, docSnap.id));
+        count += 1;
+      }
+      steps.push({ step: collectionName, ok: true, deletedCount: count });
+      return count;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `${collectionName} (uid=${activeUid})`);
+      steps.push({
+        step: collectionName,
+        ok: false,
+        deletedCount: 0,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return 0;
     }
+  };
+
+  deletedSheets = await deleteOwnedCollection('omr_sheets', true);
+  deletedResults = await deleteOwnedCollection('test_results');
+  deletedAttempts = await deleteOwnedCollection('attempts');
+  deletedEvaluatedResults = await deleteOwnedCollection('results');
+  deletedBookmarks = await deleteOwnedCollection('bookmarks');
+
+  // Delete private Storage files under users/{uid}/**
+  try {
+    deletedStorageFiles = await deleteStoragePrefixRecursive(`users/${activeUid}`);
+    steps.push({ step: 'storage_private_files', ok: true, deletedCount: deletedStorageFiles });
   } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, `test_results (uid=${activeUid})`);
+    if (isMissingNotFoundError(error)) {
+      steps.push({ step: 'storage_private_files', ok: true, deletedCount: 0 });
+    } else {
+      steps.push({
+        step: 'storage_private_files',
+        ok: false,
+        deletedCount: 0,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 
-  // 3. Delete user profile document users/{uid}
+  // Delete user profile document users/{uid} last
   try {
     await deleteDoc(doc(db, 'users', activeUid));
     deletedProfile = true;
+    steps.push({ step: 'users_profile', ok: true, deletedCount: 1 });
   } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, `users/${activeUid}`);
+    if (isMissingNotFoundError(error)) {
+      deletedProfile = true;
+      steps.push({ step: 'users_profile', ok: true, deletedCount: 0 });
+    } else {
+      handleFirestoreError(error, OperationType.DELETE, `users/${activeUid}`);
+      steps.push({
+        step: 'users_profile',
+        ok: false,
+        deletedCount: 0,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 
-  return { deletedSheets, deletedResults, deletedProfile };
+  const failedSteps = steps.filter((s) => !s.ok).map((s) => s.step);
+
+  return {
+    ok: failedSteps.length === 0,
+    deletedSheets,
+    deletedResults,
+    deletedAttempts,
+    deletedEvaluatedResults,
+    deletedBookmarks,
+    deletedStorageFiles,
+    deletedProfile,
+    failedSteps,
+    steps,
+  };
 };
 
+// Backward-compatible alias
+export const deleteAllUserFirestoreData = deleteAllUserCloudData;
 
+export interface ServerAccountDeletionResponse {
+  ok: boolean;
+  unavailable?: boolean;
+  requiresReauth?: boolean;
+  retryable?: boolean;
+  failedSteps?: string[];
+  message?: string;
+  deletedCounts?: {
+    omr_sheets?: number;
+    test_results?: number;
+    attempts?: number;
+    results?: number;
+    bookmarks?: number;
+    storageFiles?: number;
+  };
+}
+
+/**
+ * Invokes the authenticated server-side account deletion endpoint (/api/account/delete).
+ * Returns unavailable=true only when the serverless endpoint is not hosted in the current environment
+ * (e.g. local Vite dev) or server credentials are not yet configured (HTTP 404/503).
+ */
+export const requestServerAccountDeletion = async (
+  idToken: string
+): Promise<ServerAccountDeletionResponse> => {
+  if (typeof fetch === 'undefined') {
+    return { ok: false, unavailable: true, message: 'Fetch unavailable in this runtime.' };
+  }
+  try {
+    const appCheckToken = await getAppCheckTokenSafe();
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    };
+    if (appCheckToken) {
+      headers['X-Firebase-AppCheck'] = appCheckToken;
+    }
+
+    const res = await fetch('/api/account/delete', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ confirm: 'DELETE' }),
+    });
+
+    if (res.status === 404 || res.status === 503) {
+      return {
+        ok: false,
+        unavailable: true,
+        message: 'Server-side account deletion endpoint is not configured in this environment.',
+      };
+    }
+
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      return {
+        ok: false,
+        unavailable: true,
+        message: 'Server account deletion route returned non-JSON response.',
+      };
+    }
+
+    const payload = (await res.json()) as ServerAccountDeletionResponse;
+    return {
+      ...payload,
+      ok: Boolean(res.ok && payload.ok),
+    };
+  } catch {
+    return {
+      ok: false,
+      unavailable: true,
+      message: 'Could not reach server-side account deletion endpoint.',
+    };
+  }
+};
+
+export interface ServerScoringRequest {
+  paperId: string;
+  attemptId: string;
+  answers: Record<string, string>;
+  timeTakenSeconds?: number;
+}
+
+export interface ServerScoringResponse {
+  ok: boolean;
+  unavailable?: boolean;
+  idempotent?: boolean;
+  verifiedByServer?: boolean;
+  status?: number;
+  code?: string;
+  evaluationId?: string;
+  score?: number;
+  maxScore?: number;
+  percentage?: number;
+  accuracy?: number;
+  correct?: number;
+  wrong?: number;
+  unattempted?: number;
+  dropped?: number;
+  attempted?: number;
+  totalQuestions?: number;
+  evaluatedAt?: string;
+  error?: string;
+}
+
+export interface ServerScoringEligiblePaper {
+  id: string;
+  status?: string;
+  isDemonstration?: boolean;
+  paperType?: string;
+  competitiveLocked?: boolean;
+  scoringMode?: 'client_practice' | 'server_only';
+}
+
+/**
+ * Returns true if the paper is a protected competitive exam whose answer keys stay server-only.
+ */
+export const isCompetitiveServerOnlyPaper = (
+  paper: ServerScoringEligiblePaper | null | undefined
+): boolean => {
+  if (!paper) return false;
+  return Boolean(paper.competitiveLocked === true || paper.scoringMode === 'server_only');
+};
+
+/**
+ * Returns true if a published, non-demo, non-local exam paper is eligible for trusted
+ * server-side scoring via /api/scoring/evaluate.
+ */
+export const isPaperEligibleForServerScoring = (
+  paper: ServerScoringEligiblePaper | null | undefined
+): boolean => {
+  if (!paper || !paper.id) return false;
+  if (paper.status !== 'published') return false;
+  if (paper.id.startsWith('local-pdf-')) return false;
+  if (isCompetitiveServerOnlyPaper(paper)) return true;
+  if (paper.isDemonstration || paper.paperType === 'demonstration') return false;
+  return paper.paperType === 'pyq' || paper.paperType === 'mock';
+};
+
+/**
+ * Safely merges a verified /api/scoring/evaluate response onto a UnifiedAttemptResult.
+ * NEVER labels a result as server-verified unless response.ok && response.verifiedByServer === true
+ * && a non-empty server evaluationId was returned.
+ */
+export const applyServerEvaluationToUnifiedResult = (
+  base: UnifiedAttemptResult,
+  serverRes: ServerScoringResponse | null | undefined
+): UnifiedAttemptResult => {
+  if (!serverRes || !serverRes.ok || serverRes.verifiedByServer !== true || !serverRes.evaluationId) {
+    return {
+      ...base,
+      verifiedByServer: false,
+      scoringSource: 'client_practice',
+    };
+  }
+
+  return {
+    ...base,
+    finalScore: typeof serverRes.score === 'number' ? serverRes.score : base.finalScore,
+    maximumMarks: typeof serverRes.maxScore === 'number' ? serverRes.maxScore : base.maximumMarks,
+    percentage: typeof serverRes.percentage === 'number' ? serverRes.percentage : base.percentage,
+    accuracy: typeof serverRes.accuracy === 'number' ? serverRes.accuracy : base.accuracy,
+    correct: typeof serverRes.correct === 'number' ? serverRes.correct : base.correct,
+    incorrect: typeof serverRes.wrong === 'number' ? serverRes.wrong : base.incorrect,
+    unattempted:
+      typeof serverRes.unattempted === 'number' ? serverRes.unattempted : base.unattempted,
+    dropped: typeof serverRes.dropped === 'number' ? serverRes.dropped : base.dropped,
+    attempted: typeof serverRes.attempted === 'number' ? serverRes.attempted : base.attempted,
+    verifiedByServer: true,
+    serverEvaluationId: serverRes.evaluationId,
+    scoringSource: 'server_verified',
+  };
+};
+
+/**
+ * Submits an eligible exam attempt to the trusted server-side scoring endpoint (/api/scoring/evaluate)
+ * so competitive answer keys stay server-side.
+ * Attaches X-Firebase-AppCheck when App Check is initialized.
+ * Never fabricates verifiedByServer=true when the server is unavailable or rejects the request.
+ */
+export const requestServerSideScoring = async (
+  idToken: string,
+  payload: ServerScoringRequest
+): Promise<ServerScoringResponse> => {
+  if (typeof fetch === 'undefined') {
+    return {
+      ok: false,
+      unavailable: true,
+      verifiedByServer: false,
+      error: 'Fetch unavailable in this runtime.',
+    };
+  }
+
+  try {
+    const appCheckToken = await getAppCheckTokenSafe();
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    };
+    if (appCheckToken) {
+      headers['X-Firebase-AppCheck'] = appCheckToken;
+    }
+
+    const res = await fetch('/api/scoring/evaluate', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    });
+
+    if (res.status === 404 || res.status === 503) {
+      return {
+        ok: false,
+        unavailable: true,
+        verifiedByServer: false,
+        status: res.status,
+        error: 'Server-side scoring endpoint is not configured in this environment.',
+      };
+    }
+
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      return {
+        ok: false,
+        unavailable: true,
+        verifiedByServer: false,
+        status: res.status,
+        error: 'Server scoring route returned a non-JSON response.',
+      };
+    }
+
+    const data = (await res.json().catch(() => ({}))) as ServerScoringResponse;
+    const isOk = Boolean(res.ok && data.ok);
+    return {
+      ...data,
+      ok: isOk,
+      status: res.status,
+      verifiedByServer: Boolean(isOk && data.verifiedByServer === true && data.evaluationId),
+    };
+  } catch {
+    return {
+      ok: false,
+      unavailable: true,
+      verifiedByServer: false,
+      error: 'Could not reach server-side scoring endpoint.',
+    };
+  }
+};
+
+export interface ServerStartAttemptResponse {
+  ok: boolean;
+  unavailable?: boolean;
+  status?: number;
+  code?: string;
+  attemptId?: string;
+  paperId?: string;
+  startedAt?: string;
+  deadlineAt?: string;
+  durationMinutes?: number;
+  error?: string;
+}
+
+/**
+ * Requests a server-authorized attempt record via /api/attempts/start for locked competitive exams.
+ * Attaches Authorization Bearer ID token and X-Firebase-AppCheck header when available.
+ */
+export const requestStartServerAttempt = async (
+  idToken: string,
+  payload: { paperId: string; mode: 'pyq' | 'cbt' | 'mock' }
+): Promise<ServerStartAttemptResponse> => {
+  if (typeof fetch === 'undefined') {
+    return {
+      ok: false,
+      unavailable: true,
+      error: 'Fetch unavailable in this runtime.',
+    };
+  }
+
+  try {
+    const appCheckToken = await getAppCheckTokenSafe();
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    };
+    if (appCheckToken) {
+      headers['X-Firebase-AppCheck'] = appCheckToken;
+    }
+
+    const res = await fetch('/api/attempts/start', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    });
+
+    if (res.status === 404 || res.status === 503) {
+      return {
+        ok: false,
+        unavailable: true,
+        status: res.status,
+        error: 'Server attempt authorization is not configured in this environment.',
+      };
+    }
+
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      return {
+        ok: false,
+        unavailable: true,
+        status: res.status,
+        error: 'Server attempt endpoint returned a non-JSON response.',
+      };
+    }
+
+    const data = (await res.json().catch(() => ({}))) as ServerStartAttemptResponse;
+    return {
+      ...data,
+      ok: Boolean(res.ok && data.ok && data.attemptId),
+      status: res.status,
+    };
+  } catch {
+    return {
+      ok: false,
+      unavailable: true,
+      error: 'Could not reach server attempt authorization endpoint.',
+    };
+  }
+};

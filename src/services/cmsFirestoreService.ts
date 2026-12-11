@@ -7,10 +7,16 @@ import {
   deleteDoc,
   query,
   where,
-  onSnapshot,
+  limit,
 } from 'firebase/firestore';
 import { db, auth } from '../lib/firebase';
-import { OperationType, handleFirestoreError } from './omrFirebaseService';
+import {
+  OperationType,
+  handleFirestoreError,
+  isQuotaExceededError,
+  isFirestoreQuotaCooldownActive,
+  markFirestoreQuotaExceeded,
+} from './omrFirebaseService';
 import {
   AuditLogEntry,
   CategoryRecord,
@@ -31,7 +37,6 @@ import {
   DEMO_SSC_QUESTION_BANK_SEED,
 } from '../data/demoCbtPaper';
 import { DEMO_FULL_LENGTH_MOCK_RECORD } from '../data/demoMockTest';
-import PUBLISHED_CMS_SNAPSHOT from '../data/publishedCmsSnapshot.json';
 
 export const VALID_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
 
@@ -116,22 +121,7 @@ export function sanitizeMockRecords(mocks: MockTestRecord[]): MockTestRecord[] {
   });
 }
 
-const defaultPYQPapers: PYQPaperRecord[] =
-  Array.isArray(PUBLISHED_CMS_SNAPSHOT?.pyqPapers) && PUBLISHED_CMS_SNAPSHOT.pyqPapers.length > 0
-    ? (PUBLISHED_CMS_SNAPSHOT.pyqPapers as unknown as PYQPaperRecord[])
-    : [DEMO_CTET_PAPER_RECORD];
-
-const defaultCBTPapers: CBTPaperRecord[] =
-  Array.isArray(PUBLISHED_CMS_SNAPSHOT?.cbtPapers) && PUBLISHED_CMS_SNAPSHOT.cbtPapers.length > 0
-    ? (PUBLISHED_CMS_SNAPSHOT.cbtPapers as unknown as CBTPaperRecord[])
-    : [DEMO_SSC_CBT_PAPER_RECORD];
-
-const defaultMockTests: MockTestRecord[] =
-  Array.isArray(PUBLISHED_CMS_SNAPSHOT?.mockTests) && PUBLISHED_CMS_SNAPSHOT.mockTests.length > 0
-    ? (PUBLISHED_CMS_SNAPSHOT.mockTests as unknown as MockTestRecord[])
-    : [DEMO_FULL_LENGTH_MOCK_RECORD];
-
-// In-Memory Read Cache initialized with localStorage / published CMS snapshot / bundled demo seeds
+// In-Memory Read Cache initialized with localStorage / bundled demo seeds
 let cachedCategories: CategoryRecord[] = readStorage<CategoryRecord[]>(
   CMS_STORAGE_KEYS.categories,
   SEED_CATEGORIES
@@ -142,18 +132,18 @@ let cachedExams: ExamRecord[] = readStorage<ExamRecord[]>(
 );
 let cachedPYQPapers: PYQPaperRecord[] = readStorage<PYQPaperRecord[]>(
   CMS_STORAGE_KEYS.pyqPapers,
-  defaultPYQPapers
+  [DEMO_CTET_PAPER_RECORD]
 );
 let cachedCBTPapers: CBTPaperRecord[] = readStorage<CBTPaperRecord[]>(
   CMS_STORAGE_KEYS.cbtPapers,
-  defaultCBTPapers
+  [DEMO_SSC_CBT_PAPER_RECORD]
 );
 let cachedQuestions: QuestionBankRecord[] = readStorage<QuestionBankRecord[]>(
   CMS_STORAGE_KEYS.questions,
   DEMO_SSC_QUESTION_BANK_SEED
 );
 let cachedMockTests: MockTestRecord[] = sanitizeMockRecords(
-  readStorage<MockTestRecord[]>(CMS_STORAGE_KEYS.mockTests, defaultMockTests)
+  readStorage<MockTestRecord[]>(CMS_STORAGE_KEYS.mockTests, [DEMO_FULL_LENGTH_MOCK_RECORD])
 );
 let cachedSettings: PlatformSettingsRecord = readStorage<PlatformSettingsRecord>(
   CMS_STORAGE_KEYS.settings,
@@ -292,133 +282,317 @@ export function setCachedAuditLogs(logs: AuditLogEntry[]): void {
 // Firestore Fetchers (Public & Super Admin)
 // ============================================================================
 
-/**
- * Fetches all published CMS records from Firestore for public visitors.
- * If Firestore doesn't have a demo paper yet, it merges bundled seed so visitors always see
- * the complete demonstration catalog.
- */
-export async function fetchPublishedCMSFromFirestore(): Promise<void> {
+const CMS_PUBLIC_SYNC_TS_KEY = 'omrwallah_cms_public_last_sync_v1';
+const CMS_QUESTIONS_SYNC_TS_KEY = 'omrwallah_cms_questions_last_sync_v1';
+const CMS_PUBLIC_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes safe client cache TTL for public published CMS metadata
+let inFlightPublicFetch: Promise<void> | null = null;
+let inFlightQuestionsFetch: Promise<void> | null = null;
+
+function isBrowserPublicCacheFresh(tsKey = CMS_PUBLIC_SYNC_TS_KEY, requiredKey: string = CMS_STORAGE_KEYS.pyqPapers): boolean {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return false;
   try {
-    // 1. Categories
+    const rawTs = localStorage.getItem(tsKey);
+    if (!rawTs) return false;
+    const lastSync = Number(rawTs);
+    if (!Number.isFinite(lastSync)) return false;
+    const hasData = Boolean(localStorage.getItem(requiredKey));
+    return hasData && Date.now() - lastSync < CMS_PUBLIC_CACHE_TTL_MS;
+  } catch {
+    return false;
+  }
+}
+
+function recordBrowserPublicSyncTime(tsKey = CMS_PUBLIC_SYNC_TS_KEY): void {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(tsKey, String(Date.now()));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+/**
+ * Lazily fetches published standalone Question Bank records ONLY when needed
+ * (e.g. Custom Mock Builder or Daily Practice) instead of on every public landing page visit.
+ */
+export async function fetchPublishedQuestionsFromFirestore(options?: {
+  force?: boolean;
+}): Promise<void> {
+  if (isFirestoreQuotaCooldownActive()) return;
+  if (
+    !options?.force &&
+    typeof window !== 'undefined' &&
+    isBrowserPublicCacheFresh(CMS_QUESTIONS_SYNC_TS_KEY, CMS_STORAGE_KEYS.questions)
+  ) {
+    return;
+  }
+  if (inFlightQuestionsFetch && !options?.force) {
+    return inFlightQuestionsFetch;
+  }
+
+  const run = async () => {
     try {
-      const q = query(collection(db, 'categories'), where('status', '==', 'published'));
-      const snap = await getDocs(q);
-      const list: CategoryRecord[] = [];
-      snap.forEach((d) => list.push(d.data() as CategoryRecord));
-      if (list.length > 0) {
-        // Merge with seed categories missing from Firestore
-        const ids = new Set(list.map((c) => c.id));
-        const merged = [...list, ...SEED_CATEGORIES.filter((c) => !ids.has(c.id))];
-        setCachedCategories(merged);
-      }
-    } catch (e) {
-      handleFirestoreError(e, OperationType.LIST, 'categories');
-    }
-
-    // 2. Exams
-    try {
-      const q = query(collection(db, 'exams'), where('status', '==', 'published'));
-      const snap = await getDocs(q);
-      const list: ExamRecord[] = [];
-      snap.forEach((d) => list.push(d.data() as ExamRecord));
-      if (list.length > 0) {
-        const merged = deduplicateExamsBySlug([...list, ...SEED_EXAMS]);
-        setCachedExams(merged);
-      }
-    } catch (e) {
-      handleFirestoreError(e, OperationType.LIST, 'exams');
-    }
-
-    // 3. Papers (PYQ and CBT)
-    try {
-      const q = query(collection(db, 'papers'), where('status', '==', 'published'));
-      const snap = await getDocs(q);
-      const pyqList: PYQPaperRecord[] = [];
-      const cbtList: CBTPaperRecord[] = [];
-
-      snap.forEach((d) => {
-        const data = d.data() as any;
-        if (data.examMode === 'cbt' || (Array.isArray(data.questions) && data.questions.length > 0)) {
-          cbtList.push(data as CBTPaperRecord);
-        } else {
-          pyqList.push(data as PYQPaperRecord);
-        }
-      });
-
-      // Merge CTET demo paper if not present in Firestore
-      if (!pyqList.some((p) => p.id === DEMO_CTET_PAPER_RECORD.id || p.slug === DEMO_CTET_PAPER_RECORD.slug)) {
-        pyqList.push(DEMO_CTET_PAPER_RECORD);
-      }
-      setCachedPYQPapers(pyqList);
-
-      // Merge SSC CBT demo paper if not present in Firestore
-      if (!cbtList.some((p) => p.id === DEMO_SSC_CBT_PAPER_RECORD.id || p.slug === DEMO_SSC_CBT_PAPER_RECORD.slug)) {
-        cbtList.push(DEMO_SSC_CBT_PAPER_RECORD);
-      }
-      setCachedCBTPapers(cbtList);
-    } catch (e) {
-      handleFirestoreError(e, OperationType.LIST, 'papers');
-    }
-
-    // 4. Questions
-    try {
-      const q = query(collection(db, 'questions'), where('status', '==', 'published'));
+      const q = query(collection(db, 'questions'), where('status', '==', 'published'), limit(250));
       const snap = await getDocs(q);
       const list: QuestionBankRecord[] = [];
-      snap.forEach((d) => list.push(d.data() as QuestionBankRecord));
+      snap.forEach((d) => {
+        const data = d.data() as QuestionBankRecord;
+        if (data && data.status === 'published') {
+          list.push(data);
+        }
+      });
       if (list.length > 0) {
         const ids = new Set(list.map((item) => item.id));
         const merged = [...list, ...DEMO_SSC_QUESTION_BANK_SEED.filter((item) => !ids.has(item.id))];
         setCachedQuestions(merged);
       }
+      recordBrowserPublicSyncTime(CMS_QUESTIONS_SYNC_TS_KEY);
     } catch (e) {
       handleFirestoreError(e, OperationType.LIST, 'questions');
-    }
-
-    // 5. Mock Tests
-    try {
-      const q = query(collection(db, 'mockTests'), where('status', '==', 'published'));
-      const snap = await getDocs(q);
-      const list: MockTestRecord[] = [];
-      snap.forEach((d) => list.push(d.data() as MockTestRecord));
-      if (!list.some((m) => m.id === DEMO_FULL_LENGTH_MOCK_RECORD.id || m.slug === DEMO_FULL_LENGTH_MOCK_RECORD.slug)) {
-        list.push(DEMO_FULL_LENGTH_MOCK_RECORD);
-      }
-      setCachedMockTests(list);
-    } catch (e) {
-      handleFirestoreError(e, OperationType.LIST, 'mockTests');
-    }
-
-    // 6. Platform Settings
-    try {
-      const snap = await getDoc(doc(db, 'settings', 'platform'));
-      if (snap.exists()) {
-        setCachedSettings(snap.data() as PlatformSettingsRecord);
-      }
-    } catch (e) {
-      handleFirestoreError(e, OperationType.GET, 'settings/platform');
-    }
-
-    // In Node.js build environments, save the fetched snapshot to disk
-    if (typeof window === 'undefined') {
-      try {
-        const fsMod = await import('node:fs');
-        const pathMod = await import('node:path');
-        const snapshotFile = pathMod.resolve(process.cwd(), 'src/data/publishedCmsSnapshot.json');
-        const payload = {
-          updatedAt: new Date().toISOString(),
-          pyqPapers: getCachedPYQPapers(),
-          cbtPapers: getCachedCBTPapers(),
-          mockTests: getCachedMockTests(),
-        };
-        fsMod.writeFileSync(snapshotFile, JSON.stringify(payload, null, 2), 'utf-8');
-      } catch {
-        // Non-fatal if filesystem is read-only
+      if (isQuotaExceededError(e)) {
+        markFirestoreQuotaExceeded();
       }
     }
-  } catch (error) {
-    console.warn('Public CMS fetch warning:', error);
+  };
+
+  inFlightQuestionsFetch = run().finally(() => {
+    inFlightQuestionsFetch = null;
+  });
+  return inFlightQuestionsFetch;
+}
+
+/**
+ * Fetches published public CMS records from Firestore for public visitors.
+ * Strictly caches ONLY published public metadata (never private student data).
+ * Uses a 30-minute browser TTL cache, bounded queries (limit), lazy question-bank loading,
+ * in-flight deduplication, and immediate quota-exceeded short-circuiting.
+ */
+export async function fetchPublishedCMSFromFirestore(options?: {
+  force?: boolean;
+  sitemapOnly?: boolean;
+  includeQuestions?: boolean;
+}): Promise<void> {
+  if (isFirestoreQuotaCooldownActive()) return;
+  if (!options?.force && typeof window !== 'undefined' && isBrowserPublicCacheFresh()) {
+    return;
   }
+  if (inFlightPublicFetch && !options?.force) {
+    return inFlightPublicFetch;
+  }
+
+  const run = async () => {
+    let fetchedAnyLive = false;
+    const sitemapOnly = Boolean(options?.sitemapOnly);
+
+    try {
+      // 1. Categories
+      if (!sitemapOnly) {
+        try {
+          const q = query(collection(db, 'categories'), where('status', '==', 'published'), limit(50));
+          const snap = await getDocs(q);
+          fetchedAnyLive = true;
+          const list: CategoryRecord[] = [];
+          snap.forEach((d) => list.push(d.data() as CategoryRecord));
+          if (list.length > 0) {
+            const ids = new Set(list.map((c) => c.id));
+            const merged = [...list, ...SEED_CATEGORIES.filter((c) => !ids.has(c.id))];
+            setCachedCategories(merged);
+          }
+        } catch (e) {
+          handleFirestoreError(e, OperationType.LIST, 'categories');
+          if (isQuotaExceededError(e)) return;
+        }
+      }
+
+      // 2. Exams
+      if (!sitemapOnly) {
+        try {
+          const q = query(collection(db, 'exams'), where('status', '==', 'published'), limit(100));
+          const snap = await getDocs(q);
+          fetchedAnyLive = true;
+          const list: ExamRecord[] = [];
+          snap.forEach((d) => list.push(d.data() as ExamRecord));
+          if (list.length > 0) {
+            const merged = deduplicateExamsBySlug([...list, ...SEED_EXAMS]);
+            setCachedExams(merged);
+          }
+        } catch (e) {
+          handleFirestoreError(e, OperationType.LIST, 'exams');
+          if (isQuotaExceededError(e)) return;
+        }
+      }
+
+      // 3. Papers (PYQ and CBT)
+      try {
+        const q = query(collection(db, 'papers'), where('status', '==', 'published'), limit(200));
+        const snap = await getDocs(q);
+        fetchedAnyLive = true;
+        const pyqList: PYQPaperRecord[] = [];
+        const cbtList: CBTPaperRecord[] = [];
+
+        snap.forEach((d) => {
+          const data = d.data() as any;
+          if (data.examMode === 'cbt' || (Array.isArray(data.questions) && data.questions.length > 0)) {
+            cbtList.push(data as CBTPaperRecord);
+          } else {
+            pyqList.push(data as PYQPaperRecord);
+          }
+        });
+
+        if (!pyqList.some((p) => p.id === DEMO_CTET_PAPER_RECORD.id || p.slug === DEMO_CTET_PAPER_RECORD.slug)) {
+          pyqList.push(DEMO_CTET_PAPER_RECORD);
+        }
+        setCachedPYQPapers(pyqList);
+
+        if (!cbtList.some((p) => p.id === DEMO_SSC_CBT_PAPER_RECORD.id || p.slug === DEMO_SSC_CBT_PAPER_RECORD.slug)) {
+          cbtList.push(DEMO_SSC_CBT_PAPER_RECORD);
+        }
+        setCachedCBTPapers(cbtList);
+      } catch (e) {
+        handleFirestoreError(e, OperationType.LIST, 'papers');
+        if (isQuotaExceededError(e)) return;
+      }
+
+      // 4. Questions (lazy-loaded on Custom Mock Builder / Daily Practice to avoid 250 wasted reads on every public landing visit)
+      if (!sitemapOnly && options?.includeQuestions === true) {
+        await fetchPublishedQuestionsFromFirestore({ force: options?.force });
+      }
+
+      // 5. Mock Tests
+      try {
+        const q = query(collection(db, 'mockTests'), where('status', '==', 'published'), limit(100));
+        const snap = await getDocs(q);
+        fetchedAnyLive = true;
+        const list: MockTestRecord[] = [];
+        snap.forEach((d) => list.push(d.data() as MockTestRecord));
+        if (!list.some((m) => m.id === DEMO_FULL_LENGTH_MOCK_RECORD.id || m.slug === DEMO_FULL_LENGTH_MOCK_RECORD.slug)) {
+          list.push(DEMO_FULL_LENGTH_MOCK_RECORD);
+        }
+        setCachedMockTests(list);
+      } catch (e) {
+        handleFirestoreError(e, OperationType.LIST, 'mockTests');
+        if (isQuotaExceededError(e)) return;
+      }
+
+      // 6. Platform Settings
+      if (!sitemapOnly) {
+        try {
+          const snap = await getDoc(doc(db, 'settings', 'platform'));
+          fetchedAnyLive = true;
+          if (snap.exists()) {
+            setCachedSettings(snap.data() as PlatformSettingsRecord);
+          }
+        } catch (e) {
+          handleFirestoreError(e, OperationType.GET, 'settings/platform');
+          if (isQuotaExceededError(e)) return;
+        }
+      }
+
+      if (fetchedAnyLive) {
+        recordBrowserPublicSyncTime();
+      }
+
+      // In Node.js build environments, merge live published records into the lightweight published route manifest
+      if (typeof window === 'undefined' && fetchedAnyLive) {
+        try {
+          const fsMod = await import('node:fs');
+          const pathMod = await import('node:path');
+          const manifestFile = pathMod.resolve(process.cwd(), 'src/data/publishedCmsRoutes.json');
+          const routes: Array<{
+            kind: 'pyq' | 'cbt' | 'mock';
+            examSlug: string;
+            slug: string;
+            path: string;
+            routeKey: string;
+          }> = [];
+          const seen = new Set<string>();
+
+          // Preserve previously verified manifest routes first so quota-limited or partial fetches never drop routes
+          if (fsMod.existsSync(manifestFile)) {
+            try {
+              const prevParsed = JSON.parse(fsMod.readFileSync(manifestFile, 'utf-8'));
+              if (Array.isArray(prevParsed?.routes)) {
+                for (const r of prevParsed.routes) {
+                  if (r?.path && !seen.has(r.path)) {
+                    seen.add(r.path);
+                    routes.push(r);
+                  }
+                }
+              }
+            } catch {
+              // Ignore malformed previous manifest
+            }
+          }
+
+          for (const p of getCachedPYQPapers()) {
+            if (p.status === 'published' && p.examSlug && p.slug) {
+              const routePath = `/pyq/${p.examSlug}/${p.slug}`;
+              if (!seen.has(routePath)) {
+                seen.add(routePath);
+                routes.push({
+                  kind: 'pyq',
+                  examSlug: p.examSlug,
+                  slug: p.slug,
+                  path: routePath,
+                  routeKey: `pyq/${p.examSlug}/${p.slug}`,
+                });
+              }
+            }
+          }
+          for (const p of getCachedCBTPapers()) {
+            if (p.status === 'published' && p.examSlug && p.slug) {
+              const routePath = `/cbt/${p.examSlug}/${p.slug}`;
+              if (!seen.has(routePath)) {
+                seen.add(routePath);
+                routes.push({
+                  kind: 'cbt',
+                  examSlug: p.examSlug,
+                  slug: p.slug,
+                  path: routePath,
+                  routeKey: `cbt/${p.examSlug}/${p.slug}`,
+                });
+              }
+            }
+          }
+          for (const m of getCachedMockTests()) {
+            if (m.status === 'published' && m.examSlug && m.slug) {
+              const routePath = `/mock-tests/${m.examSlug}/${m.slug}`;
+              if (!seen.has(routePath)) {
+                seen.add(routePath);
+                routes.push({
+                  kind: 'mock',
+                  examSlug: m.examSlug,
+                  slug: m.slug,
+                  path: routePath,
+                  routeKey: `mock-tests/${m.examSlug}/${m.slug}`,
+                });
+              }
+            }
+          }
+          if (routes.length > 0) {
+            fsMod.writeFileSync(
+              manifestFile,
+              JSON.stringify({ updatedAt: new Date().toISOString(), routes }, null, 2) + '\n',
+              'utf-8'
+            );
+          }
+        } catch {
+          // Non-fatal if filesystem is read-only
+        }
+      }
+    } catch (error) {
+      if (isQuotaExceededError(error)) {
+        markFirestoreQuotaExceeded();
+      } else {
+        console.warn('Public CMS fetch warning:', error);
+      }
+    }
+  };
+
+  inFlightPublicFetch = run().finally(() => {
+    inFlightPublicFetch = null;
+  });
+  return inFlightPublicFetch;
 }
 
 /**
@@ -426,11 +600,12 @@ export async function fetchPublishedCMSFromFirestore(): Promise<void> {
  */
 export async function fetchAllCMSFromFirestoreForAdmin(): Promise<void> {
   if (typeof window === 'undefined') return;
+  if (isFirestoreQuotaCooldownActive()) return;
 
   try {
     // 1. Categories
     try {
-      const snap = await getDocs(collection(db, 'categories'));
+      const snap = await getDocs(query(collection(db, 'categories'), limit(100)));
       if (!snap.empty) {
         const list: CategoryRecord[] = [];
         snap.forEach((d) => list.push(d.data() as CategoryRecord));
@@ -438,11 +613,12 @@ export async function fetchAllCMSFromFirestoreForAdmin(): Promise<void> {
       }
     } catch (e) {
       handleFirestoreError(e, OperationType.LIST, 'categories');
+      if (isQuotaExceededError(e)) return;
     }
 
     // 2. Exams
     try {
-      const snap = await getDocs(collection(db, 'exams'));
+      const snap = await getDocs(query(collection(db, 'exams'), limit(150)));
       if (!snap.empty) {
         const list: ExamRecord[] = [];
         snap.forEach((d) => list.push(d.data() as ExamRecord));
@@ -450,11 +626,12 @@ export async function fetchAllCMSFromFirestoreForAdmin(): Promise<void> {
       }
     } catch (e) {
       handleFirestoreError(e, OperationType.LIST, 'exams');
+      if (isQuotaExceededError(e)) return;
     }
 
     // 3. Papers (PYQ and CBT)
     try {
-      const snap = await getDocs(collection(db, 'papers'));
+      const snap = await getDocs(query(collection(db, 'papers'), limit(250)));
       if (!snap.empty) {
         const pyqList: PYQPaperRecord[] = [];
         const cbtList: CBTPaperRecord[] = [];
@@ -471,11 +648,12 @@ export async function fetchAllCMSFromFirestoreForAdmin(): Promise<void> {
       }
     } catch (e) {
       handleFirestoreError(e, OperationType.LIST, 'papers');
+      if (isQuotaExceededError(e)) return;
     }
 
     // 4. Questions
     try {
-      const snap = await getDocs(collection(db, 'questions'));
+      const snap = await getDocs(query(collection(db, 'questions'), limit(300)));
       if (!snap.empty) {
         const list: QuestionBankRecord[] = [];
         snap.forEach((d) => list.push(d.data() as QuestionBankRecord));
@@ -483,11 +661,12 @@ export async function fetchAllCMSFromFirestoreForAdmin(): Promise<void> {
       }
     } catch (e) {
       handleFirestoreError(e, OperationType.LIST, 'questions');
+      if (isQuotaExceededError(e)) return;
     }
 
     // 5. Mock Tests
     try {
-      const snap = await getDocs(collection(db, 'mockTests'));
+      const snap = await getDocs(query(collection(db, 'mockTests'), limit(150)));
       if (!snap.empty) {
         const list: MockTestRecord[] = [];
         snap.forEach((d) => list.push(d.data() as MockTestRecord));
@@ -495,6 +674,7 @@ export async function fetchAllCMSFromFirestoreForAdmin(): Promise<void> {
       }
     } catch (e) {
       handleFirestoreError(e, OperationType.LIST, 'mockTests');
+      if (isQuotaExceededError(e)) return;
     }
 
     // 6. Settings
@@ -505,11 +685,12 @@ export async function fetchAllCMSFromFirestoreForAdmin(): Promise<void> {
       }
     } catch (e) {
       handleFirestoreError(e, OperationType.GET, 'settings/platform');
+      if (isQuotaExceededError(e)) return;
     }
 
-    // 7. Audit Logs
+    // 7. Audit Logs (non-blocking: permission errors stay silent)
     try {
-      const snap = await getDocs(collection(db, 'auditLogs'));
+      const snap = await getDocs(query(collection(db, 'auditLogs'), limit(100)));
       if (!snap.empty) {
         const list: AuditLogEntry[] = [];
         snap.forEach((d) => list.push(d.data() as AuditLogEntry));
@@ -517,7 +698,11 @@ export async function fetchAllCMSFromFirestoreForAdmin(): Promise<void> {
         setCachedAuditLogs(list);
       }
     } catch (e) {
-      handleFirestoreError(e, OperationType.LIST, 'auditLogs');
+      if (isQuotaExceededError(e)) {
+        markFirestoreQuotaExceeded();
+        return;
+      }
+      console.warn('Non-blocking auditLogs fetch warning:', e);
     }
   } catch (error) {
     console.warn('Super Admin CMS fetch warning:', error);
@@ -564,6 +749,11 @@ export function reportFirestoreAdminError(
     error: errMsg,
     code,
   };
+  // Audit log writes are strictly non-blocking and must never surface admin error banners
+  if (collectionName === 'auditLogs' || collectionName.startsWith('auditLogs/')) {
+    console.warn(`[Firestore Audit Log Ignored] [${operation} ${collectionName}]`, errMsg);
+    return event;
+  }
   console.error(`[Firestore Super Admin Error] [${operation} ${collectionName}]`, error);
   latestAdminErrors = [event, ...latestAdminErrors].slice(0, 50);
   adminErrorListeners.forEach((l) => {
@@ -813,7 +1003,7 @@ export async function seedBundledContentToFirestore(actor: {
         summary: `Seeded ${seededCount} bundled demo catalog records into Firestore (${categoriesSeeded} categories, ${examsSeeded} exams, ${papersSeeded} papers, ${questionsSeeded} questions, ${mocksSeeded} mocks, ${settingsSeeded} settings)`,
       });
     } catch (logErr) {
-      reportFirestoreAdminError('CREATE', 'auditLogs', logErr);
+      console.warn('Non-blocking initial seed audit log skipped:', logErr);
     }
   }
 
@@ -1137,8 +1327,8 @@ export async function runCMSRescueSync(actor: {
       );
       rescuedLogs++;
     } catch (err) {
-      // Non-fatal if individual old log write is rejected
-      reportFirestoreAdminError('CREATE', `auditLogs/${safeId}`, err);
+      // Non-fatal & silent if individual old audit log write is rejected
+      console.warn(`Non-blocking audit log rescue skipped (${safeId}):`, err);
     }
   }
 
@@ -1163,7 +1353,7 @@ export async function runCMSRescueSync(actor: {
         summary: summaryText,
       });
     } catch (logErr) {
-      reportFirestoreAdminError('CREATE', 'auditLogs', logErr);
+      console.warn('Non-blocking rescue sync audit log skipped:', logErr);
     }
   } else {
     details.push(
@@ -1379,9 +1569,8 @@ export async function writeAuditLogToFirestore(
     const payload = cleanForFirestore(fullLog);
     await setDoc(doc(db, 'auditLogs', safeId), payload);
   } catch (err) {
-    handleFirestoreError(err, OperationType.CREATE, `auditLogs/${safeId}`);
-    reportFirestoreAdminError('CREATE', `auditLogs/${safeId}`, err);
-    throw err;
+    // Audit logs are best-effort and must never surface red admin banners or block save/publish
+    console.warn(`[Firestore Audit Log Skipped] auditLogs/${safeId}:`, err);
   }
 
   return fullLog;

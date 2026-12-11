@@ -56,6 +56,20 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
 
   const relatedExamsAndTools = [
     {
+      title: 'Online CBT Exam Simulator',
+      desc: 'Experience computer-based test navigation with 5-state palette, countdown timer, and complete answer review.',
+      route: 'cbt',
+      path: 'cbt',
+      tag: 'CBT Hub',
+    },
+    {
+      title: 'Free Mock Tests & Drills',
+      desc: 'Practice timed competitive exam mock tests and custom subject drills with instant scorecards.',
+      route: 'mock-tests',
+      path: 'mock-tests',
+      tag: 'Mock Hub',
+    },
+    {
       title: 'NEET OMR Sheet Guide',
       desc: '180-question compulsory medical entrance format with Physics, Chemistry, Botany, and Zoology sections.',
       route: 'neet-omr-sheet',

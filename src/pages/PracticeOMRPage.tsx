@@ -35,9 +35,13 @@ import { trackOMREvent } from '../utils/analytics';
 import { loadAppSettings, saveAppSettings } from '../utils/appSettings';
 import {
   MARKING_SCHEMES,
+  COMPLETED_ATTEMPTS_STORAGE_KEY,
+  acquireAttemptSubmitLock,
   computeRemainingSecondsFromDeadline,
   createAttemptId,
+  isAttemptCompletedAnywhere,
   isSessionResumable,
+  releaseAttemptSubmitLock,
 } from '../utils/practiceEngine';
 
 export interface ExamPreset {
@@ -195,9 +199,10 @@ interface PracticeOMRPageProps {
       markingCorrect?: number;
       markingWrong?: number;
       attemptId?: string;
+      allowEvaluateLater?: boolean;
       sections?: { name: string; startQ: number; endQ: number }[];
     }
-  ) => void;
+  ) => boolean | Promise<boolean> | void;
   showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
   isZenMode?: boolean;
   onToggleZenMode?: () => void;
@@ -207,7 +212,6 @@ interface PracticeOMRPageProps {
 }
 
 const PRACTICE_SESSION_STORAGE_KEY = 'omrwallah_practice_session_v1';
-const COMPLETED_ATTEMPTS_STORAGE_KEY = 'omrwallah_completed_attempt_ids';
 
 interface PersistedPracticeSession {
   attemptId: string;
@@ -471,6 +475,8 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
   });
   const [autoAdvance, setAutoAdvance] = useState<boolean>(() => loadAppSettings().autoAdvance);
   const [showZeroAnswerConfirm, setShowZeroAnswerConfirm] = useState<boolean>(false);
+  const [showClearConfirm, setShowClearConfirm] = useState<boolean>(false);
+  const [showMissingKeySubmitModal, setShowMissingKeySubmitModal] = useState<boolean>(false);
 
   const [showAnswerKeyModal, setShowAnswerKeyModal] = useState(false);
   const [showExamSelectorModal, setShowExamSelectorModal] = useState(false);
@@ -507,6 +513,27 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
   const [customMinInput, setCustomMinInput] = useState<string>('90');
   const sessionSubmittedRef = useRef<boolean>(false);
   const isSubmittingRef = useRef<boolean>(false);
+  const markedAnswersRef = useRef<Record<number, string>>(markedAnswers);
+  const tabOwnerTokenRef = useRef<string>(`tab_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
+
+  useEffect(() => {
+    markedAnswersRef.current = markedAnswers;
+  }, [markedAnswers]);
+
+  // Cross-tab synchronization: prevent duplicate submission if this attempt is submitted in another tab
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === COMPLETED_ATTEMPTS_STORAGE_KEY && isAttemptCompletedAnywhere(attemptId)) {
+        sessionSubmittedRef.current = true;
+        isSubmittingRef.current = true;
+        setTimerRunning(false);
+        showToast('This practice attempt was already submitted in another tab.', 'info');
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [attemptId, showToast]);
 
   const handleToggleAutoAdvance = () => {
     setAutoAdvance((prev) => {
@@ -838,55 +865,90 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
   }, []);
 
   const finalizeSubmission = useCallback(
-    (reason: 'manual' | 'timeout') => {
+    async (reason: 'manual' | 'timeout', options?: { allowEvaluateLater?: boolean }) => {
       if (isSubmittingRef.current || sessionSubmittedRef.current) return;
 
-      const missingKeyCount = questionsCount - configuredKeyCount;
-      if (configuredKeyCount === 0 || missingKeyCount > 0) {
+      if (isAttemptCompletedAnywhere(attemptId)) {
+        sessionSubmittedRef.current = true;
         setTimerRunning(false);
-        setShowAnswerKeyModal(true);
-        const prefix = reason === 'timeout' ? 'Time is up! ' : '';
-        showToast(
-          configuredKeyCount === 0
-            ? `${prefix}Answer Key is empty (${questionsCount} of ${questionsCount} answers missing). Please enter all ${questionsCount} official answers before generating your final scorecard.`
-            : `${prefix}Incomplete Answer Key: ${missingKeyCount} of ${questionsCount} answer${missingKeyCount === 1 ? '' : 's'} missing. Complete all ${questionsCount} answers to prevent a misleading score.`,
-          'error'
-        );
+        showToast('This practice attempt has already been submitted.', 'info');
+        return;
+      }
+
+      const missingKeyCount = questionsCount - configuredKeyCount;
+      const hasIncompleteKey = configuredKeyCount === 0 || missingKeyCount > 0;
+
+      // On manual submit with incomplete/empty key, ask cleanly WITHOUT silently stopping the timer!
+      if (reason === 'manual' && hasIncompleteKey && !options?.allowEvaluateLater) {
+        setShowZeroAnswerConfirm(false);
+        setShowMissingKeySubmitModal(true);
+        return;
+      }
+
+      // Cross-tab lock prevents duplicate submissions across multiple browser tabs
+      const tabOwner = tabOwnerTokenRef.current;
+      if (!acquireAttemptSubmitLock(attemptId, tabOwner)) {
+        showToast('Submission is already in progress in another tab.', 'info');
         return;
       }
 
       isSubmittingRef.current = true;
-      sessionSubmittedRef.current = true;
-      setTimerRunning(false);
       setShowZeroAnswerConfirm(false);
-      recordCompletedAttemptId(attemptId);
-      clearPersistedPracticeSession();
-
-      showToast(
-        reason === 'timeout'
-          ? 'Time is up! Submitting test automatically...'
-          : 'Test submitted! Generating your evaluated scorecard...',
-        reason === 'timeout' ? 'info' : 'success'
-      );
+      setShowMissingKeySubmitModal(false);
 
       const timeSpentSecs =
         reason === 'timeout'
           ? totalDurationSeconds
           : Math.max(0, totalDurationSeconds - secondsLeft);
 
-      onCompleteTest(markedAnswers, customAnswerKey, {
-        totalQuestions: questionsCount,
-        testName: examName,
-        timeTaken: formatTimer(timeSpentSecs),
-        markingCorrect,
-        markingWrong,
-        attemptId,
-        sections: practiceConfig.sections?.map((s) => ({
-          name: s.name,
-          startQ: s.startQuestion || s.startQ,
-          endQ: s.endQuestion || s.endQ,
-        })),
-      });
+      try {
+        // CRITICAL: Save result FIRST before marking attempt completed or clearing practice session!
+        const saveResult = await Promise.resolve(
+          onCompleteTest(markedAnswersRef.current, customAnswerKey, {
+            totalQuestions: questionsCount,
+            testName: examName,
+            timeTaken: formatTimer(timeSpentSecs),
+            markingCorrect,
+            markingWrong,
+            attemptId,
+            allowEvaluateLater: hasIncompleteKey,
+            sections: practiceConfig.sections?.map((s) => ({
+              name: s.name,
+              startQ: s.startQuestion || s.startQ,
+              endQ: s.endQuestion || s.endQ,
+            })),
+          })
+        );
+
+        if (saveResult === false) {
+          isSubmittingRef.current = false;
+          releaseAttemptSubmitLock(attemptId, tabOwner);
+          return;
+        }
+
+        // Only after confirmed result save: finalize attempt and clear in-progress practice session
+        sessionSubmittedRef.current = true;
+        setTimerRunning(false);
+        recordCompletedAttemptId(attemptId);
+        clearPersistedPracticeSession();
+        releaseAttemptSubmitLock(attemptId, tabOwner);
+
+        showToast(
+          hasIncompleteKey
+            ? reason === 'timeout'
+              ? 'Time is up! Your responses were saved — add an answer key on the scorecard to evaluate.'
+              : 'Responses saved! Add your official answer key anytime on the scorecard to calculate your score.'
+            : reason === 'timeout'
+              ? 'Time is up! Test submitted automatically.'
+              : 'Test submitted! Generating your evaluated scorecard...',
+          hasIncompleteKey || reason === 'timeout' ? 'info' : 'success'
+        );
+      } catch (err) {
+        console.error('Practice OMR submission failed:', err);
+        isSubmittingRef.current = false;
+        releaseAttemptSubmitLock(attemptId, tabOwner);
+        showToast('Could not save your attempt. Your marked bubbles are safe — please retry Submit.', 'error');
+      }
     },
     [
       attemptId,
@@ -894,7 +956,6 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
       customAnswerKey,
       examName,
       formatTimer,
-      markedAnswers,
       markingCorrect,
       markingWrong,
       onCompleteTest,
@@ -918,7 +979,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
       );
       setSecondsLeft(remaining);
       if (remaining <= 0) {
-        finalizeSubmission('timeout');
+        void finalizeSubmission('timeout', { allowEvaluateLater: true });
       }
     };
 
@@ -927,7 +988,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     return () => clearInterval(interval);
   }, [timerRunning, deadlineAt, totalDurationSeconds, finalizeSubmission]);
 
-  // Bubble click handler (auto-advances ONLY if persisted autoAdvance setting is enabled and newly marking an option)
+  // Bubble click handler (uses synchronous ref so Auto-Next ON/OFF is 100% deterministic under React 19 batching)
   const handleBubbleClick = useCallback(
     (qNum: number, option: string) => {
       if (!sessionTrackedRef.current) {
@@ -940,18 +1001,18 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
         });
       }
 
-      let didMarkNew = false;
-      setMarkedAnswers((prev) => {
-        const next = { ...prev };
-        if (next[qNum] === option) {
-          delete next[qNum];
-        } else {
-          next[qNum] = option;
-          didMarkNew = true;
-        }
-        return next;
-      });
+      const prevMarked = markedAnswersRef.current;
+      const wasSame = prevMarked[qNum] === option;
+      const nextMarked = { ...prevMarked };
+      if (wasSame) {
+        delete nextMarked[qNum];
+      } else {
+        nextMarked[qNum] = option;
+      }
+      markedAnswersRef.current = nextMarked;
+      setMarkedAnswers(nextMarked);
 
+      const didMarkNew = !wasSame;
       if (autoAdvance && didMarkNew && qNum < questionsCount) {
         setCurrentActiveQ(qNum + 1);
       } else {
@@ -1019,13 +1080,23 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
       return;
     }
 
-    finalizeSubmission('manual');
+    void finalizeSubmission('manual');
   };
 
   const handleClear = () => {
+    if (attemptedCount === 0 && reviewCount === 0) {
+      showToast('No bubbles are marked yet.', 'info');
+      return;
+    }
+    setShowClearConfirm(true);
+  };
+
+  const confirmClearAllBubbles = () => {
+    markedAnswersRef.current = {};
     setMarkedAnswers({});
     setMarkedForReview({});
     setCurrentActiveQ(1);
+    setShowClearConfirm(false);
     showToast('All marked bubbles and review flags cleared. Answer key and settings preserved.', 'info');
   };
 
@@ -1688,16 +1759,16 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
 
       </div>
 
-      {/* Fixed Bottom Quick-Answer & Question Control Dock (Always pinned at bottom of screen) */}
-      <div className="no-print fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2.5 sm:px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(15,23,42,0.08)]">
-        <div className="max-w-xl mx-auto flex items-center justify-between gap-1.5 sm:gap-3">
+      {/* Fixed Bottom Quick-Answer & Question Control Dock (Always pinned at bottom of screen, 320px-safe) */}
+      <div className="no-print fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 sm:px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(15,23,42,0.08)]">
+        <div className="max-w-xl mx-auto flex items-center justify-between gap-1 sm:gap-3">
           
           {/* Previous Question Button */}
           <button
             type="button"
             onClick={() => setCurrentActiveQ((p) => Math.max(1, p - 1))}
             disabled={currentActiveQ <= 1}
-            className="h-9 sm:h-10 px-2.5 sm:px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 disabled:opacity-35 cursor-pointer flex items-center justify-center gap-1 font-bold text-xs shrink-0 transition-colors active:scale-95"
+            className="min-h-[44px] min-w-[38px] sm:min-w-[44px] px-2 sm:px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 disabled:opacity-35 cursor-pointer flex items-center justify-center gap-1 font-bold text-xs shrink-0 transition-colors active:scale-95"
             title="Previous Question"
             aria-label="Previous Question"
           >
@@ -1706,11 +1777,11 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
           </button>
 
           {/* Center: Clickable Active Question Badge + Uniform A, B, C, D Bubbles */}
-          <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 min-w-0">
+          <div className="flex items-center justify-center gap-1 sm:gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setShowPalette((p) => !p)}
-              className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 rounded-xl text-center shrink-0 cursor-pointer transition-colors"
+              className="min-h-[44px] px-2 sm:px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 rounded-xl text-center shrink-0 cursor-pointer transition-colors flex flex-col items-center justify-center"
               title="Tap to open Question Palette & jump to any question"
             >
               <span className="text-[11px] sm:text-xs font-black text-[#1E1B4B] block leading-tight whitespace-nowrap">
@@ -1721,8 +1792,8 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
               </span>
             </button>
 
-            {/* Uniform Option Bubbles */}
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Uniform Option Bubbles (>=44px tap targets on >=360px, 38px compact on 320px to prevent overflow) */}
+            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
               {activeOptionLabels.map((opt) => {
                 const isSelected = markedAnswers[currentActiveQ] === opt;
                 return (
@@ -1732,13 +1803,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
                     onClick={() => {
                       handleBubbleClick(currentActiveQ, opt);
                     }}
-                    style={{
-                      width: '38px',
-                      height: '38px',
-                      minWidth: '38px',
-                      minHeight: '38px',
-                    }}
-                    className={`rounded-full font-black text-xs sm:text-sm flex items-center justify-center transition-all cursor-pointer shrink-0 select-none ${
+                    className={`w-9 h-11 min-[360px]:w-11 min-[360px]:h-11 rounded-full font-black text-xs sm:text-sm flex items-center justify-center transition-all cursor-pointer shrink-0 select-none ${
                       isSelected
                         ? 'bg-[#1E1B4B] text-white border-2 border-[#C2410C] shadow-sm'
                         : 'bg-white text-slate-800 border-2 border-slate-300 hover:border-[#1E1B4B] hover:text-[#1E1B4B] active:scale-95'
@@ -1755,7 +1820,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
             <button
               type="button"
               onClick={() => toggleReviewFlag(currentActiveQ)}
-              className={`hidden xs:flex w-9 h-9 rounded-xl border items-center justify-center shrink-0 cursor-pointer transition-colors ${
+              className={`hidden sm:flex w-11 h-11 rounded-xl border items-center justify-center shrink-0 cursor-pointer transition-colors ${
                 markedForReview[currentActiveQ]
                   ? 'bg-purple-600 text-white border-purple-500'
                   : 'bg-slate-100 text-slate-500 border-slate-200 hover:text-purple-700'
@@ -1775,7 +1840,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
             type="button"
             onClick={() => setCurrentActiveQ((p) => Math.min(questionsCount, p + 1))}
             disabled={currentActiveQ >= questionsCount}
-            className="h-9 sm:h-10 px-2.5 sm:px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 disabled:opacity-35 cursor-pointer flex items-center justify-center gap-1 font-bold text-xs shrink-0 transition-colors active:scale-95"
+            className="min-h-[44px] min-w-[38px] sm:min-w-[44px] px-2 sm:px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 disabled:opacity-35 cursor-pointer flex items-center justify-center gap-1 font-bold text-xs shrink-0 transition-colors active:scale-95"
             title="Next Question"
             aria-label="Next Question"
           >
@@ -2121,10 +2186,120 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => finalizeSubmission('manual')}
+                onClick={() => void finalizeSubmission('manual')}
                 className="px-4 py-2 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-xs rounded-xl cursor-pointer"
               >
                 Submit Anyway (0 Answered)
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Clear All Bubbles Confirmation Modal (Preserves Answer Key & Settings) */}
+      {showClearConfirm && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="clear-bubbles-confirm-title"
+        >
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                <RotateCcw className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h3
+                  id="clear-bubbles-confirm-title"
+                  className="font-extrabold text-base text-slate-900"
+                >
+                  Clear All Marked Bubbles?
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  This will erase your <strong>{attemptedCount}</strong> darkened bubble
+                  {attemptedCount === 1 ? '' : 's'} and <strong>{reviewCount}</strong> review flag
+                  {reviewCount === 1 ? '' : 's'}. Your configured Answer Key (
+                  <strong>
+                    {configuredKeyCount}/{questionsCount}
+                  </strong>
+                  ) and timer settings will be preserved.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowClearConfirm(false)}
+                className="px-4 py-2.5 min-h-[44px] bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmClearAllBubbles}
+                className="px-4 py-2.5 min-h-[44px] bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl cursor-pointer"
+              >
+                Clear All Bubbles
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Incomplete / Empty Answer Key Submit Modal (Timer keeps running — supports Evaluate Later!) */}
+      {showMissingKeySubmitModal && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="missing-key-submit-title"
+        >
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                <Key className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h3
+                  id="missing-key-submit-title"
+                  className="font-extrabold text-base text-slate-900"
+                >
+                  {configuredKeyCount === 0
+                    ? 'Submit Without an Answer Key?'
+                    : `Answer Key Incomplete (${configuredKeyCount}/${questionsCount})`}
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {configuredKeyCount === 0
+                    ? 'You can submit now to safely save all marked bubbles and enter the official answer key later on the scorecard, or enter the answer key before submitting.'
+                    : `${questionsCount - configuredKeyCount} of ${questionsCount} answers are not set in your key. You can submit now and complete evaluation later, or fill in the remaining key answers first.`}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowMissingKeySubmitModal(false)}
+                className="px-3.5 py-2.5 min-h-[44px] bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl cursor-pointer"
+              >
+                Return to Test
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowMissingKeySubmitModal(false);
+                  setShowAnswerKeyModal(true);
+                }}
+                className="px-3.5 py-2.5 min-h-[44px] bg-indigo-50 hover:bg-indigo-100 text-[#1E1B4B] border border-indigo-200 font-bold text-xs rounded-xl cursor-pointer"
+              >
+                Enter Answer Key
+              </button>
+              <button
+                type="button"
+                onClick={() => void finalizeSubmission('manual', { allowEvaluateLater: true })}
+                className="px-3.5 py-2.5 min-h-[44px] bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-xs rounded-xl cursor-pointer"
+              >
+                Submit &amp; Evaluate Later
               </button>
             </div>
           </div>

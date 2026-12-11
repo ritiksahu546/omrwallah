@@ -26,6 +26,10 @@ import {
   UnifiedAttemptResult,
 } from '../../types/pyq';
 import {
+  acquireAttemptSubmitLock,
+  releaseAttemptSubmitLock,
+} from '../../utils/practiceEngine';
+import {
   clearActivePYQSession,
   getCompletedPYQAttemptIds,
   getPublishedPYQPaperBySlug,
@@ -45,6 +49,14 @@ import { trackOMREvent } from '../../utils/analytics';
 import { PYQResultView } from './PYQResultView';
 import { useOptionalAuth } from '../../context/AuthContext';
 import { resolveOwnerScope } from '../../services/studentWorkspaceService';
+import {
+  applyServerEvaluationToUnifiedResult,
+  isCompetitiveServerOnlyPaper,
+  isPaperEligibleForServerScoring,
+  requestServerSideScoring,
+  requestStartServerAttempt,
+} from '../../services/omrFirebaseService';
+import { auth } from '../../lib/firebase';
 
 const LazyPdfViewer = lazy(() => import('../../components/pyq/LazyPdfViewer'));
 
@@ -130,45 +142,86 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
   const hasStartedTrackingRef = useRef(false);
 
   const startFreshSessionForPaper = useCallback((paper: PYQPaperRecord) => {
+    const activateSession = (newAttemptId: string, now: number, deadline: number) => {
+      isSubmittingRef.current = false;
+      setPendingResumeSession(null);
+      setAttemptId(newAttemptId);
+      setStartedAtMs(now);
+      setDeadlineAtMs(deadline);
+      setRemainingSeconds(Math.max(1, Math.ceil((deadline - Date.now()) / 1000)));
+      setAnswers({});
+      setCurrentQuestion(1);
+      setActiveSectionId('all');
+      setPdfPage(1);
+      setPdfZoom(1);
+      setFinalResult(null);
+      setSessionPhase('active');
+
+      // Clear any stale checkpoint — do NOT write an empty 0-answer session to storage.
+      // A resumable checkpoint is only created once the student marks at least one answer.
+      if (paper.id && !paper.id.startsWith('local-pdf-')) {
+        clearActivePYQSession(paper.id, ownerScope);
+        if (ownerScope !== 'guest') {
+          clearActivePYQSession(paper.id, 'guest');
+        }
+      }
+
+      if (!hasStartedTrackingRef.current) {
+        hasStartedTrackingRef.current = true;
+        trackOMREvent('pyq_started', {
+          exam_id: paper.examId,
+          exam_category: paper.categoryId,
+          paper_id: paper.id,
+          paper_type: paper.paperType,
+          exam_mode: paper.examMode,
+          question_count: paper.totalQuestions,
+        });
+      }
+    };
+
+    if (isCompetitiveServerOnlyPaper(paper)) {
+      if (!auth.currentUser) {
+        showToast(
+          'Please sign in to start this competitive exam with server-authorized scoring.',
+          'error'
+        );
+        return;
+      }
+      void (async () => {
+        try {
+          const idToken = await auth.currentUser?.getIdToken();
+          if (!idToken) {
+            showToast('Authentication required to start this competitive exam.', 'error');
+            return;
+          }
+          const startRes = await requestStartServerAttempt(idToken, {
+            paperId: paper.id,
+            mode: 'pyq',
+          });
+          if (!startRes.ok || !startRes.attemptId) {
+            showToast(
+              startRes.error || 'Could not authorize a new competitive exam attempt.',
+              'error'
+            );
+            return;
+          }
+          const startedAt = startRes.startedAt ? Date.parse(startRes.startedAt) : Date.now();
+          const deadline = startRes.deadlineAt
+            ? Date.parse(startRes.deadlineAt)
+            : startedAt + paper.durationMinutes * 60 * 1000;
+          activateSession(startRes.attemptId, startedAt, deadline);
+        } catch {
+          showToast('Failed to start server-authorized exam attempt.', 'error');
+        }
+      })();
+      return;
+    }
+
     const now = Date.now();
     const newAttemptId = generateAttemptId(paper.id);
     const deadline = now + paper.durationMinutes * 60 * 1000;
-
-    isSubmittingRef.current = false;
-    setPendingResumeSession(null);
-    setAttemptId(newAttemptId);
-    setStartedAtMs(now);
-    setDeadlineAtMs(deadline);
-    setRemainingSeconds(paper.durationMinutes * 60);
-    setAnswers({});
-    setCurrentQuestion(1);
-    setActiveSectionId('all');
-    setPdfPage(1);
-    setPdfZoom(1);
-    setFinalResult(null);
-    setSessionPhase('active');
-
-    // Clear any stale checkpoint — do NOT write an empty 0-answer session to storage.
-    // A resumable checkpoint is only created once the student marks at least one answer.
-    if (paper.id && !paper.id.startsWith('local-pdf-')) {
-      clearActivePYQSession(paper.id, ownerScope);
-      if (ownerScope !== 'guest') {
-        clearActivePYQSession(paper.id, 'guest');
-      }
-    }
-
-    if (!hasStartedTrackingRef.current) {
-      hasStartedTrackingRef.current = true;
-      trackOMREvent('pyq_started', {
-        exam_id: paper.examId,
-        exam_category: paper.categoryId,
-        paper_id: paper.id,
-        paper_type: paper.paperType,
-        exam_mode: paper.examMode,
-        question_count: paper.totalQuestions,
-      });
-    }
-  }, [ownerScope]);
+    activateSession(newAttemptId, now, deadline);
+  }, [ownerScope, showToast]);
 
   const finalizeSubmission = useCallback(
     (
@@ -188,6 +241,11 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
       if (!targetPaper || !targetAttemptId) return;
       if (isSubmittingRef.current) return;
       if (getCompletedPYQAttemptIds(ownerScope).includes(targetAttemptId)) return;
+      const lockOwner = `pyq_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      if (!acquireAttemptSubmitLock(targetAttemptId, lockOwner)) {
+        showToast('This PYQ attempt is already being submitted in another tab.', 'info');
+        return;
+      }
 
       isSubmittingRef.current = true;
       setShowSubmitModal(false);
@@ -210,44 +268,130 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
         isLocalStudentPdf: targetPaper.id.startsWith('local-pdf-'),
       });
 
-      saveUnifiedPYQResult(evaluated, ownerScope);
-      markPYQAttemptCompleted(targetAttemptId, ownerScope);
-      clearActivePYQSession(targetPaper.id, ownerScope);
-      if (ownerScope !== 'guest') {
-        clearActivePYQSession(targetPaper.id, 'guest');
+      const stringAnswers: Record<string, string> = {};
+      for (const [qKey, val] of Object.entries(targetAnswers || {})) {
+        if (val) stringAnswers[String(qKey)] = String(val);
       }
 
-      try {
-        localStorage.setItem(`omrwallah_last_active_result_${ownerScope}`, evaluated.attemptId);
-      } catch {
-        // ignore storage quota errors
+      const persistAndFinish = (finalAttempt: UnifiedAttemptResult) => {
+        saveUnifiedPYQResult(finalAttempt, ownerScope);
+        markPYQAttemptCompleted(targetAttemptId, ownerScope);
+        clearActivePYQSession(targetPaper.id, ownerScope);
+        if (ownerScope !== 'guest') {
+          clearActivePYQSession(targetPaper.id, 'guest');
+        }
+        releaseAttemptSubmitLock(targetAttemptId, lockOwner);
+
+        try {
+          localStorage.setItem(`omrwallah_last_active_result_${ownerScope}`, finalAttempt.attemptId);
+        } catch {
+          // ignore storage quota errors
+        }
+
+        onRecordTestResult(unifiedResultToTestResult(finalAttempt));
+
+        trackOMREvent('pyq_completed', {
+          exam_id: targetPaper.examId,
+          exam_category: targetPaper.categoryId,
+          paper_id: targetPaper.id,
+          paper_type: targetPaper.paperType,
+          exam_mode: targetPaper.examMode,
+          question_count: targetPaper.totalQuestions,
+          score_percentage: finalAttempt.percentage,
+          duration_seconds: elapsedSec,
+          attempt_id: targetAttemptId,
+        });
+
+        setPendingResumeSession(null);
+        setAttemptId('');
+        setFinalResult(finalAttempt);
+        setSessionPhase('result');
+        showToast(
+          reason === 'auto_timer'
+            ? 'Time expired. Your OMR sheet was automatically submitted.'
+            : finalAttempt.verifiedByServer
+            ? 'Test submitted with server-verified scoring.'
+            : 'Test submitted and scorecard generated.',
+          'success'
+        );
+        onNavigate(`results?attempt=${encodeURIComponent(finalAttempt.attemptId)}`);
+      };
+
+      const isLockedCompetitive = isCompetitiveServerOnlyPaper(targetPaper);
+      const canRequestServerScoring =
+        isPaperEligibleForServerScoring(targetPaper) && Boolean(auth.currentUser);
+
+      if (isLockedCompetitive) {
+        if (!auth.currentUser) {
+          releaseAttemptSubmitLock(targetAttemptId, lockOwner);
+          isSubmittingRef.current = false;
+          showToast(
+            'Please sign in to submit this competitive exam for server-verified scoring.',
+            'error'
+          );
+          return;
+        }
+        void (async () => {
+          try {
+            const idToken = await auth.currentUser?.getIdToken();
+            const serverRes = idToken
+              ? await requestServerSideScoring(idToken, {
+                  paperId: targetPaper.id,
+                  attemptId: targetAttemptId,
+                  answers: stringAnswers,
+                  timeTakenSeconds: elapsedSec,
+                })
+              : null;
+            const merged = applyServerEvaluationToUnifiedResult(
+              { ...evaluated, questionReviews: [] },
+              serverRes
+            );
+            if (!merged.verifiedByServer) {
+              showToast(
+                serverRes?.error ||
+                  'Server-verified scoring is temporarily unavailable. Saved as unverified practice copy.',
+                'info'
+              );
+            }
+            persistAndFinish(merged);
+          } catch {
+            persistAndFinish({
+              ...evaluated,
+              questionReviews: [],
+              verifiedByServer: false,
+              scoringSource: 'client_practice',
+            });
+          }
+        })();
+        return;
       }
 
-      onRecordTestResult(unifiedResultToTestResult(evaluated));
+      // Free practice (guest or signed-in): instant client scorecard (verifiedByServer: false)
+      persistAndFinish(evaluated);
 
-      trackOMREvent('pyq_completed', {
-        exam_id: targetPaper.examId,
-        exam_category: targetPaper.categoryId,
-        paper_id: targetPaper.id,
-        paper_type: targetPaper.paperType,
-        exam_mode: targetPaper.examMode,
-        question_count: targetPaper.totalQuestions,
-        score_percentage: evaluated.percentage,
-        duration_seconds: elapsedSec,
-        attempt_id: targetAttemptId,
-      });
-
-      setPendingResumeSession(null);
-      setAttemptId('');
-      setFinalResult(evaluated);
-      setSessionPhase('result');
-      showToast(
-        reason === 'auto_timer'
-          ? 'Time expired. Your OMR sheet was automatically submitted.'
-          : 'Test submitted and scorecard generated.',
-        'success'
-      );
-      onNavigate(`results?attempt=${encodeURIComponent(evaluated.attemptId)}`);
+      // For signed-in users on eligible published papers, opportunistically verify on server
+      if (canRequestServerScoring && auth.currentUser) {
+        void (async () => {
+          try {
+            const idToken = await auth.currentUser?.getIdToken();
+            if (!idToken) return;
+            const serverRes = await requestServerSideScoring(idToken, {
+              paperId: targetPaper.id,
+              attemptId: targetAttemptId,
+              answers: stringAnswers,
+              timeTakenSeconds: elapsedSec,
+            });
+            if (serverRes.ok && serverRes.verifiedByServer === true && serverRes.evaluationId) {
+              const verified = applyServerEvaluationToUnifiedResult(evaluated, serverRes);
+              saveUnifiedPYQResult(verified, ownerScope);
+              setFinalResult(verified);
+              onRecordTestResult(unifiedResultToTestResult(verified));
+            }
+          } catch {
+            // Keep verifiedByServer: false client practice scorecard intact
+          }
+        })();
+      }
     },
     [activePaper, attemptId, startedAtMs, answers, onRecordTestResult, onNavigate, showToast, ownerScope]
   );
@@ -827,7 +971,13 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Optional Answer Key for Instant Scoring (format: <code>1:A, 2:B|C, 3:DROPPED</code>)
+                  Optional Answer Key for Instant Scoring (format:{' '}
+                  <code>
+                    {localOptionsCount === 5
+                      ? '1:A, 2:E, 3:A|E, 4:ALL, 5:DELETED'
+                      : '1:A, 2:B|C, 3:ALL, 4:DROPPED'}
+                  </code>
+                  )
                 </label>
                 <textarea
                   rows={3}
@@ -955,30 +1105,47 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
                 </span>
               </div>
 
-              <div className="flex items-center gap-2 sm:gap-2.5 flex-1 justify-center">
-                {activePaper.optionLabels.map((opt) => {
-                  const selected = marked === opt;
-                  return (
-                    <button
-                      key={opt}
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleSelectOption(qNo, opt);
-                      }}
-                      aria-label={`Question ${qNo} Option ${opt}`}
-                      aria-pressed={selected}
-                      className={`w-9 h-9 sm:w-8 sm:h-8 rounded-full text-xs font-bold border-2 transition-all flex items-center justify-center cursor-pointer ${
-                        selected
-                          ? 'bg-[#1E1B4B] border-[#1E1B4B] text-white shadow-sm scale-105'
-                          : 'bg-white border-slate-300 text-slate-700 hover:border-[#1E1B4B] hover:text-[#1E1B4B]'
-                      }`}
-                    >
-                      {opt}
-                    </button>
-                  );
-                })}
-              </div>
+              {(() => {
+                const effectiveOptionLabels =
+                  activePaper.optionLabels && activePaper.optionLabels.length >= 4
+                    ? activePaper.optionLabels
+                    : activePaper.optionsCount === 5
+                    ? ['A', 'B', 'C', 'D', 'E']
+                    : ['A', 'B', 'C', 'D'];
+                const isFiveOption = effectiveOptionLabels.length >= 5;
+                return (
+                  <div
+                    className={`flex items-center flex-1 justify-center ${
+                      isFiveOption ? 'gap-1.5 sm:gap-2' : 'gap-2 sm:gap-2.5'
+                    }`}
+                  >
+                    {effectiveOptionLabels.map((opt) => {
+                      const selected = marked === opt;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleSelectOption(qNo, opt);
+                          }}
+                          aria-label={`Question ${qNo} Option ${opt}`}
+                          aria-pressed={selected}
+                          className={`${
+                            isFiveOption ? 'w-8 h-8' : 'w-9 h-9 sm:w-8 sm:h-8'
+                          } rounded-full text-xs font-bold border-2 transition-all flex items-center justify-center cursor-pointer ${
+                            selected
+                              ? 'bg-[#1E1B4B] border-[#1E1B4B] text-white shadow-sm scale-105'
+                              : 'bg-white border-slate-300 text-slate-700 hover:border-[#1E1B4B] hover:text-[#1E1B4B]'
+                          }`}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
 
               <button
                 type="button"

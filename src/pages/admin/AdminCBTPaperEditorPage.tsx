@@ -210,6 +210,8 @@ export const AdminCBTPaperEditorPage: React.FC<AdminCBTPaperEditorPageProps> = (
     optCHi: '',
     optDEn: '',
     optDHi: '',
+    optEEn: '',
+    optEHi: '',
     correctAnswers: ['A'] as string[],
     explanationEn: '',
     explanationHi: '',
@@ -396,14 +398,17 @@ export const AdminCBTPaperEditorPage: React.FC<AdminCBTPaperEditorPageProps> = (
             { label: 'B', textEn: manualQ.optBEn.trim(), textHi: manualQ.optBHi.trim() },
             { label: 'C', textEn: manualQ.optCEn.trim(), textHi: manualQ.optCHi.trim() },
             { label: 'D', textEn: manualQ.optDEn.trim(), textHi: manualQ.optDHi.trim() },
+            { label: 'E', textEn: manualQ.optEEn.trim(), textHi: manualQ.optEHi.trim() },
           ].filter((o) => o.textEn || o.textHi);
 
     if (opts.length < 2) {
       showToast('Enter at least 2 options.', 'error');
       return;
     }
-    if (manualQ.correctAnswers.length === 0) {
-      showToast('Select at least one correct answer.', 'error');
+    const validOptLabels = new Set(opts.map((o) => o.label));
+    const filteredCorrect = manualQ.correctAnswers.filter((a) => validOptLabels.has(a));
+    if (filteredCorrect.length === 0) {
+      showToast('Select at least one valid correct answer from the entered options.', 'error');
       return;
     }
 
@@ -418,7 +423,7 @@ export const AdminCBTPaperEditorPage: React.FC<AdminCBTPaperEditorPageProps> = (
       questionHi: manualQ.questionHi.trim(),
       questionType: manualQ.questionType,
       options: opts,
-      correctAnswers: [...manualQ.correctAnswers],
+      correctAnswers: filteredCorrect,
       isDropped: false,
       explanationEn: manualQ.explanationEn.trim(),
       explanationHi: manualQ.explanationHi.trim(),
@@ -448,6 +453,8 @@ export const AdminCBTPaperEditorPage: React.FC<AdminCBTPaperEditorPageProps> = (
       optCHi: '',
       optDEn: '',
       optDHi: '',
+      optEEn: '',
+      optEHi: '',
       correctAnswers: ['A'],
       explanationEn: '',
       explanationHi: '',
@@ -1306,24 +1313,66 @@ export const AdminCBTPaperEditorPage: React.FC<AdminCBTPaperEditorPageProps> = (
                       ['B', 'optBEn', 'optBHi'],
                       ['C', 'optCEn', 'optCHi'],
                       ['D', 'optDEn', 'optDHi'],
+                      ['E', 'optEEn', 'optEHi'],
                     ] as const
                   ).map(([lbl, enKey, hiKey]) => (
-                    <div key={lbl} className="flex gap-1.5">
-                      <span className="px-2 py-1.5 rounded bg-slate-200 text-xs font-bold">
+                    <div
+                      key={lbl}
+                      className={`flex gap-1.5 ${lbl === 'E' ? 'sm:col-span-2' : ''}`}
+                    >
+                      <span className="px-2 py-1.5 rounded bg-slate-200 text-xs font-bold shrink-0">
                         {lbl}
                       </span>
                       <input
                         type="text"
                         value={(manualQ as any)[enKey]}
-                        onChange={(e) => setManualQ({ ...manualQ, [enKey]: e.target.value })}
-                        placeholder={`Option ${lbl} (EN)`}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setManualQ((prev) => {
+                            const next = { ...prev, [enKey]: val };
+                            if (
+                              lbl === 'E' &&
+                              !val.trim() &&
+                              !prev.optEHi.trim() &&
+                              prev.correctAnswers.includes('E')
+                            ) {
+                              const pruned = prev.correctAnswers.filter((a) => a !== 'E');
+                              next.correctAnswers = pruned.length > 0 ? pruned : ['A'];
+                            }
+                            return next;
+                          });
+                        }}
+                        placeholder={
+                          lbl === 'E'
+                            ? 'Option E (EN — Optional, e.g. None of the above)'
+                            : `Option ${lbl} (EN)`
+                        }
                         className="w-1/2 px-2 py-1.5 text-xs rounded-lg border border-slate-200 bg-white"
                       />
                       <input
                         type="text"
                         value={(manualQ as any)[hiKey]}
-                        onChange={(e) => setManualQ({ ...manualQ, [hiKey]: e.target.value })}
-                        placeholder={`Option ${lbl} (HI)`}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setManualQ((prev) => {
+                            const next = { ...prev, [hiKey]: val };
+                            if (
+                              lbl === 'E' &&
+                              !val.trim() &&
+                              !prev.optEEn.trim() &&
+                              prev.correctAnswers.includes('E')
+                            ) {
+                              const pruned = prev.correctAnswers.filter((a) => a !== 'E');
+                              next.correctAnswers = pruned.length > 0 ? pruned : ['A'];
+                            }
+                            return next;
+                          });
+                        }}
+                        placeholder={
+                          lbl === 'E'
+                            ? 'विकल्प E (HI — वैकल्पिक, जैसे: उपर्युक्त में से कोई नहीं)'
+                            : `Option ${lbl} (HI)`
+                        }
                         className="w-1/2 px-2 py-1.5 text-xs rounded-lg border border-slate-200 bg-white"
                       />
                     </div>
@@ -1333,36 +1382,39 @@ export const AdminCBTPaperEditorPage: React.FC<AdminCBTPaperEditorPageProps> = (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-bold text-slate-700">Correct Answer:</span>
-                  {(manualQ.questionType === 'true_false' ? ['A', 'B'] : ['A', 'B', 'C', 'D']).map(
-                    (lbl) => {
-                      const active = manualQ.correctAnswers.includes(lbl);
-                      return (
-                        <button
-                          key={lbl}
-                          type="button"
-                          onClick={() => {
-                            if (manualQ.questionType === 'multiple_correct') {
-                              setManualQ({
-                                ...manualQ,
-                                correctAnswers: active
-                                  ? manualQ.correctAnswers.filter((x) => x !== lbl)
-                                  : [...manualQ.correctAnswers, lbl].sort(),
-                              });
-                            } else {
-                              setManualQ({ ...manualQ, correctAnswers: [lbl] });
-                            }
-                          }}
-                          className={`px-2.5 py-1 rounded text-xs font-bold border ${
-                            active
-                              ? 'bg-emerald-600 text-white border-emerald-600'
-                              : 'bg-white text-slate-700 border-slate-300'
-                          }`}
-                        >
-                          {lbl}
-                        </button>
-                      );
-                    }
-                  )}
+                  {(manualQ.questionType === 'true_false'
+                    ? ['A', 'B']
+                    : manualQ.optEEn.trim() || manualQ.optEHi.trim()
+                    ? ['A', 'B', 'C', 'D', 'E']
+                    : ['A', 'B', 'C', 'D']
+                  ).map((lbl) => {
+                    const active = manualQ.correctAnswers.includes(lbl);
+                    return (
+                      <button
+                        key={lbl}
+                        type="button"
+                        onClick={() => {
+                          if (manualQ.questionType === 'multiple_correct') {
+                            setManualQ({
+                              ...manualQ,
+                              correctAnswers: active
+                                ? manualQ.correctAnswers.filter((x) => x !== lbl)
+                                : [...manualQ.correctAnswers, lbl].sort(),
+                            });
+                          } else {
+                            setManualQ({ ...manualQ, correctAnswers: [lbl] });
+                          }
+                        }}
+                        className={`px-2.5 py-1 rounded text-xs font-bold border ${
+                          active
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : 'bg-white text-slate-700 border-slate-300'
+                        }`}
+                      >
+                        {lbl}
+                      </button>
+                    );
+                  })}
                 </div>
                 <button
                   type="button"

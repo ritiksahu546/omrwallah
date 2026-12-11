@@ -56,6 +56,20 @@ export const CuetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
 
   const relatedExamsAndTools = [
     {
+      title: 'Online CBT Exam Simulator',
+      desc: 'Prepare for NTA computer-based testing with our bilingual CBT interface, timer, and instant solutions review.',
+      route: 'cbt',
+      path: 'cbt',
+      tag: 'CBT Hub',
+    },
+    {
+      title: 'Free Mock Tests & Custom Builder',
+      desc: 'Run timed domain drills and custom mock tests with automated accuracy tracking.',
+      route: 'mock-tests',
+      path: 'mock-tests',
+      tag: 'Mock Hub',
+    },
+    {
       title: 'NEET OMR Sheet Guide',
       desc: '180-question compulsory medical entrance format with Physics, Chemistry, Botany, and Zoology sections.',
       route: 'neet-omr-sheet',

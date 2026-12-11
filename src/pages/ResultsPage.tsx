@@ -122,20 +122,18 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
     if (!localResult) return;
 
     const cleanKey: Record<number, string> = {};
-    const missingQuestions: number[] = [];
+    let configuredCount = 0;
     for (let q = 1; q <= localResult.totalQuestions; q++) {
       const val = newKey[q]?.trim().toUpperCase();
       if (val && ['A', 'B', 'C', 'D', 'E'].includes(val)) {
         cleanKey[q] = val;
-      } else {
-        missingQuestions.push(q);
+        configuredCount++;
       }
     }
 
-    if (missingQuestions.length > 0) {
-      const missingCount = missingQuestions.length;
+    if (configuredCount === 0) {
       showToast?.(
-        `Incomplete Answer Key: ${missingCount} of ${localResult.totalQuestions} answer${missingCount === 1 ? '' : 's'} missing. Complete all ${localResult.totalQuestions} answers to prevent a misleading score.`,
+        'Please enter at least one answer in the Answer Key to evaluate your responses.',
         'error'
       );
       return;
@@ -157,6 +155,8 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
       sections: sectionRanges,
     });
 
+    const isStillPending = configuredCount < localResult.totalQuestions;
+
     const updatedResult: TestResult = {
       ...localResult,
       correct: evaluated.correct,
@@ -171,13 +171,20 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
       percentage: evaluated.percentage,
       answerKey: cleanKey,
       sectionPerformance: evaluated.sectionPerformance,
+      evaluationPending: isStillPending,
+      evaluatedQuestionsCount: configuredCount,
     };
 
     setLocalResult(updatedResult);
     onUpdateResult?.(updatedResult);
 
     if (showToast) {
-      showToast('Scorecard and section breakdown recalculated with updated Answer Key!', 'success');
+      showToast(
+        isStillPending
+          ? `Partial evaluation saved (${configuredCount}/${localResult.totalQuestions} keyed). Add remaining answers anytime for full score.`
+          : 'Scorecard and section breakdown recalculated with complete Answer Key!',
+        'success'
+      );
     }
   };
 
@@ -188,20 +195,41 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
       studentAns?: string;
       correctAns?: string;
       isSkipped: boolean;
+      isPendingKey: boolean;
       isCorrect: boolean;
     }[] = [];
 
+    const reviewByQ = new Map<number, NonNullable<TestResult['questionReviews']>[number]>(
+      (localResult.questionReviews || []).map((rev) => [rev.questionNo, rev])
+    );
+
     for (let qNum = 1; qNum <= localResult.totalQuestions; qNum++) {
+      const review = reviewByQ.get(qNum);
       const studentAns = localResult.answers[qNum];
       const correctAns = localResult.answerKey[qNum];
-      const isSkipped = !studentAns || !correctAns;
-      const isCorrect = !isSkipped && studentAns === correctAns;
+      const isDropped = Boolean(review?.isDropped || correctAns?.toUpperCase() === 'DROP');
+      const isSkipped = !studentAns && !isDropped;
+      const isPendingKey = Boolean(studentAns) && !correctAns && !isDropped;
+      const isCorrect = review
+        ? review.status === 'correct' || review.status === 'dropped'
+        : isDropped
+        ? true
+        : !isSkipped &&
+          !isPendingKey &&
+          (() => {
+            const normStudent = String(studentAns || '').trim().toUpperCase();
+            const accepted = String(correctAns || '')
+              .split(/[|/,]+/)
+              .map((t) => t.trim().toUpperCase())
+              .filter(Boolean);
+            return accepted.includes(normStudent);
+          })();
 
       if (filterMode === 'correct' && !isCorrect) continue;
-      if (filterMode === 'wrong' && (isCorrect || isSkipped)) continue;
+      if (filterMode === 'wrong' && (isCorrect || isSkipped || isPendingKey)) continue;
       if (filterMode === 'skipped' && !isSkipped) continue;
 
-      rows.push({ qNum, studentAns, correctAns, isSkipped, isCorrect });
+      rows.push({ qNum, studentAns, correctAns, isSkipped, isPendingKey, isCorrect });
     }
     return rows;
   }, [localResult, filterMode]);
@@ -354,13 +382,46 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
         </div>
       )}
 
+      {/* Pending Answer Key Evaluation Banner (when student practiced without full answer key) */}
+      {(localResult.evaluationPending ||
+        Object.keys(localResult.answerKey || {}).length < localResult.totalQuestions) && (
+        <div className="ow-card border-amber-300 bg-amber-50/90 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1 min-w-0">
+            <div className="inline-flex items-center gap-1.5 text-amber-800 text-xs font-extrabold uppercase tracking-wide">
+              <Key className="w-4 h-4 shrink-0" />
+              <span>
+                Answer Key Pending ({Object.keys(localResult.answerKey || {}).length}/
+                {localResult.totalQuestions} Keyed)
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-amber-950 leading-relaxed">
+              Your {localResult.attempted} marked OMR responses are safely saved. Enter the official
+              answer key whenever you are ready to calculate your final score and accuracy.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowKeyModal(true)}
+            className="px-4 py-2.5 min-h-[44px] bg-[#1E1B4B] hover:bg-[#312E81] text-white text-xs font-extrabold rounded-xl inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+          >
+            <Key className="w-4 h-4" />
+            <span>Add Answer Key &amp; Evaluate</span>
+          </button>
+        </div>
+      )}
+
       {/* Top Scorecard Summary Card (Crisp White Card with Indigo Accent Border — No Dark Inner Banner) */}
       <div className="w-full min-w-0 ow-card border-t-4 border-t-[#1E1B4B] p-4 sm:p-6 lg:p-8 relative overflow-hidden">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5 sm:gap-6 min-w-0">
           <div className="space-y-2 min-w-0 flex-1">
             <div className="inline-flex items-center gap-1.5 text-[#C2410C] text-[11px] sm:text-xs font-bold uppercase tracking-wider">
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span>Evaluation Report Ready</span>
+              <span>
+                {localResult.evaluationPending ||
+                Object.keys(localResult.answerKey || {}).length < localResult.totalQuestions
+                  ? 'Responses Saved • Ready for Answer Key Evaluation'
+                  : 'Evaluation Report Ready'}
+              </span>
             </div>
             <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight break-words leading-snug">
               {localResult.testName}
@@ -374,6 +435,18 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
               </span>
               <span className="hidden sm:inline text-slate-300" aria-hidden="true">•</span>
               <span>Total Questions: {localResult.totalQuestions}</span>
+              <span className="hidden sm:inline text-slate-300" aria-hidden="true">•</span>
+              <span
+                className={
+                  localResult.verifiedByServer === true
+                    ? 'font-bold text-emerald-700'
+                    : 'font-semibold text-slate-500'
+                }
+              >
+                {localResult.verifiedByServer === true
+                  ? 'Server-Verified Score'
+                  : 'Practice Score (Client-Evaluated)'}
+              </span>
             </div>
           </div>
 
@@ -653,11 +726,13 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
         </div>
 
         <div className="p-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-3">
-          {questionRows.map(({ qNum, studentAns, correctAns, isSkipped, isCorrect }) => (
+          {questionRows.map(({ qNum, studentAns, correctAns, isSkipped, isPendingKey, isCorrect }) => (
             <div
               key={qNum}
               className={`p-3 rounded-xl border flex flex-col justify-between gap-2 ${
-                isSkipped
+                isPendingKey
+                  ? 'bg-amber-50/70 border-amber-200 text-amber-950'
+                  : isSkipped
                   ? 'bg-slate-50 border-slate-200 text-slate-600'
                   : isCorrect
                   ? 'bg-green-50/70 border-green-200 text-green-950'
@@ -666,9 +741,13 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
             >
               <div className="flex items-center justify-between">
                 <span className="font-mono font-bold text-xs">Q.{qNum}</span>
-                {isSkipped ? (
+                {isPendingKey ? (
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-200 text-amber-900">
+                    Pending Key
+                  </span>
+                ) : isSkipped ? (
                   <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">
-                    {!studentAns ? 'Skipped' : 'No Key'}
+                    Skipped
                   </span>
                 ) : isCorrect ? (
                   <CheckCircle2 className="w-4 h-4 text-[#16A34A]" />

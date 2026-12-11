@@ -16,12 +16,6 @@ function omrSitemapPlugin(): Plugin {
     apply: 'build',
     closeBundle() {
       const distDir = path.resolve(__dirname, 'dist');
-      const publicSitemap = path.resolve(__dirname, 'public', 'sitemap.xml');
-      if (fs.existsSync(publicSitemap) && fs.existsSync(distDir)) {
-        fs.copyFileSync(publicSitemap, path.join(distDir, 'sitemap.xml'));
-        return;
-      }
-
       const today = new Date().toISOString().split('T')[0];
       const urlEntries = getAllPublishedSitemapRoutes().map((route) => {
         const loc = route.path === '/' ? `${BASE_URL}/` : `${BASE_URL}${route.path}`;
@@ -67,10 +61,10 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'OMRWallah - OMR Sheet Maker & Scanner',
+          name: 'OMRWallah — Free OMR Sheet Maker, PYQ & CBT Exam Practice',
           short_name: 'OMRWallah',
-          description: 'Design custom A4 OMR sheets, export PDFs, practice online, and scan with your phone camera.',
-          theme_color: '#1d4ed8',
+          description: 'Create printable A4 OMR sheets, practice NEET/CTET/SSC/JEE PYQs and CBT mock tests online for free.',
+          theme_color: '#1E1B4B',
           background_color: '#ffffff',
           display: 'standalone',
           orientation: 'portrait',
@@ -104,10 +98,35 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          cleanupOutdatedCaches: true,
+          skipWaiting: true,
+          clientsClaim: true,
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          navigateFallbackDenylist: [/^\/sitemap\.xml$/, /^\/robots\.txt$/],
+          navigateFallbackDenylist: [
+            /^\/sitemap\.xml$/,
+            /^\/robots\.txt$/,
+            /^\/llms\.txt$/,
+            /^\/api\//,
+            /^\/pdfs\//,
+            /^\/404\.html$/,
+          ],
           runtimeCaching: [
+            {
+              urlPattern: ({ request }) => request.mode === 'navigate',
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'omrwallah-pages-v27',
+                networkTimeoutSeconds: 4,
+                expiration: {
+                  maxEntries: 60,
+                  maxAgeSeconds: 60 * 60 * 24 * 7,
+                },
+                cacheableResponse: {
+                  statuses: [200],
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
@@ -139,7 +158,7 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
+          enabled: false,
           type: 'module',
         },
       }),
@@ -148,10 +167,31 @@ export default defineConfig(() => {
     build: {
       rollupOptions: {
         output: {
-          manualChunks: {
-            'vendor-react': ['react', 'react-dom'],
-            'vendor-firebase': ['firebase/app', 'firebase/auth', 'firebase/firestore'],
-            'vendor-icons': ['lucide-react'],
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            if (
+              id.includes('/react-dom/') ||
+              id.includes('/react/') ||
+              id.includes('/scheduler/')
+            ) {
+              return 'vendor-react';
+            }
+            if (id.includes('@firebase/storage') || id.includes('firebase/storage')) {
+              return 'vendor-firebase-storage';
+            }
+            if (id.includes('@firebase/app-check') || id.includes('firebase/app-check')) {
+              return 'vendor-firebase-appcheck';
+            }
+            if (id.includes('@firebase/') || id.includes('/firebase/') || id.includes('/idb/')) {
+              return 'vendor-firebase';
+            }
+            if (id.includes('lucide-react')) {
+              return 'vendor-icons';
+            }
+            if (id.includes('/fflate/') || id.includes('/xlsx/')) {
+              return 'vendor-xlsx';
+            }
+            return undefined;
           },
         },
       },

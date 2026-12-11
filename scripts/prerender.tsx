@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { Writable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import React from 'react';
-import { renderToString } from 'react-dom/server';
+import { renderToPipeableStream, renderToString } from 'react-dom/server';
 import {
   BASE_URL,
   DEFAULT_OG_IMAGE,
@@ -106,6 +107,57 @@ function escapeXml(str: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
+}
+
+/**
+ * Renders a React element (including React.lazy / Suspense subtrees) into pure, flat static HTML.
+ * Pass 1 triggers & awaits all React.lazy promises via renderToPipeableStream (onAllReady).
+ * Pass 2 calls renderToString synchronously once all lazy payloads are initialized, emitting
+ * 100% crawlable HTML with zero <template>/$RC scripts and zero Suspense fallback markup.
+ */
+async function renderElementToHtml(element: React.ReactElement): Promise<string> {
+  // Pass 1: resolve every React.lazy module referenced by this route
+  await new Promise<void>((resolve, reject) => {
+    let settled = false;
+    const sink = new Writable({
+      write(_chunk, _encoding, callback) {
+        callback();
+      },
+      final(callback) {
+        callback();
+        if (!settled) {
+          settled = true;
+          resolve();
+        }
+      },
+    });
+
+    const { pipe, abort } = renderToPipeableStream(element, {
+      onAllReady() {
+        pipe(sink);
+      },
+      onShellError(err) {
+        if (!settled) {
+          settled = true;
+          reject(err);
+        }
+      },
+      onError(err) {
+        console.warn('[SSG] Stream warm-up warning:', err);
+      },
+    });
+
+    setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        abort();
+        reject(new Error('SSG lazy warm-up timed out after 15s'));
+      }
+    }, 15000).unref();
+  });
+
+  // Pass 2: synchronous renderToString now that all lazy payloads on this route are fulfilled
+  return renderToString(element);
 }
 
 // ---------------------------------------------------------------------------
@@ -229,6 +281,13 @@ function injectSeoAndHtml(templateHtml: string, routeKey: string, appHtml: strin
     `<meta name="twitter:image" content="${ogImage}" />`
   );
 
+  // Strip any previously injected robots meta or JSON-LD script so prerender is 100% idempotent
+  html = html.replace(/\s*<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/gi, '');
+  html = html.replace(
+    /\s*<script\s+id="omrwallah-schema-jsonld"\s+type="application\/ld\+json">[\s\S]*?<\/script>/gi,
+    ''
+  );
+
   // Inject robots meta & Schema.org JSON-LD right before </head>
   const headInjection = [
     `    <meta name="robots" content="${robotsContent}" />`,
@@ -238,11 +297,15 @@ function injectSeoAndHtml(templateHtml: string, routeKey: string, appHtml: strin
 
   html = html.replace(/<\/head>/i, headInjection);
 
-  // Inject pre-rendered React HTML into <div id="root"></div>
-  html = html.replace(
-    /<div\s+id="root"\s*><\/div>/i,
-    `<div id="root">${appHtml}</div>`
-  );
+  // Inject pre-rendered React HTML into <div id="root">...</div> (idempotent on empty or already-prerendered template)
+  if (/<div\s+id="root"\s*><\/div>/i.test(html)) {
+    html = html.replace(/<div\s+id="root"\s*><\/div>/i, () => `<div id="root">${appHtml}</div>`);
+  } else {
+    html = html.replace(
+      /<div\s+id="root"\s*>[\s\S]*?<\/div>(\s*(?:<script|<\/body>))/i,
+      (_match, trailing) => `<div id="root">${appHtml}</div>${trailing}`
+    );
+  }
 
   return html;
 }
@@ -250,15 +313,76 @@ function injectSeoAndHtml(templateHtml: string, routeKey: string, appHtml: strin
 // ---------------------------------------------------------------------------
 // 4. Main Build-Time SSG & Sitemap Pipeline
 // ---------------------------------------------------------------------------
+function writeStaticRouteFile(cleanRoute: string, html: string): void {
+  const normalized = cleanRoute.replace(/^\/+|\/+$/g, '');
+  if (!normalized) {
+    fs.writeFileSync(path.join(DIST_DIR, 'index.html'), html, 'utf-8');
+    return;
+  }
+  const routeDir = path.join(DIST_DIR, normalized);
+  fs.mkdirSync(routeDir, { recursive: true });
+  fs.writeFileSync(path.join(routeDir, 'index.html'), html, 'utf-8');
+
+  const flatHtmlPath = path.join(DIST_DIR, `${normalized}.html`);
+  fs.mkdirSync(path.dirname(flatHtmlPath), { recursive: true });
+  fs.writeFileSync(flatHtmlPath, html, 'utf-8');
+}
+
 async function runPrerender() {
   const isSitemapOnly = process.argv.includes('--sitemap-only');
 
-  // Pre-fetch live published CMS papers, mocks, and exams directly from production Firestore
-  try {
-    console.log('[SSG] Fetching live published CMS records from Firestore for sitemap & SSG...');
-    await fetchPublishedCMSFromFirestore();
-  } catch (err) {
-    console.warn('[SSG] Live Firestore fetch warning (falling back to snapshot/bundled data):', err);
+  // Pre-fetch live published CMS papers & mocks from production Firestore (with lightweight sitemapOnly query to minimize read units).
+  // Uses a build-level sync marker so prebuild (--sitemap-only) + build (prerender) NEVER hit Firestore twice in one build,
+  // even when Firestore quota is temporarily exceeded.
+  const manifestPath = path.join(ROOT_DIR, 'src/data/publishedCmsRoutes.json');
+  const syncMarkerPath = path.join(ROOT_DIR, 'node_modules/.cache/omrwallah-prerender-sync.json');
+  const BUILD_SYNC_COOLDOWN_MS = 10 * 60 * 1000;
+
+  let shouldFetchLive = process.env.SKIP_LIVE_FIRESTORE_PRERENDER !== '1';
+  if (shouldFetchLive && fs.existsSync(syncMarkerPath)) {
+    try {
+      const marker = JSON.parse(fs.readFileSync(syncMarkerPath, 'utf-8')) as { attemptedAt?: number };
+      if (marker.attemptedAt && Date.now() - marker.attemptedAt < BUILD_SYNC_COOLDOWN_MS) {
+        shouldFetchLive = false;
+        console.log(
+          '[SSG] Using recent build Firestore sync marker (skipping duplicate Firestore read).'
+        );
+      }
+    } catch {
+      // Ignore corrupt marker
+    }
+  }
+  if (shouldFetchLive && !isSitemapOnly && fs.existsSync(manifestPath)) {
+    try {
+      const stat = fs.statSync(manifestPath);
+      if (Date.now() - stat.mtimeMs < BUILD_SYNC_COOLDOWN_MS) {
+        shouldFetchLive = false;
+        console.log(
+          '[SSG] Using recently refreshed publishedCmsRoutes.json manifest (skipping duplicate Firestore read).'
+        );
+      }
+    } catch {
+      // Proceed with live fetch
+    }
+  }
+
+  if (shouldFetchLive) {
+    try {
+      fs.mkdirSync(path.dirname(syncMarkerPath), { recursive: true });
+      fs.writeFileSync(
+        syncMarkerPath,
+        JSON.stringify({ attemptedAt: Date.now() }),
+        'utf-8'
+      );
+    } catch {
+      // Non-fatal if cache dir is unwritable
+    }
+    try {
+      console.log('[SSG] Fetching live published CMS records from Firestore for sitemap & SSG...');
+      await fetchPublishedCMSFromFirestore({ force: true, sitemapOnly: true });
+    } catch (err) {
+      console.warn('[SSG] Live Firestore fetch warning (falling back to publishedCmsRoutes.json):', err);
+    }
   }
 
   // Always generate sitemap.xml in public/ and dist/ (if dist exists)
@@ -287,35 +411,84 @@ async function runPrerender() {
   setupBrowserShims('/');
   const { default: App } = await import('../src/App');
 
-  let renderedCount = 0;
+  // Build full list of indexable prerender routes PLUS dynamic exam hubs derived from published papers
+  const prerenderRoutes = [...getAllPrerenderRoutes()];
+  const prerenderPathSet = new Set(prerenderRoutes.map((r) => r.path));
+  const publishedPaperRoutes: Array<{ kind: 'pyq' | 'cbt' | 'mock'; examSlug: string; slug: string }> = [];
 
-  for (const route of getAllPrerenderRoutes()) {
-    setupBrowserShims(route.path);
-
-    const appHtml = renderToString(React.createElement(App, { initialRoute: route.routeKey }));
-    const fullPageHtml = injectSeoAndHtml(baseTemplate, route.routeKey, appHtml);
-
-    if (route.path === '/') {
-      fs.writeFileSync(path.join(DIST_DIR, 'index.html'), fullPageHtml, 'utf-8');
-    } else {
-      const cleanRoute = route.path.replace(/^\/+|\/+$/g, '');
-      // Write dist/<route>/index.html (directory index format)
-      const routeDir = path.join(DIST_DIR, cleanRoute);
-      fs.mkdirSync(routeDir, { recursive: true });
-      fs.writeFileSync(path.join(routeDir, 'index.html'), fullPageHtml, 'utf-8');
-
-      // Also write dist/<route>.html (cleanUrls format for Firebase Hosting & Vercel)
-      const flatHtmlPath = path.join(DIST_DIR, `${cleanRoute}.html`);
-      fs.mkdirSync(path.dirname(flatHtmlPath), { recursive: true });
-      fs.writeFileSync(flatHtmlPath, fullPageHtml, 'utf-8');
+  for (const r of prerenderRoutes) {
+    const pyqMatch = r.path.match(/^\/pyq\/([a-z0-9-]+)\/([a-z0-9-]+)$/i);
+    if (pyqMatch) {
+      publishedPaperRoutes.push({ kind: 'pyq', examSlug: pyqMatch[1], slug: pyqMatch[2] });
+      const hubPath = `/pyq/${pyqMatch[1]}`;
+      if (!prerenderPathSet.has(hubPath)) {
+        prerenderPathSet.add(hubPath);
+        prerenderRoutes.push({
+          routeKey: `pyq/${pyqMatch[1]}`,
+          path: hubPath,
+          changefreq: 'weekly',
+          priority: 0.85,
+        });
+      }
+      continue;
     }
-
-    renderedCount++;
-    console.log(`[SSG] Pre-rendered ${route.path} (${ (Buffer.byteLength(fullPageHtml, 'utf8') / 1024).toFixed(1) } KB)`);
+    const cbtMatch = r.path.match(/^\/cbt\/([a-z0-9-]+)\/([a-z0-9-]+)$/i);
+    if (cbtMatch) {
+      publishedPaperRoutes.push({ kind: 'cbt', examSlug: cbtMatch[1], slug: cbtMatch[2] });
+      const hubPath = `/cbt/${cbtMatch[1]}`;
+      if (!prerenderPathSet.has(hubPath)) {
+        prerenderPathSet.add(hubPath);
+        prerenderRoutes.push({
+          routeKey: `cbt/${cbtMatch[1]}`,
+          path: hubPath,
+          changefreq: 'weekly',
+          priority: 0.85,
+        });
+      }
+      continue;
+    }
+    const mockMatch = r.path.match(/^\/mock-tests\/([a-z0-9-]+)\/([a-z0-9-]+)$/i);
+    if (mockMatch) {
+      publishedPaperRoutes.push({ kind: 'mock', examSlug: mockMatch[1], slug: mockMatch[2] });
+      const hubPath = `/mock-tests/${mockMatch[1]}`;
+      if (!prerenderPathSet.has(hubPath)) {
+        prerenderPathSet.add(hubPath);
+        prerenderRoutes.push({
+          routeKey: `mock-tests/${mockMatch[1]}`,
+          path: hubPath,
+          changefreq: 'weekly',
+          priority: 0.85,
+        });
+      }
+    }
   }
 
-  // Emit static SPA entry shells for interactive/private app routes (NOT in sitemap.xml, marked noindex)
-  // so direct loads on Vercel (cleanUrls + static hosting) always return HTTP 200 OK instead of NOT_FOUND.
+  // Also prerender /terms-and-conditions alias (canonicalizes to /terms)
+  if (!prerenderPathSet.has('/terms-and-conditions')) {
+    prerenderPathSet.add('/terms-and-conditions');
+    prerenderRoutes.push({
+      routeKey: 'terms',
+      path: '/terms-and-conditions',
+      changefreq: 'monthly',
+      priority: 0.6,
+    });
+  }
+
+  let renderedCount = 0;
+
+  for (const route of prerenderRoutes) {
+    setupBrowserShims(route.path);
+
+    const appHtml = await renderElementToHtml(React.createElement(App, { initialRoute: route.routeKey }));
+    const fullPageHtml = injectSeoAndHtml(baseTemplate, route.routeKey, appHtml);
+    writeStaticRouteFile(route.path, fullPageHtml);
+
+    renderedCount++;
+    console.log(`[SSG] Pre-rendered ${route.path} (${(Buffer.byteLength(fullPageHtml, 'utf8') / 1024).toFixed(1)} KB)`);
+  }
+
+  // Emit static SPA entry shells for valid interactive/private app routes (NOT in sitemap.xml, marked noindex)
+  // so direct loads return HTTP 200 OK while unknown /blog/*, /pyq/*, /cbt/*, /mock-tests/* URLs return genuine HTTP 404.
   const SPA_APP_ROUTES = [
     'results',
     'dashboard',
@@ -325,18 +498,64 @@ async function runPrerender() {
     'profile',
     'settings',
     'admin',
+    'login',
+    'signin',
+    'signup',
+    'register',
+    'auth',
+    'pyq/local-practice',
+    'mock-tests/daily',
+    'mock-tests/custom',
   ];
 
-  for (const routeKey of SPA_APP_ROUTES) {
-    const spaShellHtml = injectSeoAndHtml(baseTemplate, routeKey, '');
-    const routeDir = path.join(DIST_DIR, routeKey);
-    fs.mkdirSync(routeDir, { recursive: true });
-    fs.writeFileSync(path.join(routeDir, 'index.html'), spaShellHtml, 'utf-8');
-    fs.writeFileSync(path.join(DIST_DIR, `${routeKey}.html`), spaShellHtml, 'utf-8');
-    console.log(`[SSG] Emitted SPA shell /${routeKey} (noindex, ${(Buffer.byteLength(spaShellHtml, 'utf8') / 1024).toFixed(1)} KB)`);
+  // Include valid practice & attempt subroutes for every published paper so direct refreshes stay HTTP 200
+  const dynamicInteractiveRoutes: string[] = [];
+  for (const item of publishedPaperRoutes) {
+    if (item.kind === 'pyq') {
+      dynamicInteractiveRoutes.push(`pyq/${item.examSlug}/${item.slug}/practice`);
+    } else if (item.kind === 'cbt') {
+      dynamicInteractiveRoutes.push(`cbt/${item.examSlug}/${item.slug}/attempt`);
+      dynamicInteractiveRoutes.push(`cbt/${item.examSlug}/${item.slug}/practice`);
+    } else if (item.kind === 'mock') {
+      dynamicInteractiveRoutes.push(`mock-tests/${item.examSlug}/${item.slug}/attempt`);
+      dynamicInteractiveRoutes.push(`mock-tests/${item.examSlug}/${item.slug}/practice`);
+    }
   }
 
-  console.log(`[SSG] Successfully pre-rendered ${renderedCount} static HTML pages and ${SPA_APP_ROUTES.length} SPA route shells into dist/`);
+  const allSpaShellRoutes = Array.from(new Set([...SPA_APP_ROUTES, ...dynamicInteractiveRoutes]));
+
+  for (const routeKey of allSpaShellRoutes) {
+    const seoKey =
+      routeKey === 'login' ||
+      routeKey === 'signin' ||
+      routeKey === 'signup' ||
+      routeKey === 'register' ||
+      routeKey === 'auth'
+        ? 'dashboard'
+        : routeKey;
+    const spaShellHtml = injectSeoAndHtml(baseTemplate, seoKey, '');
+    writeStaticRouteFile(routeKey, spaShellHtml);
+  }
+  console.log(`[SSG] Emitted ${allSpaShellRoutes.length} noindex interactive/app SPA shells into dist/`);
+
+  // Emit genuine static 404.html (Vercel & Firebase Hosting serve this with HTTP 404 for unknown URLs)
+  setupBrowserShims('/404');
+  const notFoundAppHtml = await renderElementToHtml(React.createElement(App, { initialRoute: 'not-found' }));
+  const notFoundHtml = injectSeoAndHtml(baseTemplate, 'not-found', notFoundAppHtml);
+  fs.writeFileSync(path.join(DIST_DIR, '404.html'), notFoundHtml, 'utf-8');
+  console.log(`[SSG] Emitted /404.html (noindex, ${(Buffer.byteLength(notFoundHtml, 'utf8') / 1024).toFixed(1)} KB)`);
+
+  // Emit static retired scan fallback as _retired-scan.html (NOT scan.html!) so Vercel's
+  // cleanUrls static router does NOT shadow the `/scan -> /api/gone` HTTP 410 Gone rewrite.
+  setupBrowserShims('/scan');
+  const scanRetiredAppHtml = await renderElementToHtml(React.createElement(App, { initialRoute: 'scan-retired' }));
+  const scanRetiredHtml = injectSeoAndHtml(baseTemplate, 'scan-retired', scanRetiredAppHtml);
+  fs.writeFileSync(path.join(DIST_DIR, '_retired-scan.html'), scanRetiredHtml, 'utf-8');
+  console.log(`[SSG] Emitted retired /_retired-scan.html (noindex, ${(Buffer.byteLength(scanRetiredHtml, 'utf8') / 1024).toFixed(1)} KB; /scan served as HTTP 410 via /api/gone)`);
+
+  console.log(
+    `[SSG] Successfully pre-rendered ${renderedCount} static HTML pages, ${allSpaShellRoutes.length} SPA route shells, 404.html, and retired /scan into dist/`
+  );
   process.exit(0);
 }
 
@@ -344,3 +563,4 @@ runPrerender().catch((err) => {
   console.error('[SSG] Pre-rendering error:', err);
   process.exit(1);
 });
+

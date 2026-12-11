@@ -3,10 +3,10 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import {
   saveOMRSheetToFirestore,
   deleteOMRSheetFromFirestore,
-  subscribeToUserOMRSheets,
+  getUserOMRSheets,
   saveTestResultToFirestore,
   deleteTestResultFromFirestore,
-  subscribeToUserTestResults,
+  getUserTestResults,
   generateUniqueSheetId,
   isSharedStaticSheetId,
 } from './services/omrFirebaseService';
@@ -27,13 +27,30 @@ import { PWAInstallButton } from './components/common/PWAInstallButton';
 import { OfflineIndicator } from './components/common/OfflineIndicator';
 
 import { HomePage } from './pages/HomePage';
-import { OMRCreatorPage } from './pages/OMRCreatorPage';
-import { TemplatesPage } from './pages/TemplatesPage';
-import { PracticeOMRPage } from './pages/PracticeOMRPage';
-import { ResultsPage } from './pages/ResultsPage';
-import { PricingPage } from './pages/PricingPage';
-import { BlogPage } from './pages/BlogPage';
-import { FAQPage } from './pages/FAQPage';
+
+// Lazy-loaded secondary public & workspace pages (keeps HomePage synchronous for fast LCP;
+// prerender.tsx uses renderToPipeableStream so every public route still builds 100% static HTML)
+const OMRCreatorPage = lazy(() =>
+  import('./pages/OMRCreatorPage').then((m) => ({ default: m.OMRCreatorPage }))
+);
+const TemplatesPage = lazy(() =>
+  import('./pages/TemplatesPage').then((m) => ({ default: m.TemplatesPage }))
+);
+const PracticeOMRPage = lazy(() =>
+  import('./pages/PracticeOMRPage').then((m) => ({ default: m.PracticeOMRPage }))
+);
+const ResultsPage = lazy(() =>
+  import('./pages/ResultsPage').then((m) => ({ default: m.ResultsPage }))
+);
+const PricingPage = lazy(() =>
+  import('./pages/PricingPage').then((m) => ({ default: m.PricingPage }))
+);
+const BlogPage = lazy(() =>
+  import('./pages/BlogPage').then((m) => ({ default: m.BlogPage }))
+);
+const FAQPage = lazy(() =>
+  import('./pages/FAQPage').then((m) => ({ default: m.FAQPage }))
+);
 
 const AdminPortalRouter = lazy(() =>
   import('./pages/admin/AdminPortalRouter').then((m) => ({ default: m.AdminPortalRouter }))
@@ -46,7 +63,7 @@ const MockAttemptWorkspace = lazy(() =>
   import('./pages/mock/MockAttemptWorkspace').then((m) => ({ default: m.MockAttemptWorkspace }))
 );
 
-// Lazy-loaded private / workspace-only pages (keeps initial public bundle lean while preserving SSR prerendering for all public routes)
+// Lazy-loaded private / workspace-only pages
 const DashboardPage = lazy(() =>
   import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage }))
 );
@@ -66,42 +83,92 @@ const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
 
-// SEO Landing Pages
-import { OMRSheetGeneratorLanding } from './pages/seo/OMRSheetGeneratorLanding';
-import { OMRSheetMakerLanding } from './pages/seo/OMRSheetMakerLanding';
-import { OMRSheetPdfLanding } from './pages/seo/OMRSheetPdfLanding';
-import { OnlineOMRSheetLanding } from './pages/seo/OnlineOMRSheetLanding';
-import { OMRCoachingLanding } from './pages/seo/OMRCoachingLanding';
-import { OMRSchoolsLanding } from './pages/seo/OMRSchoolsLanding';
-import { OMRPracticeLanding } from './pages/seo/OMRPracticeLanding';
+// SEO Landing Pages (lazy chunks)
+const OMRSheetGeneratorLanding = lazy(() =>
+  import('./pages/seo/OMRSheetGeneratorLanding').then((m) => ({ default: m.OMRSheetGeneratorLanding }))
+);
+const OMRSheetMakerLanding = lazy(() =>
+  import('./pages/seo/OMRSheetMakerLanding').then((m) => ({ default: m.OMRSheetMakerLanding }))
+);
+const OMRSheetPdfLanding = lazy(() =>
+  import('./pages/seo/OMRSheetPdfLanding').then((m) => ({ default: m.OMRSheetPdfLanding }))
+);
+const OnlineOMRSheetLanding = lazy(() =>
+  import('./pages/seo/OnlineOMRSheetLanding').then((m) => ({ default: m.OnlineOMRSheetLanding }))
+);
+const OMRCoachingLanding = lazy(() =>
+  import('./pages/seo/OMRCoachingLanding').then((m) => ({ default: m.OMRCoachingLanding }))
+);
+const OMRSchoolsLanding = lazy(() =>
+  import('./pages/seo/OMRSchoolsLanding').then((m) => ({ default: m.OMRSchoolsLanding }))
+);
+const OMRPracticeLanding = lazy(() =>
+  import('./pages/seo/OMRPracticeLanding').then((m) => ({ default: m.OMRPracticeLanding }))
+);
 
-// Exam Guide Pages
-import { ExamHubPage } from './pages/exams/ExamHubPage';
-import { NeetOMRGuidePage } from './pages/exams/NeetOMRGuidePage';
-import { JeeOMRGuidePage } from './pages/exams/JeeOMRGuidePage';
-import { SscOMRGuidePage } from './pages/exams/SscOMRGuidePage';
-import { CuetOMRGuidePage } from './pages/exams/CuetOMRGuidePage';
-import { CtetOMRGuidePage } from './pages/exams/CtetOMRGuidePage';
+// Exam Guide Pages (lazy chunks)
+const ExamHubPage = lazy(() =>
+  import('./pages/exams/ExamHubPage').then((m) => ({ default: m.ExamHubPage }))
+);
+const NeetOMRGuidePage = lazy(() =>
+  import('./pages/exams/NeetOMRGuidePage').then((m) => ({ default: m.NeetOMRGuidePage }))
+);
+const JeeOMRGuidePage = lazy(() =>
+  import('./pages/exams/JeeOMRGuidePage').then((m) => ({ default: m.JeeOMRGuidePage }))
+);
+const SscOMRGuidePage = lazy(() =>
+  import('./pages/exams/SscOMRGuidePage').then((m) => ({ default: m.SscOMRGuidePage }))
+);
+const CuetOMRGuidePage = lazy(() =>
+  import('./pages/exams/CuetOMRGuidePage').then((m) => ({ default: m.CuetOMRGuidePage }))
+);
+const CtetOMRGuidePage = lazy(() =>
+  import('./pages/exams/CtetOMRGuidePage').then((m) => ({ default: m.CtetOMRGuidePage }))
+);
 
-// Legal & Trust Pages
-import { AboutPage } from './pages/legal/AboutPage';
-import { ContactPage } from './pages/legal/ContactPage';
-import { PrivacyPolicyPage } from './pages/legal/PrivacyPolicyPage';
-import { TermsPage } from './pages/legal/TermsPage';
-import { CopyrightPolicyPage } from './pages/legal/CopyrightPolicyPage';
+// Legal & Trust Pages (lazy chunks)
+const AboutPage = lazy(() =>
+  import('./pages/legal/AboutPage').then((m) => ({ default: m.AboutPage }))
+);
+const ContactPage = lazy(() =>
+  import('./pages/legal/ContactPage').then((m) => ({ default: m.ContactPage }))
+);
+const PrivacyPolicyPage = lazy(() =>
+  import('./pages/legal/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage }))
+);
+const TermsPage = lazy(() =>
+  import('./pages/legal/TermsPage').then((m) => ({ default: m.TermsPage }))
+);
+const CopyrightPolicyPage = lazy(() =>
+  import('./pages/legal/CopyrightPolicyPage').then((m) => ({ default: m.CopyrightPolicyPage }))
+);
 
-// Phase 2 Public PYQ Library & Paper Detail (SSR-safe, zero pdfjs-dist imports)
-import { PYQLibraryPage } from './pages/pyq/PYQLibraryPage';
-import { PYQPaperDetailPage } from './pages/pyq/PYQPaperDetailPage';
+// Phase 2 Public PYQ Library & Paper Detail (lazy chunks, zero pdfjs-dist imports)
+const PYQLibraryPage = lazy(() =>
+  import('./pages/pyq/PYQLibraryPage').then((m) => ({ default: m.PYQLibraryPage }))
+);
+const PYQPaperDetailPage = lazy(() =>
+  import('./pages/pyq/PYQPaperDetailPage').then((m) => ({ default: m.PYQPaperDetailPage }))
+);
 
-// Phase 3 Public CBT Library & Paper Detail (SSR-safe)
-import { CBTLibraryPage } from './pages/cbt/CBTLibraryPage';
-import { CBTPaperDetailPage } from './pages/cbt/CBTPaperDetailPage';
+// Phase 3 Public CBT Library & Paper Detail (lazy chunks)
+const CBTLibraryPage = lazy(() =>
+  import('./pages/cbt/CBTLibraryPage').then((m) => ({ default: m.CBTLibraryPage }))
+);
+const CBTPaperDetailPage = lazy(() =>
+  import('./pages/cbt/CBTPaperDetailPage').then((m) => ({ default: m.CBTPaperDetailPage }))
+);
 
-// Phase 4 Public Mock Tests Library, Detail & Custom Builder (SSR-safe)
-import { MockTestsLibraryPage } from './pages/mock/MockTestsLibraryPage';
-import { MockTestDetailPage } from './pages/mock/MockTestDetailPage';
-import { CustomMockBuilderPage } from './pages/mock/CustomMockBuilderPage';
+// Phase 4 Public Mock Tests Library, Detail & Custom Builder (lazy chunks)
+const MockTestsLibraryPage = lazy(() =>
+  import('./pages/mock/MockTestsLibraryPage').then((m) => ({ default: m.MockTestsLibraryPage }))
+);
+const MockTestDetailPage = lazy(() =>
+  import('./pages/mock/MockTestDetailPage').then((m) => ({ default: m.MockTestDetailPage }))
+);
+const CustomMockBuilderPage = lazy(() =>
+  import('./pages/mock/CustomMockBuilderPage').then((m) => ({ default: m.CustomMockBuilderPage }))
+);
 
 // SEO Metadata & Analytics Utilities
 import { updatePageSEO } from './utils/seo';
@@ -319,6 +386,11 @@ function normalizeTestResult(raw: any): TestResult {
     answers: raw.answers || {},
     answerKey: raw.answerKey || {},
     sectionPerformance: raw.sectionPerformance,
+    verifiedByServer: raw.verifiedByServer === true,
+    ...(typeof raw.serverEvaluationId === 'string' && raw.serverEvaluationId
+      ? { serverEvaluationId: raw.serverEvaluationId }
+      : {}),
+    scoringSource: raw.verifiedByServer === true ? 'server_verified' : 'client_practice',
   };
 }
 
@@ -450,8 +522,9 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
 
   // Keep '/' accessible when users click the brand logo; AuthModal onSuccess handles post-login redirect to dashboard
 
-  // Initial fetch of published CMS content from Firestore for all public visitors
+  // Initial fetch of published CMS content from Firestore for browser visitors only (never during Node SSG)
   useEffect(() => {
+    if (typeof window === 'undefined') return;
     fetchPublishedCMSFromFirestore().catch((err) => {
       console.warn('Initial CMS fetch warning:', err);
     });
@@ -477,57 +550,70 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     }
   }, [testResults, ownerScope]);
 
-  // Sync savedSheets with Firestore when user is logged in (strictly scoped to user.uid)
+  // One-shot bounded Firestore sync per authenticated session (avoids continuous long-polling onSnapshot reconnect reads)
+  const activeUserUid = user?.uid ?? null;
+  const syncedCloudUidRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!user) return;
-    const uid = user.uid;
+    if (!activeUserUid) {
+      syncedCloudUidRef.current = null;
+      return;
+    }
+    if (syncedCloudUidRef.current === activeUserUid) return;
+    syncedCloudUidRef.current = activeUserUid;
 
-    const unsubscribe = subscribeToUserOMRSheets(uid, (firestoreSheets) => {
-      const safeCloud = Array.isArray(firestoreSheets) ? firestoreSheets : [];
-      setSavedSheets((prev) => {
-        const firestoreIds = new Set(safeCloud.map((s) => s.id));
-        const localOnly = prev.filter((s) => !firestoreIds.has(s.id) && s.userId === uid);
-        return [...safeCloud, ...localOnly];
-      });
-    });
+    let cancelled = false;
+    const uid = activeUserUid;
 
-    return () => unsubscribe();
-  }, [user]);
+    Promise.allSettled([getUserOMRSheets(uid), getUserTestResults(uid)]).then(
+      ([sheetsOutcome, resultsOutcome]) => {
+        if (cancelled) return;
 
-  // Sync testResults with Firestore when user is logged in (strictly scoped to user.uid)
-  useEffect(() => {
-    if (!user) return;
-    const uid = user.uid;
+        if (sheetsOutcome.status === 'fulfilled') {
+          const safeCloud = Array.isArray(sheetsOutcome.value) ? sheetsOutcome.value : [];
+          setSavedSheets((prev) => {
+            const firestoreIds = new Set(safeCloud.map((s) => s.id));
+            const localOnly = prev.filter((s) => !firestoreIds.has(s.id) && s.userId === uid);
+            return [...safeCloud, ...localOnly];
+          });
+        }
 
-    const unsubscribe = subscribeToUserTestResults(uid, (firestoreResults) => {
-      const normalized = Array.isArray(firestoreResults)
-        ? firestoreResults.map(normalizeTestResult)
-        : [];
-      setTestResults((prev) => {
-        const firestoreIds = new Set(normalized.map((r) => r.id));
-        const firestoreAttemptIds = new Set(
-          normalized.map((r) => r.attemptId).filter((a): a is string => Boolean(a))
-        );
-        // Only keep local-only items explicitly owned by this UID that are not already in Firestore
-        const localOnly = prev.filter(
-          (r) =>
-            r.userId === uid &&
-            !firestoreIds.has(r.id) &&
-            !(r.attemptId && firestoreAttemptIds.has(r.attemptId))
-        );
-        const merged = [...normalized, ...localOnly];
-        setActiveResult((curr) => {
-          if (curr && merged.some((m) => m.id === curr.id || (curr.attemptId && m.attemptId === curr.attemptId))) {
-            return curr;
-          }
-          return merged[0] || null;
-        });
-        return merged;
-      });
-    });
+        if (resultsOutcome.status === 'fulfilled') {
+          const normalized = Array.isArray(resultsOutcome.value)
+            ? resultsOutcome.value.map(normalizeTestResult)
+            : [];
+          setTestResults((prev) => {
+            const firestoreIds = new Set(normalized.map((r) => r.id));
+            const firestoreAttemptIds = new Set(
+              normalized.map((r) => r.attemptId).filter((a): a is string => Boolean(a))
+            );
+            const localOnly = prev.filter(
+              (r) =>
+                r.userId === uid &&
+                !firestoreIds.has(r.id) &&
+                !(r.attemptId && firestoreAttemptIds.has(r.attemptId))
+            );
+            const merged = [...normalized, ...localOnly];
+            setActiveResult((curr) => {
+              if (
+                curr &&
+                merged.some(
+                  (m) => m.id === curr.id || (curr.attemptId && m.attemptId === curr.attemptId)
+                )
+              ) {
+                return curr;
+              }
+              return merged[0] || null;
+            });
+            return merged;
+          });
+        }
+      }
+    );
 
-    return () => unsubscribe();
-  }, [user]);
+    return () => {
+      cancelled = true;
+    };
+  }, [activeUserUid]);
 
   // Sync route and query string on browser back/forward
   useEffect(() => {
@@ -597,6 +683,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     }
     lastViewedResultIdRef.current = activeResult.id;
     trackOMREvent('result_viewed', {
+      attempt_id: activeResult.attemptId || activeResult.id,
       question_count: activeResult.totalQuestions,
       attempted_count: activeResult.attempted,
       accuracy_pct: activeResult.accuracy,
@@ -887,12 +974,13 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       markingCorrect?: number;
       markingWrong?: number;
       attemptId?: string;
+      allowEvaluateLater?: boolean;
       sections?: { name: string; startQ: number; endQ: number }[];
     }
-  ) => {
+  ): Promise<boolean> => {
     let activeKey: Record<number, string> =
       customKey && Object.keys(customKey).length > 0 ? { ...customKey } : {};
-    if (Object.keys(activeKey).length === 0) {
+    if (Object.keys(activeKey).length === 0 && !testMeta?.allowEvaluateLater) {
       try {
         const cached = localStorage.getItem('omrwallah_custom_answer_key');
         if (cached) activeKey = JSON.parse(cached);
@@ -905,30 +993,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     const {
       validKey: finalAnswerKey,
       configuredCount,
-      missingQuestions,
-      missingCount,
     } = validateAnswerKeyCompleteness(activeKey, totalQuestions);
-
-    if (configuredCount === 0) {
-      showToast(
-        `Cannot generate final score: Answer Key is empty (${totalQuestions} of ${totalQuestions} answers missing). Please click "Key" to enter all ${totalQuestions} official answers first.`,
-        'error'
-      );
-      return;
-    }
-
-    if (missingCount > 0) {
-      const missingPreview = missingQuestions
-        .slice(0, 5)
-        .map((q) => `Q.${q}`)
-        .join(', ');
-      const suffix = missingCount > 5 ? ', ...' : '';
-      showToast(
-        `Incomplete Answer Key: ${missingCount} of ${totalQuestions} answer${missingCount === 1 ? '' : 's'} missing (${missingPreview}${suffix}). Complete all ${totalQuestions} answers before generating a final score.`,
-        'error'
-      );
-      return;
-    }
 
     const defaults = loadAppSettings();
     const markingCorrect =
@@ -975,16 +1040,27 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       answers: { ...marked },
       answerKey: finalAnswerKey,
       sectionPerformance: evaluated.sectionPerformance,
+      evaluationPending: configuredCount < totalQuestions,
+      evaluatedQuestionsCount: configuredCount,
     };
 
-    recordTestResult(newResult);
+    try {
+      recordTestResult(newResult);
+    } catch (err) {
+      console.error('Failed to persist practice test result:', err);
+      showToast('Could not save your scorecard yet. Please retry Submit.', 'error');
+      return false;
+    }
+
     trackOMREvent('practice_completed', {
+      attempt_id: newResult.attemptId || newResult.id,
       question_count: totalQuestions,
       attempted_count: evaluated.attempted,
       accuracy_pct: evaluated.accuracy,
       source_page: 'practice',
     });
     handleNavigate(`results?attempt=${encodeURIComponent(newResult.attemptId || newResult.id)}`);
+    return true;
   };
 
   // Dedicated full-screen shell for /admin/* Super Admin Portal
@@ -1149,6 +1225,13 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
             />
           )}
 
+          <Suspense
+            fallback={
+              <div className="flex-1 flex items-center justify-center p-12 text-xs font-bold text-slate-500">
+                Loading page...
+              </div>
+            }
+          >
           {currentRoute === 'creator' && (
             <OMRCreatorPage
               initialConfig={activeEditorConfig}
@@ -1166,14 +1249,6 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
               showToast={showToast}
             />
           )}
-
-          <Suspense
-            fallback={
-              <div className="flex-1 flex items-center justify-center p-12 text-xs font-bold text-slate-500">
-                Loading workspace...
-              </div>
-            }
-          >
             {currentRoute === 'dashboard' && (
               <DashboardPage
                 onNavigate={handleNavigate}
@@ -1245,7 +1320,6 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
                 onNavigate={handleNavigate}
               />
             )}
-          </Suspense>
 
           {currentRoute === 'scan-retired' && (
             <div className="p-8 sm:p-10 max-w-2xl mx-auto my-12 ow-card text-center space-y-5">
@@ -1533,6 +1607,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
               showToast={showToast}
             />
           )}
+          </Suspense>
 
           {/* 404 Not Found Page */}
           {currentRoute === 'not-found' && (

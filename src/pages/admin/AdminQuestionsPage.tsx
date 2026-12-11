@@ -292,6 +292,17 @@ export const AdminQuestionsPage: React.FC<AdminQuestionsPageProps> = ({ admin, o
     const negSigned =
       editing.negativeMarks > 0 ? -Math.abs(editing.negativeMarks) : editing.negativeMarks;
 
+    const remappedOptions = cleanedOptions.map((o, idx) => ({
+      oldLabel: o.label,
+      label: OPTION_LABELS[idx] || o.label,
+      textEn: o.textEn.trim(),
+      textHi: o.textHi.trim(),
+    }));
+    const labelRemap = new Map<string, string>(remappedOptions.map((o) => [o.oldLabel, o.label]));
+    const remappedCorrect: string[] = Array.from(
+      new Set<string>(validCorrect.map((a) => labelRemap.get(a) || a))
+    ).sort();
+
     const saved = saveQuestion(
       {
         id: editing.id,
@@ -304,12 +315,12 @@ export const AdminQuestionsPage: React.FC<AdminQuestionsPageProps> = ({ admin, o
         questionEn: editing.questionEn.trim(),
         questionHi: editing.questionHi.trim(),
         questionType: editing.questionType,
-        options: cleanedOptions.map((o, idx) => ({
-          label: OPTION_LABELS[idx] || o.label,
-          textEn: o.textEn.trim(),
-          textHi: o.textHi.trim(),
+        options: remappedOptions.map(({ label, textEn, textHi }) => ({
+          label,
+          textEn,
+          textHi,
         })),
-        correctAnswers: validCorrect,
+        correctAnswers: remappedCorrect,
         explanationEn: editing.explanationEn.trim(),
         explanationHi: editing.explanationHi.trim(),
         difficulty: editing.difficulty,
@@ -992,7 +1003,11 @@ export const AdminQuestionsPage: React.FC<AdminQuestionsPageProps> = ({ admin, o
                               next[idx] = { ...next[idx], textEn: e.target.value };
                               setEditing({ ...editing, options: next });
                             }}
-                            placeholder={`Option ${opt.label} (English)`}
+                            placeholder={
+                              opt.label === 'E'
+                                ? 'Option E (English — e.g. None of the above)'
+                                : `Option ${opt.label} (English)`
+                            }
                             className="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-white"
                           />
                         </div>
@@ -1005,7 +1020,11 @@ export const AdminQuestionsPage: React.FC<AdminQuestionsPageProps> = ({ admin, o
                               next[idx] = { ...next[idx], textHi: e.target.value };
                               setEditing({ ...editing, options: next });
                             }}
-                            placeholder={`विकल्प ${opt.label} (हिन्दी — वैकल्पिक)`}
+                            placeholder={
+                              opt.label === 'E'
+                                ? 'विकल्प E (हिन्दी — जैसे: उपर्युक्त में से कोई नहीं)'
+                                : `विकल्प ${opt.label} (हिन्दी — वैकल्पिक)`
+                            }
                             className="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-white"
                           />
                         </div>

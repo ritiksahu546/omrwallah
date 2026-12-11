@@ -1,5 +1,7 @@
 User-agent: OAI-SearchBot
 Allow: /
+Disallow: /admin
+Disallow: /api/
 Disallow: /login
 Disallow: /signup
 Disallow: /dashboard
@@ -7,12 +9,15 @@ Disallow: /profile
 Disallow: /settings
 Disallow: /saved
 Disallow: /tests
+Disallow: /analytics
 Disallow: /results
 Disallow: /scan
 
 User-agent: *
 Allow: /
 
+Disallow: /admin
+Disallow: /api/
 Disallow: /login
 Disallow: /signup
 Disallow: /dashboard
@@ -20,7 +25,9 @@ Disallow: /profile
 Disallow: /settings
 Disallow: /saved
 Disallow: /tests
+Disallow: /analytics
 Disallow: /results
 Disallow: /scan
 
 Sitemap: https://omrwallah.in/sitemap.xml
+

@@ -88,6 +88,20 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
 
   const relatedExamsAndTools = [
     {
+      title: 'CTET Previous Year Papers (PYQ)',
+      desc: 'Attempt published CTET Paper 1 & Paper 2 February 2026 official-source papers in split-view PDF + Digital OMR mode.',
+      route: 'pyq/ctet',
+      path: 'pyq/ctet',
+      tag: 'PYQ Papers',
+    },
+    {
+      title: 'Free Mock Tests & Drills',
+      desc: 'Practice timed subject-wise and full-length mock tests or build custom drills tailored to weak chapters.',
+      route: 'mock-tests',
+      path: 'mock-tests',
+      tag: 'Mock Hub',
+    },
+    {
       title: 'Blank OMR Sheet PDF (25–200 Qs)',
       desc: 'Download plain black-and-white A4 blank OMR sheets for 25, 50, 100, 150, 180, and 200 questions.',
       route: 'omr-sheet-pdf',

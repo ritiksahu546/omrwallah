@@ -470,13 +470,23 @@ const PaperCard: React.FC<{
       {isMock && (
         <div className="bg-indigo-50/90 border-b border-indigo-200 px-4 py-2 flex items-center gap-2 text-[11px] font-bold text-[#1E1B4B]">
           <ShieldCheck className="w-3.5 h-3.5 text-[#1E1B4B] shrink-0" />
-          <span>Original Practice Mock — Not an Official PYQ</span>
+          <span>
+            {paper.totalQuestions < 50
+              ? 'Mini Mock Test — Not an Official PYQ'
+              : 'Original Practice Mock — Not an Official PYQ'}
+          </span>
         </div>
       )}
       {!isDemo && !isMock && isOfficialLinkOnly && (
         <div className="bg-slate-100 border-b border-slate-200 px-4 py-2 flex items-center gap-2 text-[11px] font-bold text-slate-700">
           <FileText className="w-3.5 h-3.5 text-[#1E1B4B] shrink-0" />
-          <span>Official PYQ Reference • Official Source Link Only</span>
+          <span>Genuine PYQ Reference • Official Source Link Only</span>
+        </div>
+      )}
+      {!isDemo && !isMock && !isOfficialLinkOnly && (
+        <div className="bg-emerald-50 border-b border-emerald-200 px-4 py-2 flex items-center gap-2 text-[11px] font-bold text-emerald-900">
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+          <span>Genuine PYQ Paper • Official Source</span>
         </div>
       )}
 

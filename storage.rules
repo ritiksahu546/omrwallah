@@ -1,7 +1,7 @@
 rules_version = '2';
 
-// OMRWallah V23 — Phase 1 Storage Security Rules
-// IMPORTANT: Prepared in Phase 1. DO NOT deploy to production until explicit owner approval.
+// OMRWallah V27 — Hardened Storage Security Rules
+// IMPORTANT: Prepared in V27. DO NOT deploy to production until explicit owner approval.
 
 service firebase.storage {
   match /b/{bucket}/o {
@@ -14,45 +14,61 @@ service firebase.storage {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    function hasRecentAuth() {
+      return isAuthenticated()
+          && request.auth.token.auth_time is int
+          && (request.time.toMillis() - (request.auth.token.auth_time * 1000)) <= 300000;
+    }
+
     function isSuperAdmin() {
       return isAuthenticated()
-          && firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid))
-          && firestore.get(/databases/(default)/documents/admins/$(request.auth.uid)).data.role == 'super_admin'
-          && firestore.get(/databases/(default)/documents/admins/$(request.auth.uid)).data.active == true;
+          && firestore.exists(/databases/ai-studio-omrwallah-fd723d84-0096-4f63-a014-2dde82181e40/documents/admins/$(request.auth.uid))
+          && firestore.get(/databases/ai-studio-omrwallah-fd723d84-0096-4f63-a014-2dde82181e40/documents/admins/$(request.auth.uid)).data.role == 'super_admin'
+          && firestore.get(/databases/ai-studio-omrwallah-fd723d84-0096-4f63-a014-2dde82181e40/documents/admins/$(request.auth.uid)).data.active == true;
     }
 
     function isAllowedImage() {
-      return request.resource.size <= 5 * 1024 * 1024
-          && request.resource.contentType.matches('image/(png|jpeg|webp|svg\\+xml)');
+      return request.resource != null
+          && request.resource.size <= 5 * 1024 * 1024
+          && request.resource.contentType.matches('image/(png|jpeg|webp)');
     }
 
     function isAllowedPdf() {
-      return request.resource.size <= 25 * 1024 * 1024
+      return request.resource != null
+          && request.resource.size <= 25 * 1024 * 1024
           && request.resource.contentType == 'application/pdf';
     }
 
-    // Existing user-specific private storage (preserved)
+    // User-specific private storage: separate create/update from delete so delete works cleanly
     match /users/{userId}/{allPaths=**} {
       allow read: if isOwner(userId) || isSuperAdmin();
-      allow write: if isOwner(userId) && request.resource.size <= 10 * 1024 * 1024;
+      allow create, update: if isOwner(userId)
+                            && request.resource != null
+                            && request.resource.size <= 10 * 1024 * 1024
+                            && (request.resource.contentType.matches('image/(png|jpeg|webp)')
+                                || request.resource.contentType == 'application/pdf');
+      // V27 Fix: Previously `allow write` checked request.resource.size, which broke delete (request.resource == null)
+      allow delete: if (isOwner(userId) && hasRecentAuth()) || isSuperAdmin();
     }
 
     // Public static assets (read-only for clients)
     match /public/{allPaths=**} {
       allow read: if true;
-      allow write: if isSuperAdmin();
+      allow create, update, delete: if isSuperAdmin();
     }
 
-    // V23 CMS Exam Media (featured images, exam banners — Super Admin write only)
+    // CMS Exam Media (featured images, exam banners — Super Admin write only; SVG disallowed to prevent stored XSS)
     match /cms/exam-media/{fileName} {
       allow read: if true;
-      allow write: if isSuperAdmin() && isAllowedImage();
+      allow create, update: if isSuperAdmin() && isAllowedImage();
+      allow delete: if isSuperAdmin();
     }
 
-    // V23 PYQ & Exam Question Paper PDFs (Super Admin write only, max 25MB PDF)
+    // PYQ & Exam Question Paper PDFs (Super Admin write only, max 25MB PDF)
     match /cms/paper-pdfs/{examSlug}/{fileName} {
       allow read: if true;
-      allow write: if isSuperAdmin() && isAllowedPdf();
+      allow create, update: if isSuperAdmin() && isAllowedPdf();
+      allow delete: if isSuperAdmin();
     }
 
     // Default deny for all other paths

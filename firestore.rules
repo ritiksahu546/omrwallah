@@ -1,13 +1,20 @@
 rules_version = '2';
 
-// OMRWallah V23 — Phase 1 Hardened Firestore Security Rules
-// IMPORTANT: Prepared in Phase 1. DO NOT deploy to production until explicit owner approval.
+// OMRWallah V27 — Hardened Production Firestore Security Rules
+// IMPORTANT: Prepared in V27. DO NOT deploy to production until explicit owner approval.
+//
+// Security Highlights:
+// - Default deny fallback at top and bottom
+// - Strict field allowlists (hasOnly / affectedKeys().hasOnly) preventing privilege escalation
+// - Account deletion alignment: owners with recent authentication (<= 5 min) can delete their
+//   profile, attempts, results, test_results, omr_sheets, and bookmarks (matching server workflow)
+// - Competitive exam answer keys locked to Super Admin / Server-Side Admin SDK only
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
     // =========================================================================
-    // Core Authentication, Ownership & Role Verification Helpers
+    // Core Authentication, Ownership, Recent-Auth & Role Verification Helpers
     // =========================================================================
 
     function isAuthenticated() {
@@ -16,6 +23,13 @@ service cloud.firestore {
 
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Requires a fresh sign-in / re-authentication within the last 5 minutes (300 seconds)
+    function hasRecentAuth() {
+      return isAuthenticated()
+          && request.auth.token.auth_time is int
+          && (request.time.toMillis() - (request.auth.token.auth_time * 1000)) <= 300000;
     }
 
     // Verified Super Admin check backed strictly by admins/{uid} (never client-supplied flags)
@@ -42,17 +56,51 @@ service cloud.firestore {
       return status in ['published', 'draft', 'archived'];
     }
 
-    // Prevents client tampering with plan, role, identity, creation timestamp, or privilege escalation flags
+    // Strict allowlist for UserProfile creation (prevents injecting isAdmin, permissions, subscriptions, etc.)
+    function hasAllowedUserCreateKeys() {
+      return incoming().keys().hasOnly([
+        'userId',
+        'name',
+        'email',
+        'role',
+        'institute',
+        'targetExam',
+        'rollNumber',
+        'plan',
+        'ageGroup',
+        'parentalConsentStatus',
+        'guardianName',
+        'guardianEmail',
+        'privacyConsentUpdatedAt',
+        'createdAt',
+        'updatedAt'
+      ]);
+    }
+
+    // Strict allowlist for UserProfile updates — ONLY non-privileged profile & DPDP preference keys may change
+    function hasAllowedUserUpdateKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'name',
+        'email',
+        'institute',
+        'targetExam',
+        'rollNumber',
+        'ageGroup',
+        'parentalConsentStatus',
+        'guardianName',
+        'guardianEmail',
+        'privacyConsentUpdatedAt',
+        'updatedAt'
+      ]);
+    }
+
+    // Double-check immutable security fields never change during update
     function maintainsSecurityFields() {
       return incoming().userId == existing().userId
           && incoming().plan == existing().plan
           && incoming().role == existing().role
           && incoming().createdAt == existing().createdAt
-          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny([
-              'userId', 'role', 'plan', 'createdAt', 'isAdmin',
-              'subscriptionStatus', 'subscriptionExpiry', 'paymentId',
-              'permissions', 'verified', 'isVerified', 'organizationId'
-             ]));
+          && hasAllowedUserUpdateKeys();
     }
 
     function isValidUserProfile() {
@@ -60,7 +108,143 @@ service cloud.firestore {
           && incoming().email is string && incoming().email.size() <= 150
           && (!('institute' in incoming()) || (incoming().institute is string && incoming().institute.size() <= 150))
           && (!('targetExam' in incoming()) || (incoming().targetExam is string && incoming().targetExam.size() <= 100))
-          && (!('rollNumber' in incoming()) || (incoming().rollNumber is string && incoming().rollNumber.size() <= 50));
+          && (!('rollNumber' in incoming()) || (incoming().rollNumber is string && incoming().rollNumber.size() <= 50))
+          && (!('ageGroup' in incoming()) || incoming().ageGroup in ['unspecified', 'under_18', '18_plus'])
+          && (!('parentalConsentStatus' in incoming()) || incoming().parentalConsentStatus in ['not_required', 'pending_verification', 'guardian_declared'])
+          && (!('guardianName' in incoming()) || (incoming().guardianName is string && incoming().guardianName.size() <= 120))
+          && (!('guardianEmail' in incoming()) || (incoming().guardianEmail is string && incoming().guardianEmail.size() <= 160))
+          && (!('privacyConsentUpdatedAt' in incoming()) || (incoming().privacyConsentUpdatedAt is string && incoming().privacyConsentUpdatedAt.size() <= 64))
+          && (!('createdAt' in incoming()) || (incoming().createdAt is string && incoming().createdAt.size() <= 64))
+          && (!('updatedAt' in incoming()) || (incoming().updatedAt is string && incoming().updatedAt.size() <= 64));
+    }
+
+    function hasAllowedOMRSheetKeys() {
+      return incoming().keys().hasOnly([
+        'id',
+        'userId',
+        'title',
+        'examType',
+        'description',
+        'questionsCount',
+        'optionsCount',
+        'optionLabels',
+        'layoutColumns',
+        'gridDensity',
+        'bubbleSize',
+        'bubbleShape',
+        'colorTheme',
+        'paperSize',
+        'sheetsPerPage',
+        'enableRollNumber',
+        'rollNumberDigits',
+        'rollNumberStyle',
+        'enableSetCode',
+        'setCodeOptions',
+        'enableSections',
+        'sections',
+        'enableInstructions',
+        'instructions',
+        'enableRegistrationMarks',
+        'enableBarcode',
+        'enableSignatureBoxes',
+        'header',
+        'config',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ]);
+    }
+
+    function hasAllowedTestResultKeys() {
+      return incoming().keys().hasOnly([
+        'id',
+        'attemptId',
+        'userId',
+        'sheetId',
+        'paperId',
+        'examMode',
+        'testName',
+        'date',
+        'totalQuestions',
+        'attempted',
+        'correct',
+        'wrong',
+        'unattempted',
+        'score',
+        'maxScore',
+        'markingCorrect',
+        'markingWrong',
+        'accuracy',
+        'percentage',
+        'timeTaken',
+        'evaluationPending',
+        'answers',
+        'answerKey',
+        'sectionPerformance',
+        'subjectWise',
+        'questionReviews',
+        'createdAt',
+        'updatedAt'
+      ]);
+    }
+
+    function hasAllowedAttemptKeys() {
+      return incoming().keys().hasOnly([
+        'id',
+        'userId',
+        'paperId',
+        'mode',
+        'status',
+        'startedAt',
+        'deadlineAt',
+        'submittedAt',
+        'answers',
+        'reviewFlags',
+        'updatedAt'
+      ]);
+    }
+
+    function hasAllowedEvaluatedResultKeys() {
+      return incoming().keys().hasOnly([
+        'id',
+        'attemptId',
+        'userId',
+        'paperId',
+        'score',
+        'maxScore',
+        'correct',
+        'wrong',
+        'unattempted',
+        'accuracy',
+        'percentage',
+        'sectionPerformance',
+        'createdAt',
+        'updatedAt'
+      ]);
+    }
+
+    function hasAllowedBookmarkKeys() {
+      return incoming().keys().hasOnly([
+        'id',
+        'userId',
+        'entityType',
+        'entityId',
+        'itemType',
+        'itemId',
+        'examSlug',
+        'examName',
+        'slug',
+        'title',
+        'route',
+        'attemptRoute',
+        'questionCount',
+        'durationMinutes',
+        'language',
+        'isDemonstration',
+        'note',
+        'bookmarkedAt',
+        'createdAt'
+      ]);
     }
 
     // =========================================================================
@@ -71,22 +255,21 @@ service cloud.firestore {
       allow get: if isOwner(userId) || isSuperAdmin();
       allow list: if isSuperAdmin();
 
-      // Users can ONLY create their own profile with role 'student' or 'teacher' and plan 'free'
+      // Users can ONLY create their own profile with strict allowlisted keys, role student/teacher, plan free
       allow create: if isOwner(userId)
                     && isValidId(userId)
+                    && hasAllowedUserCreateKeys()
                     && incoming().userId == request.auth.uid
                     && incoming().plan == 'free'
                     && incoming().role in ['student', 'teacher']
-                    && (!('isAdmin' in incoming()) || incoming().isAdmin == false)
-                    && (!('subscriptionStatus' in incoming()) || incoming().subscriptionStatus in ['inactive', 'none'])
-                    && (!('permissions' in incoming()) || incoming().permissions.size() == 0)
                     && isValidUserProfile();
 
       allow update: if isOwner(userId)
                     && maintainsSecurityFields()
                     && isValidUserProfile();
 
-      allow delete: if false;
+      // V27 Fix: Allow owner self-deletion ONLY with recent re-authentication (<= 5 min) or Super Admin
+      allow delete: if (isOwner(userId) && hasRecentAuth()) || isSuperAdmin();
     }
 
     match /omr_sheets/{sheetId} {
@@ -100,16 +283,20 @@ service cloud.firestore {
 
       allow create: if isAuthenticated()
                     && isValidId(sheetId)
+                    && hasAllowedOMRSheetKeys()
                     && incoming().userId == request.auth.uid
                     && incoming().title is string
                     && incoming().title.size() <= 200
+                    && (!('isPublic' in incoming()) || incoming().isPublic == false || isSuperAdmin())
                     && (!('questionsCount' in incoming()) || (incoming().questionsCount is number && incoming().questionsCount >= 1 && incoming().questionsCount <= 300));
 
       allow update: if isAuthenticated()
                     && existing().userId == request.auth.uid
+                    && hasAllowedOMRSheetKeys()
                     && incoming().userId == existing().userId
                     && incoming().title is string
                     && incoming().title.size() <= 200
+                    && (!('isPublic' in incoming()) || incoming().isPublic == existing().get('isPublic', false) || isSuperAdmin())
                     && (!('questionsCount' in incoming()) || (incoming().questionsCount is number && incoming().questionsCount >= 1 && incoming().questionsCount <= 300));
 
       allow delete: if (isAuthenticated() && existing().userId == request.auth.uid) || isSuperAdmin();
@@ -120,17 +307,19 @@ service cloud.firestore {
 
       allow create: if isAuthenticated()
                     && isValidId(resultId)
+                    && hasAllowedTestResultKeys()
                     && incoming().userId == request.auth.uid
                     && incoming().testName is string
                     && incoming().testName.size() <= 200;
 
       allow update: if isAuthenticated()
                     && existing().userId == request.auth.uid
+                    && hasAllowedTestResultKeys()
                     && incoming().userId == existing().userId
                     && incoming().testName is string
                     && incoming().testName.size() <= 200;
 
-      allow delete: if isAuthenticated() && existing().userId == request.auth.uid;
+      allow delete: if (isAuthenticated() && existing().userId == request.auth.uid) || isSuperAdmin();
     }
 
     // =========================================================================
@@ -144,6 +333,7 @@ service cloud.firestore {
       // Only an existing super_admin (or Firebase Console / Admin SDK) can manage admin records
       allow create, update: if isSuperAdmin()
                             && isValidId(adminUid)
+                            && incoming().keys().hasOnly(['uid', 'email', 'displayName', 'role', 'active', 'createdAt', 'updatedAt'])
                             && incoming().role == 'super_admin'
                             && incoming().active is bool;
       allow delete: if false;
@@ -200,7 +390,10 @@ service cloud.firestore {
     }
 
     match /questions/{questionId} {
-      allow get, list: if resource.data.status == 'published' || isSuperAdmin();
+      // Competitive/ranked exam questions flagged serverOnly are never readable by clients
+      allow get, list: if (resource.data.status == 'published'
+                           && resource.data.get('competitiveLocked', false) == false)
+                       || isSuperAdmin();
       allow create, update: if isSuperAdmin() && isValidId(questionId) && isValidStatus(incoming().status);
       allow delete: if isSuperAdmin();
     }
@@ -213,12 +406,38 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Answer keys protected: readable only by super_admin OR authenticated students when explicitly published
+    // Practice answer keys: readable by super_admin OR authenticated users ONLY when explicitly public & NOT competitive-locked
     match /answerKeys/{keyId} {
       allow get: if isSuperAdmin()
-                 || (isAuthenticated() && resource.data.status == 'published' && resource.data.isPublic == true);
+                 || (isAuthenticated()
+                     && resource.data.status == 'published'
+                     && resource.data.isPublic == true
+                     && resource.data.get('competitiveLocked', false) == false
+                     && resource.data.get('evaluationMode', 'client') != 'server_only');
       allow list: if isSuperAdmin();
       allow create, update, delete: if isSuperAdmin();
+    }
+
+    // V27 Competitive / Ranked / Paid Exam Answer Keys — STRICTLY SERVER & SUPER ADMIN ONLY
+    match /competitiveAnswerKeys/{keyId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    // V27 Trusted Server-Side Evaluated Results — Written ONLY via server credentials (never client-mutable)
+    match /serverEvaluations/{evaluationId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || isSuperAdmin();
+      allow create, update: if false;
+      allow delete: if (isAuthenticated() && existing().userId == request.auth.uid && hasRecentAuth()) || isSuperAdmin();
+    }
+
+    // V28.1 Server-Only Atomic Competitive Scoring Quotas & Distributed Rate Limits
+    // Written and read strictly via server-side Firestore REST credentials (never accessible to clients)
+    match /scoringQuotas/{quotaId} {
+      allow read, write: if false;
+    }
+
+    match /rateLimits/{bucketId} {
+      allow read, write: if false;
     }
 
     // Mock Tests catalog: public reads for published mocks; super_admin manages drafts/publishing
@@ -246,39 +465,52 @@ service cloud.firestore {
 
     match /attempts/{attemptId} {
       allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || isSuperAdmin();
+      // Clients can NEVER set serverAuthorized/createdBy/competitiveLocked (only server /api/attempts/start may)
       allow create: if isAuthenticated()
                     && isValidId(attemptId)
+                    && hasAllowedAttemptKeys()
+                    && !('serverAuthorized' in incoming())
+                    && !('createdBy' in incoming())
                     && incoming().userId == request.auth.uid
                     && incoming().status in ['in_progress', 'completed'];
-      // Prevent reopening a completed attempt back into in_progress
+      // Prevent reopening a completed attempt or tampering with server-authorized competitive attempts
       allow update: if isAuthenticated()
                     && existing().userId == request.auth.uid
+                    && existing().get('serverAuthorized', false) == false
+                    && hasAllowedAttemptKeys()
+                    && !('serverAuthorized' in incoming())
+                    && !('createdBy' in incoming())
                     && incoming().userId == existing().userId
                     && existing().status != 'completed'
                     && incoming().status in ['in_progress', 'completed'];
-      allow delete: if false;
+      // V27 Fix: Allow owner delete ONLY with recent re-authentication (for verified account deletion) or Super Admin
+      allow delete: if (isAuthenticated() && existing().userId == request.auth.uid && hasRecentAuth()) || isSuperAdmin();
     }
 
     match /results/{resultId} {
       allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || isSuperAdmin();
       allow create: if isAuthenticated()
                     && isValidId(resultId)
+                    && hasAllowedEvaluatedResultKeys()
                     && incoming().userId == request.auth.uid;
       allow update: if isAuthenticated()
                     && existing().userId == request.auth.uid
+                    && hasAllowedEvaluatedResultKeys()
                     && incoming().userId == existing().userId;
-      allow delete: if isAuthenticated() && existing().userId == request.auth.uid;
+      allow delete: if (isAuthenticated() && existing().userId == request.auth.uid) || isSuperAdmin();
     }
 
     match /bookmarks/{bookmarkId} {
-      allow get, list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || isSuperAdmin();
       allow create: if isAuthenticated()
                     && isValidId(bookmarkId)
+                    && hasAllowedBookmarkKeys()
                     && incoming().userId == request.auth.uid;
       allow update: if isAuthenticated()
                     && existing().userId == request.auth.uid
+                    && hasAllowedBookmarkKeys()
                     && incoming().userId == existing().userId;
-      allow delete: if isAuthenticated() && existing().userId == request.auth.uid;
+      allow delete: if (isAuthenticated() && existing().userId == request.auth.uid) || isSuperAdmin();
     }
 
     // =========================================================================

@@ -40,6 +40,15 @@ All static PDFs below are single-page, black-and-white A4 (210mm x 297mm) vector
 - [SSC & State PSC 100Q OMR Guide](https://omrwallah.in/ssc-omr-sheet): 100-question 4-column A4 mock sheets for offline State PSCs and SSC practice (notes official SSC CGL/CHSL Tier 1 is Computer-Based Examination).
 - [CUET UG 50Q OMR Practice Guide](https://omrwallah.in/cuet-omr-sheet): 50-question offline mock practice sheets; notes official NTA CUET UG is CBT mode with 50 compulsory questions per subject paper in 60 minutes (+5/-1 marking).
 
+## PYQ Library, CBT Exam Simulator & Mock Tests (100% Free)
+- [Previous Year Question Papers (PYQ Library)](https://omrwallah.in/pyq): Verified previous year papers with synchronized side-by-side PDF viewer, digital OMR bubbling, instant evaluation, and full question-by-question answer review.
+- [CTET February 2026 Paper 1 (Set S)](https://omrwallah.in/pyq/ctet/ctet-paper-1-february-2026-set-s): 150-question CTET Paper 1 PYQ practice with digital OMR evaluation.
+- [CTET February 2026 Paper 2 Mathematics & Science (Set W)](https://omrwallah.in/pyq/ctet/ctet-paper-2-february-2026-set-w-mathematics-science): 150-question CTET Paper 2 Math & Science PYQ practice.
+- [CTET February 2026 Paper 2 Social Science (Set W)](https://omrwallah.in/pyq/ctet/ctet-paper-2-february-2026-set-w-social-science): 150-question CTET Paper 2 Social Science PYQ practice.
+- [Computer-Based Test (CBT) Exam Simulator](https://omrwallah.in/cbt): Authentic NTA/SSC-style CBT exam interface with 5-state question palette, bilingual English/Hindi switching, Mark for Review, section tabs, auto-save recovery, and full Solutions / Answer Review.
+- [MP Police Constable 2022 CBT PYQ (01 Feb 2022 Shift 1)](https://omrwallah.in/cbt/mp-police/mp-police-constable-01-feb-2022-shift-1-82q): Genuine 82-question CBT previous year paper with answer review.
+- [Free Mock Tests & Daily Practice](https://omrwallah.in/mock-tests): Published mock tests, mini demonstration sets, Daily Practice quizzes, and a private Custom Mock Test Builder.
+
 ## Audience Solutions, Help & Legal
 - [OMR Sheets for Coaching Institutes](https://omrwallah.in/omr-sheet-for-coaching): Branded mock test series layouts and batch printing guidance.
 - [OMR Sheets for Schools & Teachers](https://omrwallah.in/omr-sheet-for-schools): 20-50 question classroom unit tests and 2-up paper-saving layouts.
@@ -48,5 +57,7 @@ All static PDFs below are single-page, black-and-white A4 (210mm x 297mm) vector
 - [Free Platform Details](https://omrwallah.in/pricing): Overview of OMRWallah's 100% free student and educator OMR tools.
 - [About OMRWallah](https://omrwallah.in/about): Platform overview and mission.
 - [Contact Us](https://omrwallah.in/contact): Support contact via omrwallah@gmail.com.
-- [Privacy Policy](https://omrwallah.in/privacy-policy): Disclosures on localStorage, Firebase, and privacy-safe GA4 analytics.
+- [Privacy Policy](https://omrwallah.in/privacy-policy): Disclosures on localStorage, Firebase, self-service account deletion, and privacy-safe GA4 analytics.
 - [Terms & Conditions](https://omrwallah.in/terms): Terms of use, educational disclaimers, and automated digital scoring details.
+- [Copyright & Content Removal Policy](https://omrwallah.in/copyright-policy): Intellectual property compliance and official takedown contact workflow.
+
