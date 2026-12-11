@@ -58,30 +58,33 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   // Core primary links shown in a single clean row on desktop for BOTH guests and signed-in students
   const primaryDesktopLinks = [
-    { label: 'Home', route: 'home', href: 'https://omrwallah.in/' },
-    { label: 'PYQ', route: 'pyq', href: 'https://omrwallah.in/pyq' },
-    { label: 'CBT', route: 'cbt', href: 'https://omrwallah.in/cbt' },
-    { label: 'Mock Tests', route: 'mock-tests', href: 'https://omrwallah.in/mock-tests' },
-    { label: 'OMR Creator', route: 'creator', href: 'https://omrwallah.in/creator' },
-    { label: 'Templates', route: 'templates', href: 'https://omrwallah.in/templates' },
-    { label: 'Dashboard', route: 'dashboard', href: 'https://omrwallah.in/dashboard' },
+    { label: 'Home', route: 'home', href: '/' },
+    { label: 'PYQ Library', route: 'pyq', href: '/pyq' },
+    { label: 'CBT Practice', route: 'cbt', href: '/cbt' },
+    { label: 'Mock Tests', route: 'mock-tests', href: '/mock-tests' },
+    { label: 'OMR Creator', route: 'creator', href: '/creator' },
+    { label: 'OMR Templates', route: 'templates', href: '/templates' },
+    { label: 'Dashboard', route: 'dashboard', href: '/dashboard' },
   ];
 
   // Full responsive drawer list preserving every primary & secondary link
   const mobileDrawerLinks = [
-    { label: 'Home', route: 'home', href: 'https://omrwallah.in/' },
-    { label: 'PYQ Library', route: 'pyq', href: 'https://omrwallah.in/pyq' },
-    { label: 'CBT Practice', route: 'cbt', href: 'https://omrwallah.in/cbt' },
-    { label: 'Mock Tests', route: 'mock-tests', href: 'https://omrwallah.in/mock-tests' },
-    { label: 'Custom Mock Builder', route: 'mock-tests/custom', href: 'https://omrwallah.in/mock-tests/custom' },
-    { label: 'OMR Creator', route: 'creator', href: 'https://omrwallah.in/creator' },
-    { label: 'Templates', route: 'templates', href: 'https://omrwallah.in/templates' },
-    { label: 'Online OMR Practice', route: 'practice', href: 'https://omrwallah.in/practice' },
-    { label: 'Saved Sheets', route: 'saved', href: 'https://omrwallah.in/saved' },
-    { label: 'Exam Guides', route: 'omr-exams', href: 'https://omrwallah.in/omr-exams' },
-    { label: 'Blog & Guides', route: 'blog', href: 'https://omrwallah.in/blog' },
-    { label: 'FAQ', route: 'faq', href: 'https://omrwallah.in/faq' },
-    { label: '100% Free Platform', route: 'pricing', href: 'https://omrwallah.in/pricing' },
+    { label: 'Home', route: 'home', href: '/' },
+    { label: 'PYQ Library', route: 'pyq', href: '/pyq' },
+    { label: 'CBT Practice', route: 'cbt', href: '/cbt' },
+    { label: 'Mock Tests', route: 'mock-tests', href: '/mock-tests' },
+    { label: 'OMR Creator', route: 'creator', href: '/creator' },
+    { label: 'OMR Templates', route: 'templates', href: '/templates' },
+    { label: 'OMR Sheet PDF', route: 'omr-sheet-pdf', href: '/omr-sheet-pdf' },
+    { label: 'Online OMR Sheet', route: 'online-omr-sheet', href: '/online-omr-sheet' },
+    { label: 'CTET OMR Sheet', route: 'ctet-omr-sheet', href: '/ctet-omr-sheet' },
+    { label: 'Online OMR Practice', route: 'practice', href: '/practice' },
+    { label: 'Custom Mock Builder', route: 'mock-tests/custom', href: '/mock-tests/custom' },
+    { label: 'Saved Sheets', route: 'saved', href: '/saved' },
+    { label: 'Exam Guides', route: 'omr-exams', href: '/omr-exams' },
+    { label: 'Blog & Guides', route: 'blog', href: '/blog' },
+    { label: 'FAQ', route: 'faq', href: '/faq' },
+    { label: '100% Free Platform', route: 'pricing', href: '/pricing' },
   ];
 
   const isRouteActive = (route: string) =>
@@ -110,13 +113,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onNavigate('home');
               }
             }}
-            aria-label="OMR Wallah Homepage"
+            aria-label="OMRWallah Homepage"
             className="flex items-center gap-2 sm:gap-2.5 text-left group cursor-pointer focus:outline-none shrink-0"
           >
             <div className="relative rounded-full p-[1.5px] bg-[#1E1B4B] shadow-xs shrink-0 transition-transform duration-200 group-hover:scale-105">
               <img
                 src="/images/omrwallah-logo.png"
-                alt="OMR Wallah logo"
+                alt="OMRWallah logo"
                 width={40}
                 height={40}
                 fetchPriority="high"

@@ -1227,7 +1227,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
 
           <Suspense
             fallback={
-              <div className="flex-1 flex items-center justify-center p-12 text-xs font-bold text-slate-500">
+              <div className="min-h-screen flex-1 flex items-center justify-center p-12 text-xs font-bold text-slate-500">
                 Loading page...
               </div>
             }

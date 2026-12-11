@@ -244,7 +244,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
               <h1 className="text-sm sm:text-base font-black text-slate-900 tracking-tight whitespace-nowrap">
-                Create Your OMR Sheet
+                OMR Sheet Creator
               </h1>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-[#1E1B4B] border border-indigo-200/80 shrink-0">
                 Live Editor

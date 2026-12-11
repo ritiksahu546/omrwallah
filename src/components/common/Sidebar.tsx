@@ -34,19 +34,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggleCollapse,
 }) => {
   const menuItems = [
-    { id: 'home', label: 'Home', icon: Home },
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'pyq', label: 'PYQ Library', icon: BookOpen },
-    { id: 'cbt', label: 'CBT Tests', icon: Monitor },
-    { id: 'mock-tests', label: 'Mock Tests', icon: ClipboardList },
-    { id: 'creator', label: 'Create OMR', icon: FileEdit },
-    { id: 'templates', label: 'Templates', icon: Layers },
-    { id: 'saved', label: 'Saved Sheets', icon: FolderOpen },
-    { id: 'practice', label: 'Practice OMR', icon: PenTool },
-    { id: 'results', label: 'Results & Tests', icon: Award },
-    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-    { id: 'profile', label: 'Profile', icon: User },
-    { id: 'settings', label: 'Settings', icon: Settings },
+    { id: 'home', label: 'Home', href: '/', icon: Home },
+    { id: 'dashboard', label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+    { id: 'pyq', label: 'PYQ Library', href: '/pyq', icon: BookOpen },
+    { id: 'cbt', label: 'CBT Tests', href: '/cbt', icon: Monitor },
+    { id: 'mock-tests', label: 'Mock Tests', href: '/mock-tests', icon: ClipboardList },
+    { id: 'creator', label: 'Create OMR', href: '/creator', icon: FileEdit },
+    { id: 'templates', label: 'Templates', href: '/templates', icon: Layers },
+    { id: 'saved', label: 'Saved Sheets', href: '/saved', icon: FolderOpen },
+    { id: 'practice', label: 'Online OMR Practice', href: '/practice', icon: PenTool },
+    { id: 'results', label: 'Results & Tests', href: '/results', icon: Award },
+    { id: 'analytics', label: 'Analytics', href: '/analytics', icon: BarChart3 },
+    { id: 'profile', label: 'Profile', href: '/profile', icon: User },
+    { id: 'settings', label: 'Settings', href: '/settings', icon: Settings },
   ];
 
   return (
@@ -97,7 +97,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Navigation Items */}
-        <nav className="p-3 space-y-1">
+        <nav aria-label="Workspace Navigation" className="p-3 space-y-1">
           {menuItems.map((item) => {
             const Icon = item.icon;
             const isActive =
@@ -107,10 +107,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
               (item.id === 'mock-tests' && currentRoute.startsWith('mock-tests/'));
 
             return (
-              <button
+              <a
                 key={item.id}
-                type="button"
-                onClick={() => onNavigate(item.id)}
+                href={item.href}
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                    e.preventDefault();
+                    onNavigate(item.id);
+                  }
+                }}
                 title={collapsed ? item.label : undefined}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm transition-all cursor-pointer ${
                   isActive
@@ -120,7 +125,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
                 {!collapsed && <span className="truncate">{item.label}</span>}
-              </button>
+              </a>
             );
           })}
         </nav>

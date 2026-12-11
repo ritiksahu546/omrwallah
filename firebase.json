@@ -1,8 +1,10 @@
 {
   "firestore": {
+    "database": "ai-studio-omrwallah-fd723d84-0096-4f63-a014-2dde82181e40",
     "rules": "firestore.rules"
   },
   "storage": {
+    "bucket": "omrwallah.firebasestorage.app",
     "rules": "storage.rules"
   },
   "emulators": {

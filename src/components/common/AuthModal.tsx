@@ -214,7 +214,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <div className="inline-flex items-center justify-center mb-3 rounded-full p-[2px] bg-[#1E1B4B] shadow-xs">
             <img
               src="/images/omrwallah-logo.png"
-              alt="OMR Wallah logo"
+              alt="OMRWallah logo"
               width={56}
               height={56}
               className="w-12 h-12 sm:w-14 sm:h-14 object-contain rounded-full bg-[#0F172A] block"

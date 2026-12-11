@@ -20,13 +20,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   onNavigate('home');
                 }
               }}
-              aria-label="OMR Wallah Homepage"
+              aria-label="OMRWallah Homepage"
               className="inline-flex items-center gap-2.5 group cursor-pointer focus:outline-none"
             >
               <div className="rounded-full p-[1.5px] bg-orange-500/80 shadow-md shrink-0 transition-transform duration-200 group-hover:scale-105">
                 <img
                   src="/images/omrwallah-logo.png"
-                  alt="OMR Wallah logo"
+                  alt="OMRWallah logo"
                   width={42}
                   height={42}
                   loading="lazy"
@@ -59,41 +59,27 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </div>
           </div>
 
-          {/* OMR Tools */}
+          {/* OMR Tools (Canonical primary URLs with consistent sitelink anchor text) */}
           <div>
             <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-3.5">OMR Tools</h4>
             <ul className="space-y-2.5 text-xs">
               <li>
                 <a
-                  href="https://omrwallah.in/omr-sheet-generator"
+                  href="/creator"
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
-                      onNavigate('omr-sheet-generator');
+                      onNavigate('creator');
                     }
                   }}
                   className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
                 >
-                  OMR Sheet Generator
+                  OMR Creator
                 </a>
               </li>
               <li>
                 <a
-                  href="https://omrwallah.in/omr-sheet-maker"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      onNavigate('omr-sheet-maker');
-                    }
-                  }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
-                >
-                  OMR Sheet Maker
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://omrwallah.in/omr-sheet-pdf"
+                  href="/omr-sheet-pdf"
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
@@ -102,12 +88,12 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   }}
                   className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
                 >
-                  OMR Sheet PDF Download
+                  OMR Sheet PDF
                 </a>
               </li>
               <li>
                 <a
-                  href="https://omrwallah.in/online-omr-sheet"
+                  href="/online-omr-sheet"
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
@@ -121,21 +107,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               </li>
               <li>
                 <a
-                  href="https://omrwallah.in/creator"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      onNavigate('creator');
-                    }
-                  }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
-                >
-                  Visual Sheet Designer
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://omrwallah.in/templates"
+                  href="/templates"
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
@@ -144,19 +116,47 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   }}
                   className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
                 >
-                  Template Gallery
+                  OMR Templates
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/omr-sheet-maker"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      onNavigate('omr-sheet-maker');
+                    }
+                  }}
+                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                >
+                  OMR Sheet Maker
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/practice"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      onNavigate('practice');
+                    }
+                  }}
+                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                >
+                  Online OMR Practice
                 </a>
               </li>
             </ul>
           </div>
 
-          {/* Solutions & Practice */}
+          {/* Exam Practice & Solutions */}
           <div>
-            <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-3.5">Practice &amp; Use Cases</h4>
+            <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-3.5">Exam Practice</h4>
             <ul className="space-y-2.5 text-xs">
               <li>
                 <a
-                  href="https://omrwallah.in/pyq"
+                  href="/pyq"
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
@@ -165,12 +165,12 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   }}
                   className="hover:text-white transition-colors cursor-pointer text-left font-semibold text-orange-300 block"
                 >
-                  OMR PYQ Library (Free) →
+                  PYQ Library
                 </a>
               </li>
               <li>
                 <a
-                  href="https://omrwallah.in/cbt"
+                  href="/cbt"
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
@@ -179,12 +179,12 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   }}
                   className="hover:text-white transition-colors cursor-pointer text-left font-semibold text-indigo-200 block"
                 >
-                  Online CBT Practice (Free) →
+                  CBT Practice
                 </a>
               </li>
               <li>
                 <a
-                  href="https://omrwallah.in/mock-tests"
+                  href="/mock-tests"
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
@@ -193,12 +193,12 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   }}
                   className="hover:text-white transition-colors cursor-pointer text-left font-semibold text-indigo-200 block"
                 >
-                  Mock Tests &amp; Daily Practice (Free) →
+                  Mock Tests
                 </a>
               </li>
               <li>
                 <a
-                  href="https://omrwallah.in/mock-tests/custom"
+                  href="/mock-tests/custom"
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
@@ -212,7 +212,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               </li>
               <li>
                 <a
-                  href="https://omrwallah.in/pyq/local-practice"
+                  href="/pyq/local-practice"
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
@@ -226,21 +226,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               </li>
               <li>
                 <a
-                  href="https://omrwallah.in/practice"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      onNavigate('practice');
-                    }
-                  }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
-                >
-                  Online OMR Practice
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://omrwallah.in/omr-sheet-for-coaching"
+                  href="/omr-sheet-for-coaching"
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
@@ -254,7 +240,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               </li>
               <li>
                 <a
-                  href="https://omrwallah.in/omr-sheet-for-schools"
+                  href="/omr-sheet-for-schools"
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
@@ -266,23 +252,135 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   For Schools &amp; Teachers
                 </a>
               </li>
+            </ul>
+          </div>
+
+          {/* Exam Guides */}
+          <div>
+            <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-3.5">Exam Guides</h4>
+            <ul className="space-y-2.5 text-xs">
               <li>
                 <a
-                  href="https://omrwallah.in/omr-practice"
+                  href="/ctet-omr-sheet"
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
-                      onNavigate('omr-practice');
+                      onNavigate('ctet-omr-sheet');
                     }
                   }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                  className="hover:text-white transition-colors cursor-pointer text-left font-semibold text-orange-300 block"
                 >
-                  OMR Practice Drills
+                  CTET OMR Sheet
                 </a>
               </li>
               <li>
                 <a
-                  href="https://omrwallah.in/pricing"
+                  href="/neet-omr-sheet"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      onNavigate('neet-omr-sheet');
+                    }
+                  }}
+                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                >
+                  NEET OMR Sheet
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/jee-omr-sheet"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      onNavigate('jee-omr-sheet');
+                    }
+                  }}
+                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                >
+                  JEE OMR Sheet
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/ssc-omr-sheet"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      onNavigate('ssc-omr-sheet');
+                    }
+                  }}
+                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                >
+                  SSC OMR Sheet
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/cuet-omr-sheet"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      onNavigate('cuet-omr-sheet');
+                    }
+                  }}
+                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                >
+                  CUET OMR Sheet
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/omr-exams"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      onNavigate('omr-exams');
+                    }
+                  }}
+                  className="hover:text-white transition-colors cursor-pointer text-left font-semibold text-indigo-200 block"
+                >
+                  All Exam Guides
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* Resources & Help */}
+          <div>
+            <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-3.5">Resources &amp; Support</h4>
+            <ul className="space-y-2.5 text-xs">
+              <li>
+                <a
+                  href="/blog"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      onNavigate('blog');
+                    }
+                  }}
+                  className="hover:text-white transition-colors cursor-pointer text-left font-semibold text-indigo-200 block"
+                >
+                  OMR Knowledge Hub
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/faq"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      onNavigate('faq');
+                    }
+                  }}
+                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                >
+                  Help Center &amp; FAQs
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/pricing"
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
@@ -294,107 +392,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   100% Free Platform
                 </a>
               </li>
-            </ul>
-          </div>
-
-          {/* Exam Guides */}
-          <div>
-            <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-3.5">Exam Guides</h4>
-            <ul className="space-y-2.5 text-xs">
               <li>
                 <a
-                  href="https://omrwallah.in/omr-exams"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      onNavigate('omr-exams');
-                    }
-                  }}
-                  className="hover:text-white transition-colors cursor-pointer text-left font-semibold text-indigo-200 block"
-                >
-                  All Exam Guides Hub →
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://omrwallah.in/neet-omr-sheet"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      onNavigate('neet-omr-sheet');
-                    }
-                  }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
-                >
-                  NEET OMR Sheet Guide
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://omrwallah.in/jee-omr-sheet"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      onNavigate('jee-omr-sheet');
-                    }
-                  }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
-                >
-                  JEE OMR Sheet Guide
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://omrwallah.in/ssc-omr-sheet"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      onNavigate('ssc-omr-sheet');
-                    }
-                  }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
-                >
-                  SSC 100Q OMR Guide
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://omrwallah.in/cuet-omr-sheet"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      onNavigate('cuet-omr-sheet');
-                    }
-                  }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
-                >
-                  CUET 50Q OMR Guide
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://omrwallah.in/ctet-omr-sheet"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      onNavigate('ctet-omr-sheet');
-                    }
-                  }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
-                >
-                  CTET 150Q OMR Guide
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Resources, Company & Legal */}
-          <div>
-            <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-3.5">Company &amp; Legal</h4>
-            <ul className="space-y-2.5 text-xs">
-              <li>
-                <a
-                  href="https://omrwallah.in/about"
+                  href="/about"
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
@@ -403,12 +403,12 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   }}
                   className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
                 >
-                  About Us
+                  About OMRWallah
                 </a>
               </li>
               <li>
                 <a
-                  href="https://omrwallah.in/contact"
+                  href="/contact"
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
@@ -422,82 +422,12 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               </li>
               <li>
                 <a
-                  href="https://omrwallah.in/privacy-policy"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      onNavigate('privacy-policy');
-                    }
-                  }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
-                >
-                  Privacy Policy
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://omrwallah.in/terms"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      onNavigate('terms');
-                    }
-                  }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
-                >
-                  Terms &amp; Conditions
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://omrwallah.in/copyright-policy"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      onNavigate('copyright-policy');
-                    }
-                  }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
-                >
-                  Copyright &amp; Content Removal
-                </a>
-              </li>
-              <li>
-                <a
                   href="https://forms.gle/DjjUcoDuq32gVnqQ8"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-orange-300 hover:text-orange-200 font-semibold transition-colors cursor-pointer text-left block"
                 >
                   Give Feedback
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://omrwallah.in/blog"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      onNavigate('blog');
-                    }
-                  }}
-                  className="hover:text-white transition-colors cursor-pointer text-left font-semibold text-indigo-200 block"
-                >
-                  OMR Knowledge Hub →
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://omrwallah.in/faq"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      onNavigate('faq');
-                    }
-                  }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
-                >
-                  Help Center &amp; FAQs
                 </a>
               </li>
             </ul>
@@ -519,31 +449,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-semibold text-slate-300"
           >
             <a
-              href="https://omrwallah.in/about"
-              onClick={(e) => {
-                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                  e.preventDefault();
-                  onNavigate('about');
-                }
-              }}
-              className="hover:text-orange-300 transition-colors cursor-pointer"
-            >
-              About Us
-            </a>
-            <a
-              href="https://omrwallah.in/contact"
-              onClick={(e) => {
-                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                  e.preventDefault();
-                  onNavigate('contact');
-                }
-              }}
-              className="hover:text-orange-300 transition-colors cursor-pointer"
-            >
-              Contact Us
-            </a>
-            <a
-              href="https://omrwallah.in/privacy-policy"
+              href="/privacy-policy"
               onClick={(e) => {
                 if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                   e.preventDefault();
@@ -555,7 +461,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               Privacy Policy
             </a>
             <a
-              href="https://omrwallah.in/terms"
+              href="/terms"
               onClick={(e) => {
                 if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                   e.preventDefault();
@@ -567,7 +473,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               Terms &amp; Conditions
             </a>
             <a
-              href="https://omrwallah.in/copyright-policy"
+              href="/copyright-policy"
               onClick={(e) => {
                 if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                   e.preventDefault();
@@ -577,14 +483,6 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               className="hover:text-orange-300 transition-colors cursor-pointer"
             >
               Copyright Policy
-            </a>
-            <a
-              href="https://forms.gle/DjjUcoDuq32gVnqQ8"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-orange-300 hover:text-orange-200 transition-colors cursor-pointer"
-            >
-              Give Feedback
             </a>
           </nav>
         </div>

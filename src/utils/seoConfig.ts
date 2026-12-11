@@ -103,7 +103,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   home: {
     title: 'OMRWallah — Free Online OMR Sheet Creator, Templates & Practice Portal',
     description:
-      'Practice Today. Perform Better Tomorrow. India’s free OMR & exam preparation platform for students, schools, and educators. Create custom A4 OMR sheets, download print-ready PDFs, and practice online with timers.',
+      'Practice Today. Perform Better Tomorrow. Free A4 OMR sheet creator, printable PDF templates, online OMR simulator, PYQ papers, CBT & mock tests on OMRWallah.',
     canonicalPath: '/',
     type: 'website',
     breadcrumbs: [{ name: 'Home', path: '/' }],
@@ -111,9 +111,9 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   },
 
   creator: {
-    title: 'Custom OMR Sheet Creator & Live A4 Designer Online - OMRWallah',
+    title: 'OMR Sheet Creator – Design Printable A4 Sheets | OMRWallah',
     description:
-      'Design customized A4 OMR answer sheets with real-time live preview. Configure 5 to 200 questions, roll number grids, subject sections, and institute branding with instant PDF export.',
+      'Create custom printable A4 OMR answer sheets (5 to 200 questions, 4 or 5 options) with roll number grids, sections, live preview, and instant free PDF export.',
     canonicalPath: '/creator',
     type: 'website',
     breadcrumbs: [
@@ -123,33 +123,33 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   },
 
   templates: {
-    title: 'Free Printable OMR Sheet Templates PDF – CTET, NEET, UPSC & More',
+    title: 'Printable OMR Sheet Templates PDF (A4) | OMRWallah',
     description:
-      'Preview, download black-and-white A4 PDFs, or practice online with free unofficial OMR templates for CTET, NEET (180Q), UPSC, MPPSC, UPTET, MP TET, REET & blank sheets.',
+      'Preview and download free black-and-white A4 OMR sheet templates for CTET, NEET (180Q), UPSC, MPPSC, UPTET, REET, and blank practice drills without login.',
     canonicalPath: '/templates',
     type: 'website',
     breadcrumbs: [
       { name: 'Home', path: '/' },
-      { name: 'Template Gallery', path: '/templates' },
+      { name: 'OMR Templates', path: '/templates' },
     ],
   },
 
   practice: {
-    title: 'Online OMR Practice Portal | Interactive Timed Mock Test & Scorecard - OMRWallah',
+    title: 'Online OMR Practice Portal & Timed Scorecard | OMRWallah',
     description:
-      'Practice filling OMR sheets online with live exam countdown timer, custom answer key evaluation, negative marking (+4/-1), keyboard shortcuts, and downloadable PDF scorecards.',
+      'Practice filling OMR sheets online with a live exam timer, custom answer key evaluation, negative marking (+4/-1), keyboard shortcuts, and instant PDF scorecards.',
     canonicalPath: '/practice',
     type: 'website',
     breadcrumbs: [
       { name: 'Home', path: '/' },
-      { name: 'Practice Online', path: '/practice' },
+      { name: 'Online OMR Practice', path: '/practice' },
     ],
   },
 
   pyq: {
     title: 'Free OMR PYQ Library & Split-View PDF Practice | OMRWallah',
     description:
-      'Practice exam question papers free online with OMRWallah’s split-view PDF viewer and Digital OMR sheet, instant unified scorecard, and browser-local PDF practice mode.',
+      'Practice previous year exam papers free online with a split-view PDF viewer, interactive Digital OMR sheet, local PDF practice mode, and instant scorecards.',
     canonicalPath: '/pyq',
     type: 'website',
     breadcrumbs: [
@@ -159,21 +159,21 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   },
 
   cbt: {
-    title: 'Free Online CBT Practice & Indian Competitive Exam Simulator | OMRWallah',
+    title: 'Online CBT Exam Practice & Test Simulator | OMRWallah',
     description:
-      'Attempt free online Computer-Based Tests (CBT) for SSC, Banking, Railway, and Teaching exams with authentic 5-state palette, bilingual English & Hindi toggle, live timer, and instant PDF scorecard.',
+      'Attempt free online Computer-Based Tests (CBT) for SSC, Banking, Railway, Police, and Teaching exams with a 5-state palette, bilingual English/Hindi view, and timer.',
     canonicalPath: '/cbt',
     type: 'website',
     breadcrumbs: [
       { name: 'Home', path: '/' },
-      { name: 'CBT Library', path: '/cbt' },
+      { name: 'CBT Practice', path: '/cbt' },
     ],
   },
 
   'mock-tests': {
-    title: 'Free Online Mock Tests, Daily Practice & Custom Test Builder | OMRWallah',
+    title: 'Free Online Mock Tests & Daily Exam Practice | OMRWallah',
     description:
-      'Attempt 100% free Full-Length, Subject-Wise, Chapter-Wise, Topic-Wise, and Daily Practice mock tests or build your own private Custom Test on OMRWallah with instant PDF scorecards.',
+      'Attempt free full-length, subject-wise, topic-wise, and daily mock tests or build private custom tests on OMRWallah with instant scorecards and answer review.',
     canonicalPath: '/mock-tests',
     type: 'website',
     breadcrumbs: [
@@ -332,9 +332,9 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   },
 
   'omr-sheet-pdf': {
-    title: 'Free OMR Sheet PDF Download – 25, 50, 100, 150, 180 & 200 Questions',
+    title: 'OMR Sheet PDF Download (25 to 200 Questions) | OMRWallah',
     description:
-      'Download free blank black-and-white printable A4 OMR sheet PDFs for 25, 50, 100, 150, 180, and 200 questions without login. Preview verified sheets and print at 100% scale.',
+      'Download free blank black-and-white A4 OMR sheet PDFs for 25, 50, 100, 150, 180, and 200 questions without login. Preview layouts and print at 100% scale.',
     canonicalPath: '/omr-sheet-pdf',
     type: 'website',
     breadcrumbs: [
@@ -366,9 +366,9 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   },
 
   'online-omr-sheet': {
-    title: 'Online OMR Sheet Simulator | Interactive Digital Test Platform - OMRWallah',
+    title: 'Online OMR Sheet Practice & Simulator | OMRWallah',
     description:
-      'Practice on an interactive digital OMR sheet on your phone or laptop. Features live countdown timer, realistic bubble darkening, and instant automated grading.',
+      'Practice on an interactive online OMR sheet from mobile, tablet, or desktop with a live countdown timer, custom answer key grading, and instant scorecards.',
     canonicalPath: '/online-omr-sheet',
     type: 'website',
     breadcrumbs: [
@@ -735,14 +735,14 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   },
 
   'ctet-omr-sheet': {
-    title: 'CTET OMR Sheet 150 Questions PDF – Free Practice for Paper 1 & 2',
+    title: 'CTET OMR Sheet 150 Questions PDF & Practice | OMRWallah',
     description:
-      'Download free unofficial 150-question CTET Paper 1 and Paper 2 practice OMR sheet PDFs in black-and-white A4 format or practice online with a 2.5-hour timer.',
+      'Download free unofficial 150-question CTET Paper 1 and Paper 2 practice OMR sheet PDFs in A4 format or practice online with a 2.5-hour countdown timer.',
     canonicalPath: '/ctet-omr-sheet',
     type: 'website',
     breadcrumbs: [
       { name: 'Home', path: '/' },
-      { name: 'Competitive Exam Guides', path: '/omr-exams' },
+      { name: 'Exam Guides', path: '/omr-exams' },
       { name: 'CTET OMR Sheet', path: '/ctet-omr-sheet' },
     ],
     faqs: [

@@ -286,6 +286,7 @@ export function getAllPrerenderRoutes(): SitemapRouteEntry[] {
 }
 
 export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): string {
+  const hasValidBreadcrumbs = Boolean(seo.breadcrumbs && seo.breadcrumbs.length >= 2);
   const graphs: Record<string, unknown>[] = [
     // Organization schema
     {
@@ -306,6 +307,7 @@ export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): stri
       '@id': `${BASE_URL}/#website`,
       name: 'OMRWallah',
       url: BASE_URL,
+      inLanguage: 'en-IN',
       publisher: {
         '@id': `${BASE_URL}/#organization`,
       },
@@ -317,6 +319,28 @@ export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): stri
         },
         'query-input': 'required name=search_term_string',
       },
+    },
+    // WebPage schema connecting current URL into site hierarchy
+    {
+      '@type': 'WebPage',
+      '@id': `${currentUrl}#webpage`,
+      url: currentUrl,
+      name: seo.title,
+      description: seo.description,
+      inLanguage: 'en-IN',
+      isPartOf: {
+        '@id': `${BASE_URL}/#website`,
+      },
+      about: {
+        '@id': `${BASE_URL}/#organization`,
+      },
+      ...(hasValidBreadcrumbs
+        ? {
+            breadcrumb: {
+              '@id': `${currentUrl}#breadcrumb`,
+            },
+          }
+        : {}),
     },
     // WebApplication schema
     {
@@ -335,8 +359,8 @@ export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): stri
     },
   ];
 
-  // Breadcrumbs
-  if (seo.breadcrumbs && seo.breadcrumbs.length > 0) {
+  // Breadcrumbs (emit only for multi-level interior trails of 2+ items)
+  if (hasValidBreadcrumbs && seo.breadcrumbs) {
     graphs.push({
       '@type': 'BreadcrumbList',
       '@id': `${currentUrl}#breadcrumb`,

@@ -352,33 +352,48 @@ export const HomePage: React.FC<HomePageProps> = ({
                 )}
               </div>
 
-              {/* Hero CTAs: ONE prominent primary CTA + visually quiet secondary links */}
+              {/* Hero CTAs: ONE prominent primary CTA + visually quiet secondary links (crawlable <a> links) */}
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => navigateWithTracking('pyq', 'hero_cta_pyq')}
+                <a
+                  href="/pyq"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking('pyq', 'hero_cta_pyq');
+                    }
+                  }}
                   className="px-6 py-3.5 text-sm ow-btn-primary shadow-lg shadow-orange-950/30"
                 >
                   <BookOpen className="w-4 h-4" />
                   <span>Explore PYQ Library</span>
                   <ArrowRight className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigateWithTracking('cbt', 'hero_cta_cbt')}
+                </a>
+                <a
+                  href="/cbt"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking('cbt', 'hero_cta_cbt');
+                    }
+                  }}
                   className="px-4 py-2.5 rounded-xl text-sm font-semibold text-indigo-100 hover:text-white border border-white/20 hover:bg-white/10 inline-flex items-center gap-2 transition-colors cursor-pointer"
                 >
                   <Monitor className="w-4 h-4 text-indigo-200" />
-                  <span>Start CBT Practice</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigateWithTracking('creator', 'hero_cta_creator')}
+                  <span>CBT Practice</span>
+                </a>
+                <a
+                  href="/creator"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking('creator', 'hero_cta_creator');
+                    }
+                  }}
                   className="px-2 py-2 text-sm font-semibold text-slate-200 hover:text-orange-300 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <FileText className="w-4 h-4 text-slate-300" />
-                  <span>Create A4 OMR Sheet</span>
-                </button>
+                  <span>OMR Creator</span>
+                </a>
               </div>
             </div>
 
@@ -400,30 +415,35 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <div className="space-y-2.5">
                   {[
                     {
-                      title: 'OMR PYQ Practice',
+                      title: 'PYQ Library',
                       desc: 'Split-view PDF + Digital OMR & Local PDF practice',
                       route: 'pyq',
                     },
                     {
-                      title: 'Online CBT Exam Simulator',
+                      title: 'CBT Practice',
                       desc: '5-state palette, bilingual English/Hindi & timer',
                       route: 'cbt',
                     },
                     {
-                      title: 'Mock Tests & Custom Builder',
+                      title: 'Mock Tests',
                       desc: 'Full-length, subject, topic, daily & custom drills',
                       route: 'mock-tests',
                     },
                     {
-                      title: 'A4 OMR Sheet Creator & PDFs',
+                      title: 'OMR Creator',
                       desc: '5–200 question printable sheets & exam templates',
                       route: 'creator',
                     },
                   ].map((mode) => (
-                    <button
+                    <a
                       key={mode.route}
-                      type="button"
-                      onClick={() => navigateWithTracking(mode.route, `hero_card_${mode.route}`)}
+                      href={`/${mode.route}`}
+                      onClick={(e) => {
+                        if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                          e.preventDefault();
+                          navigateWithTracking(mode.route, `hero_card_${mode.route}`);
+                        }
+                      }}
                       className="w-full p-3.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.13] border border-white/10 hover:border-orange-400/50 text-left flex items-center justify-between gap-3 transition-all cursor-pointer group"
                     >
                       <div className="min-w-0">
@@ -433,7 +453,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         <div className="text-xs text-slate-300 mt-0.5">{mode.desc}</div>
                       </div>
                       <ArrowRight className="w-4 h-4 text-orange-300 shrink-0 transition-transform group-hover:translate-x-0.5" />
-                    </button>
+                    </a>
                   ))}
                 </div>
 
@@ -539,14 +559,19 @@ export const HomePage: React.FC<HomePageProps> = ({
                   : `${categoryNameById[selectedCategoryId] || 'Selected'} Exams`}
               </h2>
             </div>
-            <button
-              type="button"
-              onClick={() => navigateWithTracking('omr-exams', 'popular_exams_all_guides')}
+            <a
+              href="/omr-exams"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  navigateWithTracking('omr-exams', 'popular_exams_all_guides');
+                }
+              }}
               className="text-xs font-bold text-[#1E1B4B] hover:text-[#C2410C] inline-flex items-center gap-1 self-start sm:self-auto cursor-pointer transition-colors"
             >
               <span>All Exam Pattern Guides</span>
               <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            </a>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
@@ -571,33 +596,46 @@ export const HomePage: React.FC<HomePageProps> = ({
 
                 <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-slate-100">
                   {(exam.supportedModes.includes('pyq') || exam.supportedModes.includes('omr')) && (
-                    <button
-                      type="button"
-                      onClick={() => navigateWithTracking(`pyq/${exam.slug}`, 'popular_exam_pyq')}
+                    <a
+                      href={`/pyq/${exam.slug}`}
+                      onClick={(e) => {
+                        if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                          e.preventDefault();
+                          navigateWithTracking(`pyq/${exam.slug}`, 'popular_exam_pyq');
+                        }
+                      }}
                       className="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[#1E1B4B] text-xs font-bold transition-colors cursor-pointer"
                     >
                       PYQ
-                    </button>
+                    </a>
                   )}
                   {exam.supportedModes.includes('cbt') && (
-                    <button
-                      type="button"
-                      onClick={() => navigateWithTracking(`cbt/${exam.slug}`, 'popular_exam_cbt')}
+                    <a
+                      href={`/cbt/${exam.slug}`}
+                      onClick={(e) => {
+                        if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                          e.preventDefault();
+                          navigateWithTracking(`cbt/${exam.slug}`, 'popular_exam_cbt');
+                        }
+                      }}
                       className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-800 hover:text-[#1E1B4B] text-xs font-bold transition-colors cursor-pointer"
                     >
                       CBT
-                    </button>
+                    </a>
                   )}
                   {exam.supportedModes.includes('mock') && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        navigateWithTracking(`mock-tests/${exam.slug}`, 'popular_exam_mock')
-                      }
+                    <a
+                      href={`/mock-tests/${exam.slug}`}
+                      onClick={(e) => {
+                        if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                          e.preventDefault();
+                          navigateWithTracking(`mock-tests/${exam.slug}`, 'popular_exam_mock');
+                        }
+                      }}
                       className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-800 hover:text-[#1E1B4B] text-xs font-bold transition-colors cursor-pointer"
                     >
                       Mocks
-                    </button>
+                    </a>
                   )}
                 </div>
               </div>
@@ -643,16 +681,19 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </p>
 
                 {pyqPapers.slice(0, 2).map((paper) => (
-                  <button
+                  <a
                     key={paper.id}
-                    type="button"
-                    onClick={() =>
-                      navigateWithTracking(
-                        `pyq/${paper.examSlug}/${paper.slug}`,
-                        'home_pyq_featured'
-                      )
-                    }
-                    className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 hover:border-indigo-300 hover:bg-indigo-50/40 text-left transition-colors cursor-pointer"
+                    href={`/pyq/${paper.examSlug}/${paper.slug}`}
+                    onClick={(e) => {
+                      if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                        e.preventDefault();
+                        navigateWithTracking(
+                          `pyq/${paper.examSlug}/${paper.slug}`,
+                          'home_pyq_featured'
+                        );
+                      }
+                    }}
+                    className="block w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 hover:border-indigo-300 hover:bg-indigo-50/40 text-left transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#1E1B4B]">
                       <span>{paper.examName}</span>
@@ -667,26 +708,36 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <div className="text-xs font-bold text-slate-900 mt-1 line-clamp-1">
                       {paper.title}
                     </div>
-                  </button>
+                  </a>
                 ))}
               </div>
 
               <div className="flex flex-wrap gap-2.5 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => navigateWithTracking('pyq', 'section_pyq_library')}
+                <a
+                  href="/pyq"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking('pyq', 'section_pyq_library');
+                    }
+                  }}
                   className="flex-1 px-4 py-2.5 text-xs ow-btn-primary"
                 >
-                  <span>Open PYQ Library</span>
+                  <span>PYQ Library</span>
                   <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigateWithTracking('pyq/local-practice', 'section_pyq_local')}
+                </a>
+                <a
+                  href="/pyq/local-practice"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking('pyq/local-practice', 'section_pyq_local');
+                    }
+                  }}
                   className="px-3.5 py-2.5 text-xs ow-btn-secondary"
                 >
                   Local PDF
-                </button>
+                </a>
               </div>
             </div>
 
@@ -708,16 +759,19 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </p>
 
                 {mockTests.slice(0, 2).map((mock) => (
-                  <button
+                  <a
                     key={mock.id}
-                    type="button"
-                    onClick={() =>
-                      navigateWithTracking(
-                        `mock-tests/${mock.examSlug}/${mock.slug}`,
-                        'home_mock_featured'
-                      )
-                    }
-                    className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 hover:border-indigo-300 hover:bg-indigo-50/40 text-left transition-colors cursor-pointer"
+                    href={`/mock-tests/${mock.examSlug}/${mock.slug}`}
+                    onClick={(e) => {
+                      if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                        e.preventDefault();
+                        navigateWithTracking(
+                          `mock-tests/${mock.examSlug}/${mock.slug}`,
+                          'home_mock_featured'
+                        );
+                      }
+                    }}
+                    className="block w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 hover:border-indigo-300 hover:bg-indigo-50/40 text-left transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#1E1B4B]">
                       <span>{mock.examName}</span>
@@ -732,27 +786,37 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <div className="text-xs font-bold text-slate-900 mt-1 line-clamp-1">
                       {mock.title}
                     </div>
-                  </button>
+                  </a>
                 ))}
               </div>
 
               <div className="flex flex-wrap gap-2.5 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => navigateWithTracking('mock-tests', 'section_mock_hub')}
+                <a
+                  href="/mock-tests"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking('mock-tests', 'section_mock_hub');
+                    }
+                  }}
                   className="flex-1 px-4 py-2.5 text-xs ow-btn-brand"
                 >
-                  <span>Browse Mocks</span>
+                  <span>Mock Tests</span>
                   <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigateWithTracking('mock-tests/custom', 'section_mock_custom')}
+                </a>
+                <a
+                  href="/mock-tests/custom"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking('mock-tests/custom', 'section_mock_custom');
+                    }
+                  }}
                   className="px-3.5 py-2.5 text-xs ow-btn-secondary"
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5 text-[#1E1B4B]" />
                   <span>Custom</span>
-                </button>
+                </a>
               </div>
             </div>
 
@@ -774,16 +838,19 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </p>
 
                 {cbtPapers.slice(0, 2).map((paper) => (
-                  <button
+                  <a
                     key={paper.id}
-                    type="button"
-                    onClick={() =>
-                      navigateWithTracking(
-                        `cbt/${paper.examSlug}/${paper.slug}`,
-                        'home_cbt_featured'
-                      )
-                    }
-                    className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 hover:border-indigo-300 hover:bg-indigo-50/40 text-left transition-colors cursor-pointer"
+                    href={`/cbt/${paper.examSlug}/${paper.slug}`}
+                    onClick={(e) => {
+                      if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                        e.preventDefault();
+                        navigateWithTracking(
+                          `cbt/${paper.examSlug}/${paper.slug}`,
+                          'home_cbt_featured'
+                        );
+                      }
+                    }}
+                    className="block w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 hover:border-indigo-300 hover:bg-indigo-50/40 text-left transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#1E1B4B]">
                       <span>{paper.examName}</span>
@@ -798,27 +865,37 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <div className="text-xs font-bold text-slate-900 mt-1 line-clamp-1">
                       {paper.title}
                     </div>
-                  </button>
+                  </a>
                 ))}
               </div>
 
               <div className="flex flex-wrap gap-2.5 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => navigateWithTracking('cbt', 'section_cbt_library')}
+                <a
+                  href="/cbt"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking('cbt', 'section_cbt_library');
+                    }
+                  }}
                   className="flex-1 px-4 py-2.5 text-xs ow-btn-brand"
                 >
-                  <span>Start CBT Practice</span>
+                  <span>CBT Practice</span>
                   <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigateWithTracking('mock-tests/daily', 'section_daily_test')}
+                </a>
+                <a
+                  href="/mock-tests/daily"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking('mock-tests/daily', 'section_daily_test');
+                    }
+                  }}
                   className="px-3.5 py-2.5 text-xs ow-btn-secondary"
                 >
                   <Play className="w-3.5 h-3.5 text-[#C2410C]" />
                   <span>Daily Test</span>
-                </button>
+                </a>
               </div>
             </div>
           </div>
@@ -847,33 +924,33 @@ export const HomePage: React.FC<HomePageProps> = ({
                 {
                   title: 'OMR Sheet Creator',
                   desc: 'Design custom 5–200 question A4 OMR sheets with roll grids, institute headers & live preview.',
-                  cta: 'Open Creator',
+                  cta: 'Open OMR Creator',
                   route: 'creator',
-                  href: 'https://omrwallah.in/creator',
+                  href: '/creator',
                   icon: FileText,
                 },
                 {
                   title: 'Printable OMR Templates',
                   desc: `Browse ${TEMPLATES_DATA.length} ready-to-print A4 OMR templates for NEET, CTET, SSC, UPSC, and blank drills.`,
-                  cta: 'View Templates',
+                  cta: 'Browse Templates',
                   route: 'templates',
-                  href: 'https://omrwallah.in/templates',
+                  href: '/templates',
                   icon: Layers,
                 },
                 {
                   title: 'Free OMR Sheet PDFs',
                   desc: 'Download black-and-white print-ready A4 OMR PDFs calibrated for regular laser and inkjet printers.',
-                  cta: 'Download PDFs',
+                  cta: 'Download OMR PDF',
                   route: 'omr-sheet-pdf',
-                  href: 'https://omrwallah.in/omr-sheet-pdf',
+                  href: '/omr-sheet-pdf',
                   icon: Download,
                 },
                 {
-                  title: 'Online OMR Practice',
-                  desc: 'Fill bubbles digitally with countdown timer, custom answer key grading, and PDF scorecards.',
-                  cta: 'Practice Online',
-                  route: 'practice',
-                  href: 'https://omrwallah.in/practice',
+                  title: 'Online OMR Sheet',
+                  desc: 'Start Online OMR Practice digitally with countdown timer, custom answer key grading, and PDF scorecards.',
+                  cta: 'Open Online OMR Sheet',
+                  route: 'online-omr-sheet',
+                  href: '/online-omr-sheet',
                   icon: PenTool,
                 },
               ].map((tool) => {
@@ -911,13 +988,14 @@ export const HomePage: React.FC<HomePageProps> = ({
             <div className="pt-5 border-t border-slate-200 flex flex-wrap items-center gap-2 text-xs">
               <span className="font-bold text-slate-500 mr-1">Exam Guides &amp; Resources:</span>
               {[
-                { label: 'NEET OMR Guide', route: 'neet-omr-sheet', href: 'https://omrwallah.in/neet-omr-sheet' },
-                { label: 'JEE OMR Guide', route: 'jee-omr-sheet', href: 'https://omrwallah.in/jee-omr-sheet' },
-                { label: 'SSC OMR Guide', route: 'ssc-omr-sheet', href: 'https://omrwallah.in/ssc-omr-sheet' },
-                { label: 'CUET OMR Guide', route: 'cuet-omr-sheet', href: 'https://omrwallah.in/cuet-omr-sheet' },
-                { label: 'CTET OMR Guide', route: 'ctet-omr-sheet', href: 'https://omrwallah.in/ctet-omr-sheet' },
-                { label: 'OMR Knowledge Blog', route: 'blog', href: 'https://omrwallah.in/blog' },
-                { label: 'Help & FAQs', route: 'faq', href: 'https://omrwallah.in/faq' },
+                { label: 'CTET OMR Sheet', route: 'ctet-omr-sheet', href: '/ctet-omr-sheet' },
+                { label: 'NEET OMR Sheet', route: 'neet-omr-sheet', href: '/neet-omr-sheet' },
+                { label: 'JEE OMR Sheet', route: 'jee-omr-sheet', href: '/jee-omr-sheet' },
+                { label: 'SSC OMR Sheet', route: 'ssc-omr-sheet', href: '/ssc-omr-sheet' },
+                { label: 'CUET OMR Sheet', route: 'cuet-omr-sheet', href: '/cuet-omr-sheet' },
+                { label: 'Online OMR Practice', route: 'practice', href: '/practice' },
+                { label: 'OMR Knowledge Hub', route: 'blog', href: '/blog' },
+                { label: 'Help & FAQs', route: 'faq', href: '/faq' },
               ].map((link) => (
                 <a
                   key={link.route}
