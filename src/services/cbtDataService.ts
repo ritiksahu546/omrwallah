@@ -10,6 +10,7 @@ import { UnifiedAttemptResult } from '../types/pyq';
 import { DEMO_SSC_CBT_PAPER_RECORD } from '../data/demoCbtPaper';
 import { appendAuditLog, slugifyText } from './adminDataService';
 import { validatePaperRightsAuthorization } from '../utils/unifiedScoringEngine';
+import { resolveAnswerType } from '../utils/answerModel';
 import {
   getCachedCBTPapers,
   setCachedCBTPapers,
@@ -68,6 +69,8 @@ export function snapshotQuestionForCBTPaper(
     typeof overrideMarks?.negativeMarks === 'number'
       ? overrideMarks.negativeMarks
       : q.negativeMarks;
+  const resolvedAnswerType = resolveAnswerType(q);
+  const isBonus = resolvedAnswerType === 'bonus' || Boolean(q.isBonus);
   return {
     questionNo,
     sourceQuestionId: q.id,
@@ -78,8 +81,12 @@ export function snapshotQuestionForCBTPaper(
     questionEn: q.questionEn,
     questionHi: q.questionHi,
     questionType: q.questionType,
+    answerType: resolvedAnswerType,
+    isBonus,
     options: q.options.map((o) => ({ ...o })),
-    correctAnswers: [...q.correctAnswers],
+    correctAnswers: isBonus
+      ? q.options.map((o) => o.label.toUpperCase())
+      : [...q.correctAnswers],
     isDropped: false,
     explanationEn: q.explanationEn,
     explanationHi: q.explanationHi,
@@ -224,9 +231,10 @@ export function validateCBTPaperBeforePublish(paper: CBTPaperRecord): CBTValidat
       if (hasBlankOpt) {
         errors.push(`Q${qNo}: All options must have English or Hindi text.`);
       }
-      if (!q.isDropped) {
+      const isBonusQ = Boolean(q.isBonus) || resolveAnswerType(q) === 'bonus';
+      if (!q.isDropped && !isBonusQ) {
         if (!Array.isArray(q.correctAnswers) || q.correctAnswers.length === 0) {
-          errors.push(`Q${qNo}: Correct answer is required (or mark question Dropped).`);
+          errors.push(`Q${qNo}: Correct answer is required (or mark question Bonus / Dropped).`);
         } else {
           const invalidAns = q.correctAnswers.filter(
             (a) => !validLabels.includes(a.toUpperCase())
@@ -234,9 +242,13 @@ export function validateCBTPaperBeforePublish(paper: CBTPaperRecord): CBTValidat
           if (invalidAns.length > 0) {
             errors.push(`Q${qNo}: Correct answer(s) [${invalidAns.join(', ')}] do not match options.`);
           }
-          if (q.questionType === 'single_correct' && q.correctAnswers.length > 1) {
+          if (
+            q.questionType === 'single_correct' &&
+            q.correctAnswers.length > 1 &&
+            q.answerType !== 'multi'
+          ) {
             warnings.push(
-              `Q${qNo}: Single-correct question has multiple accepted answers (${q.correctAnswers.join(', ')}); any selected one will be treated as correct.`
+              `Q${qNo}: Question has multiple accepted answers (${q.correctAnswers.join(' | ')}); any selected one will be awarded full marks.`
             );
           }
         }

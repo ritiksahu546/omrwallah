@@ -1,5 +1,6 @@
 import { ExamMode, PublicationStatus } from './admin';
 import {
+  AnswerType,
   ContentLicenseType,
   CopyrightOwnership,
   DroppedQuestionPolicy,
@@ -7,6 +8,8 @@ import {
   PaperType,
   RedistributionPermission,
 } from './pyq';
+
+export type { AnswerType };
 
 export type QuestionType = 'single_correct' | 'multiple_correct' | 'true_false';
 
@@ -33,8 +36,12 @@ export interface QuestionBankRecord {
   questionEn: string;
   questionHi: string;
   questionType: QuestionType;
+  /** Canonical answer model: 'single' (A-E), 'multi' (A|B any-of), or 'bonus' (ALL -> full marks to all) */
+  answerType?: AnswerType;
+  /** True when question is bonus/all-correct (ALL) */
+  isBonus?: boolean;
   options: QuestionOption[];
-  /** Uppercase option labels, e.g. ['A'] or ['A', 'C'] */
+  /** Uppercase option labels, e.g. ['A'], ['A', 'B'] (multi any-of), or all available options for bonus */
   correctAnswers: string[];
   explanationEn: string;
   explanationHi: string;
@@ -68,6 +75,10 @@ export interface CBTPaperQuestionSnapshot {
   questionEn: string;
   questionHi: string;
   questionType: QuestionType;
+  /** Canonical answer model: 'single' | 'multi' | 'bonus' */
+  answerType?: AnswerType;
+  /** True when question is bonus/all-correct (ALL) */
+  isBonus?: boolean;
   options: QuestionOption[];
   correctAnswers: string[];
   isDropped?: boolean;

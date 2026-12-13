@@ -13,6 +13,7 @@ import {
   XCircle,
   MessageSquare,
   ExternalLink,
+  Sparkles,
 } from 'lucide-react';
 import { UnifiedAttemptResult } from '../../types/pyq';
 import {
@@ -43,13 +44,34 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
   const auth = useOptionalAuth();
   const ownerScope = resolveOwnerScope(auth?.user?.uid);
   const [reviewFilter, setReviewFilter] = useState<
-    'all' | 'correct' | 'incorrect' | 'unattempted' | 'dropped'
+    'all' | 'correct' | 'incorrect' | 'unattempted' | 'dropped' | 'bonus'
   >('all');
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [showAnswerReview, setShowAnswerReview] = useState(false);
 
+  const bonusCount = useMemo(
+    () =>
+      result.questionReviews.filter(
+        (r) => Boolean(r.isBonus || r.answerType === 'bonus' || r.status === 'bonus')
+      ).length,
+    [result.questionReviews]
+  );
+
+  const nonBonusDroppedCount = useMemo(
+    () =>
+      result.questionReviews.filter(
+        (r) => r.status === 'dropped' && !r.isBonus && r.answerType !== 'bonus'
+      ).length,
+    [result.questionReviews]
+  );
+
   const filteredReviews = useMemo(() => {
     if (reviewFilter === 'all') return result.questionReviews;
+    if (reviewFilter === 'bonus') {
+      return result.questionReviews.filter(
+        (r) => Boolean(r.isBonus || r.answerType === 'bonus' || r.status === 'bonus')
+      );
+    }
     return result.questionReviews.filter((r) => r.status === reviewFilter);
   }, [result.questionReviews, reviewFilter]);
 
@@ -227,7 +249,11 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
               { label: 'Correct', value: result.correct, cls: 'text-[#15803D]' },
               { label: 'Incorrect', value: result.incorrect, cls: 'text-rose-700' },
               { label: 'Unattempted', value: result.unattempted, cls: 'text-slate-600' },
-              { label: 'Dropped', value: result.dropped, cls: 'text-amber-700' },
+              {
+                label: bonusCount > 0 ? 'Bonus / Dropped' : 'Dropped',
+                value: bonusCount > 0 ? Math.max(bonusCount, result.dropped) : result.dropped,
+                cls: 'text-amber-700',
+              },
             ].map((item) => (
               <div
                 key={item.label}
@@ -379,8 +405,11 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
                   { id: 'correct', label: `Correct (${result.correct})` },
                   { id: 'incorrect', label: `Incorrect (${result.incorrect})` },
                   { id: 'unattempted', label: `Unattempted (${result.unattempted})` },
-                  ...(result.dropped > 0
-                    ? [{ id: 'dropped' as const, label: `Dropped (${result.dropped})` }]
+                  ...(bonusCount > 0
+                    ? [{ id: 'bonus' as const, label: `Bonus (${bonusCount})` }]
+                    : []),
+                  ...(nonBonusDroppedCount > 0
+                    ? [{ id: 'dropped' as const, label: `Dropped (${nonBonusDroppedCount})` }]
                     : []),
                 ] as const
               ).map((f) => (
@@ -413,43 +442,72 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredReviews.map((row) => (
-                  <tr key={row.questionNo} className="hover:bg-slate-50/60">
-                    <td className="py-3 px-4 font-bold text-slate-900 tabular-nums">
-                      Q{row.questionNo}
-                    </td>
-                    <td className="py-3 px-3 font-semibold text-slate-800">
-                      {row.studentAnswer || <span className="text-slate-400">—</span>}
-                    </td>
-                    <td className="py-3 px-3 font-semibold text-[#15803D]">
-                      {row.isDropped
-                        ? 'DROPPED'
-                        : row.acceptedAnswers.length > 0
-                        ? row.acceptedAnswers.join(' / ')
-                        : '—'}
-                    </td>
-                    <td className="py-3 px-3 whitespace-nowrap">
-                      {row.status === 'correct' && (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#15803D]">
-                          <CheckCircle2 className="w-4 h-4 text-[#16A34A]" /> Correct
-                        </span>
-                      )}
-                      {row.status === 'incorrect' && (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700">
-                          <XCircle className="w-4 h-4 text-rose-600" /> Incorrect
-                        </span>
-                      )}
-                      {row.status === 'unattempted' && (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
-                          <MinusCircle className="w-4 h-4 text-slate-400" /> Unattempted
-                        </span>
-                      )}
-                      {row.status === 'dropped' && (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800">
-                          <AlertTriangle className="w-4 h-4 text-amber-600" /> Dropped
-                        </span>
-                      )}
-                    </td>
+                {filteredReviews.map((row) => {
+                  const rowIsBonus = Boolean(
+                    row.isBonus || row.answerType === 'bonus' || row.status === 'bonus'
+                  );
+                  const rowIsMulti =
+                    !rowIsBonus &&
+                    (row.answerType === 'multi' || row.acceptedAnswers.length > 1);
+                  return (
+                    <tr key={row.questionNo} className="hover:bg-slate-50/60">
+                      <td className="py-3 px-4 font-bold text-slate-900 tabular-nums">
+                        Q{row.questionNo}
+                      </td>
+                      <td className="py-3 px-3 font-semibold text-slate-800">
+                        {row.studentAnswer || <span className="text-slate-400">—</span>}
+                      </td>
+                      <td className="py-3 px-3 font-semibold text-[#15803D]">
+                        {rowIsBonus ? (
+                          <div>
+                            <div className="text-amber-800 font-bold">Bonus — marks to all</div>
+                            <div className="text-[11px] text-amber-700 font-medium">
+                              बोनस — सभी को अंक (ALL)
+                            </div>
+                          </div>
+                        ) : row.isDropped ? (
+                          'DROPPED'
+                        ) : rowIsMulti ? (
+                          <div>
+                            <div>{row.acceptedAnswers.join(' | ')}</div>
+                            <div className="text-[11px] text-slate-500 font-medium">
+                              Any accepted / कोई भी मान्य
+                            </div>
+                          </div>
+                        ) : row.acceptedAnswers.length > 0 ? (
+                          row.acceptedAnswers.join(' / ')
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        {rowIsBonus ? (
+                          <span className="inline-flex flex-col text-xs font-semibold text-amber-800">
+                            <span className="inline-flex items-center gap-1">
+                              <Sparkles className="w-4 h-4 text-amber-600" /> Bonus — marks to all
+                            </span>
+                            <span className="text-[11px] font-medium text-amber-700">
+                              बोनस — सभी को अंक
+                            </span>
+                          </span>
+                        ) : row.status === 'correct' ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#15803D]">
+                            <CheckCircle2 className="w-4 h-4 text-[#16A34A]" /> Correct
+                          </span>
+                        ) : row.status === 'incorrect' ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700">
+                            <XCircle className="w-4 h-4 text-rose-600" /> Incorrect
+                          </span>
+                        ) : row.status === 'unattempted' ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
+                            <MinusCircle className="w-4 h-4 text-slate-400" /> Unattempted
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800">
+                            <AlertTriangle className="w-4 h-4 text-amber-600" /> Dropped
+                          </span>
+                        )}
+                      </td>
                     <td
                       className={`py-3 px-3 text-right font-bold tabular-nums ${
                         row.marksAwarded > 0
@@ -474,9 +532,10 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
                       {row.explanationHi && (
                         <p className="mt-0.5 text-slate-500 leading-relaxed">{row.explanationHi}</p>
                       )}
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

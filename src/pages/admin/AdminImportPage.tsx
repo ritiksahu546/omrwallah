@@ -524,12 +524,12 @@ export const AdminImportPage: React.FC<AdminImportPageProps> = ({ admin, onNavig
               }}
               placeholder={
                 format === 'csv'
-                  ? 'Paste CSV rows with headers (exam,subject,questionEn,optionAEn,optionBEn,optionCEn,optionDEn,correctAnswers,...)'
+                  ? 'Paste CSV rows with headers (exam,subject,questionEn,optionAEn,optionBEn,optionCEn,optionDEn,correctAnswers — supports A-E, A|B multi, ALL bonus)'
                   : format === 'json'
-                  ? 'Paste JSON array of question objects or answer key entries...'
+                  ? 'Paste JSON array of question objects or answer key entries (correctAnswers supports A-E, A|B, or ALL)...'
                   : target === 'questions'
-                  ? 'EXAM: SSC CGL\nSUBJECT: Quant\nQ: What is 25% of 320?\nA: 60\nB: 80\nC: 90\nD: 100\nANS: B\n---'
-                  : '1:A\n2:B|C\n3:DROPPED'
+                  ? 'EXAM: SSC CGL\nSUBJECT: Quant\nQ: What is 25% of 320?\nA: 60\nB: 80\nC: 90\nD: 100\nANS: B (or A|B for multi-correct, ALL for bonus)\n---'
+                  : '1:A\n2:A|B\n3:ALL\n4:DROPPED'
               }
               className="w-full p-3 font-mono text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/15 focus:border-[#1E1B4B]"
             />
@@ -674,7 +674,8 @@ export const AdminImportPage: React.FC<AdminImportPageProps> = ({ admin, onNavig
               <ul className="space-y-1 text-xs text-rose-900 max-h-48 overflow-y-auto">
                 {activePreview.errors.map((err, idx) => (
                   <li key={`${err.rowNumber}-${idx}`} className="font-mono">
-                    <strong>Row {err.rowNumber}:</strong> {err.reason}
+                    <strong>Row {err.rowNumber}:</strong>{' '}
+                    {err.reason.replace(/^Row\s+\d+\s*:\s*/i, '')}
                   </li>
                 ))}
               </ul>

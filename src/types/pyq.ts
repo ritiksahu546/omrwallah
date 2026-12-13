@@ -2,6 +2,8 @@ import { ExamMode, PublicationStatus } from './admin';
 
 export type PaperType = 'pyq' | 'demonstration' | 'mock' | 'practice';
 
+export type AnswerType = 'single' | 'multi' | 'bonus';
+
 export type PaperLanguage = 'English' | 'Hindi' | 'Bilingual';
 
 export type PdfSourceType = 'hosted' | 'external' | 'none';
@@ -56,8 +58,12 @@ export interface ReviewOptionSnapshot {
 
 export interface AnswerKeyEntry {
   questionNo: number;
-  /** Supports single (['A']) or multiple accepted options (['A', 'C']). Empty allowed only when isDropped is true. */
+  /** Supports single (['A']), multi any-of (['A', 'B']), or bonus (ALL options). Empty allowed when isDropped or isBonus is true. */
   acceptedAnswers: string[];
+  /** Canonical answer model: 'single' (A-E), 'multi' (A|B any-of), or 'bonus' (ALL -> full marks to everyone) */
+  answerType?: AnswerType;
+  /** Explicit bonus flag: awards full positive marks to all candidates whether attempted or unattempted */
+  isBonus?: boolean;
   /** Optional question type for CBT evaluation; defaults to single-choice accepted-set matching */
   questionType?: 'single_correct' | 'multiple_correct' | 'true_false';
   /** Optional per-question positive mark override (falls back to section/paper marksPerCorrect) */
@@ -65,7 +71,7 @@ export interface AnswerKeyEntry {
   /** Optional per-question negative mark override (<= 0; falls back to section/paper negativeMarks) */
   negativeMarks?: number;
   isDropped?: boolean;
-  /** Defaults to effective marksPerCorrect when isDropped is true */
+  /** Defaults to effective marksPerCorrect when isDropped or isBonus is true */
   bonusMarks?: number;
   explanation?: string;
   explanationHi?: string;
@@ -210,8 +216,10 @@ export interface UnifiedQuestionReview {
   subject: string;
   studentAnswer: string | null;
   acceptedAnswers: string[];
+  answerType?: AnswerType;
+  isBonus?: boolean;
   isDropped: boolean;
-  status: 'correct' | 'incorrect' | 'unattempted' | 'dropped';
+  status: 'correct' | 'incorrect' | 'unattempted' | 'dropped' | 'bonus';
   marksAwarded: number;
   maxQuestionMarks: number;
   explanation?: string;

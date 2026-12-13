@@ -18,11 +18,13 @@ import {
 } from 'lucide-react';
 import { AdminRecord, PublicationStatus } from '../../types/admin';
 import {
+  AnswerType,
   QuestionBankRecord,
   QuestionDifficulty,
   QuestionOption,
   QuestionType,
 } from '../../types/cbt';
+import { resolveAnswerType } from '../../utils/answerModel';
 import { listCategories, listExams } from '../../services/adminDataService';
 import {
   deleteQuestion,
@@ -49,6 +51,8 @@ interface QuestionFormState {
   questionEn: string;
   questionHi: string;
   questionType: QuestionType;
+  answerType: AnswerType;
+  isBonus: boolean;
   options: QuestionOption[];
   correctAnswers: string[];
   explanationEn: string;
@@ -158,6 +162,8 @@ export const AdminQuestionsPage: React.FC<AdminQuestionsPageProps> = ({ admin, o
       questionEn: '',
       questionHi: '',
       questionType: 'single_correct',
+      answerType: 'single',
+      isBonus: false,
       options: makeDefaultOptions('single_correct'),
       correctAnswers: ['A'],
       explanationEn: '',
@@ -173,6 +179,11 @@ export const AdminQuestionsPage: React.FC<AdminQuestionsPageProps> = ({ admin, o
 
   const openEditModal = (q: QuestionBankRecord) => {
     setFormError(null);
+    const resolvedType = resolveAnswerType({
+      answerType: q.answerType,
+      isBonus: q.isBonus,
+      correctAnswers: q.correctAnswers,
+    });
     setEditing({
       id: q.id,
       categoryId: q.categoryId,
@@ -183,6 +194,8 @@ export const AdminQuestionsPage: React.FC<AdminQuestionsPageProps> = ({ admin, o
       questionEn: q.questionEn,
       questionHi: q.questionHi,
       questionType: q.questionType,
+      answerType: resolvedType,
+      isBonus: resolvedType === 'bonus',
       options: q.options.map((o) => ({ ...o })),
       correctAnswers: [...q.correctAnswers],
       explanationEn: q.explanationEn,
@@ -220,9 +233,37 @@ export const AdminQuestionsPage: React.FC<AdminQuestionsPageProps> = ({ admin, o
     });
   };
 
-  const toggleCorrectAnswer = (label: string) => {
+  const handleAnswerTypeChange = (nextAnswerType: AnswerType) => {
     if (!editing) return;
-    if (editing.questionType === 'multiple_correct') {
+    if (nextAnswerType === 'bonus') {
+      setEditing({
+        ...editing,
+        answerType: 'bonus',
+        isBonus: true,
+        correctAnswers: editing.options.map((o) => o.label),
+      });
+      return;
+    }
+    if (nextAnswerType === 'multi') {
+      setEditing({
+        ...editing,
+        answerType: 'multi',
+        isBonus: false,
+        correctAnswers: editing.correctAnswers.length > 0 ? editing.correctAnswers : ['A'],
+      });
+      return;
+    }
+    setEditing({
+      ...editing,
+      answerType: 'single',
+      isBonus: false,
+      correctAnswers: editing.correctAnswers.slice(0, 1).length > 0 ? editing.correctAnswers.slice(0, 1) : ['A'],
+    });
+  };
+
+  const toggleCorrectAnswer = (label: string) => {
+    if (!editing || editing.isBonus || editing.answerType === 'bonus') return;
+    if (editing.questionType === 'multiple_correct' || editing.answerType === 'multi') {
       const exists = editing.correctAnswers.includes(label);
       const next = exists
         ? editing.correctAnswers.filter((l) => l !== label)
@@ -275,13 +316,21 @@ export const AdminQuestionsPage: React.FC<AdminQuestionsPageProps> = ({ admin, o
       return;
     }
     const validLabels = new Set(cleanedOptions.map((o) => o.label));
-    const validCorrect = editing.correctAnswers.filter((a) => validLabels.has(a));
-    if (validCorrect.length === 0) {
+    const isBonusMode = editing.isBonus || editing.answerType === 'bonus';
+    const validCorrect = isBonusMode
+      ? cleanedOptions.map((o) => o.label)
+      : editing.correctAnswers.filter((a) => validLabels.has(a));
+    if (!isBonusMode && validCorrect.length === 0) {
       setFormError('Select at least one valid correct answer option.');
       return;
     }
-    if (editing.questionType !== 'multiple_correct' && validCorrect.length > 1) {
-      setFormError('Single-correct and True/False questions must have exactly one correct answer.');
+    if (
+      !isBonusMode &&
+      editing.answerType === 'single' &&
+      editing.questionType !== 'multiple_correct' &&
+      validCorrect.length > 1
+    ) {
+      setFormError('Single-correct questions must have exactly one correct answer. Switch Answer Mode to Multi (Any-of) for multiple accepted options.');
       return;
     }
     if (!Number.isFinite(editing.marks) || editing.marks <= 0) {
@@ -315,6 +364,14 @@ export const AdminQuestionsPage: React.FC<AdminQuestionsPageProps> = ({ admin, o
         questionEn: editing.questionEn.trim(),
         questionHi: editing.questionHi.trim(),
         questionType: editing.questionType,
+        answerType: isBonusMode
+          ? 'bonus'
+          : remappedCorrect.length > 1
+          ? 'multi'
+          : editing.answerType === 'multi'
+          ? 'multi'
+          : 'single',
+        isBonus: isBonusMode || undefined,
         options: remappedOptions.map(({ label, textEn, textHi }) => ({
           label,
           textEn,
@@ -654,13 +711,36 @@ export const AdminQuestionsPage: React.FC<AdminQuestionsPageProps> = ({ admin, o
                         <div className="text-xs text-slate-500">{q.subject}</div>
                       </td>
                       <td className="py-3.5 px-3 whitespace-nowrap">
-                        <div className="text-xs font-semibold text-slate-700 capitalize">
-                          {q.questionType.replace('_', ' ')}
-                        </div>
-                        <div className="text-xs text-emerald-700 font-bold mt-0.5">
-                          Ans: {q.correctAnswers.join(', ')}
-                        </div>
-                        <div className="text-[11px] text-slate-400">{q.options.length} options</div>
+                        {(() => {
+                          const qAnswerType = resolveAnswerType({
+                            answerType: q.answerType,
+                            isBonus: q.isBonus,
+                            correctAnswers: q.correctAnswers,
+                          });
+                          return (
+                            <>
+                              <div className="text-xs font-semibold text-slate-700 capitalize">
+                                {qAnswerType === 'bonus'
+                                  ? 'Bonus (ALL)'
+                                  : qAnswerType === 'multi'
+                                  ? 'Multi (Any-of)'
+                                  : q.questionType.replace('_', ' ')}
+                              </div>
+                              <div
+                                className={`text-xs font-bold mt-0.5 ${
+                                  qAnswerType === 'bonus' ? 'text-amber-700' : 'text-emerald-700'
+                                }`}
+                              >
+                                {qAnswerType === 'bonus'
+                                  ? 'Bonus — marks to all (ALL)'
+                                  : `Ans: ${q.correctAnswers.join(' | ')}`}
+                              </div>
+                              <div className="text-[11px] text-slate-400">
+                                {q.options.length} options
+                              </div>
+                            </>
+                          );
+                        })()}
                       </td>
                       <td className="py-3.5 px-3 whitespace-nowrap text-xs">
                         <span className="font-bold text-emerald-700">+{q.marks}</span>
@@ -941,10 +1021,21 @@ export const AdminQuestionsPage: React.FC<AdminQuestionsPageProps> = ({ admin, o
 
               {/* Options & Correct Answer Selection */}
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                    Options &amp; Correct Answer ({editing.questionType === 'multiple_correct' ? 'Select all correct' : 'Select one correct'})
-                  </label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                      Answer Key Mode:
+                    </label>
+                    <select
+                      value={editing.answerType}
+                      onChange={(e) => handleAnswerTypeChange(e.target.value as AnswerType)}
+                      className="px-2.5 py-1 text-xs font-bold rounded-lg border border-slate-300 bg-white text-slate-800"
+                    >
+                      <option value="single">Single (A–E)</option>
+                      <option value="multi">Multi-Correct Any-of (A|B)</option>
+                      <option value="bonus">Bonus — marks to all (ALL)</option>
+                    </select>
+                  </div>
                   {editing.questionType !== 'true_false' && (
                     <div className="flex items-center gap-2">
                       {editing.options.length < 5 && (

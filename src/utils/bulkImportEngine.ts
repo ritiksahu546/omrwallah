@@ -10,8 +10,9 @@ import {
   QuestionOption,
   QuestionType,
 } from '../types/cbt';
-import { AnswerKeyEntry } from '../types/pyq';
+import { AnswerKeyEntry, AnswerType } from '../types/pyq';
 import { normalizeQuestionFingerprint } from '../services/questionBankService';
+import { isBonusAnswerToken, resolveAnswerType } from './answerModel';
 
 export type QuestionDraftInput = Omit<
   QuestionBankRecord,
@@ -81,7 +82,7 @@ const COLUMN_ALIASES: Record<keyof ColumnMapping, string[]> = {
   chapter: ['chapter', 'unit'],
   questionEn: ['questionen', 'question_en', 'question', 'stem', 'q_en', 'questiontext'],
   questionHi: ['questionhi', 'question_hi', 'q_hi', 'hindi_question'],
-  questionType: ['questiontype', 'question_type', 'type'],
+  questionType: ['questiontype', 'question_type', 'type', 'answertype', 'answer_type'],
   optionAEn: ['optionaen', 'option_a_en', 'optiona', 'option_a', 'a', 'opt_a'],
   optionAHi: ['optionahi', 'option_a_hi', 'a_hi'],
   optionBEn: ['optionben', 'option_b_en', 'optionb', 'option_b', 'b', 'opt_b'],
@@ -92,7 +93,7 @@ const COLUMN_ALIASES: Record<keyof ColumnMapping, string[]> = {
   optionDHi: ['optiondhi', 'option_d_hi', 'd_hi'],
   optionEEn: ['optioneen', 'option_e_en', 'optione', 'option_e', 'e', 'opt_e'],
   optionEHi: ['optionehi', 'option_e_hi', 'e_hi'],
-  correctAnswers: ['correctanswers', 'correct_answers', 'correct', 'answer', 'ans', 'key'],
+  correctAnswers: ['correctanswers', 'correct_answers', 'correctanswer', 'correct_answer', 'correct', 'answer', 'ans', 'key'],
   explanationEn: ['explanationen', 'explanation_en', 'explanation', 'solution', 'exp'],
   explanationHi: ['explanationhi', 'explanation_hi', 'exp_hi', 'solution_hi'],
   difficulty: ['difficulty', 'level'],
@@ -206,18 +207,27 @@ export function parseXlsxBuffer(buffer: ArrayBuffer | Uint8Array): {
   return { headers, rows };
 }
 
-function normalizeQuestionType(raw: string): QuestionType | null {
+function normalizeQuestionType(raw: string): {
+  questionType: QuestionType | null;
+  hintedAnswerType?: AnswerType;
+} {
   const clean = (raw || 'single_correct').trim().toLowerCase().replace(/[\s/-]+/g, '_');
   if (!clean || clean === 'single' || clean === 'single_correct' || clean === 'mcq') {
-    return 'single_correct';
+    return { questionType: 'single_correct' };
   }
-  if (clean === 'multiple' || clean === 'multiple_correct' || clean === 'msq' || clean === 'multi') {
-    return 'multiple_correct';
+  if (clean === 'multi' || clean === 'multi_correct' || clean === 'any_of') {
+    return { questionType: 'single_correct', hintedAnswerType: 'multi' };
+  }
+  if (clean === 'bonus' || clean === 'all' || clean === 'all_correct') {
+    return { questionType: 'single_correct', hintedAnswerType: 'bonus' };
+  }
+  if (clean === 'multiple' || clean === 'multiple_correct' || clean === 'msq') {
+    return { questionType: 'multiple_correct' };
   }
   if (clean === 'true_false' || clean === 'tf' || clean === 'boolean') {
-    return 'true_false';
+    return { questionType: 'true_false' };
   }
-  return null;
+  return { questionType: null };
 }
 
 function normalizeDifficulty(raw: string): QuestionDifficulty {
@@ -258,12 +268,28 @@ function validateAndBuildQuestionRow(params: {
   const { rowNumber, raw, mapping, exams, defaultExam, existingFingerprints, seenInBatchFingerprints } =
     params;
 
+  const rawKeyLookup = new Map<string, any>();
+  if (!mapping && raw && typeof raw === 'object') {
+    for (const [k, v] of Object.entries(raw)) {
+      rawKeyLookup.set(k.toLowerCase().replace(/[^a-z0-9_]/g, ''), v);
+    }
+  }
+
   const getField = (key: keyof ColumnMapping): string => {
     if (mapping) {
       const col = mapping[key];
       return col ? String(raw[col] ?? '').trim() : '';
     }
-    return String(raw[key] ?? '').trim();
+    if (raw[key] !== undefined && raw[key] !== null) {
+      return String(raw[key]).trim();
+    }
+    for (const alias of COLUMN_ALIASES[key]) {
+      if (rawKeyLookup.has(alias)) {
+        const val = rawKeyLookup.get(alias);
+        if (val !== undefined && val !== null) return String(val).trim();
+      }
+    }
+    return '';
   };
 
   const errors: string[] = [];
@@ -271,7 +297,7 @@ function validateAndBuildQuestionRow(params: {
   const examRaw = getField('exam');
   const resolvedExam = resolveExam(examRaw, exams, defaultExam);
   if (!resolvedExam) {
-    errors.push('Exam could not be resolved.');
+    errors.push(`Row ${rowNumber}: Exam could not be resolved.`);
   }
 
   const subject = getField('subject') || 'General';
@@ -281,13 +307,16 @@ function validateAndBuildQuestionRow(params: {
   const questionHi = getField('questionHi');
 
   if (!questionEn && !questionHi) {
-    errors.push('Missing question text (provide English or Hindi question text).');
+    errors.push(`Row ${rowNumber}: Missing question text (provide English or Hindi question text).`);
   }
 
   const qTypeRaw = getField('questionType');
-  const questionType = normalizeQuestionType(qTypeRaw);
+  const normalizedType = normalizeQuestionType(qTypeRaw);
+  const questionType = normalizedType.questionType;
   if (!questionType) {
-    errors.push(`Invalid questionType "${qTypeRaw}" (allowed: single_correct, multiple_correct, true_false).`);
+    errors.push(
+      `Row ${rowNumber}: Invalid questionType "${qTypeRaw}" (allowed: single_correct, multi, bonus, multiple_correct, true_false).`
+    );
   }
 
   // Build options
@@ -319,38 +348,76 @@ function validateAndBuildQuestionRow(params: {
   }
 
   if (options.length < 2) {
-    errors.push('At least 2 non-empty options are required.');
+    errors.push(`Row ${rowNumber}: At least 2 non-empty options are required.`);
   }
 
-  // Correct answer(s)
-  const rawAns = Array.isArray(raw.correctAnswers)
-    ? raw.correctAnswers.join(',')
+  // Correct answer(s): supports single (A-E), multi (A|B any-of), and bonus (ALL) — case-insensitive
+  const rawAnsField = Array.isArray(raw.correctAnswers)
+    ? raw.correctAnswers.map((v: unknown) => String(v ?? '').trim()).filter(Boolean).join('|')
+    : Array.isArray(raw.acceptedAnswers)
+    ? raw.acceptedAnswers.map((v: unknown) => String(v ?? '').trim()).filter(Boolean).join('|')
     : getField('correctAnswers');
-  const parsedAns = rawAns
-    .split(/[,|;\s/]+/)
-    .map((a) => a.trim().toUpperCase())
-    .map((a) => {
-      if (questionType === 'true_false') {
-        if (a === 'TRUE' || a === 'T') return 'A';
-        if (a === 'FALSE' || a === 'F') return 'B';
-      }
-      return a;
-    })
-    .filter(Boolean);
-  const uniqueCorrect = Array.from(new Set(parsedAns));
-  const validLabels = new Set(options.map((o) => o.label));
 
-  if (uniqueCorrect.length === 0) {
-    errors.push('Missing correct answer.');
+  const validLabels = new Set(options.map((o) => o.label));
+  const sortedValidLabels = Array.from(validLabels).sort();
+
+  const rawAnswerTypeProp = String(raw.answerType ?? raw.answer_type ?? '').trim().toLowerCase();
+  const explicitBonusFlag =
+    raw.isBonus === true ||
+    String(raw.isBonus ?? '').trim().toLowerCase() === 'true' ||
+    rawAnswerTypeProp === 'bonus' ||
+    normalizedType.hintedAnswerType === 'bonus';
+
+  let resolvedAnswerType: AnswerType = 'single';
+  let isBonus = false;
+  let uniqueCorrect: string[] = [];
+
+  if (
+    isBonusAnswerToken(rawAnsField) ||
+    (explicitBonusFlag && (!rawAnsField || isBonusAnswerToken(rawAnsField)))
+  ) {
+    resolvedAnswerType = 'bonus';
+    isBonus = true;
+    uniqueCorrect = [...sortedValidLabels];
   } else {
-    const bad = uniqueCorrect.filter((a) => !validLabels.has(a));
-    if (bad.length > 0) {
+    const parsedAns = rawAnsField
+      .split(/[,|;\s/]+/)
+      .map((a) => a.trim().toUpperCase())
+      .map((a) => {
+        if (questionType === 'true_false') {
+          if (a === 'TRUE' || a === 'T') return 'A';
+          if (a === 'FALSE' || a === 'F') return 'B';
+        }
+        return a;
+      })
+      .filter(Boolean);
+    uniqueCorrect = Array.from(new Set(parsedAns)).sort();
+
+    if (uniqueCorrect.length === 0) {
       errors.push(
-        `Correct answer "${bad.join(', ')}" does not match available options (${Array.from(validLabels).join(', ')}).`
+        `Row ${rowNumber}: Missing correct answer (expected ${sortedValidLabels.join('/')}, multi like A|B, or ALL).`
       );
-    }
-    if (questionType === 'single_correct' && uniqueCorrect.length > 1) {
-      errors.push('Single-correct question cannot have multiple correct answers (use multiple_correct).');
+    } else if (uniqueCorrect.some((tok) => isBonusAnswerToken(tok))) {
+      errors.push(
+        `Row ${rowNumber}: Invalid answer token "${rawAnsField}" — "ALL" cannot be combined with individual options.`
+      );
+    } else {
+      const bad = uniqueCorrect.filter((a) => !validLabels.has(a));
+      if (bad.length > 0) {
+        errors.push(
+          `Row ${rowNumber}: Invalid answer token "${bad.join(', ')}" in "${rawAnsField}". Allowed options: ${sortedValidLabels.join(', ')}, multi-correct (e.g. A|B), or ALL (bonus).`
+        );
+      } else if (uniqueCorrect.length > 1) {
+        if (questionType === 'true_false') {
+          errors.push(
+            `Row ${rowNumber}: True/False question cannot have multiple correct answers (use A, B, or ALL).`
+          );
+        } else {
+          resolvedAnswerType = 'multi';
+        }
+      } else {
+        resolvedAnswerType = 'single';
+      }
     }
   }
 
@@ -358,13 +425,13 @@ function validateAndBuildQuestionRow(params: {
   const marksStr = getField('marks');
   const marksNum = marksStr ? Number(marksStr) : resolvedExam?.defaultMarkingCorrect || 1;
   if (!Number.isFinite(marksNum) || marksNum <= 0) {
-    errors.push(`Invalid marks "${marksStr}" (must be a number > 0).`);
+    errors.push(`Row ${rowNumber}: Invalid marks "${marksStr}" (must be a number > 0).`);
   }
 
   const negStr = getField('negativeMarks');
   let negNum = negStr ? Number(negStr) : resolvedExam?.defaultMarkingWrong ?? 0;
   if (!Number.isFinite(negNum)) {
-    errors.push(`Invalid negativeMarks "${negStr}" (must be a valid number).`);
+    errors.push(`Row ${rowNumber}: Invalid negativeMarks "${negStr}" (must be a valid number).`);
     negNum = 0;
   } else if (negNum > 0) {
     // Normalize positive deduction magnitude cleanly to <= 0 (e.g. 0.5 -> -0.5)
@@ -378,23 +445,33 @@ function validateAndBuildQuestionRow(params: {
         .map((t) => t.trim())
         .filter(Boolean);
 
-  // Duplicate detection
-  const fp = normalizeQuestionFingerprint(questionEn, questionHi, resolvedExam?.id || '');
+  // Duplicate detection (accounts for answerType: single vs multi vs bonus)
+  const fp = normalizeQuestionFingerprint(
+    questionEn,
+    questionHi,
+    resolvedExam?.id || '',
+    resolvedAnswerType
+  );
   let isDuplicate = false;
   let duplicateReason: string | undefined;
   if (questionEn || questionHi) {
     if (existingFingerprints.has(fp)) {
       isDuplicate = true;
-      duplicateReason = 'Duplicate of an existing question in the Central Question Bank.';
+      duplicateReason = `Duplicate of an existing ${resolvedAnswerType} question in the Central Question Bank.`;
     } else if (seenInBatchFingerprints.has(fp)) {
       isDuplicate = true;
-      duplicateReason = 'Duplicate of an earlier row in this import file.';
+      duplicateReason = `Duplicate of an earlier ${resolvedAnswerType} row in this import file.`;
     } else if (errors.length === 0) {
       seenInBatchFingerprints.add(fp);
     }
   }
 
-  const rawPreview = (questionEn || questionHi || '(empty question)').slice(0, 90);
+  const ansTag = isBonus
+    ? ' [BONUS: ALL]'
+    : resolvedAnswerType === 'multi'
+    ? ` [MULTI: ${uniqueCorrect.join('|')}]`
+    : '';
+  const rawPreview = `${(questionEn || questionHi || '(empty question)').slice(0, 75)}${ansTag}`;
 
   if (errors.length > 0 || !resolvedExam || !questionType) {
     return {
@@ -417,6 +494,8 @@ function validateAndBuildQuestionRow(params: {
     questionEn,
     questionHi,
     questionType,
+    answerType: resolvedAnswerType,
+    isBonus,
     options,
     correctAnswers: uniqueCorrect,
     explanationEn: getField('explanationEn'),
@@ -458,6 +537,7 @@ export function parseStructuredPlainTextQuestions(text: string): Record<string, 
     Q_HI: 'questionHi',
     QUESTION_HI: 'questionHi',
     TYPE: 'questionType',
+    ANSWER_TYPE: 'questionType',
     EXAM: 'exam',
     SUBJECT: 'subject',
     TOPIC: 'topic',
@@ -480,6 +560,7 @@ export function parseStructuredPlainTextQuestions(text: string): Record<string, 
     ANS: 'correctAnswers',
     ANSWER: 'correctAnswers',
     CORRECT: 'correctAnswers',
+    KEY: 'correctAnswers',
     EXP: 'explanationEn',
     EXP_EN: 'explanationEn',
     EXPLANATION: 'explanationEn',
@@ -528,7 +609,7 @@ export function previewQuestionsImport(params: {
 }): BulkImportPreviewResult<QuestionDraftInput> {
   const existingFingerprints = new Set(
     params.existingQuestions.map((q) =>
-      normalizeQuestionFingerprint(q.questionEn, q.questionHi, q.examId)
+      normalizeQuestionFingerprint(q.questionEn, q.questionHi, q.examId, resolveAnswerType(q))
     )
   );
   const seenInBatch = new Set<string>();
@@ -724,7 +805,11 @@ export function previewAnswerKeyImport(params: {
       dropRaw === 'deleted' ||
       /^(DROPPED|DROP|BONUS|CANCELLED|DELETED)$/i.test(ansRaw);
 
-    const isAllCorrect = !isDropped && /^(ALL|ALL_CORRECT|\*)$/i.test(ansRaw);
+    const isAllCorrect =
+      !isDropped &&
+      (/^(ALL|ALL_CORRECT|\*)$/i.test(ansRaw) ||
+        obj.isBonus === true ||
+        String(obj.answerType ?? obj.answer_type ?? '').trim().toLowerCase() === 'bonus');
 
     const acceptedAnswers = isDropped
       ? []
@@ -737,28 +822,38 @@ export function previewAnswerKeyImport(params: {
               .map((a) => a.trim().toUpperCase())
               .filter(Boolean)
           )
-        );
+        ).sort();
 
-    if (!isDropped) {
+    if (!isDropped && !isAllCorrect) {
       if (acceptedAnswers.length === 0) {
         errors.push(
-          `Missing accepted answer (provide ${Array.from(validOpts).sort().join('/')}, ALL, or set isDropped=true).`
+          `Row ${rowNumber}: Missing accepted answer (provide ${Array.from(validOpts).sort().join('/')}, multi like A|B, ALL, or set isDropped=true).`
+        );
+      } else if (acceptedAnswers.some((a) => isBonusAnswerToken(a))) {
+        errors.push(
+          `Row ${rowNumber}: Invalid answer token "${ansRaw}" — "ALL" cannot be combined with specific options.`
         );
       } else {
         const bad = acceptedAnswers.filter((a) => !validOpts.has(a));
         if (bad.length > 0) {
           errors.push(
-            `Invalid option label(s): ${bad.join(', ')} (allowed for this paper: ${Array.from(validOpts).sort().join(', ')}).`
+            `Row ${rowNumber}: Invalid option label(s) "${bad.join(', ')}" in "${ansRaw}" (allowed for this paper: ${Array.from(validOpts).sort().join(', ')}, multi like A|B, or ALL).`
           );
         }
       }
     }
 
+    const answerType: AnswerType = isAllCorrect
+      ? 'bonus'
+      : acceptedAnswers.length > 1
+      ? 'multi'
+      : 'single';
+
     const bonusRaw = obj.bonusMarks ?? obj.bonus_marks;
     const bonusMarks =
       bonusRaw !== undefined && String(bonusRaw).trim() !== '' ? Number(bonusRaw) : undefined;
     if (bonusMarks !== undefined && (!Number.isFinite(bonusMarks) || bonusMarks < 0)) {
-      errors.push(`Invalid bonusMarks "${bonusRaw}".`);
+      errors.push(`Row ${rowNumber}: Invalid bonusMarks "${bonusRaw}".`);
     }
 
     let isDuplicate = false;
@@ -773,7 +868,7 @@ export function previewAnswerKeyImport(params: {
     }
 
     const rawPreview = Number.isInteger(qNo)
-      ? `Q${qNo}: ${isDropped ? 'DROPPED' : acceptedAnswers.join('|') || '(blank)'}`
+      ? `Q${qNo}: ${isDropped ? 'DROPPED' : isAllCorrect ? 'ALL (Bonus — marks to all)' : acceptedAnswers.join('|') || '(blank)'}`
       : JSON.stringify(obj).slice(0, 70);
 
     if (errors.length > 0) {
@@ -790,6 +885,8 @@ export function previewAnswerKeyImport(params: {
       data: {
         questionNo: qNo,
         acceptedAnswers,
+        answerType,
+        isBonus: isAllCorrect,
         isDropped,
         bonusMarks,
         subject: String(obj.subject ?? '').trim() || undefined,

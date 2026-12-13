@@ -17,6 +17,7 @@ import {
 import { CBTPaperRecord } from '../types/cbt';
 import { TestResult } from '../types/omr';
 import { roundMarks } from './practiceEngine';
+import { isBonusAnswerToken, resolveAnswerType } from './answerModel';
 
 export interface UnifiedEvaluationInput {
   attemptId: string;
@@ -162,10 +163,70 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
         ).sort()
       : [];
     const isDropped = Boolean(entry?.isDropped);
-    const isMultipleCorrectType = entry?.questionType === 'multiple_correct';
+    const resolvedAnswerType = resolveAnswerType(entry || {});
+    const isBonusQuestion = !isDropped && (Boolean(entry?.isBonus) || resolvedAnswerType === 'bonus');
+    const isExactSetMultipleCorrect =
+      !isBonusQuestion &&
+      entry?.questionType === 'multiple_correct' &&
+      entry?.answerType !== 'multi';
 
     if (studentAns) {
       attempted++;
+    }
+
+    if (isBonusQuestion) {
+      const configuredBonus =
+        typeof entry?.bonusMarks === 'number' && Number.isFinite(entry.bonusMarks) && entry.bonusMarks >= 0
+          ? entry.bonusMarks
+          : qMarksCorrect;
+      maximumMarks += qMarksCorrect;
+
+      if (studentAns) {
+        correct++;
+        positiveMarks += configuredBonus;
+        questionReviews.push({
+          questionNo: qNo,
+          sectionName: secName,
+          subject,
+          studentAnswer: studentAns,
+          acceptedAnswers,
+          answerType: 'bonus',
+          isBonus: true,
+          isDropped: false,
+          status: 'correct',
+          marksAwarded: roundMarks(configuredBonus),
+          maxQuestionMarks: roundMarks(qMarksCorrect),
+          explanation: entry?.explanation,
+          explanationHi: entry?.explanationHi,
+          questionText: entry?.questionText,
+          questionTextHi: entry?.questionTextHi,
+          options: entry?.options,
+          questionType: entry?.questionType || 'single_correct',
+        });
+      } else {
+        dropped++;
+        bonusMarksTotal += configuredBonus;
+        questionReviews.push({
+          questionNo: qNo,
+          sectionName: secName,
+          subject,
+          studentAnswer: null,
+          acceptedAnswers,
+          answerType: 'bonus',
+          isBonus: true,
+          isDropped: false,
+          status: 'bonus',
+          marksAwarded: roundMarks(configuredBonus),
+          maxQuestionMarks: roundMarks(qMarksCorrect),
+          explanation: entry?.explanation,
+          explanationHi: entry?.explanationHi,
+          questionText: entry?.questionText,
+          questionTextHi: entry?.questionTextHi,
+          options: entry?.options,
+          questionType: entry?.questionType || 'single_correct',
+        });
+      }
+      continue;
     }
 
     if (isDropped) {
@@ -199,6 +260,8 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
         subject,
         studentAnswer: studentAns,
         acceptedAnswers,
+        answerType: resolvedAnswerType,
+        isBonus: false,
         isDropped: true,
         status: 'dropped',
         marksAwarded: roundMarks(awarded),
@@ -208,7 +271,7 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
         questionText: entry?.questionText,
         questionTextHi: entry?.questionTextHi,
         options: entry?.options,
-        questionType: entry?.questionType || (isMultipleCorrectType ? 'multiple_correct' : 'single_correct'),
+        questionType: entry?.questionType || (isExactSetMultipleCorrect ? 'multiple_correct' : 'single_correct'),
       });
       continue;
     }
@@ -217,7 +280,7 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
 
     const isAnswerCorrect = (() => {
       if (!studentAns || acceptedAnswers.length === 0) return false;
-      if (isMultipleCorrectType) {
+      if (isExactSetMultipleCorrect) {
         return (
           uniqueStudentTokens.length === acceptedAnswers.length &&
           uniqueStudentTokens.every((tok, idx) => tok === acceptedAnswers[idx])
@@ -234,6 +297,8 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
         subject,
         studentAnswer: studentAns,
         acceptedAnswers,
+        answerType: resolvedAnswerType,
+        isBonus: false,
         isDropped: false,
         status: 'unattempted',
         marksAwarded: 0,
@@ -243,7 +308,7 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
         questionText: entry?.questionText,
         questionTextHi: entry?.questionTextHi,
         options: entry?.options,
-        questionType: entry?.questionType || (isMultipleCorrectType ? 'multiple_correct' : 'single_correct'),
+        questionType: entry?.questionType || (isExactSetMultipleCorrect ? 'multiple_correct' : 'single_correct'),
       });
     } else if (isAnswerCorrect) {
       correct++;
@@ -254,6 +319,8 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
         subject,
         studentAnswer: studentAns,
         acceptedAnswers,
+        answerType: resolvedAnswerType,
+        isBonus: false,
         isDropped: false,
         status: 'correct',
         marksAwarded: roundMarks(qMarksCorrect),
@@ -263,7 +330,7 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
         questionText: entry?.questionText,
         questionTextHi: entry?.questionTextHi,
         options: entry?.options,
-        questionType: entry?.questionType || (isMultipleCorrectType ? 'multiple_correct' : 'single_correct'),
+        questionType: entry?.questionType || (isExactSetMultipleCorrect ? 'multiple_correct' : 'single_correct'),
       });
     } else {
       incorrect++;
@@ -275,6 +342,8 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
         subject,
         studentAnswer: studentAns,
         acceptedAnswers,
+        answerType: resolvedAnswerType,
+        isBonus: false,
         isDropped: false,
         status: 'incorrect',
         marksAwarded: roundMarks(qMarksWrong),
@@ -284,7 +353,7 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
         questionText: entry?.questionText,
         questionTextHi: entry?.questionTextHi,
         options: entry?.options,
-        questionType: entry?.questionType || (isMultipleCorrectType ? 'multiple_correct' : 'single_correct'),
+        questionType: entry?.questionType || (isExactSetMultipleCorrect ? 'multiple_correct' : 'single_correct'),
       });
     }
   }
@@ -330,7 +399,7 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
         } else if (r.status === 'incorrect') {
           sIncorrect++;
           sNeg += Math.abs(r.marksAwarded);
-        } else if (r.status === 'dropped') {
+        } else if (r.status === 'dropped' || r.status === 'bonus') {
           sDropped++;
           sBonus += r.marksAwarded;
         } else {
@@ -390,7 +459,7 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
         subScore += r.marksAwarded;
         if (r.status === 'correct') subCorrect++;
         else if (r.status === 'incorrect') subIncorrect++;
-        else if (r.status === 'dropped') subDropped++;
+        else if (r.status === 'dropped' || r.status === 'bonus') subDropped++;
         else subUnattempted++;
       }
 
@@ -543,10 +612,20 @@ export function evaluateCBTAttempt(params: {
   const answerKey: Record<number, AnswerKeyEntry> = {};
 
   for (const q of paper.questions) {
+    const resolvedAnswerType = resolveAnswerType(q);
+    const isBonus = !q.isDropped && (Boolean(q.isBonus) || resolvedAnswerType === 'bonus');
+    const optionLabels = (q.options || []).map((opt) => opt.label.toUpperCase());
     answerKey[q.questionNo] = {
       questionNo: q.questionNo,
-      acceptedAnswers: q.isDropped ? [] : [...q.correctAnswers],
+      acceptedAnswers: q.isDropped
+        ? []
+        : isBonus
+        ? optionLabels
+        : [...q.correctAnswers],
+      answerType: resolvedAnswerType,
+      isBonus,
       isDropped: Boolean(q.isDropped),
+      bonusMarks: q.bonusMarks,
       questionType: q.questionType,
       marks: q.marks,
       negativeMarks: q.negativeMarks,
@@ -563,6 +642,8 @@ export function evaluateCBTAttempt(params: {
       explanationHi: q.explanationHi,
     };
   }
+
+  const hasFiveOptions = paper.questions.some((q) => (q.options?.length || 0) >= 5);
 
   return evaluateUnifiedAttempt({
     attemptId: params.attemptId,
@@ -582,6 +663,8 @@ export function evaluateCBTAttempt(params: {
     timeTakenSeconds: params.timeTakenSeconds,
     marksPerCorrect: paper.marksPerCorrect,
     negativeMarks: paper.negativeMarks,
+    optionsCount: hasFiveOptions ? 5 : 4,
+    optionLabels: hasFiveOptions ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'],
     droppedPolicy: paper.droppedPolicy,
     sections: paper.sections,
     answers: params.answers,
@@ -597,9 +680,12 @@ export function evaluateCBTAttempt(params: {
 export function unifiedResultToTestResult(res: UnifiedAttemptResult): TestResult {
   const flatKey: Record<number, string> = {};
   for (const rev of res.questionReviews) {
-    flatKey[rev.questionNo] = rev.isDropped
-      ? 'DROP'
-      : rev.acceptedAnswers.join('/');
+    flatKey[rev.questionNo] =
+      rev.isBonus || rev.answerType === 'bonus' || rev.status === 'bonus'
+        ? 'ALL'
+        : rev.isDropped
+        ? 'DROP'
+        : rev.acceptedAnswers.join('/');
   }
 
   return {
@@ -872,7 +958,7 @@ export function validatePaperBeforePublish(paper: PYQPaperRecord): PYQValidation
       missingAnswerQuestions.push(q);
       continue;
     }
-    if (entry.isDropped) {
+    if (entry.isDropped || entry.isBonus || entry.answerType === 'bonus') {
       if (entry.bonusMarks !== undefined && (!Number.isFinite(entry.bonusMarks) || entry.bonusMarks < 0)) {
         errors.push(`Q.${q} has invalid bonus marks (${entry.bonusMarks}).`);
       } else {
@@ -949,16 +1035,17 @@ export function parseBulkAnswerKeyText(
   }
 
   const tokens = trimmed.split(/[\n,;]+/).map((t) => t.trim()).filter(Boolean);
-  for (const token of tokens) {
+  tokens.forEach((token, idx) => {
+    const rowNo = idx + 1;
     const match = token.match(/^Q?\.?\s*(\d+)\s*[:.\-=)\s]*\s*(.+)$/i);
     if (!match) {
-      errors.push(`Could not parse line/token: "${token}"`);
-      continue;
+      errors.push(`Row ${rowNo}: Could not parse line/token "${token}".`);
+      return;
     }
     const qNo = parseInt(match[1], 10);
     if (!Number.isInteger(qNo) || qNo < 1 || qNo > totalQuestions) {
-      errors.push(`Question number ${qNo} is out of range (1–${totalQuestions}).`);
-      continue;
+      errors.push(`Row ${rowNo}: Question number ${qNo} is out of range (1–${totalQuestions}).`);
+      return;
     }
     const rawVal = match[2].trim().toUpperCase();
     if (
@@ -969,11 +1056,17 @@ export function parseBulkAnswerKeyText(
       rawVal === 'CANCELLED'
     ) {
       entries[qNo] = { questionNo: qNo, acceptedAnswers: [], isDropped: true };
-      continue;
+      return;
     }
     if (rawVal === 'ALL' || rawVal === 'ALL_CORRECT' || rawVal === '*') {
-      entries[qNo] = { questionNo: qNo, acceptedAnswers: [...validOptions], isDropped: false };
-      continue;
+      entries[qNo] = {
+        questionNo: qNo,
+        acceptedAnswers: [...validOptions],
+        answerType: 'bonus',
+        isBonus: true,
+        isDropped: false,
+      };
+      return;
     }
     const opts = Array.from(
       new Set(
@@ -983,15 +1076,25 @@ export function parseBulkAnswerKeyText(
           .filter(Boolean)
       )
     );
+    if (opts.some((o) => isBonusAnswerToken(o))) {
+      errors.push(`Row ${rowNo} (Q.${qNo}): Invalid option token "${rawVal}" — ALL cannot be mixed with options.`);
+      return;
+    }
     const invalid = opts.filter((o) => !validOptions.includes(o));
     if (invalid.length > 0 || opts.length === 0) {
       errors.push(
-        `Q.${qNo}: Invalid option(s) "${rawVal}". Allowed: ${validOptions.join(', ')}, ALL, or DROPPED/DELETED.`
+        `Row ${rowNo} (Q.${qNo}): Invalid option(s) "${rawVal}". Allowed: ${validOptions.join(', ')}, multi like A|B, ALL, or DROPPED/DELETED.`
       );
-      continue;
+      return;
     }
-    entries[qNo] = { questionNo: qNo, acceptedAnswers: opts, isDropped: false };
-  }
+    entries[qNo] = {
+      questionNo: qNo,
+      acceptedAnswers: opts,
+      answerType: opts.length > 1 ? 'multi' : 'single',
+      isBonus: false,
+      isDropped: false,
+    };
+  });
 
   return { entries, errors };
 }
@@ -1056,6 +1159,8 @@ export function parseAnswerKeyCsv(
       entries[qNo] = {
         questionNo: qNo,
         acceptedAnswers: [...validOptions],
+        answerType: 'bonus',
+        isBonus: true,
         isDropped: false,
         explanation,
       };
@@ -1078,6 +1183,8 @@ export function parseAnswerKeyCsv(
     entries[qNo] = {
       questionNo: qNo,
       acceptedAnswers: opts,
+      answerType: opts.length > 1 ? 'multi' : 'single',
+      isBonus: false,
       isDropped: false,
       explanation,
     };
@@ -1106,9 +1213,9 @@ export function parseAnswerKeyJson(
     return { entries, errors: ['Invalid JSON syntax.'] };
   }
 
-  const processItem = (qNo: number, val: any) => {
+  const processItem = (qNo: number, val: any, rowNo: number) => {
     if (!Number.isInteger(qNo) || qNo < 1 || qNo > totalQuestions) {
-      errors.push(`Question ${qNo} out of range (1–${totalQuestions}).`);
+      errors.push(`Row ${rowNo}: Question ${qNo} out of range (1–${totalQuestions}).`);
       return;
     }
     if (typeof val === 'string') {
@@ -1124,24 +1231,54 @@ export function parseAnswerKeyJson(
         return;
       }
       if (up === 'ALL' || up === 'ALL_CORRECT' || up === '*') {
-        entries[qNo] = { questionNo: qNo, acceptedAnswers: [...validOptions], isDropped: false };
+        entries[qNo] = {
+          questionNo: qNo,
+          acceptedAnswers: [...validOptions],
+          answerType: 'bonus',
+          isBonus: true,
+          isDropped: false,
+        };
         return;
       }
-      const opts = up.split(/[|/&\s]+/).filter(Boolean);
+      const opts = Array.from(new Set(up.split(/[|/&\s]+/).filter(Boolean)));
       if (opts.length === 0 || opts.some((o) => !validOptions.includes(o))) {
-        errors.push(`Q.${qNo}: Invalid answer "${val}".`);
+        errors.push(`Row ${rowNo} (Q.${qNo}): Invalid answer "${val}".`);
         return;
       }
-      entries[qNo] = { questionNo: qNo, acceptedAnswers: Array.from(new Set(opts)), isDropped: false };
+      entries[qNo] = {
+        questionNo: qNo,
+        acceptedAnswers: opts,
+        answerType: opts.length > 1 ? 'multi' : 'single',
+        isBonus: false,
+        isDropped: false,
+      };
       return;
     }
     if (Array.isArray(val)) {
-      const opts = val.map((v) => normalizeOptionToken(String(v))).filter(Boolean);
-      if (opts.length === 0 || opts.some((o) => !validOptions.includes(o))) {
-        errors.push(`Q.${qNo}: Invalid answers array.`);
+      const opts = Array.from(
+        new Set(val.map((v) => normalizeOptionToken(String(v))).filter(Boolean))
+      );
+      if (opts.length === 1 && isBonusAnswerToken(opts[0])) {
+        entries[qNo] = {
+          questionNo: qNo,
+          acceptedAnswers: [...validOptions],
+          answerType: 'bonus',
+          isBonus: true,
+          isDropped: false,
+        };
         return;
       }
-      entries[qNo] = { questionNo: qNo, acceptedAnswers: Array.from(new Set(opts)), isDropped: false };
+      if (opts.length === 0 || opts.some((o) => !validOptions.includes(o))) {
+        errors.push(`Row ${rowNo} (Q.${qNo}): Invalid answers array.`);
+        return;
+      }
+      entries[qNo] = {
+        questionNo: qNo,
+        acceptedAnswers: opts,
+        answerType: opts.length > 1 ? 'multi' : 'single',
+        isBonus: false,
+        isDropped: false,
+      };
       return;
     }
     if (val && typeof val === 'object') {
@@ -1162,13 +1299,18 @@ export function parseAnswerKeyJson(
         return;
       }
       if (
-        typeof val.answer === 'string' &&
-        ['ALL', 'ALL_CORRECT', '*'].includes(val.answer.trim().toUpperCase())
+        val.isBonus === true ||
+        String(val.answerType || '').trim().toLowerCase() === 'bonus' ||
+        (typeof val.answer === 'string' &&
+          ['ALL', 'ALL_CORRECT', '*'].includes(val.answer.trim().toUpperCase()))
       ) {
         entries[qNo] = {
           questionNo: qNo,
           acceptedAnswers: [...validOptions],
+          answerType: 'bonus',
+          isBonus: true,
           isDropped: false,
+          bonusMarks,
           explanation,
         };
         return;
@@ -1182,12 +1324,14 @@ export function parseAnswerKeyJson(
         new Set(rawArr.map((v: unknown) => normalizeOptionToken(String(v))).filter(Boolean))
       ) as string[];
       if (opts.length === 0 || opts.some((o) => !validOptions.includes(o))) {
-        errors.push(`Q.${qNo}: Invalid acceptedAnswers/answer value.`);
+        errors.push(`Row ${rowNo} (Q.${qNo}): Invalid acceptedAnswers/answer value.`);
         return;
       }
       entries[qNo] = {
         questionNo: qNo,
         acceptedAnswers: opts,
+        answerType: opts.length > 1 ? 'multi' : 'single',
+        isBonus: false,
         isDropped: false,
         explanation,
       };
@@ -1195,17 +1339,17 @@ export function parseAnswerKeyJson(
   };
 
   if (Array.isArray(parsed)) {
-    for (const row of parsed) {
+    parsed.forEach((row, idx) => {
       if (row && typeof row === 'object') {
         const qNo = Number((row as any).questionNo ?? (row as any).qNo ?? (row as any).q);
-        processItem(qNo, row);
+        processItem(qNo, row, idx + 1);
       }
-    }
+    });
   } else if (parsed && typeof parsed === 'object') {
-    for (const [key, val] of Object.entries(parsed as Record<string, unknown>)) {
+    Object.entries(parsed as Record<string, unknown>).forEach(([key, val], idx) => {
       const qNo = Number(key.replace(/^Q\.?/i, ''));
-      processItem(qNo, val);
-    }
+      processItem(qNo, val, idx + 1);
+    });
   } else {
     errors.push('JSON must be an object or array of question entries.');
   }

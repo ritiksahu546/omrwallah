@@ -1,6 +1,7 @@
 import { TestResult } from '../types/omr';
-import { UnifiedAttemptResult, UnifiedQuestionReview, PYQPaperRecord } from '../types/pyq';
+import { AnswerType, UnifiedAttemptResult, UnifiedQuestionReview, PYQPaperRecord } from '../types/pyq';
 import { CBTPaperRecord } from '../types/cbt';
+import { resolveAnswerType } from '../utils/answerModel';
 import { findUnifiedResultById } from './studentWorkspaceService';
 import { getCBTPaperById, listAllCBTPapers } from './cbtDataService';
 import {
@@ -30,10 +31,12 @@ export interface ResolvedQuestionReview {
   questionText?: string;
   questionTextHi?: string;
   questionType?: 'single_correct' | 'multiple_correct' | 'true_false';
+  answerType?: AnswerType;
+  isBonus?: boolean;
   options: ResolvedQuestionOption[];
   studentAnswer: string | null;
   acceptedAnswers: string[];
-  status: 'correct' | 'incorrect' | 'unattempted' | 'dropped';
+  status: 'correct' | 'incorrect' | 'unattempted' | 'dropped' | 'bonus';
   isDropped?: boolean;
   marksAwarded?: number;
   maxQuestionMarks?: number;
@@ -67,7 +70,9 @@ function buildDefaultOptionLabels(
   const labels = new Set(baseLabels);
   accepted.forEach((a) => {
     const clean = a.trim().toUpperCase();
-    if (clean && clean !== 'DROP' && clean !== 'BONUS' && clean !== 'DELETED') labels.add(clean);
+    if (clean && clean !== 'DROP' && clean !== 'BONUS' && clean !== 'DELETED' && clean !== 'ALL' && clean !== 'ALL_CORRECT') {
+      labels.add(clean);
+    }
   });
   splitAnswerTokens(studentAns).forEach((tok) => labels.add(tok));
 
@@ -99,15 +104,17 @@ function mapUnifiedReviews(
             ? String(fallbackAnswers[r.questionNo]).trim().toUpperCase()
             : null;
       const acceptedAnswers = Array.isArray(r.acceptedAnswers) ? r.acceptedAnswers : [];
+      const isBonus = Boolean(r.isBonus || r.answerType === 'bonus' || r.status === 'bonus');
+      const answerType = r.answerType || resolveAnswerType({ isBonus, acceptedAnswers });
       return {
         questionNo: r.questionNo,
         sectionName: r.sectionName,
         subject: r.subject,
         questionText: r.questionText,
         questionTextHi: r.questionTextHi,
-        questionType:
-          r.questionType ||
-          (acceptedAnswers.length > 1 ? 'multiple_correct' : 'single_correct'),
+        questionType: r.questionType || 'single_correct',
+        answerType,
+        isBonus,
         options:
           r.options && r.options.length > 0
             ? r.options.map((o) => ({
@@ -190,17 +197,26 @@ export function resolveAttemptQuestionReviews(
         const rawStudent = answersMap[qNum];
         const studentTokens = splitAnswerTokens(rawStudent);
         const studentAnswer = studentTokens.length > 0 ? Array.from(new Set(studentTokens)).sort().join(',') : null;
-        const acceptedAnswers = q.isDropped
-          ? []
-          : Array.from(new Set((q.correctAnswers || []).map((a) => a.trim().toUpperCase()).filter(Boolean))).sort();
         const isDropped = Boolean(q.isDropped);
+        const answerType = resolveAnswerType(q);
+        const isBonus = !isDropped && (Boolean(q.isBonus) || answerType === 'bonus');
+        const acceptedAnswers = isDropped
+          ? []
+          : isBonus
+          ? (q.options || []).map((o) => o.label.toUpperCase())
+          : Array.from(new Set((q.correctAnswers || []).map((a) => a.trim().toUpperCase()).filter(Boolean))).sort();
 
-        let status: 'correct' | 'incorrect' | 'unattempted' | 'dropped' = 'unattempted';
-        if (isDropped) {
+        const isExactSetMulti =
+          !isBonus && q.questionType === 'multiple_correct' && q.answerType !== 'multi';
+
+        let status: 'correct' | 'incorrect' | 'unattempted' | 'dropped' | 'bonus' = 'unattempted';
+        if (isBonus) {
+          status = studentAnswer ? 'correct' : 'bonus';
+        } else if (isDropped) {
           status = 'dropped';
         } else if (!studentAnswer) {
           status = 'unattempted';
-        } else if (q.questionType === 'multiple_correct') {
+        } else if (isExactSetMulti) {
           const uniqueStudent = Array.from(new Set(studentTokens)).sort();
           const isExact =
             uniqueStudent.length === acceptedAnswers.length &&
@@ -224,7 +240,9 @@ export function resolveAttemptQuestionReviews(
             : (sec?.negativeMarks ?? defaultNegative);
 
         let marksAwarded = 0;
-        if (status === 'correct') {
+        if (isBonus) {
+          marksAwarded = typeof q.bonusMarks === 'number' ? q.bonusMarks : qPositive;
+        } else if (status === 'correct') {
           marksAwarded = qPositive;
         } else if (status === 'incorrect') {
           marksAwarded = qNegative;
@@ -247,6 +265,8 @@ export function resolveAttemptQuestionReviews(
           questionText: q.questionEn,
           questionTextHi: q.questionHi,
           questionType: q.questionType,
+          answerType,
+          isBonus,
           options:
             options.length > 0
               ? options
@@ -284,20 +304,29 @@ export function resolveAttemptQuestionReviews(
       const studentTokens = splitAnswerTokens(answersMap[qNum]);
       const studentAnswer = studentTokens.length > 0 ? Array.from(new Set(studentTokens)).sort().join(',') : null;
       const isDropped = Boolean(entry?.isDropped);
+      const answerType = resolveAnswerType(entry || {});
+      const isBonus = !isDropped && (Boolean(entry?.isBonus) || answerType === 'bonus');
       const acceptedAnswers = isDropped
         ? []
-        : entry?.acceptedAnswers && entry.acceptedAnswers.length > 0
-          ? entry.acceptedAnswers.map((a) => a.trim().toUpperCase())
-          : demoQ
-            ? [demoQ.correctOption]
-            : splitAnswerTokens(result.answerKey?.[qNum]);
+        : isBonus
+          ? pyqOptionLabels
+          : entry?.acceptedAnswers && entry.acceptedAnswers.length > 0
+            ? entry.acceptedAnswers.map((a) => a.trim().toUpperCase())
+            : demoQ
+              ? [demoQ.correctOption]
+              : splitAnswerTokens(result.answerKey?.[qNum]);
 
-      let status: 'correct' | 'incorrect' | 'unattempted' | 'dropped' = 'unattempted';
-      if (isDropped) {
+      const isExactSetMulti =
+        !isBonus && entry?.questionType === 'multiple_correct' && entry?.answerType !== 'multi';
+
+      let status: 'correct' | 'incorrect' | 'unattempted' | 'dropped' | 'bonus' = 'unattempted';
+      if (isBonus) {
+        status = studentAnswer ? 'correct' : 'bonus';
+      } else if (isDropped) {
         status = 'dropped';
       } else if (!studentAnswer || acceptedAnswers.length === 0) {
         status = 'unattempted';
-      } else if (entry?.questionType === 'multiple_correct') {
+      } else if (isExactSetMulti) {
         const uniqueStudent = Array.from(new Set(studentTokens)).sort();
         const sortedAccepted = Array.from(new Set(acceptedAnswers)).sort();
         const isExact =
@@ -313,8 +342,9 @@ export function resolveAttemptQuestionReviews(
       const sec = pyqPaper.sections?.find((s) => qNum >= s.startQ && qNum <= s.endQ);
       const qPositive = entry?.marks ?? sec?.marksPerCorrect ?? defaultPositive;
       const qNegative = entry?.negativeMarks ?? sec?.negativeMarks ?? defaultNegative;
-      const marksAwarded =
-        status === 'correct'
+      const marksAwarded = isBonus
+        ? (entry?.bonusMarks ?? qPositive)
+        : status === 'correct'
           ? qPositive
           : status === 'incorrect'
             ? qNegative
@@ -338,6 +368,8 @@ export function resolveAttemptQuestionReviews(
         questionText: entry?.questionText || demoQ?.questionText || `Question ${qNum}`,
         questionTextHi: entry?.questionTextHi,
         questionType: entry?.questionType || 'single_correct',
+        answerType,
+        isBonus,
         options,
         studentAnswer,
         acceptedAnswers,
@@ -370,11 +402,23 @@ export function resolveAttemptQuestionReviews(
     const studentAnswer = studentTokens.length > 0 ? Array.from(new Set(studentTokens)).sort().join(',') : null;
     const rawKey = result.answerKey?.[qNum];
     const keyString = rawKey ? String(rawKey).trim().toUpperCase() : '';
-    const isDropped = keyString === 'DROP' || keyString === 'BONUS';
-    const acceptedAnswers = isDropped ? [] : splitAnswerTokens(keyString);
+    const isDropped = keyString === 'DROP' || keyString === 'DROPPED' || keyString === 'DELETED';
+    const isBonus = !isDropped && (keyString === 'ALL' || keyString === 'ALL_CORRECT' || keyString === 'BONUS');
+    const acceptedAnswers = isDropped
+      ? []
+      : isBonus
+        ? unifiedOptionLabels
+        : splitAnswerTokens(keyString);
+    const answerType: AnswerType = isBonus
+      ? 'bonus'
+      : acceptedAnswers.length > 1
+        ? 'multi'
+        : 'single';
 
-    let status: 'correct' | 'incorrect' | 'unattempted' | 'dropped' = 'unattempted';
-    if (isDropped) {
+    let status: 'correct' | 'incorrect' | 'unattempted' | 'dropped' | 'bonus' = 'unattempted';
+    if (isBonus) {
+      status = studentAnswer ? 'correct' : 'bonus';
+    } else if (isDropped) {
       status = 'dropped';
     } else if (!studentAnswer || acceptedAnswers.length === 0) {
       status = 'unattempted';
@@ -395,8 +439,9 @@ export function resolveAttemptQuestionReviews(
         qNum <= s.endQ
     );
 
-    const marksAwarded =
-      status === 'correct'
+    const marksAwarded = isBonus
+      ? markingCorrect
+      : status === 'correct'
         ? markingCorrect
         : status === 'incorrect'
           ? markingWrong
@@ -407,6 +452,8 @@ export function resolveAttemptQuestionReviews(
     rows.push({
       questionNo: qNum,
       sectionName: sec?.sectionName || 'General',
+      answerType,
+      isBonus,
       studentAnswer,
       acceptedAnswers,
       status,

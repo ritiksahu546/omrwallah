@@ -491,6 +491,8 @@ export const AdminCBTPaperEditorPage: React.FC<AdminCBTPaperEditorPageProps> = (
           questionEn: d.questionEn,
           questionHi: d.questionHi,
           questionType: d.questionType,
+          answerType: d.answerType,
+          isBonus: d.isBonus || undefined,
           options: d.options.map((o) => ({ ...o })),
           correctAnswers: [...d.correctAnswers],
           isDropped: false,
@@ -1509,7 +1511,7 @@ export const AdminCBTPaperEditorPage: React.FC<AdminCBTPaperEditorPageProps> = (
                 <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-0.5 max-h-32 overflow-y-auto">
                   {importPreviewResult.errors.map((e, i) => (
                     <div key={i}>
-                      Row {e.rowNumber}: {e.reason}
+                      Row {e.rowNumber}: {e.reason.replace(/^Row\s+\d+\s*:\s*/i, '')}
                     </div>
                   ))}
                 </div>
@@ -1541,8 +1543,20 @@ export const AdminCBTPaperEditorPage: React.FC<AdminCBTPaperEditorPageProps> = (
                         <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">
                           {q.subject}
                         </span>
-                        <span className="text-emerald-700 font-bold">
-                          Ans: {q.isDropped ? 'DROPPED' : q.correctAnswers.join(', ')}
+                        <span
+                          className={`font-bold ${
+                            q.isBonus || q.answerType === 'bonus'
+                              ? 'text-amber-700'
+                              : 'text-emerald-700'
+                          }`}
+                        >
+                          {q.isBonus || q.answerType === 'bonus'
+                            ? 'Bonus — marks to all (ALL)'
+                            : q.isDropped
+                            ? 'Ans: DROPPED'
+                            : q.answerType === 'multi' || q.correctAnswers.length > 1
+                            ? `Ans: ${q.correctAnswers.join(' | ')} (Multi)`
+                            : `Ans: ${q.correctAnswers.join(', ')}`}
                         </span>
                         <span className="text-slate-500">
                           (+{q.marks} / {q.negativeMarks < 0 ? `-${Math.abs(q.negativeMarks)}` : '0'})

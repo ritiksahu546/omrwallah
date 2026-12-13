@@ -47,6 +47,8 @@ interface ScoreRequestBody {
 
 interface NormalizedAnswerKeyEntry {
   acceptedAnswers: string[];
+  answerType?: 'single' | 'multi' | 'bonus';
+  isBonus?: boolean;
   questionType?: 'single_correct' | 'multiple_correct' | 'true_false';
   isDropped?: boolean;
   bonusMarks?: number;
@@ -140,20 +142,41 @@ function normalizeAnswerKeyMap(rawKey: Record<string, any>): Record<string, Norm
     if (!/^\d+$/.test(qNo)) continue;
     if (typeof raw === 'string') {
       const up = raw.trim().toUpperCase();
-      if (['DROP', 'DROPPED', 'BONUS', 'DELETED', 'CANCELLED'].includes(up)) {
+      if (['DROP', 'DROPPED', 'DELETED', 'CANCELLED'].includes(up)) {
         out[qNo] = { acceptedAnswers: [], isDropped: true };
+      } else if (['ALL', 'ALL_CORRECT', 'BONUS', '*'].includes(up)) {
+        out[qNo] = { acceptedAnswers: ['A', 'B', 'C', 'D', 'E'], answerType: 'bonus', isBonus: true, isDropped: false };
       } else {
-        const parts = up
-          .split(/[|,&/\s]+/)
-          .map((p) => p.trim())
-          .filter((p) => VALID_OPTION_SET.has(p));
-        out[qNo] = { acceptedAnswers: Array.from(new Set(parts)), isDropped: false };
+        const parts = Array.from(
+          new Set(
+            up
+              .split(/[|,&/\s]+/)
+              .map((p) => p.trim())
+              .filter((p) => VALID_OPTION_SET.has(p))
+          )
+        );
+        out[qNo] = {
+          acceptedAnswers: parts,
+          answerType: parts.length > 1 ? 'multi' : 'single',
+          isBonus: false,
+          isDropped: false,
+        };
       }
       continue;
     }
     if (raw && typeof raw === 'object') {
+      const isBonus = Boolean(
+        raw.isBonus === true ||
+          String(raw.answerType || '').trim().toLowerCase() === 'bonus' ||
+          (typeof raw.correctAnswer === 'string' &&
+            ['ALL', 'ALL_CORRECT', 'BONUS', '*'].includes(raw.correctAnswer.trim().toUpperCase()))
+      );
       const accepted = Array.isArray(raw.acceptedAnswers)
         ? raw.acceptedAnswers
+            .map((x: unknown) => String(x).trim().toUpperCase())
+            .filter((x: string) => VALID_OPTION_SET.has(x))
+        : Array.isArray(raw.correctAnswers)
+        ? raw.correctAnswers
             .map((x: unknown) => String(x).trim().toUpperCase())
             .filter((x: string) => VALID_OPTION_SET.has(x))
         : typeof raw.correctAnswer === 'string'
@@ -163,8 +186,18 @@ function normalizeAnswerKeyMap(rawKey: Record<string, any>): Record<string, Norm
             .split(/[|,&/\s]+/)
             .filter((x: string) => VALID_OPTION_SET.has(x))
         : [];
+      const uniqueAccepted: string[] = Array.from(
+        new Set<string>(accepted.map((x: unknown) => String(x)))
+      );
+      const answerType: 'single' | 'multi' | 'bonus' | undefined = isBonus
+        ? 'bonus'
+        : raw.answerType === 'multi' || raw.answerType === 'single'
+        ? raw.answerType
+        : undefined;
       out[qNo] = {
-        acceptedAnswers: Array.from(new Set(accepted)),
+        acceptedAnswers: uniqueAccepted,
+        answerType,
+        isBonus,
         questionType:
           raw.questionType === 'multiple_correct' ||
           raw.questionType === 'true_false' ||
@@ -210,8 +243,15 @@ function extractAnswerKeyFromPublishedPaper(paperDoc: Record<string, any>): {
       const q = paperDoc.questions[idx];
       if (!q || typeof q !== 'object') continue;
       const qNo = String(Number(q.questionNo || idx + 1));
+      const isBonus = Boolean(
+        q.isBonus === true || String(q.answerType || '').trim().toLowerCase() === 'bonus'
+      );
       const accepted = Array.isArray(q.acceptedAnswers)
         ? q.acceptedAnswers
+            .map((x: unknown) => String(x).trim().toUpperCase())
+            .filter((x: string) => VALID_OPTION_SET.has(x))
+        : Array.isArray(q.correctAnswers)
+        ? q.correctAnswers
             .map((x: unknown) => String(x).trim().toUpperCase())
             .filter((x: string) => VALID_OPTION_SET.has(x))
         : typeof q.correctOption === 'string'
@@ -223,6 +263,12 @@ function extractAnswerKeyFromPublishedPaper(paperDoc: Record<string, any>): {
         : [];
       entries[qNo] = {
         acceptedAnswers: Array.from(new Set(accepted)),
+        answerType: isBonus
+          ? 'bonus'
+          : q.answerType === 'multi' || q.answerType === 'single'
+          ? q.answerType
+          : undefined,
+        isBonus,
         questionType:
           q.questionType === 'multiple_correct' ||
           q.questionType === 'true_false' ||
@@ -972,6 +1018,19 @@ export function createScoringHandler(deps: ScoringHandlerDeps = {}) {
       const qNeg =
         entry?.negativeMarks !== undefined ? -Math.abs(entry.negativeMarks) : negativeMarks;
 
+      const isBonusQ = !entry?.isDropped && (entry?.isBonus === true || entry?.answerType === 'bonus');
+      if (isBonusQ) {
+        const bonusVal = entry?.bonusMarks !== undefined ? entry.bonusMarks : qPos;
+        maxScore += qPos;
+        score += bonusVal;
+        if (studentNorm) {
+          correct += 1;
+        } else {
+          dropped += 1;
+        }
+        continue;
+      }
+
       if (entry?.isDropped) {
         dropped += 1;
         const bonusVal = entry.bonusMarks !== undefined ? entry.bonusMarks : qPos;
@@ -999,7 +1058,9 @@ export function createScoringHandler(deps: ScoringHandlerDeps = {}) {
 
       const studentSet = studentNorm.split('|');
       let isCorrect = false;
-      if (entry?.questionType === 'multiple_correct') {
+      const isExactSetMulti =
+        entry?.questionType === 'multiple_correct' && entry?.answerType !== 'multi';
+      if (isExactSetMulti) {
         const sortedAccepted = [...accepted].sort();
         isCorrect =
           studentSet.length === sortedAccepted.length &&

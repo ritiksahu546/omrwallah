@@ -1,5 +1,6 @@
 import { PublicationStatus } from '../types/admin';
 import {
+  AnswerType,
   BulkImportBatchRecord,
   BulkImportFormat,
   BulkImportTarget,
@@ -47,13 +48,19 @@ function ensureQuestionBankSeeded(): void {
   }
 }
 
-export function normalizeQuestionFingerprint(questionEn: string, questionHi: string, examId: string): string {
+export function normalizeQuestionFingerprint(
+  questionEn: string,
+  questionHi: string,
+  examId: string,
+  answerType?: AnswerType
+): string {
   const base = (questionEn || questionHi || '')
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .replace(/[^a-z0-9\u0900-\u097f ]/g, '')
     .trim();
-  return `${(examId || '').toLowerCase()}::${base}`;
+  const resolvedType: AnswerType = answerType || 'single';
+  return `${(examId || '').toLowerCase()}::${resolvedType}::${base}`;
 }
 
 export function listQuestions(filters?: {
