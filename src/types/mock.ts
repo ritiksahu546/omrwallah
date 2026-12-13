@@ -32,6 +32,32 @@ export const MOCK_TYPE_LABELS: Record<MockTestType, string> = {
   custom: 'Custom Test',
 };
 
+/**
+ * Derives an accurate user-facing badge label for a mock test.
+ * Short (< 50 Qs), demonstration, or explicitly titled "Mini" mocks never show
+ * a misleading "Full-Length Mock" badge, while genuinely full-length mocks keep it.
+ */
+export function getMockTypeBadgeLabel(
+  mock: Pick<MockTestRecord, 'mockType' | 'questionCount'> & {
+    questions?: ReadonlyArray<unknown>;
+    title?: string;
+    isDemonstration?: boolean;
+  }
+): string {
+  if (mock.mockType !== 'full_length') {
+    return MOCK_TYPE_LABELS[mock.mockType];
+  }
+  const effectiveCount =
+    Array.isArray(mock.questions) && mock.questions.length > 0
+      ? mock.questions.length
+      : mock.questionCount;
+  const isMiniTitled = typeof mock.title === 'string' && /\bmini\b/i.test(mock.title);
+  if (effectiveCount < 50 || Boolean(mock.isDemonstration) || isMiniTitled) {
+    return 'Mini Mock';
+  }
+  return MOCK_TYPE_LABELS.full_length;
+}
+
 export interface MockTestVersionSnapshot {
   versionNumber: number;
   publishedAt: string;

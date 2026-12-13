@@ -23,7 +23,7 @@ import {
   listPublishedMockTests,
 } from '../../services/mockTestService';
 import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
-import { AdminMockTestType, MOCK_TYPE_LABELS } from '../../types/mock';
+import { AdminMockTestType, MOCK_TYPE_LABELS, getMockTypeBadgeLabel } from '../../types/mock';
 
 interface MockTestsLibraryPageProps {
   examSlug?: string;
@@ -459,7 +459,7 @@ export const MockTestsLibraryPage: React.FC<MockTestsLibraryPageProps> = ({
                         100% FREE
                       </span>
                       <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                        {MOCK_TYPE_LABELS[mock.mockType]}
+                        {getMockTypeBadgeLabel(mock)}
                       </span>
                       {sched === 'live_window' && (
                         <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded bg-orange-50 text-[#C2410C] border border-orange-200">

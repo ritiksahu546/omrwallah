@@ -16,7 +16,12 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { ExamRecord, PublicationStatus } from '../../types/admin';
-import { AdminMockTestType, MOCK_TYPE_LABELS, MockTestRecord } from '../../types/mock';
+import {
+  AdminMockTestType,
+  MOCK_TYPE_LABELS,
+  MockTestRecord,
+  getMockTypeBadgeLabel,
+} from '../../types/mock';
 import {
   getMockScheduleBadge,
   validateMockTestBeforePublish,
@@ -102,7 +107,7 @@ export const AdminMockTestsListPage: React.FC<AdminMockTestsListPageProps> = ({
           m.title,
           m.hindiTitle,
           m.examName,
-          MOCK_TYPE_LABELS[m.mockType],
+          getMockTypeBadgeLabel(m),
           ...m.subjects,
           ...m.chapters,
           ...m.topics,
@@ -327,7 +332,7 @@ export const AdminMockTestsListPage: React.FC<AdminMockTestsListPageProps> = ({
 
                       <td className="py-3.5 px-3">
                         <div className="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[11px]">
-                          {MOCK_TYPE_LABELS[mock.mockType]}
+                          {getMockTypeBadgeLabel(mock)}
                         </div>
                         <div className="text-[11px] text-slate-500 mt-1 max-w-[200px] truncate">
                           {mock.subjects.length > 0 ? mock.subjects.join(', ') : 'All Subjects'}

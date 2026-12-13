@@ -60,23 +60,28 @@ export const EXAM_PRESETS: ExamPreset[] = [
   {
     id: 'neet-180',
     name: 'NEET UG Full Mock',
-    badge: '180 Qs • 3 Hrs',
+    badge: '180 Qs • 180 Mins',
     questionsCount: 180,
     durationMinutes: 180,
-    description: 'Physics (1-45), Chemistry (46-90), Biology (91-180) • 720 Marks',
+    markingCorrect: 4,
+    markingWrong: -1,
+    description: '180 compulsory questions: Physics (45), Chemistry (45), Botany (45), Zoology (45) • 720 Marks',
     sections: [
       { id: 'phy', name: 'Physics', startQ: 1, endQ: 45, startQuestion: 1, endQuestion: 45 },
       { id: 'chem', name: 'Chemistry', startQ: 46, endQ: 90, startQuestion: 46, endQuestion: 90 },
-      { id: 'bio', name: 'Biology', startQ: 91, endQ: 180, startQuestion: 91, endQuestion: 180 },
+      { id: 'bot', name: 'Botany', startQ: 91, endQ: 135, startQuestion: 91, endQuestion: 135 },
+      { id: 'zoo', name: 'Zoology', startQ: 136, endQ: 180, startQuestion: 136, endQuestion: 180 },
     ],
   },
   {
     id: 'neet-200',
-    name: 'NEET UG 200 Questions (Section A+B)',
-    badge: '200 Qs • 200 Mins',
+    name: 'NEET UG 200 Questions — Legacy (pre-2025 pattern)',
+    badge: 'Legacy (pre-2025 pattern) • 200 Qs',
     questionsCount: 200,
     durationMinutes: 200,
-    description: 'Physics (1-50), Chemistry (51-100), Botany (101-150), Zoology (151-200)',
+    markingCorrect: 4,
+    markingWrong: -1,
+    description: 'Legacy (pre-2025 pattern) Section A+B: Physics (1–50), Chemistry (51–100), Botany (101–150), Zoology (151–200)',
     sections: [
       { id: 'phy', name: 'Physics', startQ: 1, endQ: 50, startQuestion: 1, endQuestion: 50 },
       { id: 'chem', name: 'Chemistry', startQ: 51, endQ: 100, startQuestion: 51, endQuestion: 100 },
@@ -102,14 +107,7 @@ export const EXAM_PRESETS: ExamPreset[] = [
     durationMinutes: 150,
     markingCorrect: 1,
     markingWrong: 0,
-    description: 'CDP (1–30), Lang I (31–60), Lang II (61–90), Math (91–120), EVS (121–150)',
-    sections: [
-      { id: 'cdp', name: 'CDP', startQ: 1, endQ: 30, startQuestion: 1, endQuestion: 30 },
-      { id: 'lang1', name: 'Language I', startQ: 31, endQ: 60, startQuestion: 31, endQuestion: 60 },
-      { id: 'lang2', name: 'Language II', startQ: 61, endQ: 90, startQuestion: 61, endQuestion: 90 },
-      { id: 'math', name: 'Mathematics', startQ: 91, endQ: 120, startQuestion: 91, endQuestion: 120 },
-      { id: 'evs', name: 'EVS', startQ: 121, endQ: 150, startQuestion: 121, endQuestion: 150 },
-    ],
+    description: '150 questions • No negative marking • Follow your question booklet numbering',
   },
   {
     id: 'ctet-paper2-150',
@@ -119,20 +117,7 @@ export const EXAM_PRESETS: ExamPreset[] = [
     durationMinutes: 150,
     markingCorrect: 1,
     markingWrong: 0,
-    description: 'CDP (1–30), Lang I (31–60), Lang II (61–90), Math & Science / Social Studies (91–150)',
-    sections: [
-      { id: 'cdp', name: 'CDP', startQ: 1, endQ: 30, startQuestion: 1, endQuestion: 30 },
-      { id: 'lang1', name: 'Language I', startQ: 31, endQ: 60, startQuestion: 31, endQuestion: 60 },
-      { id: 'lang2', name: 'Language II', startQ: 61, endQ: 90, startQuestion: 61, endQuestion: 90 },
-      {
-        id: 'elective',
-        name: 'Math & Science / Social Studies',
-        startQ: 91,
-        endQ: 150,
-        startQuestion: 91,
-        endQuestion: 150,
-      },
-    ],
+    description: '150 questions • No negative marking • Follow your question booklet numbering',
   },
   {
     id: 'police-banking-150',
@@ -414,7 +399,11 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     return 4;
   });
   const [customSections, setCustomSections] = useState<OMRSectionConfig[] | undefined>(() => {
-    if (initialPracticeConfig) return initialPracticeConfig.sections;
+    const isCtetPreset = (id?: string) => id === 'ctet-paper1-150' || id === 'ctet-paper2-150';
+    if (initialPracticeConfig) {
+      return isCtetPreset(initialPracticeConfig.id) ? undefined : initialPracticeConfig.sections;
+    }
+    if (isCtetPreset(initialSavedSession?.activePresetId)) return undefined;
     return initialSavedSession?.customSections;
   });
   const sessionTrackedRef = useRef<boolean>(false);
@@ -671,7 +660,11 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
         : defaults.defaultMarkingWrong
     );
     setOptionsCount(initialPracticeConfig.optionsCount === 5 ? 5 : 4);
-    setCustomSections(initialPracticeConfig.sections);
+    setCustomSections(
+      initialPracticeConfig.id === 'ctet-paper1-150' || initialPracticeConfig.id === 'ctet-paper2-150'
+        ? undefined
+        : initialPracticeConfig.sections
+    );
     setMarkedAnswers({});
     setMarkedForReview({});
     setCurrentActiveQ(1);
@@ -722,7 +715,8 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
       sections = [
         { id: 'phy', name: 'Physics', startQ: 1, endQ: 45, startQuestion: 1, endQuestion: 45 },
         { id: 'chem', name: 'Chemistry', startQ: 46, endQ: 90, startQuestion: 46, endQuestion: 90 },
-        { id: 'bio', name: 'Biology', startQ: 91, endQ: 180, startQuestion: 91, endQuestion: 180 },
+        { id: 'bot', name: 'Botany', startQ: 91, endQ: 135, startQuestion: 91, endQuestion: 135 },
+        { id: 'zoo', name: 'Zoology', startQ: 136, endQ: 180, startQuestion: 136, endQuestion: 180 },
       ];
     } else if (questionsCount === 200) {
       sections = [

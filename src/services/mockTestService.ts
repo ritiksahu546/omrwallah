@@ -16,6 +16,7 @@ import {
   MockTestRecord,
   MockTestVersionSnapshot,
   MockValidationResult,
+  getMockTypeBadgeLabel,
 } from '../types/mock';
 import { DEMO_FULL_LENGTH_MOCK_RECORD } from '../data/demoMockTest';
 import { appendAuditLog, listExams, slugifyText } from './adminDataService';
@@ -480,6 +481,7 @@ export function listPublishedMockTests(filters?: {
         m.englishTitle,
         m.examName,
         MOCK_TYPE_LABELS[m.mockType],
+        getMockTypeBadgeLabel(m),
         ...m.subjects,
         ...m.chapters,
         ...m.topics,
@@ -1268,7 +1270,7 @@ export function mockTestToCBTPaper(mock: MockTestRecord): CBTPaperRecord {
     isDemonstration: mock.isDemonstration,
     year,
     examDate: '',
-    shift: MOCK_TYPE_LABELS[mock.mockType],
+    shift: getMockTypeBadgeLabel(mock),
     paperCode: mock.mockType.toUpperCase(),
     language: mock.language,
     examMode: 'cbt',

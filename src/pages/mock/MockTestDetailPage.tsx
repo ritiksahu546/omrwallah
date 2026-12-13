@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { getMockScheduleBadge, getPublishedMockTestBySlug } from '../../services/mockTestService';
 import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
-import { MOCK_TYPE_LABELS } from '../../types/mock';
+import { getMockTypeBadgeLabel } from '../../types/mock';
 import { describeDroppedPolicy } from '../../utils/unifiedScoringEngine';
 import { trackEvent } from '../../utils/analytics';
 import { BookmarkButton } from '../../components/common/BookmarkButton';
@@ -142,7 +142,7 @@ export const MockTestDetailPage: React.FC<MockTestDetailPageProps> = ({
               <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-wider">
                 <span className="text-[#1E1B4B]">{mock.examName}</span>
                 <span className="text-slate-300">•</span>
-                <span className="text-slate-700">{MOCK_TYPE_LABELS[mock.mockType]}</span>
+                <span className="text-slate-700">{getMockTypeBadgeLabel(mock)}</span>
                 <span className="px-2 py-0.5 rounded bg-indigo-50 text-[#1E1B4B] border border-indigo-200/80">
                   100% FREE
                 </span>

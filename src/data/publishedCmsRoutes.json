@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-10T10:24:41.319Z",
+  "updatedAt": "2026-12-13T11:17:42.195Z",
   "routes": [
     {
       "kind": "pyq",
@@ -133,6 +133,104 @@
       "slug": "ssc-cgl-demonstration-full-length-mock-24q",
       "path": "/mock-tests/ssc-cgl/ssc-cgl-demonstration-full-length-mock-24q",
       "routeKey": "mock-tests/ssc-cgl/ssc-cgl-demonstration-full-length-mock-24q"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "ctet",
+      "slug": "ctet-paper-1-july-2024-set-a",
+      "path": "/pyq/ctet/ctet-paper-1-july-2024-set-a",
+      "routeKey": "pyq/ctet/ctet-paper-1-july-2024-set-a"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "ctet",
+      "slug": "ctet-paper-2-maths-science-july-2024-set-i",
+      "path": "/pyq/ctet/ctet-paper-2-maths-science-july-2024-set-i",
+      "routeKey": "pyq/ctet/ctet-paper-2-maths-science-july-2024-set-i"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "ctet",
+      "slug": "ctet-paper-2-social-science-july-2024-set-i",
+      "path": "/pyq/ctet/ctet-paper-2-social-science-july-2024-set-i",
+      "routeKey": "pyq/ctet/ctet-paper-2-social-science-july-2024-set-i"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "mp-police",
+      "slug": "mp-police-constable-01-feb-2022-shift-1",
+      "path": "/pyq/mp-police/mp-police-constable-01-feb-2022-shift-1",
+      "routeKey": "pyq/mp-police/mp-police-constable-01-feb-2022-shift-1"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "mp-police",
+      "slug": "mp-police-constable-01-feb-2022-shift-2",
+      "path": "/pyq/mp-police/mp-police-constable-01-feb-2022-shift-2",
+      "routeKey": "pyq/mp-police/mp-police-constable-01-feb-2022-shift-2"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "mp-police",
+      "slug": "mp-police-constable-02-feb-2022-shift-1",
+      "path": "/pyq/mp-police/mp-police-constable-02-feb-2022-shift-1",
+      "routeKey": "pyq/mp-police/mp-police-constable-02-feb-2022-shift-1"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "mp-police",
+      "slug": "mp-police-constable-02-feb-2022-shift-2",
+      "path": "/pyq/mp-police/mp-police-constable-02-feb-2022-shift-2",
+      "routeKey": "pyq/mp-police/mp-police-constable-02-feb-2022-shift-2"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "neet",
+      "slug": "neet-ug-2025-code-45",
+      "path": "/pyq/neet/neet-ug-2025-code-45",
+      "routeKey": "pyq/neet/neet-ug-2025-code-45"
+    },
+    {
+      "kind": "cbt",
+      "examSlug": "ctet",
+      "slug": "ctet-february-2026-paper-1",
+      "path": "/cbt/ctet/ctet-february-2026-paper-1",
+      "routeKey": "cbt/ctet/ctet-february-2026-paper-1"
+    },
+    {
+      "kind": "cbt",
+      "examSlug": "mp-police",
+      "slug": "mp-police-constable-01-feb-2022-shift-2",
+      "path": "/cbt/mp-police/mp-police-constable-01-feb-2022-shift-2",
+      "routeKey": "cbt/mp-police/mp-police-constable-01-feb-2022-shift-2"
+    },
+    {
+      "kind": "cbt",
+      "examSlug": "mp-police",
+      "slug": "mp-police-constable-02-feb-2022-shift-1",
+      "path": "/cbt/mp-police/mp-police-constable-02-feb-2022-shift-1",
+      "routeKey": "cbt/mp-police/mp-police-constable-02-feb-2022-shift-1"
+    },
+    {
+      "kind": "cbt",
+      "examSlug": "mp-police",
+      "slug": "mp-police-constable-02-feb-2022-shift-2",
+      "path": "/cbt/mp-police/mp-police-constable-02-feb-2022-shift-2",
+      "routeKey": "cbt/mp-police/mp-police-constable-02-feb-2022-shift-2"
+    },
+    {
+      "kind": "cbt",
+      "examSlug": "reet",
+      "slug": "reet-2024-level-1-shift-1",
+      "path": "/cbt/reet/reet-2024-level-1-shift-1",
+      "routeKey": "cbt/reet/reet-2024-level-1-shift-1"
+    },
+    {
+      "kind": "cbt",
+      "examSlug": "uptet",
+      "slug": "uptet-paper-1-2021-146-questions",
+      "path": "/cbt/uptet/uptet-paper-1-2021-146-questions",
+      "routeKey": "cbt/uptet/uptet-paper-1-2021-146-questions"
     }
   ]
 }

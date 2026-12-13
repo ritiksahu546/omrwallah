@@ -32,6 +32,7 @@ import {
   MockQuestionSourceMode,
   MockTestRecord,
   MockVisibilityMode,
+  getMockTypeBadgeLabel,
 } from '../../types/mock';
 import { DroppedQuestionPolicy, PaperLanguage } from '../../types/pyq';
 import { slugifyText } from '../../services/adminDataService';
@@ -528,7 +529,7 @@ export const AdminMockTestEditorPage: React.FC<AdminMockTestEditorPageProps> = (
               {savedRecord ? `Edit Mock Test: ${savedRecord.title}` : 'Create New Mock Test'}
             </h1>
             <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2 mt-0.5">
-              <span>{MOCK_TYPE_LABELS[form.mockType]}</span>
+              <span>{getMockTypeBadgeLabel(form)}</span>
               <span>•</span>
               <span>
                 {form.questions.length} / {form.questionCount} Questions Attached
@@ -1277,7 +1278,7 @@ export const AdminMockTestEditorPage: React.FC<AdminMockTestEditorPageProps> = (
                   100% FREE
                 </span>
                 <span className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-bold text-slate-700">
-                  {MOCK_TYPE_LABELS[form.mockType]}
+                  {getMockTypeBadgeLabel(form)}
                 </span>
                 {form.isDemonstration && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-800">
