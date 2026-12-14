@@ -1979,7 +1979,8 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                     {MARKING_SCHEMES.map((scheme) => {
                       const active =
-                        markingCorrect === scheme.correct && markingWrong === scheme.wrong;
+                        markingCorrect === scheme.correct &&
+                        Math.abs(markingWrong - scheme.wrong) < 1e-6;
                       return (
                         <button
                           key={scheme.id}

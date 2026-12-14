@@ -23,7 +23,11 @@ import {
   listPublishedMockTests,
 } from '../../services/mockTestService';
 import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
-import { AdminMockTestType, MOCK_TYPE_LABELS, getMockTypeBadgeLabel } from '../../types/mock';
+import {
+  MockFilterType,
+  MOCK_FILTER_TYPE_LABELS,
+  getMockTypeBadgeLabel,
+} from '../../types/mock';
 
 interface MockTestsLibraryPageProps {
   examSlug?: string;
@@ -33,8 +37,9 @@ interface MockTestsLibraryPageProps {
 
 const PAGE_SIZE = 9;
 
-const FILTER_MOCK_TYPES: AdminMockTestType[] = [
+const FILTER_MOCK_TYPES: MockFilterType[] = [
   'full_length',
+  'mini_mock',
   'subject_wise',
   'chapter_wise',
   'topic_wise',
@@ -49,7 +54,7 @@ export const MockTestsLibraryPage: React.FC<MockTestsLibraryPageProps> = ({
   const [search, setSearch] = useState(initialSearchQuery);
   const [selectedExamSlug, setSelectedExamSlug] = useState<string>(examSlug || 'all');
   const [subjectFilter, setSubjectFilter] = useState<string>('All');
-  const [mockTypeFilter, setMockTypeFilter] = useState<AdminMockTestType | 'all'>('all');
+  const [mockTypeFilter, setMockTypeFilter] = useState<MockFilterType | 'all'>('all');
   const [page, setPage] = useState(1);
   const [cmsVersion, setCmsVersion] = useState<number>(0);
 
@@ -372,7 +377,7 @@ export const MockTestsLibraryPage: React.FC<MockTestsLibraryPageProps> = ({
             <select
               value={mockTypeFilter}
               onChange={(e) => {
-                setMockTypeFilter(e.target.value as AdminMockTestType | 'all');
+                setMockTypeFilter(e.target.value as MockFilterType | 'all');
                 setPage(1);
               }}
               aria-label="Filter by mock type"
@@ -381,7 +386,7 @@ export const MockTestsLibraryPage: React.FC<MockTestsLibraryPageProps> = ({
               <option value="all">All Mock Types</option>
               {FILTER_MOCK_TYPES.map((t) => (
                 <option key={t} value={t}>
-                  {MOCK_TYPE_LABELS[t]}
+                  {MOCK_FILTER_TYPE_LABELS[t]}
                 </option>
               ))}
             </select>

@@ -16,6 +16,8 @@ export type MockTestType =
 
 export type AdminMockTestType = Exclude<MockTestType, 'custom'>;
 
+export type MockFilterType = AdminMockTestType | 'mini_mock';
+
 export type MockVisibilityMode = 'always' | 'scheduled';
 
 export type MockQuestionSourceMode =
@@ -32,10 +34,45 @@ export const MOCK_TYPE_LABELS: Record<MockTestType, string> = {
   custom: 'Custom Test',
 };
 
+export const MOCK_FILTER_TYPE_LABELS: Record<MockFilterType, string> = {
+  full_length: MOCK_TYPE_LABELS.full_length,
+  mini_mock: 'Mini Mock',
+  subject_wise: MOCK_TYPE_LABELS.subject_wise,
+  chapter_wise: MOCK_TYPE_LABELS.chapter_wise,
+  topic_wise: MOCK_TYPE_LABELS.topic_wise,
+  daily_practice: MOCK_TYPE_LABELS.daily_practice,
+};
+
 /**
- * Derives an accurate user-facing badge label for a mock test.
- * Short (< 50 Qs), demonstration, or explicitly titled "Mini" mocks never show
- * a misleading "Full-Length Mock" badge, while genuinely full-length mocks keep it.
+ * Single source of truth for the count-derived effective mock type used by BOTH
+ * card badges and /mock-tests type filtering.
+ * Short (< 50 Qs), demonstration, or explicitly titled "Mini" mocks resolve to
+ * 'mini_mock' rather than 'full_length', while genuinely full-length mocks keep 'full_length'.
+ */
+export function getEffectiveMockType(
+  mock: Pick<MockTestRecord, 'mockType' | 'questionCount'> & {
+    questions?: ReadonlyArray<unknown>;
+    title?: string;
+    isDemonstration?: boolean;
+  }
+): MockFilterType {
+  if (mock.mockType !== 'full_length') {
+    return mock.mockType;
+  }
+  const effectiveCount =
+    Array.isArray(mock.questions) && mock.questions.length > 0
+      ? mock.questions.length
+      : mock.questionCount;
+  const isMiniTitled = typeof mock.title === 'string' && /\bmini\b/i.test(mock.title);
+  if (effectiveCount < 50 || Boolean(mock.isDemonstration) || isMiniTitled) {
+    return 'mini_mock';
+  }
+  return 'full_length';
+}
+
+/**
+ * Derives an accurate user-facing badge label for a mock test using the same
+ * count-derived mock type as /mock-tests filtering.
  */
 export function getMockTypeBadgeLabel(
   mock: Pick<MockTestRecord, 'mockType' | 'questionCount'> & {
@@ -44,18 +81,7 @@ export function getMockTypeBadgeLabel(
     isDemonstration?: boolean;
   }
 ): string {
-  if (mock.mockType !== 'full_length') {
-    return MOCK_TYPE_LABELS[mock.mockType];
-  }
-  const effectiveCount =
-    Array.isArray(mock.questions) && mock.questions.length > 0
-      ? mock.questions.length
-      : mock.questionCount;
-  const isMiniTitled = typeof mock.title === 'string' && /\bmini\b/i.test(mock.title);
-  if (effectiveCount < 50 || Boolean(mock.isDemonstration) || isMiniTitled) {
-    return 'Mini Mock';
-  }
-  return MOCK_TYPE_LABELS.full_length;
+  return MOCK_FILTER_TYPE_LABELS[getEffectiveMockType(mock)];
 }
 
 export interface MockTestVersionSnapshot {

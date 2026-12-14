@@ -4,12 +4,22 @@ export interface MarkingSchemeOption {
   id: string;
   label: string;
   correct: number;
-  wrong: number; // negative or 0, e.g. -1, -0.5, -0.25, 0
+  wrong: number; // negative or 0, e.g. -1, -0.5, -(2/3), -0.25, 0
+  /** Optional fractional penalty relative to question marks (e.g. 1/3 for UPSC Civil Services Prelims) */
+  wrongFractionOfCorrect?: number;
 }
 
 export const MARKING_SCHEMES: MarkingSchemeOption[] = [
-  { id: 'plus4-minus1', label: '+4 / -1 (NEET, JEE, CUET)', correct: 4, wrong: -1 },
-  { id: 'plus2-minus05', label: '+2 / -0.5 (SSC, UPSC)', correct: 2, wrong: -0.5 },
+  { id: 'plus4-minus1', label: '+4 / -1 (NEET, JEE)', correct: 4, wrong: -1 },
+  { id: 'plus5-minus1-cuet', label: '+5 / -1 (CUET — NTA)', correct: 5, wrong: -1 },
+  { id: 'plus2-minus05-ssc', label: '+2 / -0.5 (SSC)', correct: 2, wrong: -0.5 },
+  {
+    id: 'upsc-prelims-one-third',
+    label: '+2 / -1/3 (UPSC Prelims — minus 1/3 of question marks)',
+    correct: 2,
+    wrong: -(2 / 3),
+    wrongFractionOfCorrect: 1 / 3,
+  },
   { id: 'plus1-minus025', label: '+1 / -0.25 (Railway, Banking)', correct: 1, wrong: -0.25 },
   { id: 'plus1-zero', label: '+1 / 0 (CTET, TET, No Negative)', correct: 1, wrong: 0 },
 ];
@@ -26,6 +36,8 @@ export interface PracticeEvaluationInput {
   totalQuestions: number;
   markingCorrect?: number;
   markingWrong?: number;
+  /** Optional fractional penalty of question marks per wrong answer (e.g. 1/3 for UPSC Prelims) */
+  wrongPenaltyFraction?: number;
   sections?: SectionRangeInput[];
 }
 
@@ -52,8 +64,17 @@ export function roundMarks(value: number): number {
 }
 
 export function formatMarksLabel(correct: number, wrong: number): string {
-  const wrongPart = wrong === 0 ? '0 Wrong' : `${wrong} Wrong`;
-  return `+${correct} Correct, ${wrongPart}`;
+  let wrongPart = '0 Wrong';
+  if (wrong !== 0) {
+    const isRepeatingOneThird =
+      correct > 0 &&
+      Math.abs(wrong - roundMarks(wrong)) > 1e-4 &&
+      Math.abs(wrong + correct / 3) < 1e-4;
+    wrongPart = isRepeatingOneThird
+      ? `${roundMarks(wrong)} (-1/3) Wrong`
+      : `${roundMarks(wrong)} Wrong`;
+  }
+  return `+${roundMarks(correct)} Correct, ${wrongPart}`;
 }
 
 export function evaluatePracticeAttempt(input: PracticeEvaluationInput): PracticeEvaluationOutput {
@@ -63,9 +84,17 @@ export function evaluatePracticeAttempt(input: PracticeEvaluationInput): Practic
       ? input.markingCorrect
       : 4;
   const markingWrong =
-    typeof input.markingWrong === 'number' && Number.isFinite(input.markingWrong) && input.markingWrong <= 0
-      ? input.markingWrong
-      : -1;
+    typeof input.wrongPenaltyFraction === 'number' &&
+    Number.isFinite(input.wrongPenaltyFraction) &&
+    input.wrongPenaltyFraction >= 0
+      ? input.wrongPenaltyFraction === 0
+        ? 0
+        : -(markingCorrect * input.wrongPenaltyFraction)
+      : typeof input.markingWrong === 'number' &&
+          Number.isFinite(input.markingWrong) &&
+          input.markingWrong <= 0
+        ? input.markingWrong
+        : -1;
 
   let correct = 0;
   let wrong = 0;

@@ -444,7 +444,7 @@ export function resolveAttemptQuestionReviews(
       : status === 'correct'
         ? markingCorrect
         : status === 'incorrect'
-          ? markingWrong
+          ? Math.round((markingWrong + Number.EPSILON) * 100) / 100
           : status === 'dropped'
             ? markingCorrect
             : 0;

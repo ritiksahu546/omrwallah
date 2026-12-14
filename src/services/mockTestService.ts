@@ -12,10 +12,12 @@ import {
   DailyPracticeMockMeta,
   DifficultyMixConfig,
   MOCK_TYPE_LABELS,
+  MockFilterType,
   MockPoolSummary,
   MockTestRecord,
   MockTestVersionSnapshot,
   MockValidationResult,
+  getEffectiveMockType,
   getMockTypeBadgeLabel,
 } from '../types/mock';
 import { DEMO_FULL_LENGTH_MOCK_RECORD } from '../data/demoMockTest';
@@ -451,7 +453,7 @@ export function resolveImmutablePublishedMockTest(
 export function listPublishedMockTests(filters?: {
   examSlug?: string;
   subject?: string;
-  mockType?: AdminMockTestType | 'all';
+  mockType?: MockFilterType | 'all';
   search?: string;
   nowMs?: number;
 }): MockTestRecord[] {
@@ -470,7 +472,11 @@ export function listPublishedMockTests(filters?: {
     ) {
       return false;
     }
-    if (filters?.mockType && filters.mockType !== 'all' && m.mockType !== filters.mockType) {
+    if (
+      filters?.mockType &&
+      filters.mockType !== 'all' &&
+      getEffectiveMockType(m) !== filters.mockType
+    ) {
       return false;
     }
     if (filters?.search && filters.search.trim()) {
