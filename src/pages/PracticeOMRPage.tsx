@@ -1568,7 +1568,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
                 <div className="flex flex-wrap gap-2 text-xs">
                   {[
                     { label: 'All Competitive Exam OMR Sheets', route: 'omr-exams' },
-                    { label: 'NEET 200Q OMR Sheet', route: 'neet-omr-sheet' },
+                    { label: 'NEET 180Q OMR Sheet', route: 'neet-omr-sheet' },
                     { label: 'JEE Mock OMR Sheet', route: 'jee-omr-sheet' },
                     { label: 'SSC & PSC 100Q OMR Sheet', route: 'ssc-omr-sheet' },
                     { label: 'CUET 50Q OMR Sheet', route: 'cuet-omr-sheet' },

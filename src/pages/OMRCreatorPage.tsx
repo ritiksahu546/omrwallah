@@ -527,7 +527,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
                     { label: 'OMR for Coaching Institutes', route: 'omr-sheet-for-coaching' },
                     { label: 'OMR for Schools', route: 'omr-sheet-for-schools' },
                     { label: 'Competitive Exam OMR Hub', route: 'omr-exams' },
-                    { label: 'NEET 200Q OMR Sheet', route: 'neet-omr-sheet' },
+                    { label: 'NEET 180Q OMR Sheet', route: 'neet-omr-sheet' },
                     { label: 'JEE Mock OMR Sheet', route: 'jee-omr-sheet' },
                     { label: 'SSC 100Q OMR Sheet', route: 'ssc-omr-sheet' },
                     { label: 'CUET 50Q OMR Sheet', route: 'cuet-omr-sheet' },
