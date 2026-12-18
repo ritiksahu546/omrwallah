@@ -56,8 +56,29 @@
     <script>
       (function() {
         try {
-          var p = (window.location && window.location.pathname) ? window.location.pathname : '';
-          if (p === '/admin' || p.indexOf('/admin/') === 0) {
+          var p = (window.location && window.location.pathname) ? window.location.pathname.toLowerCase() : '';
+          var privatePrefixes = [
+            '/admin',
+            '/login',
+            '/signin',
+            '/signup',
+            '/register',
+            '/auth',
+            '/account',
+            '/forgot-password',
+            '/reset-password',
+            '/dashboard',
+            '/profile',
+            '/settings',
+            '/saved',
+            '/tests',
+            '/analytics',
+            '/results'
+          ];
+          var isPrivate = privatePrefixes.some(function(prefix) {
+            return p === prefix || p.indexOf(prefix + '/') === 0;
+          });
+          if (isPrivate) {
             var m = document.querySelector('meta[name="robots"]');
             if (!m) {
               m = document.createElement('meta');

@@ -1303,12 +1303,46 @@ export function getRouteSEO(route: string): SEOProps {
     };
   }
 
-  // Private / Authenticated routes
-  const privateRoutes = ['dashboard', 'profile', 'settings', 'saved', 'tests', 'results', 'analytics'];
-  if (privateRoutes.includes(route)) {
+  // Private / Authenticated / Auth routes (strictly noindex)
+  const privateRoutes = [
+    'dashboard',
+    'profile',
+    'settings',
+    'saved',
+    'tests',
+    'results',
+    'analytics',
+    'login',
+    'signin',
+    'signup',
+    'register',
+    'auth',
+    'account',
+    'forgot-password',
+    'reset-password',
+  ];
+  const matchedPrivate = privateRoutes.find(
+    (p) => route === p || route.startsWith(`${p}/`)
+  );
+  if (matchedPrivate) {
+    const label = matchedPrivate
+      .split('-')
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ');
     return {
-      title: `${route.charAt(0).toUpperCase() + route.slice(1)} | OMRWallah`,
+      title: `${label} | OMRWallah`,
       description: 'Private student and teacher portal on OMRWallah.',
+      canonicalPath: '/',
+      noindex: true,
+      type: 'website',
+    };
+  }
+
+  // 404 Not Found (strictly noindex)
+  if (route === 'not-found') {
+    return {
+      title: 'Page Not Found (404) | OMRWallah',
+      description: 'The requested page could not be found on OMRWallah.',
       canonicalPath: '/',
       noindex: true,
       type: 'website',

@@ -498,11 +498,15 @@ async function runPrerender() {
     'profile',
     'settings',
     'admin',
+    'admin/login',
     'login',
     'signin',
     'signup',
     'register',
     'auth',
+    'account',
+    'forgot-password',
+    'reset-password',
     'pyq/local-practice',
     'mock-tests/daily',
     'mock-tests/custom',
@@ -525,15 +529,7 @@ async function runPrerender() {
   const allSpaShellRoutes = Array.from(new Set([...SPA_APP_ROUTES, ...dynamicInteractiveRoutes]));
 
   for (const routeKey of allSpaShellRoutes) {
-    const seoKey =
-      routeKey === 'login' ||
-      routeKey === 'signin' ||
-      routeKey === 'signup' ||
-      routeKey === 'register' ||
-      routeKey === 'auth'
-        ? 'dashboard'
-        : routeKey;
-    const spaShellHtml = injectSeoAndHtml(baseTemplate, seoKey, '');
+    const spaShellHtml = injectSeoAndHtml(baseTemplate, routeKey, '');
     writeStaticRouteFile(routeKey, spaShellHtml);
   }
   console.log(`[SSG] Emitted ${allSpaShellRoutes.length} noindex interactive/app SPA shells into dist/`);
