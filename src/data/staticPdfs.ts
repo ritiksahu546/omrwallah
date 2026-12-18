@@ -309,7 +309,7 @@ export const STATIC_OMR_PDFS: StaticOMRPdfItem[] = [
       'Unofficial CTET Paper 1 150 questions OMR practice sheet PDF preview in A4 black and white format with 1 to 4 option bubbles and five subject sections',
     imageTitle: 'CTET Paper 1 150 Questions Unofficial Practice OMR Sheet PDF Preview',
     imageCaption:
-      'Unofficial A4 black-and-white CTET Paper 1 practice OMR sheet (150 questions, 1–4 bubbles) covering CDP, Language I, Language II, Mathematics, and EVS.',
+      'Unofficial A4 black-and-white CTET Paper 1 practice OMR sheet (150 questions, 1–4 bubbles) covering CDP, Mathematics, EVS, Language I, and Language II.',
     description:
       'Unofficial Classes I–V primary practice OMR sheet with 150 MCQs, 1–4 numbered bubbles, and all five Paper 1 subject sections.',
     bestFor: 'CTET Paper 1 (Classes I–V) offline timed self-study practice',
@@ -319,7 +319,7 @@ export const STATIC_OMR_PDFS: StaticOMRPdfItem[] = [
       printMode: 'monochrome',
       header: {
         ...ctetPaper1Base.config.header,
-        subjectName: 'CDP, Lang I & II, Math, EVS',
+        subjectName: 'CDP, Math, EVS, Lang I & II',
         date: '',
       },
       footerText: 'Unofficial Practice Sheet by OMRWallah • For Self-Study Only (Not Affiliated with CBSE)',

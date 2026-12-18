@@ -1044,6 +1044,9 @@ export const OMRSheetRenderer: React.FC<OMRSheetRendererProps> = ({
         {/* Rows & Section Banners */}
         {col.items.map((item, idx) => {
           if (item.type === 'section') {
+            const isLongLabel = item.label.length > 26;
+            const secFontSize =
+              item.label.length > 30 ? '5.1pt' : isLongLabel ? '5.5pt' : '6.1pt';
             return (
               <div
                 key={`sec-${item.section.id || idx}`}
@@ -1052,14 +1055,14 @@ export const OMRSheetRenderer: React.FC<OMRSheetRendererProps> = ({
                   height: mm(page.sectionBannerH),
                   backgroundColor: primaryColor,
                   color: '#ffffff',
-                  fontSize: '6.1pt',
+                  fontSize: secFontSize,
                   fontWeight: 800,
                   textTransform: 'uppercase',
-                  letterSpacing: '0.04em',
+                  letterSpacing: isLongLabel ? '0.01em' : '0.04em',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  padding: '0 1.2mm',
+                  padding: isLongLabel ? '0 0.7mm' : '0 1.2mm',
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',

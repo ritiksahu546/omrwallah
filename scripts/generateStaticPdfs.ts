@@ -232,13 +232,30 @@ async function main() {
   const useGs = !forceSharp && hasSystemPdfRasterizer();
   const fontmapDir = useGs ? ensureGhostscriptFontmap() : null;
 
+  const onlyArg = process.argv.find((a) => a.startsWith('--only='));
+  const onlyIds = onlyArg
+    ? new Set(
+        onlyArg
+          .slice('--only='.length)
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      )
+    : null;
+  const targets = onlyIds
+    ? STATIC_OMR_PDFS.filter((item) => onlyIds.has(item.id) || onlyIds.has(item.pdfFilename))
+    : STATIC_OMR_PDFS;
+  if (onlyIds && targets.length === 0) {
+    throw new Error(`No matching static PDFs found for ${onlyArg}`);
+  }
+
   console.log(
-    `Generating ${STATIC_OMR_PDFS.length} static A4 OMR PDFs + real preview images (${
+    `Generating ${targets.length} static A4 OMR PDFs + real preview images (${
       useGs ? 'Ghostscript + ImageMagick' : 'Pure Node.js jsPDF + sharp'
     })...`
   );
 
-  for (const item of STATIC_OMR_PDFS) {
+  for (const item of targets) {
     // 1. Validate layout geometry via shared engine
     const layout = computeOMRLayout(item.config);
     assertLayoutIntegrity(item.pdfFilename, item.questions, item.options, layout);
@@ -335,14 +352,16 @@ async function main() {
     );
   }
 
-  await ensureOgImage();
+  if (!onlyIds) {
+    await ensureOgImage();
 
-  const demoPdf = generateDemoPyqPdf();
-  console.log(
-    `  OK demo PYQ PDF public/pyq-pdfs/demo-ctet-sample-paper.pdf (${(
-      demoPdf.sizeBytes / 1024
-    ).toFixed(1)} KB, ${demoPdf.pageCount} pages)`
-  );
+    const demoPdf = generateDemoPyqPdf();
+    console.log(
+      `  OK demo PYQ PDF public/pyq-pdfs/demo-ctet-sample-paper.pdf (${(
+        demoPdf.sizeBytes / 1024
+      ).toFixed(1)} KB, ${demoPdf.pageCount} pages)`
+    );
+  }
 
   console.log('All static OMR PDFs, preview images, og-image.png, and demo PYQ PDF generated and verified.');
 }

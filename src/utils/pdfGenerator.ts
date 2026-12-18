@@ -874,10 +874,17 @@ function drawQuestionColumn(
     if (item.type === 'section') {
       pdf.setFillColor(primaryRgb[0], primaryRgb[1], primaryRgb[2]);
       pdf.rect(x, curY, w, secH, 'F');
+      const rawSecLabel = pdfText(item.label).toUpperCase();
+      let secFontPt = 6.2;
+      const maxSecW = Math.max(8, w - 1.6);
       pdf.setFont(fontFamily, 'bold');
-      pdf.setFontSize(6.2);
+      pdf.setFontSize(secFontPt);
+      while (secFontPt > 4.4 && pdf.getTextWidth(rawSecLabel) > maxSecW) {
+        secFontPt = Number((secFontPt - 0.2).toFixed(1));
+        pdf.setFontSize(secFontPt);
+      }
       pdf.setTextColor(255, 255, 255);
-      const secText = truncateTextToWidth(pdf, item.label.toUpperCase(), w - 2.4);
+      const secText = truncateTextToWidth(pdf, rawSecLabel, maxSecW);
       pdf.text(secText, x + w / 2, curY + secH / 2 + 0.12, {
         align: 'center',
         baseline: 'middle',

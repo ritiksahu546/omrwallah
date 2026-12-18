@@ -754,7 +754,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       {
         question: 'What is the difference between CTET Paper 1 and Paper 2 OMR sections?',
         answer:
-          'Both papers consist of five subject sections totaling 150 marks. Paper 1 covers Child Development & Pedagogy, Language I, Language II, Mathematics, and Environmental Studies (30 questions each). Paper 2 covers Child Development & Pedagogy, Language I, Language II (30 questions each), plus an elective 60-question section for Mathematics & Science or Social Studies / Social Science.',
+          'Paper 1 has five parts totaling 150 marks (30 questions each): Part I Child Development & Pedagogy (Q1–30), Part II Mathematics (Q31–60), Part III Environmental Studies (Q61–90), Part IV Language I (Q91–120), and Part V Language II (Q121–150). Paper 2 has four parts totaling 150 marks: Child Development & Pedagogy, Language I, and Language II (30 questions each), plus an elective 60-question section for Mathematics & Science or Social Studies / Social Science.',
       },
       {
         question: 'Which pen should be used to fill a CTET OMR sheet?',

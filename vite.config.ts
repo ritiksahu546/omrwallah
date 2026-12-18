@@ -109,6 +109,7 @@ export default defineConfig(() => {
             /^\/llms\.txt$/,
             /^\/api\//,
             /^\/pdfs\//,
+            /^\/images\//,
             /^\/404\.html$/,
           ],
           runtimeCaching: [

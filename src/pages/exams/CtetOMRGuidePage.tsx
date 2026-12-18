@@ -47,11 +47,11 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
       staticPdf: paper1Static,
       paperLabel: 'PAPER 1 • CLASSES I–V (PRIMARY)',
       highlights: [
-        'Child Development & Pedagogy (30 Qs)',
-        'Language I — Compulsory (30 Qs)',
-        'Language II — Compulsory (30 Qs)',
-        'Mathematics (30 Qs)',
-        'Environmental Studies (30 Qs)',
+        'Part I: Child Development & Pedagogy (Q1–30)',
+        'Part II: Mathematics (Q31–60)',
+        'Part III: Environmental Studies (Q61–90)',
+        'Part IV: Language I — Compulsory (Q91–120)',
+        'Part V: Language II — Compulsory (Q121–150)',
       ],
     },
     {
@@ -74,7 +74,7 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
     },
     {
       q: 'What is the difference between CTET Paper 1 and Paper 2 OMR sections?',
-      a: 'Both papers include five subject areas totaling 150 marks. Paper 1 covers Child Development & Pedagogy, Language I, Language II, Mathematics, and Environmental Studies (30 questions each). Paper 2 covers Child Development & Pedagogy, Language I, Language II (30 questions each), plus an elective 60-question section for Mathematics & Science or Social Studies / Social Science.',
+      a: 'Paper 1 has five parts totaling 150 marks (30 questions each): Part I Child Development & Pedagogy (Q1–30), Part II Mathematics (Q31–60), Part III Environmental Studies (Q61–90), Part IV Language I (Q91–120), and Part V Language II (Q121–150). Paper 2 has four parts totaling 150 marks: Child Development & Pedagogy, Language I, and Language II (30 questions each), plus an elective 60-question section for Mathematics & Science or Social Studies / Social Science.',
     },
     {
       q: 'Which pen should be used to fill a CTET OMR sheet?',
@@ -420,25 +420,25 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
               <tbody className="divide-y divide-slate-100 text-slate-600">
                 <tr>
                   <td className="py-2.5 px-4 font-bold text-slate-900">Part I (30 Qs)</td>
-                  <td className="py-2.5 px-4">Child Development &amp; Pedagogy</td>
+                  <td className="py-2.5 px-4">Child Development &amp; Pedagogy (Q1–30)</td>
                   <td className="py-2.5 px-4">Child Development &amp; Pedagogy</td>
                   <td className="py-2.5 px-4 font-semibold">30</td>
                 </tr>
                 <tr>
                   <td className="py-2.5 px-4 font-bold text-slate-900">Part II (30 Qs)</td>
-                  <td className="py-2.5 px-4">Language I (Compulsory)</td>
+                  <td className="py-2.5 px-4">Mathematics (Q31–60)</td>
                   <td className="py-2.5 px-4">Language I (Compulsory)</td>
                   <td className="py-2.5 px-4 font-semibold">30</td>
                 </tr>
                 <tr>
                   <td className="py-2.5 px-4 font-bold text-slate-900">Part III (30 Qs)</td>
-                  <td className="py-2.5 px-4">Language II (Compulsory)</td>
+                  <td className="py-2.5 px-4">Environmental Studies (Q61–90)</td>
                   <td className="py-2.5 px-4">Language II (Compulsory)</td>
                   <td className="py-2.5 px-4 font-semibold">30</td>
                 </tr>
                 <tr>
                   <td className="py-2.5 px-4 font-bold text-slate-900">Part IV (30 / 60 Qs)</td>
-                  <td className="py-2.5 px-4">Mathematics (30 Qs)</td>
+                  <td className="py-2.5 px-4">Language I — Compulsory (Q91–120)</td>
                   <td className="py-2.5 px-4" rowSpan={2}>
                     Mathematics &amp; Science (60 Qs) <strong>OR</strong> Social Studies / Social Science (60 Qs)
                   </td>
@@ -446,7 +446,7 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
                 </tr>
                 <tr>
                   <td className="py-2.5 px-4 font-bold text-slate-900">Part V (30 Qs)</td>
-                  <td className="py-2.5 px-4">Environmental Studies (30 Qs)</td>
+                  <td className="py-2.5 px-4">Language II — Compulsory (Q121–150)</td>
                   <td className="py-2.5 px-4 font-semibold">30</td>
                 </tr>
               </tbody>
