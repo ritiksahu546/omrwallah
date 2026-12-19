@@ -44,6 +44,13 @@ import {
   resolveOwnerScope,
 } from '../services/studentWorkspaceService';
 import { downloadAnyResultPdf } from '../utils/resultPdfExporter';
+import {
+  clearAllLocalExpansionData,
+  getBrainGameScores,
+  getDailyActivityResults,
+  getRecentResources,
+  getRecentTools,
+} from '../utils/localProgressStore';
 
 const DashboardCharts = lazy(() => import('../components/dashboard/DashboardCharts'));
 
@@ -60,7 +67,7 @@ interface DashboardPageProps {
   showToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
 
-type DashboardTab = 'overview' | 'results' | 'bookmarks' | 'sheets' | 'downloads';
+type DashboardTab = 'overview' | 'results' | 'bookmarks' | 'sheets' | 'downloads' | 'tools';
 type ResultModeFilter = 'all' | AttemptSourceMode;
 
 const MODE_META: Record<AttemptSourceMode, { label: string; colorClass: string }> = {
@@ -91,11 +98,30 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const [bookmarks, setBookmarks] = useState<StudentBookmark[]>([]);
   const [downloads, setDownloads] = useState<StudentDownloadRecord[]>([]);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [localExpansionRev, setLocalExpansionRev] = useState(0);
+  const [confirmResetLocal, setConfirmResetLocal] = useState(false);
 
   useEffect(() => {
     setBookmarks(listStudentBookmarks(ownerScope));
     setDownloads(listStudentDownloads(ownerScope));
   }, [ownerScope]);
+
+  const localTools = useMemo(() => {
+    void localExpansionRev;
+    return getRecentTools();
+  }, [localExpansionRev]);
+  const localBrainScores = useMemo(() => {
+    void localExpansionRev;
+    return getBrainGameScores();
+  }, [localExpansionRev]);
+  const localDailyResults = useMemo(() => {
+    void localExpansionRev;
+    return getDailyActivityResults();
+  }, [localExpansionRev]);
+  const localResources = useMemo(() => {
+    void localExpansionRev;
+    return getRecentResources();
+  }, [localExpansionRev]);
 
   const getStudentDisplayName = (): string => {
     const profileName = userProfile?.name?.trim();
@@ -222,6 +248,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     { id: 'bookmarks', label: 'Saved Papers', count: bookmarks.length },
     { id: 'sheets', label: 'Saved Sheets', count: effectiveSavedSheetsCount },
     { id: 'downloads', label: 'Downloads', count: downloads.length },
+    {
+      id: 'tools',
+      label: 'Tools & Games',
+      count: localTools.length + localBrainScores.length + localDailyResults.length,
+    },
   ];
 
   return (
@@ -1094,6 +1125,207 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               })}
             </div>
           )}
+        </section>
+      )}
+
+      {/* ================================================================== */}
+      {/* TAB 6: LOCAL TOOLS, BRAIN GAMES & DAILY LEARNING ACTIVITY          */}
+      {/* ================================================================== */}
+      {activeTab === 'tools' && (
+        <section className="space-y-5">
+          <div className="ow-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-indigo-50/50 border-indigo-200">
+            <div className="space-y-0.5 text-xs sm:text-sm text-slate-700">
+              <div className="font-extrabold text-[#1E1B4B]">
+                Local Browser Activity (No Cloud Sync)
+              </div>
+              <p>
+                Recent tools, brain game scores, daily learning history, and downloaded resources
+                are saved only inside this browser on your device — zero Firebase usage. Kids Games
+                activity is never tracked or logged here.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {!confirmResetLocal ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmResetLocal(true)}
+                  className="px-3.5 py-2 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-xs font-bold shrink-0 cursor-pointer"
+                >
+                  Reset Local Data
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearAllLocalExpansionData();
+                      setLocalExpansionRev((v) => v + 1);
+                      setConfirmResetLocal(false);
+                      showToast?.('Cleared all local tools, games, and daily learning data.', 'info');
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shrink-0 cursor-pointer"
+                  >
+                    Confirm Reset
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmResetLocal(false)}
+                    className="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shrink-0 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="ow-card p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-extrabold text-slate-900">
+                  Recent Tools ({localTools.length})
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('student-tools')}
+                  className="text-xs font-bold text-[#1E1B4B] hover:underline cursor-pointer"
+                >
+                  Open Student Tools
+                </button>
+              </div>
+              {localTools.length === 0 ? (
+                <p className="text-xs text-slate-500">
+                  Try our Student Tools, PDF Tools, Image Tools, or Teacher Tools to see shortcuts here.
+                </p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {localTools.slice(0, 6).map((item) => (
+                    <button
+                      key={`${item.category}-${item.id}`}
+                      type="button"
+                      onClick={() => onNavigate(item.route)}
+                      className="w-full py-2.5 flex items-center justify-between text-left hover:text-[#1E1B4B] cursor-pointer"
+                    >
+                      <span className="text-xs font-bold text-slate-800">{item.title}</span>
+                      <span className="text-[11px] uppercase font-semibold text-slate-400">
+                        {item.category}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="ow-card p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-extrabold text-slate-900">
+                  Brain Game Best Scores ({localBrainScores.length})
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('brain-games')}
+                  className="text-xs font-bold text-[#1E1B4B] hover:underline cursor-pointer"
+                >
+                  Play Brain Games
+                </button>
+              </div>
+              {localBrainScores.length === 0 ? (
+                <p className="text-xs text-slate-500">
+                  Complete any puzzle in Brain Games to record your local personal bests.
+                </p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {localBrainScores.slice(0, 6).map((score) => (
+                    <div
+                      key={score.gameId}
+                      className="py-2.5 flex items-center justify-between text-xs"
+                    >
+                      <div>
+                        <div className="font-bold text-slate-900">{score.title}</div>
+                        <div className="text-[11px] text-slate-500 capitalize">
+                          {score.difficulty} • {score.plays} plays
+                        </div>
+                      </div>
+                      <div className="text-right font-mono">
+                        <div className="font-extrabold text-purple-800">{score.bestScore} pts</div>
+                        <div className="text-[11px] text-slate-500">{score.bestAccuracy}% acc</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="ow-card p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-extrabold text-slate-900">
+                  Daily Learning Progress ({localDailyResults.length})
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('daily-learning')}
+                  className="text-xs font-bold text-[#1E1B4B] hover:underline cursor-pointer"
+                >
+                  Open Daily Hub
+                </button>
+              </div>
+              {localDailyResults.length === 0 ? (
+                <p className="text-xs text-slate-500">
+                  Solve today’s maths, reasoning, vocab, or GK set to track your local history here.
+                </p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {localDailyResults.slice(0, 6).map((rec) => (
+                    <div
+                      key={`${rec.dateKey}-${rec.featureId}`}
+                      className="py-2.5 flex items-center justify-between text-xs"
+                    >
+                      <span className="font-semibold text-slate-800 capitalize">
+                        {rec.featureId.replace(/-/g, ' ')} • {rec.dateKey}
+                      </span>
+                      <span className="font-mono font-bold text-sky-800">
+                        {rec.correct}/{rec.answered}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="ow-card p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-extrabold text-slate-900">
+                  Recent Resources ({localResources.length})
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('free-resources')}
+                  className="text-xs font-bold text-[#1E1B4B] hover:underline cursor-pointer"
+                >
+                  Browse Library
+                </button>
+              </div>
+              {localResources.length === 0 ? (
+                <p className="text-xs text-slate-500">
+                  Download printable sheets, tables, or planners from Free Resources to see them here.
+                </p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {localResources.slice(0, 6).map((res) => (
+                    <button
+                      key={res.id}
+                      type="button"
+                      onClick={() => onNavigate(res.route)}
+                      className="w-full py-2.5 flex items-center justify-between text-left cursor-pointer"
+                    >
+                      <span className="text-xs font-bold text-slate-800 truncate">{res.title}</span>
+                      <span className="text-[11px] text-slate-400 shrink-0 ml-2">Open</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         </section>
       )}
 

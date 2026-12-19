@@ -202,8 +202,9 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
                 </span>
               </div>
               <div className="text-[11px] text-slate-600 mt-1 tabular-nums">
-                (+{result.positiveMarks} Correct,{' '}
-                {result.negativeMarks === 0 ? '0 Wrong' : `-${result.negativeMarks} Wrong`}
+                ({result.correct} Correct, {result.incorrect} Wrong
+                {bonusCount > 0 ? `, ${bonusCount} Bonus` : ''} • +{result.positiveMarks} /{' '}
+                {result.negativeMarks === 0 ? '0' : `-${Math.abs(result.negativeMarks)}`} marks
                 {result.bonusMarks > 0 ? `, +${result.bonusMarks} Bonus` : ''})
               </div>
             </div>

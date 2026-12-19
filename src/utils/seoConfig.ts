@@ -861,6 +861,422 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     ],
   },
 
+  // ================= Educational Platform Expansion Hubs =================
+  'student-tools': {
+    title: '14 Free Student Calculators & Study Tools | OMRWallah',
+    description:
+      'Use 14 free browser-based student tools: negative marking calculator, CGPA to percentage, attendance, age, study timer, Pomodoro, timetable generator, unit converter & scientific calculator.',
+    canonicalPath: '/student-tools',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Student Tools', path: '/student-tools' },
+    ],
+    faqs: [
+      {
+        question: 'Are all 14 student calculators and study timers free without login?',
+        answer:
+          'Yes. Every calculator, timer, timetable generator, unit converter, and scientific calculator runs directly in your browser with no login, fees, or database usage.',
+      },
+      {
+        question: 'Does the Study Timer or Pomodoro Timer reset if I reload the page?',
+        answer:
+          'No. Both timers save their active deadline in browser localStorage so your countdown stays accurate across page reloads on this device.',
+      },
+      {
+        question: 'Can I configure custom negative marking or CGPA formulas?',
+        answer:
+          'Yes. The Negative Marking Calculator supports NEET/JEE (+4/−1), CUET (+5/−1), SSC (+2/−0.5), UPSC Prelims (+2/−1/3), Railway (+1/−0.25), CTET (+1/0), or any custom values. The CGPA converter supports CBSE ×9.5, direct scale, engineering −0.75, and custom formulas.',
+      },
+      {
+        question: 'Is my data sent to any server?',
+        answer:
+          'No. All calculations, timetables, countdowns, and timer states remain strictly local inside your browser.',
+      },
+    ],
+  },
+
+  'kids-games': {
+    title: '12 Free Kids Learning Games (Ad-Free, Safe) | OMRWallah',
+    description:
+      'Play 12 free, ad-free educational games for children covering addition, subtraction, multiplication, division, alphabets, shapes, colours, memory matching, counting, and English spelling.',
+    canonicalPath: '/kids-games',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Kids Learning Games', path: '/kids-games' },
+    ],
+    faqs: [
+      {
+        question: 'Are OMRWallah Kids Learning Games safe and ad-free?',
+        answer:
+          'Yes. Every kids game is 100% free, ad-free, and runs locally in your browser with no registration, chat, multiplayer, leaderboards, or behavioural analytics tracking on child-directed pages.',
+      },
+      {
+        question: 'What age group are these 12 learning games made for?',
+        answer:
+          'The games support Easy, Medium, and Hard difficulty levels suitable for preschool and primary school learners (roughly ages 4 to 10) practicing arithmetic, shapes, colours, alphabets, memory, and spelling.',
+      },
+      {
+        question: 'Can we turn off sound effects?',
+        answer:
+          'Yes. Use the Sound On/Off button at the top of the game area anytime. That preference is saved locally on your device only.',
+      },
+      {
+        question: 'Do children need an account to play?',
+        answer:
+          'No. We never ask children for names, emails, or any personal information.',
+      },
+    ],
+  },
+
+  'brain-games': {
+    title: '10 Free Educational Brain Games — Unique Sudoku, Puzzles & Logic | OMRWallah',
+    description:
+      'Practice logic, maths, memory, and reasoning with 10 free brain games: unique-solution 9×9 Sudoku, memory cards, number series, mental maths, word scramble, sliding puzzle, and odd one out.',
+    canonicalPath: '/brain-games',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Brain Games', path: '/brain-games' },
+    ],
+    faqs: [
+      {
+        question: 'Does every Sudoku puzzle have exactly one unique solution?',
+        answer:
+          'Yes. Every generated Sudoku puzzle is verified by our MRV backtracking solution counter (countSolutions limit 2) so strictly one valid solution exists. Sliding Puzzles are shuffled solely via legal empty-tile moves, ensuring 100% solvability.',
+      },
+      {
+        question: 'Where are my best scores saved?',
+        answer:
+          'All best scores and play counts are stored privately in your browser localStorage on this device. No account or Firebase database is used.',
+      },
+      {
+        question: 'Is there an optional timer?',
+        answer:
+          'Yes. Sudoku, Memory Card, and Sliding Puzzle offer optional hideable timers. You can also try the timed Quick Calculation Sprint.',
+      },
+    ],
+  },
+
+  'kids-games/addition': {
+    title: 'Addition Adventure for Kids — Free Visual Maths Game | OMRWallah',
+    description:
+      'Help children learn addition with bright visual object groups, Hindi + English hints, gentle feedback, and no timers or ads. 100% free and privacy-safe.',
+    canonicalPath: '/kids-games/addition',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Kids Learning Games', path: '/kids-games' },
+      { name: 'Addition Adventure', path: '/kids-games/addition' },
+    ],
+    faqs: [
+      { question: 'Is Addition Adventure free and ad-free?', answer: 'Yes. It is completely free, requires no login, shows no ads, and loads zero analytics trackers.' },
+    ],
+  },
+
+  'kids-games/multiplication': {
+    title: 'Multiplication Challenge for Kids — Equal Groups Game | OMRWallah',
+    description:
+      'Practice multiplication visually using equal rows and columns of friendly objects. Includes Hindi & English explanations, hints, and self-paced rounds.',
+    canonicalPath: '/kids-games/multiplication',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Kids Learning Games', path: '/kids-games' },
+      { name: 'Multiplication Challenge', path: '/kids-games/multiplication' },
+    ],
+    faqs: [
+      { question: 'How does the Multiplication game teach tables?', answer: 'Each question draws equal groups visually so children can see multiplication as repeated addition.' },
+    ],
+  },
+
+  'kids-games/alphabet-matching': {
+    title: 'Alphabet Matching Game for Kids (A–Z ↔ a–z) | OMRWallah',
+    description:
+      'Pair uppercase and lowercase English letters with picture clues and optional device pronunciation. Safe, ad-free, no login required.',
+    canonicalPath: '/kids-games/alphabet-matching',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Kids Learning Games', path: '/kids-games' },
+      { name: 'Alphabet Matching', path: '/kids-games/alphabet-matching' },
+    ],
+    faqs: [
+      { question: 'Does Alphabet Matching work on touchscreens?', answer: 'Yes. Children simply tap an uppercase letter and then tap its lowercase partner—no tricky dragging needed.' },
+    ],
+  },
+
+  'kids-games/memory-matching': {
+    title: 'Memory Matching Card Game for Kids — Free & Ad-Free | OMRWallah',
+    description:
+      'Flip cheerful illustrated cards to uncover matching pairs across Easy, Medium, and Hard grids. Zero ads, zero tracking, calm self-paced play.',
+    canonicalPath: '/kids-games/memory-matching',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Kids Learning Games', path: '/kids-games' },
+      { name: 'Memory Matching', path: '/kids-games/memory-matching' },
+    ],
+    faqs: [
+      { question: 'Are there countdown timers in Kids Memory Matching?', answer: 'No. Children can flip cards calmly at their own pace with a simple moves counter.' },
+    ],
+  },
+
+  'kids-games/english-spelling': {
+    title: 'English Spelling Game for Kids — Picture Clues & Tiles | OMRWallah',
+    description:
+      'Build everyday English words with clear SVG illustrations, Hindi meanings, selectable letter tiles, and optional local pronunciation.',
+    canonicalPath: '/kids-games/english-spelling',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Kids Learning Games', path: '/kids-games' },
+      { name: 'English Spelling', path: '/kids-games/english-spelling' },
+    ],
+    faqs: [
+      { question: 'Can kids remove a letter if they make a mistake?', answer: 'Yes. Tap any placed letter to remove it or tap Clear to start the word again.' },
+    ],
+  },
+
+  'brain-games/sudoku': {
+    title: 'Free Online Sudoku 9×9 — Verified Unique Solution | OMRWallah',
+    description:
+      'Play clean, distraction-free 9×9 Sudoku with mathematically verified unique solutions, pencil notes, undo, hints, conflict highlights, keyboard navigation, and optional timer.',
+    canonicalPath: '/brain-games/sudoku',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Brain Games', path: '/brain-games' },
+      { name: 'Sudoku 9×9', path: '/brain-games/sudoku' },
+    ],
+    faqs: [
+      { question: 'How do you guarantee unique Sudoku solutions?', answer: 'Every generated board is checked with an MRV backtracking solution counter (countSolutions limit 2) so strictly one solution exists.' },
+    ],
+  },
+
+  'brain-games/memory-card': {
+    title: 'Memory Card Challenge — Free Online Pair Matching | OMRWallah',
+    description:
+      'Match clean geometric symbol pairs across Easy, Medium, and Hard boards with move counting, optional timer, and local best scores.',
+    canonicalPath: '/brain-games/memory-card',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Brain Games', path: '/brain-games' },
+      { name: 'Memory Card Challenge', path: '/brain-games/memory-card' },
+    ],
+  },
+
+  'brain-games/number-series': {
+    title: 'Number Series Puzzle Game — Competitive Exam Practice | OMRWallah',
+    description:
+      'Spot arithmetic, geometric, prime, square, cube, and Fibonacci patterns with visual sequence cards and clear rule explanations.',
+    canonicalPath: '/brain-games/number-series',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Brain Games', path: '/brain-games' },
+      { name: 'Number Series', path: '/brain-games/number-series' },
+    ],
+  },
+
+  'brain-games/sliding-puzzle': {
+    title: 'Sliding Puzzle (3×3 & 4×4) — Guaranteed Solvable | OMRWallah',
+    description:
+      'Play classic 8-puzzle and 15-puzzle tile games shuffled strictly via legal moves so every single board is guaranteed solvable.',
+    canonicalPath: '/brain-games/sliding-puzzle',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Brain Games', path: '/brain-games' },
+      { name: 'Sliding Puzzle', path: '/brain-games/sliding-puzzle' },
+    ],
+  },
+
+  'brain-games/word-scramble': {
+    title: 'Word Scramble Puzzle — Interactive Letter Tiles | OMRWallah',
+    description:
+      'Unscramble study and reasoning vocabulary using clickable letter tiles, shuffle, hints, word meanings, and answer review.',
+    canonicalPath: '/brain-games/word-scramble',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Brain Games', path: '/brain-games' },
+      { name: 'Word Scramble', path: '/brain-games/word-scramble' },
+    ],
+  },
+
+  'pdf-tools': {
+    title: '7 Free Browser PDF Tools — Merge, Split, Rotate & Convert | OMRWallah',
+    description:
+      'Edit PDFs privately in your browser with zero uploads: merge PDF, split pages, rotate, reorder, delete pages, image to PDF, and PDF to image. 100% free and watermark-free.',
+    canonicalPath: '/pdf-tools',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'PDF Tools', path: '/pdf-tools' },
+    ],
+    faqs: [
+      {
+        question: 'Are my PDF files uploaded to any server?',
+        answer:
+          'No. All 7 PDF tools run 100% locally inside your web browser using JavaScript. Your admit cards, notes, and question papers never leave your device.',
+      },
+      {
+        question: 'What file size and page limits apply?',
+        answer:
+          'For smooth browser memory safety, each PDF supports up to 25 MB and 200 pages. Splitting into individual files supports up to 40 pages at once, and PDF to Image renders up to 25 selected pages per batch.',
+      },
+      {
+        question: 'Can I merge or edit password-protected PDFs?',
+        answer:
+          'Encrypted or password-protected PDFs cannot be modified automatically. Unlock the PDF first using its password before loading it here.',
+      },
+      {
+        question: 'Are these PDF tools completely free with no watermarks?',
+        answer:
+          'Yes. Every PDF tool on OMRWallah is 100% free, requires no login, and never adds watermarks to your downloaded files.',
+      },
+    ],
+  },
+
+  'image-tools': {
+    title: '8 Free Exam Photo, Signature & Image Tools (Local) | OMRWallah',
+    description:
+      'Resize exam photos, clean signatures, compress images to target KB, crop aspect ratios, convert JPG/PNG/WebP, and calculate print DPI dimensions locally in your browser.',
+    canonicalPath: '/image-tools',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Image Tools', path: '/image-tools' },
+    ],
+    faqs: [
+      {
+        question: 'Are my exam photos and signatures uploaded to a server?',
+        answer:
+          'No. Every image tool processes files directly inside your browser using HTML5 Canvas. Your personal photos and signatures stay strictly on your device.',
+      },
+      {
+        question: 'Why are the exam photo and signature dimensions editable?',
+        answer:
+          'Official exam notifications change pixel dimensions, DPI, and KB limits across years and exam boards. Starting templates here are editable guidelines only — always verify the exact requirement from your latest official notification.',
+      },
+      {
+        question: 'Why might compression not reach my exact target KB?',
+        answer:
+          'Lossless PNG files ignore quality sliders, and very large pixel dimensions have a minimum compressed size. Switching to JPG or WebP and reducing pixel width/height helps hit tighter KB caps.',
+      },
+      {
+        question: 'Do these image tools add watermarks or require sign-in?',
+        answer:
+          'No. All 8 image tools are 100% free, unlimited, watermark-free, and require no login.',
+      },
+    ],
+  },
+
+  'teacher-tools': {
+    title: '7 Free Teacher Tools — Printable Worksheets & MCQ Papers | OMRWallah',
+    description:
+      'Generate printable A4 classroom worksheets, maths problem sets, MCQ question papers, answer keys, class marks statistics, question numbering sheets, and blank ruled/grid answer sheets.',
+    canonicalPath: '/teacher-tools',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Teacher Tools', path: '/teacher-tools' },
+    ],
+    faqs: [
+      {
+        question: 'Are generated worksheets and MCQ papers free to print and share?',
+        answer:
+          'Yes. All worksheets, answer keys, and blank answer sheets are generated cleanly in A4 PDF format directly in your browser with zero login or subscription.',
+      },
+      {
+        question: 'Does the teacher marks calculator store student names or scores online?',
+        answer:
+          'No. Everything you enter stays purely inside your current browser session and is never uploaded to Firebase or any server.',
+      },
+      {
+        question: 'Can I include an answer key with auto-generated maths worksheets and MCQ papers?',
+        answer:
+          'Yes. Toggle "Include Answer Key page" to append a clean answer key automatically at the end of your A4 PDF download.',
+      },
+      {
+        question: 'What blank answer sheet layouts are supported?',
+        answer:
+          'Choose ruled lines (with optional margin line), square graph grid, or dot-matrix layout with adjustable spacing before downloading the A4 PDF.',
+      },
+    ],
+  },
+
+  'daily-learning': {
+    title: 'Daily Learning Hub — Maths, Reasoning, Word of the Day & GK | OMRWallah',
+    description:
+      'Practice 6 bite-sized daily learning activities: maths challenge, logical reasoning quiz, word of the day, vocabulary drill, static curriculum GK quiz, and daily brain puzzle.',
+    canonicalPath: '/daily-learning',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Daily Learning', path: '/daily-learning' },
+    ],
+    faqs: [
+      {
+        question: 'How are daily challenges selected?',
+        answer:
+          'Every feature selects a consistent daily set automatically from our curated static practice bank based on your device date — no external API or internet refresh needed.',
+      },
+      {
+        question: 'Is my daily progress saved?',
+        answer:
+          'Yes. Completed daily sets are saved locally inside your browser so you can review past scores and answers without creating an account.',
+      },
+      {
+        question: 'Does the General Knowledge quiz claim live breaking news?',
+        answer:
+          'No. The GK quiz covers timeless curriculum topics across science, civics, geography, and literature so answers stay accurate offline.',
+      },
+      {
+        question: 'Are all 6 daily learning activities free?',
+        answer:
+          'Yes. Every daily quiz, word of the day, vocabulary drill, and puzzle is 100% free on OMRWallah.',
+      },
+    ],
+  },
+
+  'free-resources': {
+    title: 'Free Educational Resources — Printable PDFs, Tables & Planners | OMRWallah',
+    description:
+      'Search and download free printable OMR sheets, multiplication tables 1–20, weekly study planners, blank answer sheets, maths worksheets, and exam preparation guides.',
+    canonicalPath: '/free-resources',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Free Resources', path: '/free-resources' },
+    ],
+    faqs: [
+      {
+        question: 'Are all printable resources on OMRWallah free to download?',
+        answer:
+          'Yes. Every printable OMR sheet, multiplication table chart, blank answer sheet, and weekly study planner is 100% free with no login required.',
+      },
+      {
+        question: 'What is the difference between Official Pattern and Unofficial Practice labels?',
+        answer:
+          '"Official Pattern" sheets reflect published exam section structures for practice purposes. "Unofficial Practice" materials are study aids prepared independently — OMRWallah is not affiliated with NTA, CBSE, SSC, or any government body.',
+      },
+      {
+        question: 'What paper size should I use when printing these PDFs?',
+        answer:
+          'All PDFs are formatted for standard A4 paper (210 × 297 mm). Select "100% / Actual Size" in your printer settings rather than "Fit to Page" so bubble grids stay accurately aligned.',
+      },
+      {
+        question: 'Can teachers share these worksheets in classrooms?',
+        answer:
+          'Yes. Teachers, schools, and parents may freely print and distribute these educational resources for non-commercial learning and classroom practice.',
+      },
+    ],
+  },
+
   // ================= Legal & Trust Pages =================
   about: {
     title: 'About Us | OMRWallah — Online OMR Sheet Creator & Practice Platform',

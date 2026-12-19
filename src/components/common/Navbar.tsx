@@ -10,6 +10,7 @@ import {
   LogOut,
   Sliders,
   ShieldCheck,
+  ChevronDown,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -29,6 +30,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const { user, userProfile, logOut } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const [openNavGroup, setOpenNavGroup] = useState<string | null>(null);
   const [isVerifiedAdmin, setIsVerifiedAdmin] = useState(false);
 
   // Role-gated visibility check reusing the exact same verification logic as /admin
@@ -56,18 +58,65 @@ export const Navbar: React.FC<NavbarProps> = ({
     };
   }, [user]);
 
-  // Core primary links shown in a single clean row on desktop for BOTH guests and signed-in students
-  const primaryDesktopLinks = [
-    { label: 'Home', route: 'home', href: '/' },
-    { label: 'PYQ Library', route: 'pyq', href: '/pyq' },
-    { label: 'CBT Practice', route: 'cbt', href: '/cbt' },
-    { label: 'Mock Tests', route: 'mock-tests', href: '/mock-tests' },
-    { label: 'OMR Creator', route: 'creator', href: '/creator' },
-    { label: 'OMR Templates', route: 'templates', href: '/templates' },
-    { label: 'Dashboard', route: 'dashboard', href: '/dashboard' },
+  // Grouped dropdown navigation keeping the desktop header clean in a single row
+  const desktopNavGroups = [
+    {
+      id: 'omr',
+      label: 'OMR Tools',
+      routes: ['creator', 'templates', 'omr-sheet-pdf', 'blank-omr-sheet-pdf', 'online-omr-sheet', 'practice'],
+      items: [
+        { label: 'OMR Creator', route: 'creator', href: '/creator', desc: 'Design 5–200Q A4 sheets' },
+        { label: 'OMR Templates', route: 'templates', href: '/templates', desc: 'Ready-to-print exam sets' },
+        { label: 'OMR Sheet PDF', route: 'omr-sheet-pdf', href: '/omr-sheet-pdf', desc: 'Blank downloadable PDFs' },
+        { label: 'Blank OMR PDFs', route: 'blank-omr-sheet-pdf', href: '/blank-omr-sheet-pdf', desc: '25 to 200 question grids' },
+        { label: 'Online OMR Practice', route: 'practice', href: '/practice', desc: 'Digital timer & scorecard' },
+      ],
+    },
+    {
+      id: 'exam',
+      label: 'Exam Prep',
+      routes: ['pyq', 'cbt', 'mock-tests', 'omr-exams', 'ctet-omr-sheet', 'neet-omr-sheet'],
+      items: [
+        { label: 'PYQ Library', route: 'pyq', href: '/pyq', desc: 'Previous year question papers' },
+        { label: 'CBT Practice', route: 'cbt', href: '/cbt', desc: 'Computer-based mock simulator' },
+        { label: 'Mock Tests', route: 'mock-tests', href: '/mock-tests', desc: 'Timed full & mini mocks' },
+        { label: 'Exam Guides', route: 'omr-exams', href: '/omr-exams', desc: 'CTET, NEET, JEE, SSC, CUET' },
+      ],
+    },
+    {
+      id: 'games',
+      label: 'Learning Games',
+      routes: ['kids-games', 'brain-games', 'daily-learning'],
+      items: [
+        { label: 'Kids Games (12)', route: 'kids-games', href: '/kids-games', desc: 'Ad-free, safe for children' },
+        { label: 'Brain Games (10)', route: 'brain-games', href: '/brain-games', desc: 'Sudoku, logic & speed maths' },
+        { label: 'Daily Learning (6)', route: 'daily-learning', href: '/daily-learning', desc: 'Daily quiz, word & puzzle' },
+      ],
+    },
+    {
+      id: 'tools',
+      label: 'Free Tools',
+      routes: ['student-tools', 'pdf-tools', 'image-tools', 'teacher-tools'],
+      items: [
+        { label: 'Student Tools (14)', route: 'student-tools', href: '/student-tools', desc: 'Calculators, timers & planner' },
+        { label: 'PDF Tools (7)', route: 'pdf-tools', href: '/pdf-tools', desc: 'Merge, split, rotate locally' },
+        { label: 'Image Tools (8)', route: 'image-tools', href: '/image-tools', desc: 'Photo, signature & compress' },
+        { label: 'Teacher Tools (7)', route: 'teacher-tools', href: '/teacher-tools', desc: 'Worksheets, MCQs & keys' },
+      ],
+    },
+    {
+      id: 'resources',
+      label: 'Resources',
+      routes: ['free-resources', 'blog', 'faq'],
+      items: [
+        { label: 'Free Resources Library', route: 'free-resources', href: '/free-resources', desc: 'Tables, planners & printables' },
+        { label: 'OMR Knowledge Hub', route: 'blog', href: '/blog', desc: 'Guides & exam strategies' },
+        { label: 'FAQ & Help', route: 'faq', href: '/faq', desc: 'Answers & print tips' },
+      ],
+    },
   ];
 
-  // Full responsive drawer list preserving every primary & secondary link
+  // Full responsive drawer list preserving every primary & expansion link
   const mobileDrawerLinks = [
     { label: 'Home', route: 'home', href: '/' },
     { label: 'PYQ Library', route: 'pyq', href: '/pyq' },
@@ -76,11 +125,17 @@ export const Navbar: React.FC<NavbarProps> = ({
     { label: 'OMR Creator', route: 'creator', href: '/creator' },
     { label: 'OMR Templates', route: 'templates', href: '/templates' },
     { label: 'OMR Sheet PDF', route: 'omr-sheet-pdf', href: '/omr-sheet-pdf' },
-    { label: 'Online OMR Sheet', route: 'online-omr-sheet', href: '/online-omr-sheet' },
-    { label: 'CTET OMR Sheet', route: 'ctet-omr-sheet', href: '/ctet-omr-sheet' },
+    { label: 'Blank OMR Sheet PDF', route: 'blank-omr-sheet-pdf', href: '/blank-omr-sheet-pdf' },
     { label: 'Online OMR Practice', route: 'practice', href: '/practice' },
-    { label: 'Custom Mock Builder', route: 'mock-tests/custom', href: '/mock-tests/custom' },
-    { label: 'Saved Sheets', route: 'saved', href: '/saved' },
+    { label: 'Student Tools (14)', route: 'student-tools', href: '/student-tools' },
+    { label: 'Kids Learning Games (12)', route: 'kids-games', href: '/kids-games' },
+    { label: 'Brain Games (10)', route: 'brain-games', href: '/brain-games' },
+    { label: 'PDF Tools (7)', route: 'pdf-tools', href: '/pdf-tools' },
+    { label: 'Image Tools (8)', route: 'image-tools', href: '/image-tools' },
+    { label: 'Teacher Tools (7)', route: 'teacher-tools', href: '/teacher-tools' },
+    { label: 'Daily Learning (6)', route: 'daily-learning', href: '/daily-learning' },
+    { label: 'Free Resources Library', route: 'free-resources', href: '/free-resources' },
+    { label: 'CTET OMR Sheet', route: 'ctet-omr-sheet', href: '/ctet-omr-sheet' },
     { label: 'Exam Guides', route: 'omr-exams', href: '/omr-exams' },
     { label: 'Blog & Guides', route: 'blog', href: '/blog' },
     { label: 'FAQ', route: 'faq', href: '/faq' },
@@ -139,33 +194,101 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </a>
 
-          {/* Primary Desktop Navigation (Accessible for both Guests & Signed-In Students) */}
+          {/* Primary Desktop Navigation with clean dropdown menus */}
           <nav
-            className="hidden lg:flex items-center gap-1 overflow-x-auto"
+            className="hidden lg:flex items-center gap-0.5"
             aria-label="Main Navigation"
+            onMouseLeave={() => setOpenNavGroup(null)}
           >
-            {primaryDesktopLinks.map((link) => {
-              const active = isRouteActive(link.route);
+            <a
+              href="/"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  setOpenNavGroup(null);
+                  onNavigate('home');
+                }
+              }}
+              className={`px-2.5 py-2 text-xs font-bold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                currentRoute === 'home'
+                  ? 'text-[#1E1B4B] bg-indigo-50 ring-1 ring-inset ring-indigo-200/80'
+                  : 'text-slate-600 hover:text-[#1E1B4B] hover:bg-slate-100/80'
+              }`}
+            >
+              Home
+            </a>
+
+            {desktopNavGroups.map((group) => {
+              const isOpen = openNavGroup === group.id;
+              const isGroupActive = group.routes.some((r) => isRouteActive(r));
               return (
-                <a
-                  key={link.route}
-                  href={link.href}
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      onNavigate(link.route);
-                    }
-                  }}
-                  className={`px-3 py-2 text-xs font-bold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    active
-                      ? 'text-[#1E1B4B] bg-indigo-50 ring-1 ring-inset ring-indigo-200/80'
-                      : 'text-slate-600 hover:text-[#1E1B4B] hover:bg-slate-100/80'
-                  }`}
+                <div
+                  key={group.id}
+                  className="relative"
+                  onMouseEnter={() => setOpenNavGroup(group.id)}
                 >
-                  {link.label}
-                </a>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenNavGroup(isOpen ? null : group.id)}
+                    className={`px-2.5 py-2 text-xs font-bold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
+                      isGroupActive || isOpen
+                        ? 'text-[#1E1B4B] bg-indigo-50'
+                        : 'text-slate-600 hover:text-[#1E1B4B] hover:bg-slate-100/80'
+                    }`}
+                  >
+                    <span>{group.label}</span>
+                    <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                  </button>
+
+                  {isOpen && (
+                    <div className="absolute left-0 top-full pt-1.5 w-64 z-50">
+                      <div className="bg-white border border-slate-200 rounded-2xl shadow-xl p-2 space-y-0.5">
+                        {group.items.map((item) => (
+                          <a
+                            key={item.route}
+                            href={item.href}
+                            onClick={(e) => {
+                              if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                                e.preventDefault();
+                                setOpenNavGroup(null);
+                                onNavigate(item.route);
+                              }
+                            }}
+                            className={`block px-3 py-2 rounded-xl transition-colors ${
+                              isRouteActive(item.route)
+                                ? 'bg-indigo-50 text-[#1E1B4B]'
+                                : 'hover:bg-slate-50 text-slate-800'
+                            }`}
+                          >
+                            <div className="text-xs font-bold">{item.label}</div>
+                            <div className="text-[11px] text-slate-500">{item.desc}</div>
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
               );
             })}
+
+            <a
+              href="/dashboard"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  setOpenNavGroup(null);
+                  onNavigate('dashboard');
+                }
+              }}
+              className={`px-2.5 py-2 text-xs font-bold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                currentRoute === 'dashboard'
+                  ? 'text-[#1E1B4B] bg-indigo-50 ring-1 ring-inset ring-indigo-200/80'
+                  : 'text-slate-600 hover:text-[#1E1B4B] hover:bg-slate-100/80'
+              }`}
+            >
+              Dashboard
+            </a>
           </nav>
 
           {/* Action Buttons */}

@@ -192,6 +192,9 @@ export default defineConfig(() => {
             if (id.includes('/fflate/') || id.includes('/xlsx/')) {
               return 'vendor-xlsx';
             }
+            if (id.includes('/pdf-lib/') || id.includes('/@pdf-lib/')) {
+              return 'vendor-pdf-lib';
+            }
             return undefined;
           },
         },

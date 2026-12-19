@@ -434,7 +434,38 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           </div>
         </div>
 
-        <div className="mt-12 pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-400 text-center md:text-left">
+        {/* Free Educational Tools & Games Links */}
+        <div className="mt-10 pt-6 border-t border-white/10 flex flex-wrap items-center justify-center md:justify-start gap-x-5 gap-y-2 text-xs">
+          <span className="font-bold uppercase tracking-wider text-slate-400 mr-1">
+            Free Tools &amp; Games:
+          </span>
+          {[
+            { label: 'Student Tools', route: 'student-tools', href: '/student-tools' },
+            { label: 'Kids Learning Games', route: 'kids-games', href: '/kids-games' },
+            { label: 'Brain Games', route: 'brain-games', href: '/brain-games' },
+            { label: 'PDF Tools', route: 'pdf-tools', href: '/pdf-tools' },
+            { label: 'Image Tools', route: 'image-tools', href: '/image-tools' },
+            { label: 'Teacher Tools', route: 'teacher-tools', href: '/teacher-tools' },
+            { label: 'Daily Learning', route: 'daily-learning', href: '/daily-learning' },
+            { label: 'Free Resources', route: 'free-resources', href: '/free-resources' },
+          ].map((item) => (
+            <a
+              key={item.route}
+              href={item.href}
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  onNavigate(item.route);
+                }
+              }}
+              className="text-slate-300 hover:text-orange-300 transition-colors font-semibold cursor-pointer"
+            >
+              {item.label}
+            </a>
+          ))}
+        </div>
+
+        <div className="mt-8 pt-6 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-400 text-center md:text-left">
           <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
             <p className="text-slate-400">{`© ${new Date().getFullYear()} OMRWallah (omrwallah.in). All rights reserved.`}</p>
             <a

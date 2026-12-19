@@ -9,6 +9,12 @@
         if (typeof window === 'undefined' || window.__OMRWALLAH_GA4_INITIALIZED__) return;
         window.__OMRWALLAH_GA4_INITIALIZED__ = true;
         var MEASUREMENT_ID = 'G-BRCKWGNR3M';
+        var currentPath = ((window.location && window.location.pathname) || '').split(/[?#]/)[0].toLowerCase();
+        var isChildRoute = currentPath === '/kids-games' || currentPath.indexOf('/kids-games/') === 0;
+        if (isChildRoute) {
+          window['ga-disable-' + MEASUREMENT_ID] = true;
+          return;
+        }
         var host = (window.location && window.location.hostname ? window.location.hostname : '').toLowerCase();
         var isProdHost = host === 'omrwallah.in' || host === 'www.omrwallah.in';
         if (!isProdHost) {

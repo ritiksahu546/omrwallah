@@ -24,7 +24,6 @@ import { AnswerKeyModal } from '../components/omr/AnswerKeyModal';
 import { TestAnswerReviewView } from '../components/omr/TestAnswerReviewView';
 import {
   evaluatePracticeAttempt,
-  formatMarksLabel,
   inferSectionRanges,
   roundMarks,
 } from '../utils/practiceEngine';
@@ -462,8 +461,8 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
                   / {maxScore}
                 </span>
               </div>
-              <div className="text-[10px] text-slate-600 font-semibold mt-1 break-words">
-                ({formatMarksLabel(positiveMarks, negativeMarks === 0 ? 0 : -negativeMarks)})
+              <div className="text-[10px] text-slate-600 font-semibold mt-1 break-words tabular-nums">
+                ({localResult.correct} Correct, {localResult.wrong} Wrong)
               </div>
             </div>
 

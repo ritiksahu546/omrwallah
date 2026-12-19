@@ -1,4 +1,5 @@
 import { setAnalyticsConsent } from './analytics';
+import { LOCAL_EXPANSION_KEY_LIST } from './localProgressStore';
 
 export type AgeGroup = 'unspecified' | 'under_18' | '18_plus';
 export type ParentalConsentStatus =
@@ -87,6 +88,7 @@ const EXACT_STUDENT_STORAGE_KEYS = [
   'omrwallah_v23_pyq_completed_attempt_ids',
   'omrwallah_v23_isolated_cbt_attempts',
   'omrwallah_v23_cbt_completed_attempt_ids',
+  ...LOCAL_EXPANSION_KEY_LIST,
 ];
 
 const STUDENT_STORAGE_PREFIXES = [
@@ -105,6 +107,7 @@ const STUDENT_STORAGE_PREFIXES = [
   'omrwallah_v23_custom_mock_tests_',
   'omrwallah_v23_private_custom_tests_',
   'omrwallah_last_active_result_',
+  'ow_local_',
 ];
 
 /**

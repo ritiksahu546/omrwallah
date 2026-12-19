@@ -176,10 +176,36 @@ const CustomMockBuilderPage = lazy(() =>
   import('./pages/mock/CustomMockBuilderPage').then((m) => ({ default: m.CustomMockBuilderPage }))
 );
 
+// Educational Platform Expansion Hubs (lazy chunks — keeps initial homepage bundle lean)
+const StudentToolsHub = lazy(() =>
+  import('./pages/tools/StudentToolsHub').then((m) => ({ default: m.StudentToolsHub }))
+);
+const KidsGamesHub = lazy(() =>
+  import('./pages/games/KidsGamesHub').then((m) => ({ default: m.KidsGamesHub }))
+);
+const BrainGamesHub = lazy(() =>
+  import('./pages/games/BrainGamesHub').then((m) => ({ default: m.BrainGamesHub }))
+);
+const PdfToolsHub = lazy(() =>
+  import('./pages/tools/PdfToolsHub').then((m) => ({ default: m.PdfToolsHub }))
+);
+const ImageToolsHub = lazy(() =>
+  import('./pages/tools/ImageToolsHub').then((m) => ({ default: m.ImageToolsHub }))
+);
+const TeacherToolsHub = lazy(() =>
+  import('./pages/tools/TeacherToolsHub').then((m) => ({ default: m.TeacherToolsHub }))
+);
+const DailyLearningHub = lazy(() =>
+  import('./pages/resources/DailyLearningHub').then((m) => ({ default: m.DailyLearningHub }))
+);
+const FreeResourcesHub = lazy(() =>
+  import('./pages/resources/FreeResourcesHub').then((m) => ({ default: m.FreeResourcesHub }))
+);
+
 // SEO Metadata & Analytics Utilities
 import { updatePageSEO } from './utils/seo';
 import { getRouteSEO } from './utils/seoConfig';
-import { trackOMREvent, trackPageView } from './utils/analytics';
+import { isChildDirectedRoute, trackOMREvent, trackPageView } from './utils/analytics';
 
 import { OMRConfig, PracticeLaunchConfig, TestResult } from './types/omr';
 import { DEFAULT_OMR_CONFIG, TEMPLATES_DATA, getTodayFormattedDate } from './data/templates';
@@ -229,6 +255,24 @@ const VALID_PUBLIC_ROUTES = [
   'terms',
   'terms-and-conditions',
   'copyright-policy',
+  'student-tools',
+  'kids-games',
+  'kids-games/addition',
+  'kids-games/multiplication',
+  'kids-games/alphabet-matching',
+  'kids-games/memory-matching',
+  'kids-games/english-spelling',
+  'brain-games',
+  'brain-games/sudoku',
+  'brain-games/memory-card',
+  'brain-games/number-series',
+  'brain-games/sliding-puzzle',
+  'brain-games/word-scramble',
+  'pdf-tools',
+  'image-tools',
+  'teacher-tools',
+  'daily-learning',
+  'free-resources',
 ];
 
 const VALID_ADMIN_ROUTES = new Set([
@@ -530,13 +574,26 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
 
   // Keep '/' accessible when users click the brand logo; AuthModal onSuccess handles post-login redirect to dashboard
 
-  // Initial fetch of published CMS content from Firestore for browser visitors only (never during Node SSG)
+  // Initial fetch of published CMS content from Firestore for CMS-driven browser routes only
+  // (never during Node SSG and never on purely browser-local game/utility hubs)
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    const isLocalOnlyHub =
+      currentRoute === 'kids-games' ||
+      currentRoute.startsWith('kids-games/') ||
+      currentRoute === 'brain-games' ||
+      currentRoute.startsWith('brain-games/') ||
+      currentRoute === 'pdf-tools' ||
+      currentRoute === 'image-tools' ||
+      currentRoute === 'student-tools' ||
+      currentRoute === 'teacher-tools' ||
+      currentRoute === 'daily-learning' ||
+      currentRoute === 'free-resources';
+    if (isLocalOnlyHub) return;
     fetchPublishedCMSFromFirestore().catch((err) => {
       console.warn('Initial CMS fetch warning:', err);
     });
-  }, []);
+  }, [currentRoute]);
 
   // Sync savedSheets strictly to the active ownerScope key
   useEffect(() => {
@@ -626,12 +683,17 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
   // Sync route and query string on browser back/forward
   useEffect(() => {
     const handlePopState = () => {
-      setCurrentRoute(getInitialRoute());
+      const nextRoute = getInitialRoute();
+      if (isChildDirectedRoute(currentRoute) !== isChildDirectedRoute(nextRoute)) {
+        window.location.reload();
+        return;
+      }
+      setCurrentRoute(nextRoute);
       setRouteSearch(window.location.search);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  }, [currentRoute]);
 
   // Update Document Title, Meta tags, Structured JSON-LD, and GA4 SPA page_view on route change
   useEffect(() => {
@@ -726,10 +788,18 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       setAuthModal({ open: true, mode: 'signup' });
       return;
     }
-    setCurrentRoute(route);
-    setRouteSearch(searchPart);
     const targetPath = route === 'home' ? '/' : `/${route}`;
     const targetUrl = `${targetPath}${searchPart}`;
+    const leavingOrEnteringKids =
+      isChildDirectedRoute(currentRoute) !== isChildDirectedRoute(route);
+    if (leavingOrEnteringKids && typeof window !== 'undefined' && typeof window.location?.assign === 'function') {
+      if (`${window.location.pathname}${window.location.search}` !== targetUrl) {
+        window.location.assign(targetUrl);
+      }
+      return;
+    }
+    setCurrentRoute(route);
+    setRouteSearch(searchPart);
     if (`${window.location.pathname}${window.location.search}` !== targetUrl) {
       window.history.pushState(null, '', targetUrl);
     }
@@ -1632,6 +1702,70 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
               onStartPractice={handleStartPracticePreset}
               showToast={showToast}
             />
+          )}
+
+          {currentRoute === 'student-tools' && (
+            <StudentToolsHub onNavigate={handleNavigate} routeSearch={routeSearch} />
+          )}
+
+          {(currentRoute === 'kids-games' || currentRoute.startsWith('kids-games/')) && (
+            <KidsGamesHub
+              onNavigate={handleNavigate}
+              routeSearch={routeSearch}
+              initialGameId={
+                currentRoute === 'kids-games/addition'
+                  ? 'addition'
+                  : currentRoute === 'kids-games/multiplication'
+                  ? 'multiplication'
+                  : currentRoute === 'kids-games/alphabet-matching'
+                  ? 'alphabet'
+                  : currentRoute === 'kids-games/memory-matching'
+                  ? 'memory'
+                  : currentRoute === 'kids-games/english-spelling'
+                  ? 'spelling'
+                  : null
+              }
+            />
+          )}
+
+          {(currentRoute === 'brain-games' || currentRoute.startsWith('brain-games/')) && (
+            <BrainGamesHub
+              onNavigate={handleNavigate}
+              routeSearch={routeSearch}
+              initialGameId={
+                currentRoute === 'brain-games/sudoku'
+                  ? 'sudoku'
+                  : currentRoute === 'brain-games/memory-card'
+                  ? 'memory-card'
+                  : currentRoute === 'brain-games/number-series'
+                  ? 'number-series'
+                  : currentRoute === 'brain-games/sliding-puzzle'
+                  ? 'sliding-puzzle'
+                  : currentRoute === 'brain-games/word-scramble'
+                  ? 'word-scramble'
+                  : null
+              }
+            />
+          )}
+
+          {currentRoute === 'pdf-tools' && (
+            <PdfToolsHub onNavigate={handleNavigate} routeSearch={routeSearch} />
+          )}
+
+          {currentRoute === 'image-tools' && (
+            <ImageToolsHub onNavigate={handleNavigate} routeSearch={routeSearch} />
+          )}
+
+          {currentRoute === 'teacher-tools' && (
+            <TeacherToolsHub onNavigate={handleNavigate} routeSearch={routeSearch} />
+          )}
+
+          {currentRoute === 'daily-learning' && (
+            <DailyLearningHub onNavigate={handleNavigate} routeSearch={routeSearch} />
+          )}
+
+          {currentRoute === 'free-resources' && (
+            <FreeResourcesHub onNavigate={handleNavigate} />
           )}
           </Suspense>
 

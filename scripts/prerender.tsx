@@ -231,6 +231,15 @@ function injectSeoAndHtml(templateHtml: string, routeKey: string, appHtml: strin
 
   let html = templateHtml;
 
+  // Child privacy guarantee: completely strip GA4 loader & gtag code from emitted /kids-games HTML
+  const normalizedRouteKey = String(routeKey || '').replace(/^\/+|\/+$/g, '').toLowerCase();
+  if (normalizedRouteKey === 'kids-games' || normalizedRouteKey.startsWith('kids-games/')) {
+    html = html.replace(
+      /\s*<!--\s*Google tag \(gtag\.js\)[\s\S]*?-->\s*<script>[\s\S]*?<\/script>/gi,
+      ''
+    );
+  }
+
   // Sync <html lang="...">
   const targetLang = escapeHtmlAttr(seo.lang || 'en');
   html = html.replace(/<html\s+lang="[^"]*"/i, `<html lang="${targetLang}"`);

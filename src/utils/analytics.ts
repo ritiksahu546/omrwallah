@@ -36,7 +36,15 @@ export type OMRAnalyticsEvent =
   | 'mock_started'
   | 'mock_completed'
   | 'custom_test_created'
-  | 'homepage_interaction';
+  | 'homepage_interaction'
+  | 'tool_started'
+  | 'tool_completed'
+  | 'calculator_used'
+  | 'pdf_processed'
+  | 'image_processed'
+  | 'worksheet_generated'
+  | 'worksheet_downloaded'
+  | 'resource_downloaded';
 
 export interface OMRAnalyticsParams {
   exam_type?: string;
@@ -66,6 +74,10 @@ export interface OMRAnalyticsParams {
   // Phase 5 Homepage privacy-safe section interaction parameters
   section_name?: string;
   target_route?: string;
+  // Educational expansion privacy-safe category/name/status only (never file data/names/PII)
+  tool_category?: string;
+  tool_name?: string;
+  tool_status?: string;
   /** Internal-only deduplication key (NEVER transmitted to GA4) */
   attempt_id?: string;
 }
@@ -176,10 +188,37 @@ export function getAnalyticsConsent(): AnalyticsConsentStatus {
 }
 
 /**
- * Returns true only when analytics storage is consented and GA is not disabled.
+ * Identifies child-directed routes where behavioural analytics, ads, and
+ * identifying tracking must remain strictly disabled.
+ */
+export function isChildDirectedRoute(rawPath?: string): boolean {
+  const pathToCheck =
+    typeof rawPath === 'string'
+      ? rawPath
+      : typeof window !== 'undefined' && window.location
+      ? window.location.pathname
+      : '';
+  const cleaned = String(pathToCheck || '')
+    .split(/[?#]/)[0]
+    .trim()
+    .toLowerCase();
+  return (
+    cleaned === '/kids-games' ||
+    cleaned.startsWith('/kids-games/') ||
+    cleaned === 'kids-games' ||
+    cleaned.startsWith('kids-games/')
+  );
+}
+
+/**
+ * Returns true only when analytics storage is consented, current route is not
+ * child-directed, and GA is not disabled.
  */
 export function hasAnalyticsConsent(): boolean {
   if (typeof window === 'undefined') return false;
+  if (isChildDirectedRoute()) {
+    return false;
+  }
   if (!isProductionHost()) {
     return false;
   }
@@ -253,6 +292,9 @@ function sanitizeSafeLabel(value: string, maxLen: number): string | undefined {
  * (including initial load, since `send_page_view: false` is configured in index.html).
  */
 export function trackPageView(pagePath: string, pageTitle?: string): void {
+  if (isChildDirectedRoute(pagePath)) {
+    return;
+  }
   if (
     typeof window === 'undefined' ||
     typeof window.gtag !== 'function' ||
@@ -420,6 +462,18 @@ export function trackOMREvent(
   if (params.target_route) {
     const val = sanitizeSafeLabel(params.target_route, 80);
     if (val) safeParams.target_route = val;
+  }
+  if (params.tool_category) {
+    const val = sanitizeSafeLabel(params.tool_category, 40);
+    if (val) safeParams.tool_category = val;
+  }
+  if (params.tool_name) {
+    const val = sanitizeSafeLabel(params.tool_name, 60);
+    if (val) safeParams.tool_name = val;
+  }
+  if (params.tool_status) {
+    const val = sanitizeSafeLabel(params.tool_status, 30);
+    if (val) safeParams.tool_status = val;
   }
 
   // Strict permanent dedupe for completion and result-view events per attempt_id

@@ -1018,6 +1018,246 @@ export const HomePage: React.FC<HomePageProps> = ({
         </section>
 
         {/* ================================================================== */}
+        {/* 5B. EXPANDED FREE LEARNING, GAMES & PRODUCTIVITY HUBS              */}
+        {/* ================================================================== */}
+        <section className="ow-container" aria-labelledby="platform-expansion-heading">
+          <div className="ow-card p-6 sm:p-8 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div>
+                <div className="ow-kicker">Complete Free Educational Platform</div>
+                <h2
+                  id="platform-expansion-heading"
+                  className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1"
+                >
+                  Games, Calculators, PDF &amp; Teacher Tools
+                </h2>
+                <p className="text-sm text-slate-600 mt-1 max-w-2xl">
+                  64 extra browser-based tools, educational games, daily challenges, and printables
+                  — 100% free, zero uploads, and no login required.
+                </p>
+              </div>
+              <a
+                href="/free-resources"
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                    e.preventDefault();
+                    navigateWithTracking('free-resources', 'home_expansion_resources');
+                  }
+                }}
+                className="text-xs font-bold text-[#1E1B4B] hover:text-[#C2410C] inline-flex items-center gap-1 shrink-0"
+              >
+                Browse All Resources <ArrowRight className="w-3.5 h-3.5" />
+              </a>
+            </div>
+
+            {/* Compact Featured Kids & Brain Games Visual Row */}
+            <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="rounded-2xl border border-sky-200 bg-sky-50/45 p-4">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-slate-900">Featured Kids Games</h3>
+                    <p className="text-xs text-slate-600">Ad-free, no tracking, Hindi + English</p>
+                  </div>
+                  <a
+                    href="/kids-games"
+                    onClick={(e) => {
+                      if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                        e.preventDefault();
+                        navigateWithTracking('kids-games', 'home_featured_kids_all');
+                      }
+                    }}
+                    className="whitespace-nowrap text-xs font-bold text-sky-800 hover:underline"
+                  >
+                    View All 12
+                  </a>
+                </div>
+                <div className="grid grid-cols-3 gap-2.5">
+                  {[
+                    { title: 'Addition', img: '/images/games/kids-addition.webp', route: 'kids-games/addition', href: '/kids-games/addition' },
+                    { title: 'Alphabet', img: '/images/games/kids-alphabet-match.webp', route: 'kids-games/alphabet-matching', href: '/kids-games/alphabet-matching' },
+                    { title: 'Spelling', img: '/images/games/kids-spelling.webp', route: 'kids-games/english-spelling', href: '/kids-games/english-spelling' },
+                  ].map((g) => (
+                    <a
+                      key={g.route}
+                      href={g.href}
+                      onClick={(e) => {
+                        if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                          e.preventDefault();
+                          navigateWithTracking(g.route, `home_kids_${g.route}`);
+                        }
+                      }}
+                      className="group overflow-hidden rounded-xl border border-sky-100 bg-white transition-colors hover:border-sky-400"
+                    >
+                      <img
+                        src={g.img}
+                        alt={`${g.title} kids learning game`}
+                        loading="lazy"
+                        className="aspect-[4/3] w-full object-cover"
+                        referrerPolicy="no-referrer"
+                      />
+                      <span className="block truncate px-2 py-1.5 text-center text-xs font-bold text-slate-800">
+                        {g.title}
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-slate-900">Featured Brain Games</h3>
+                    <p className="text-xs text-slate-600">Unique-solution Sudoku &amp; logic puzzles</p>
+                  </div>
+                  <a
+                    href="/brain-games"
+                    onClick={(e) => {
+                      if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                        e.preventDefault();
+                        navigateWithTracking('brain-games', 'home_featured_brain_all');
+                      }
+                    }}
+                    className="whitespace-nowrap text-xs font-bold text-indigo-800 hover:underline"
+                  >
+                    View All 10
+                  </a>
+                </div>
+                <div className="grid grid-cols-3 gap-2.5">
+                  {[
+                    { title: 'Sudoku 9×9', img: '/images/games/brain-sudoku.webp', route: 'brain-games/sudoku', href: '/brain-games/sudoku' },
+                    { title: 'Memory Cards', img: '/images/games/brain-memory.webp', route: 'brain-games/memory-card', href: '/brain-games/memory-card' },
+                    { title: 'Number Series', img: '/images/games/brain-number-series.webp', route: 'brain-games/number-series', href: '/brain-games/number-series' },
+                  ].map((g) => (
+                    <a
+                      key={g.route}
+                      href={g.href}
+                      onClick={(e) => {
+                        if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                          e.preventDefault();
+                          navigateWithTracking(g.route, `home_brain_${g.route}`);
+                        }
+                      }}
+                      className="group overflow-hidden rounded-xl border border-indigo-100 bg-white transition-colors hover:border-indigo-400"
+                    >
+                      <img
+                        src={g.img}
+                        alt={`${g.title} brain puzzle`}
+                        loading="lazy"
+                        className="aspect-[4/3] w-full object-cover"
+                        referrerPolicy="no-referrer"
+                      />
+                      <span className="block truncate px-2 py-1.5 text-center text-xs font-bold text-slate-800">
+                        {g.title}
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                {
+                  title: 'Kids Learning Games',
+                  badge: '12 Games • Ad-Free',
+                  desc: 'Maths, alphabets, shapes, colours, memory, counting & spelling. Safe for kids with zero tracking.',
+                  route: 'kids-games',
+                  href: '/kids-games',
+                  tint: 'bg-orange-50/80 border-orange-200 hover:border-orange-400',
+                  badgeTint: 'text-orange-800',
+                },
+                {
+                  title: 'Brain Games',
+                  badge: '10 Puzzles',
+                  desc: 'Solvable Sudoku, memory cards, number series, mental maths, logic, word scramble & sliding puzzle.',
+                  route: 'brain-games',
+                  href: '/brain-games',
+                  tint: 'bg-purple-50/70 border-purple-200 hover:border-purple-400',
+                  badgeTint: 'text-purple-800',
+                },
+                {
+                  title: 'Student Tools',
+                  badge: '14 Tools',
+                  desc: 'Negative marking, CGPA, percentage, attendance, age, Pomodoro, timetable & scientific calculator.',
+                  route: 'student-tools',
+                  href: '/student-tools',
+                  tint: 'bg-emerald-50/70 border-emerald-200 hover:border-emerald-400',
+                  badgeTint: 'text-emerald-800',
+                },
+                {
+                  title: 'PDF Tools',
+                  badge: '7 Tools • Local',
+                  desc: 'Merge, split, rotate, reorder, delete pages, image to PDF & PDF to image privately in browser.',
+                  route: 'pdf-tools',
+                  href: '/pdf-tools',
+                  tint: 'bg-rose-50/70 border-rose-200 hover:border-rose-400',
+                  badgeTint: 'text-rose-800',
+                },
+                {
+                  title: 'Image Tools',
+                  badge: '8 Tools • Local',
+                  desc: 'Exam photo & signature resizer, KB compressor, cropper, JPG/PNG/WebP converter & DPI calculator.',
+                  route: 'image-tools',
+                  href: '/image-tools',
+                  tint: 'bg-teal-50/70 border-teal-200 hover:border-teal-400',
+                  badgeTint: 'text-teal-800',
+                },
+                {
+                  title: 'Teacher Tools',
+                  badge: '7 Tools • A4 PDF',
+                  desc: 'Printable worksheets, maths problem sets, MCQ papers, answer keys, marks stats & blank sheets.',
+                  route: 'teacher-tools',
+                  href: '/teacher-tools',
+                  tint: 'bg-indigo-50/70 border-indigo-200 hover:border-indigo-400',
+                  badgeTint: 'text-indigo-900',
+                },
+                {
+                  title: 'Daily Learning Hub',
+                  badge: '6 Daily Sets',
+                  desc: 'Daily maths, reasoning quiz, word of the day, vocabulary drill, GK quiz & brain puzzle.',
+                  route: 'daily-learning',
+                  href: '/daily-learning',
+                  tint: 'bg-sky-50/70 border-sky-200 hover:border-sky-400',
+                  badgeTint: 'text-sky-800',
+                },
+                {
+                  title: 'Free Resources',
+                  badge: 'Printables Library',
+                  desc: 'Searchable OMR PDFs, multiplication tables 1–20, weekly study planners & exam prep guides.',
+                  route: 'free-resources',
+                  href: '/free-resources',
+                  tint: 'bg-amber-50/70 border-amber-200 hover:border-amber-400',
+                  badgeTint: 'text-amber-900',
+                },
+              ].map((hub) => (
+                <a
+                  key={hub.route}
+                  href={hub.href}
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking(hub.route, `home_hub_${hub.route}`);
+                    }
+                  }}
+                  className={`p-4 rounded-2xl border transition-all flex flex-col justify-between gap-3 ${hub.tint}`}
+                >
+                  <div className="space-y-1.5">
+                    <span className={`text-[11px] font-bold uppercase tracking-wider ${hub.badgeTint}`}>
+                      {hub.badge}
+                    </span>
+                    <h3 className="text-base font-extrabold text-slate-900">{hub.title}</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">{hub.desc}</p>
+                  </div>
+                  <span className={`text-xs font-bold inline-flex items-center gap-1 ${hub.badgeTint}`}>
+                    Open <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ================================================================== */}
         {/* 6. LAZY BELOW-THE-FOLD: HOW IT WORKS, FEATURES, BENEFITS, PREVIEW  */}
         {/* ================================================================== */}
         <Suspense
