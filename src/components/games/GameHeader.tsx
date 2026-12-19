@@ -28,33 +28,33 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
 }) => {
   const isKids = variant === 'kids';
   const btnCls = isKids
-    ? 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-2xl border border-sky-200 bg-white px-3 text-sm font-semibold text-slate-800 transition-colors hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500'
-    : 'inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500';
+    ? 'inline-flex min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl border border-sky-200 bg-white px-2 sm:px-3 text-sm font-semibold text-slate-800 transition-colors hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500'
+    : 'inline-flex min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2 sm:px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500';
 
   return (
     <div
-      className={`flex flex-wrap items-center justify-between gap-3 border-b pb-4 ${
+      className={`flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2 border-b pb-1.5 sm:pb-4 ${
         isKids ? 'border-sky-100' : 'border-slate-200'
       }`}
     >
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3">
         <button type="button" onClick={onBack} className={btnCls} aria-label={backLabel}>
           <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="hidden whitespace-nowrap sm:inline">{backLabel}</span>
         </button>
         <div className="min-w-0">
-          <h1 className="truncate font-display text-xl font-bold text-slate-900 sm:text-2xl">
+          <h1 className="truncate font-display text-base font-bold text-slate-900 sm:text-2xl leading-tight tracking-normal">
             {title}
           </h1>
           {subtitle && (
-            <p className="truncate text-xs font-medium text-slate-600 sm:text-sm" lang="hi">
+            <p className="hidden truncate text-xs font-medium text-slate-600 sm:block sm:text-sm" lang="hi">
               {subtitle}
             </p>
           )}
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         {rightSlot}
         {typeof soundEnabled === 'boolean' && onToggleSound && (
           <button

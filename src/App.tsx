@@ -1305,8 +1305,21 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
 
           <Suspense
             fallback={
-              <div className="min-h-screen flex-1 flex items-center justify-center p-12 text-xs font-bold text-slate-500">
-                Loading page...
+              <div
+                aria-busy="true"
+                aria-label="Loading page content"
+                className="min-h-[60vh] flex-1 ow-container py-6 sm:py-10 space-y-6 animate-pulse"
+              >
+                <div className="space-y-3 max-w-xl">
+                  <div className="h-4 w-28 rounded-md bg-slate-200" />
+                  <div className="h-8 w-3/4 rounded-lg bg-slate-200" />
+                  <div className="h-4 w-full rounded-md bg-slate-100" />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div className="h-32 rounded-2xl border border-slate-200 bg-white" />
+                  <div className="h-32 rounded-2xl border border-slate-200 bg-white" />
+                  <div className="h-32 rounded-2xl border border-slate-200 bg-white hidden lg:block" />
+                </div>
               </div>
             }
           >
@@ -1816,8 +1829,18 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
             </div>
           )}
 
-          {/* Non-blocking App Install Banner (in-flow below content, never overlays previews or questions) */}
-          {(!practiceZenMode || currentRoute !== 'practice') && (
+          {/* Non-blocking App Install Banner (hidden during games, practice, tests, PYQ/CBT/mock attempts) */}
+          {!(
+            currentRoute === 'practice' ||
+            currentRoute === 'kids-games' ||
+            currentRoute === 'brain-games' ||
+            currentRoute === 'daily-learning' ||
+            currentRoute.startsWith('kids-games') ||
+            currentRoute.startsWith('brain-games') ||
+            currentRoute === 'pyq/local-practice' ||
+            currentRoute.endsWith('/practice') ||
+            currentRoute.endsWith('/attempt')
+          ) && (
             <PWAInstallButton
               variant="banner"
               onBannerVisibilityChange={setPwaBannerVisible}
@@ -1855,6 +1878,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
         <MobileBottomNav
           currentRoute={currentRoute}
           onNavigate={handleNavigate}
+          onOpenAuth={(mode) => setAuthModal({ open: true, mode })}
         />
       )}
     </div>

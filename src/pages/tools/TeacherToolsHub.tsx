@@ -138,6 +138,24 @@ export const TeacherToolsHub: React.FC<TeacherToolsHubProps> = ({ onNavigate, ro
   })();
 
   const [activeTool, setActiveTool] = useState<TeacherToolId>(initialTool);
+  const workspaceRef = React.useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const param = new URLSearchParams(routeSearch || '').get('tool');
+    if (param && TEACHER_TOOLS_LIST.some((x) => x.id === param)) {
+      setActiveTool(param as TeacherToolId);
+    }
+  }, [routeSearch]);
+
+  const selectTool = (id: TeacherToolId) => {
+    setActiveTool(id);
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', `/teacher-tools?tool=${id}`);
+    }
+    requestAnimationFrame(() => {
+      workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
   const [schoolName, setSchoolName] = useState('Model Public School');
   const [examTitle, setExamTitle] = useState('Unit Practice Worksheet');
   const [subject, setSubject] = useState('Mathematics');
@@ -286,7 +304,7 @@ export const TeacherToolsHub: React.FC<TeacherToolsHubProps> = ({ onNavigate, ro
       h1="Free Teacher Tools — Printable Worksheets, MCQ Papers & Answer Keys"
       subtitle="Create classroom-ready A4 worksheets, auto-generated mathematics practice sets, MCQ question papers, answer keys, marks statistics, and blank ruled/grid sheets — 100% free in your browser."
       instructions={[
-        'Choose one of the 7 classroom utilities from the selector strip below.',
+        'Choose one of the 7 classroom utilities from the selector strip above.',
         'Customize your school heading, subject, class, questions, or layout settings.',
         'Review the live A4 preview panel right on the page.',
         'Download a crisp A4 PDF or print directly from your browser.',
@@ -316,7 +334,8 @@ export const TeacherToolsHub: React.FC<TeacherToolsHubProps> = ({ onNavigate, ro
               <button
                 key={tool.id}
                 type="button"
-                onClick={() => setActiveTool(tool.id as TeacherToolId)}
+                aria-pressed={active}
+                onClick={() => selectTool(tool.id as TeacherToolId)}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-1.5 min-h-[72px] ${
                   active
                     ? 'bg-indigo-900 text-white border-indigo-900 shadow-sm'
@@ -331,7 +350,7 @@ export const TeacherToolsHub: React.FC<TeacherToolsHubProps> = ({ onNavigate, ro
         </div>
 
         {/* Workspace */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div ref={workspaceRef} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start scroll-mt-20">
           {/* Controls */}
           <div className="lg:col-span-5 ow-card p-5 space-y-4">
             <div className="border-b border-slate-200 pb-3">
@@ -341,47 +360,65 @@ export const TeacherToolsHub: React.FC<TeacherToolsHubProps> = ({ onNavigate, ro
 
             {activeTool !== 'marks-calc' && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <input
-                  type="text"
-                  value={schoolName}
-                  onChange={(e) => setSchoolName(e.target.value)}
-                  placeholder="School / Institute Name"
-                  className="px-3 py-2 rounded-lg border border-slate-300 text-sm sm:col-span-2"
-                />
-                <input
-                  type="text"
-                  value={examTitle}
-                  onChange={(e) => setExamTitle(e.target.value)}
-                  placeholder="Worksheet / Paper Title"
-                  className="px-3 py-2 rounded-lg border border-slate-300 text-sm sm:col-span-2"
-                />
-                <input
-                  type="text"
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  placeholder="Subject"
-                  className="px-3 py-2 rounded-lg border border-slate-300 text-sm"
-                />
-                <input
-                  type="text"
-                  value={className}
-                  onChange={(e) => setClassName(e.target.value)}
-                  placeholder="Class"
-                  className="px-3 py-2 rounded-lg border border-slate-300 text-sm"
-                />
-                <input
-                  type="date"
-                  value={examDate}
-                  onChange={(e) => setExamDate(e.target.value)}
-                  className="px-3 py-2 rounded-lg border border-slate-300 text-sm"
-                />
-                <input
-                  type="text"
-                  value={totalMarks}
-                  onChange={(e) => setTotalMarks(e.target.value)}
-                  placeholder="Total Marks"
-                  className="px-3 py-2 rounded-lg border border-slate-300 text-sm"
-                />
+                <label className="text-xs font-bold text-slate-700 sm:col-span-2">
+                  School / Institute Name
+                  <input
+                    type="text"
+                    value={schoolName}
+                    onChange={(e) => setSchoolName(e.target.value)}
+                    placeholder="School / Institute Name"
+                    className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-normal"
+                  />
+                </label>
+                <label className="text-xs font-bold text-slate-700 sm:col-span-2">
+                  Worksheet / Paper Title
+                  <input
+                    type="text"
+                    value={examTitle}
+                    onChange={(e) => setExamTitle(e.target.value)}
+                    placeholder="Worksheet / Paper Title"
+                    className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-normal"
+                  />
+                </label>
+                <label className="text-xs font-bold text-slate-700">
+                  Subject
+                  <input
+                    type="text"
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    placeholder="Subject"
+                    className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-normal"
+                  />
+                </label>
+                <label className="text-xs font-bold text-slate-700">
+                  Class
+                  <input
+                    type="text"
+                    value={className}
+                    onChange={(e) => setClassName(e.target.value)}
+                    placeholder="Class"
+                    className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-normal"
+                  />
+                </label>
+                <label className="text-xs font-bold text-slate-700">
+                  Exam Date
+                  <input
+                    type="date"
+                    value={examDate}
+                    onChange={(e) => setExamDate(e.target.value)}
+                    className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-normal"
+                  />
+                </label>
+                <label className="text-xs font-bold text-slate-700">
+                  Total Marks
+                  <input
+                    type="text"
+                    value={totalMarks}
+                    onChange={(e) => setTotalMarks(e.target.value)}
+                    placeholder="Total Marks"
+                    className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-normal"
+                  />
+                </label>
               </div>
             )}
 
@@ -422,34 +459,40 @@ export const TeacherToolsHub: React.FC<TeacherToolsHubProps> = ({ onNavigate, ro
             {activeTool === 'math-worksheet' && (
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
-                  <select
-                    value={mathOp}
-                    onChange={(e) => {
-                      const op = e.target.value as typeof mathOp;
-                      setMathOp(op);
-                      setMathProblems(generateMathProblems(op, mathCount, mathDiff));
-                    }}
-                    className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                  >
-                    <option value="mixed">Mixed (+ − × ÷)</option>
-                    <option value="add">Addition</option>
-                    <option value="sub">Subtraction</option>
-                    <option value="mul">Multiplication</option>
-                    <option value="div">Division</option>
-                  </select>
-                  <select
-                    value={mathDiff}
-                    onChange={(e) => {
-                      const d = e.target.value as typeof mathDiff;
-                      setMathDiff(d);
-                      setMathProblems(generateMathProblems(mathOp, mathCount, d));
-                    }}
-                    className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                  >
-                    <option value="easy">Easy</option>
-                    <option value="medium">Medium</option>
-                    <option value="hard">Hard</option>
-                  </select>
+                  <label className="text-xs font-bold text-slate-700">
+                    Operation
+                    <select
+                      value={mathOp}
+                      onChange={(e) => {
+                        const op = e.target.value as typeof mathOp;
+                        setMathOp(op);
+                        setMathProblems(generateMathProblems(op, mathCount, mathDiff));
+                      }}
+                      className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-normal"
+                    >
+                      <option value="mixed">Mixed (+ − × ÷)</option>
+                      <option value="add">Addition</option>
+                      <option value="sub">Subtraction</option>
+                      <option value="mul">Multiplication</option>
+                      <option value="div">Division</option>
+                    </select>
+                  </label>
+                  <label className="text-xs font-bold text-slate-700">
+                    Difficulty
+                    <select
+                      value={mathDiff}
+                      onChange={(e) => {
+                        const d = e.target.value as typeof mathDiff;
+                        setMathDiff(d);
+                        setMathProblems(generateMathProblems(mathOp, mathCount, d));
+                      }}
+                      className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-normal"
+                    >
+                      <option value="easy">Easy</option>
+                      <option value="medium">Medium</option>
+                      <option value="hard">Hard</option>
+                    </select>
+                  </label>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <label className="text-xs font-bold text-slate-700">
@@ -467,14 +510,17 @@ export const TeacherToolsHub: React.FC<TeacherToolsHubProps> = ({ onNavigate, ro
                       className="w-full accent-indigo-900"
                     />
                   </label>
-                  <select
-                    value={mathCols}
-                    onChange={(e) => setMathCols(Number(e.target.value) as 2 | 3)}
-                    className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                  >
-                    <option value={2}>2 Columns</option>
-                    <option value={3}>3 Columns</option>
-                  </select>
+                  <label className="text-xs font-bold text-slate-700">
+                    Columns
+                    <select
+                      value={mathCols}
+                      onChange={(e) => setMathCols(Number(e.target.value) as 2 | 3)}
+                      className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-normal"
+                    >
+                      <option value={2}>2 Columns</option>
+                      <option value={3}>3 Columns</option>
+                    </select>
+                  </label>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
@@ -675,42 +721,49 @@ export const TeacherToolsHub: React.FC<TeacherToolsHubProps> = ({ onNavigate, ro
             {activeTool === 'question-numbering' && (
               <div className="space-y-2.5">
                 {sections.map((sec, idx) => (
-                  <div key={idx} className="p-3 rounded-lg bg-slate-50 border border-slate-200 grid grid-cols-12 gap-2 items-center">
-                    <input
-                      type="text"
-                      value={sec.name}
-                      onChange={(e) =>
-                        setSections((prev) =>
-                          prev.map((s, i) => (i === idx ? { ...s, name: e.target.value } : s))
-                        )
-                      }
-                      className="col-span-6 px-2 py-1.5 rounded border border-slate-300 bg-white text-xs"
-                    />
-                    <input
-                      type="number"
-                      min={1}
-                      max={60}
-                      value={sec.count}
-                      onChange={(e) =>
-                        setSections((prev) =>
-                          prev.map((s, i) => (i === idx ? { ...s, count: Math.max(1, Number(e.target.value) || 1) } : s))
-                        )
-                      }
-                      className="col-span-3 px-2 py-1.5 rounded border border-slate-300 bg-white text-xs"
-                      title="Question count"
-                    />
-                    <input
-                      type="number"
-                      min={1}
-                      value={sec.marksEach}
-                      onChange={(e) =>
-                        setSections((prev) =>
-                          prev.map((s, i) => (i === idx ? { ...s, marksEach: Math.max(1, Number(e.target.value) || 1) } : s))
-                        )
-                      }
-                      className="col-span-3 px-2 py-1.5 rounded border border-slate-300 bg-white text-xs"
-                      title="Marks each"
-                    />
+                  <div key={idx} className="p-3 rounded-lg bg-slate-50 border border-slate-200 grid grid-cols-12 gap-2 items-end">
+                    <label className="col-span-6 text-[11px] font-bold text-slate-600">
+                      Section Name
+                      <input
+                        type="text"
+                        value={sec.name}
+                        onChange={(e) =>
+                          setSections((prev) =>
+                            prev.map((s, i) => (i === idx ? { ...s, name: e.target.value } : s))
+                          )
+                        }
+                        className="mt-1 w-full px-2 py-1.5 rounded border border-slate-300 bg-white text-xs font-normal"
+                      />
+                    </label>
+                    <label className="col-span-3 text-[11px] font-bold text-slate-600">
+                      Questions
+                      <input
+                        type="number"
+                        min={1}
+                        max={60}
+                        value={sec.count}
+                        onChange={(e) =>
+                          setSections((prev) =>
+                            prev.map((s, i) => (i === idx ? { ...s, count: Math.max(1, Number(e.target.value) || 1) } : s))
+                          )
+                        }
+                        className="mt-1 w-full px-2 py-1.5 rounded border border-slate-300 bg-white text-xs font-normal"
+                      />
+                    </label>
+                    <label className="col-span-3 text-[11px] font-bold text-slate-600">
+                      Marks Each
+                      <input
+                        type="number"
+                        min={1}
+                        value={sec.marksEach}
+                        onChange={(e) =>
+                          setSections((prev) =>
+                            prev.map((s, i) => (i === idx ? { ...s, marksEach: Math.max(1, Number(e.target.value) || 1) } : s))
+                          )
+                        }
+                        className="mt-1 w-full px-2 py-1.5 rounded border border-slate-300 bg-white text-xs font-normal"
+                      />
+                    </label>
                   </div>
                 ))}
                 <button

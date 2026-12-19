@@ -138,6 +138,14 @@ export const ImageToolsHub: React.FC<ImageToolsHubProps> = ({ onNavigate, routeS
   const [calcW, setCalcW] = useState(3.5);
   const [calcH, setCalcH] = useState(4.5);
   const [calcDpi, setCalcDpi] = useState(300);
+  const workspaceRef = React.useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const param = new URLSearchParams(routeSearch || '').get('tool');
+    if (param && IMAGE_TOOLS_LIST.some((t) => t.id === param)) {
+      setActiveTool(param as ImageToolId);
+    }
+  }, [routeSearch]);
 
   const clearObjectUrls = useCallback((l: LoadedImageInfo | null, r: ProcessedImageResult | null) => {
     safeRevokeUrl(l?.url);
@@ -166,6 +174,12 @@ export const ImageToolsHub: React.FC<ImageToolsHubProps> = ({ onNavigate, routeS
     });
     setError(null);
     setActiveTool(next);
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', `/image-tools?tool=${next}`);
+    }
+    requestAnimationFrame(() => {
+      workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     if (next === 'photo-resizer') {
       setWidth(350);
       setHeight(450);
@@ -364,7 +378,7 @@ export const ImageToolsHub: React.FC<ImageToolsHubProps> = ({ onNavigate, routeS
       h1="Free Exam Photo, Signature & Image Tools"
       subtitle="Resize exam photos, clean signatures, compress images to a target KB, crop aspect ratios, and convert JPG, PNG, and WebP privately inside your browser."
       instructions={[
-        'Select one of the 8 image tools from the category bar below.',
+        'Select one of the 8 image tools from the category bar above.',
         'Upload your photo or signature (JPG, PNG, or WebP up to 15 MB).',
         'Verify your exam notification requirements and adjust width, height, format, or target KB.',
         'Compare the before/after dimensions and file size, then download immediately.',
@@ -398,6 +412,7 @@ export const ImageToolsHub: React.FC<ImageToolsHubProps> = ({ onNavigate, routeS
               <button
                 key={tool.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => switchTool(tool.id as ImageToolId)}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-1.5 min-h-[72px] ${
                   active
@@ -413,7 +428,7 @@ export const ImageToolsHub: React.FC<ImageToolsHubProps> = ({ onNavigate, routeS
         </div>
 
         {/* Workspace Card */}
-        <div className="ow-card p-5 sm:p-7 space-y-5">
+        <div ref={workspaceRef} className="ow-card p-5 sm:p-7 space-y-5 scroll-mt-20">
           <div className="border-b border-slate-200 pb-4">
             <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">{activeMeta.title}</h2>
             <p className="text-xs sm:text-sm text-slate-600 mt-0.5">{activeMeta.shortDesc}</p>
@@ -598,7 +613,12 @@ export const ImageToolsHub: React.FC<ImageToolsHubProps> = ({ onNavigate, routeS
                 )}
 
                 {activeTool === 'cropper' && (
-                  <div className="col-span-full space-y-3">
+                  <div className={`col-span-full space-y-3 ${!loaded ? 'opacity-60' : ''}`}>
+                    {!loaded && (
+                      <p className="text-xs font-semibold text-slate-500">
+                        Upload an image first to enable aspect presets and crop sliders.
+                      </p>
+                    )}
                     <div className="flex flex-wrap gap-2">
                       {[
                         ['1:1', 1, 1],
@@ -610,8 +630,9 @@ export const ImageToolsHub: React.FC<ImageToolsHubProps> = ({ onNavigate, routeS
                         <button
                           key={String(label)}
                           type="button"
+                          disabled={!loaded}
                           onClick={() => applyAspectCrop(Number(rw), Number(rh))}
-                          className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-teal-400 text-xs font-bold cursor-pointer"
+                          className="min-h-[44px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-teal-400 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed text-xs font-bold cursor-pointer"
                         >
                           {label}
                         </button>
@@ -622,44 +643,48 @@ export const ImageToolsHub: React.FC<ImageToolsHubProps> = ({ onNavigate, routeS
                         X Offset ({cropX}%)
                         <input
                           type="range"
+                          disabled={!loaded}
                           min={0}
                           max={Math.max(0, 100 - cropW)}
                           value={cropX}
                           onChange={(e) => setCropX(Number(e.target.value))}
-                          className="w-full accent-teal-700"
+                          className="w-full accent-teal-700 disabled:cursor-not-allowed"
                         />
                       </label>
                       <label>
                         Y Offset ({cropY}%)
                         <input
                           type="range"
+                          disabled={!loaded}
                           min={0}
                           max={Math.max(0, 100 - cropH)}
                           value={cropY}
                           onChange={(e) => setCropY(Number(e.target.value))}
-                          className="w-full accent-teal-700"
+                          className="w-full accent-teal-700 disabled:cursor-not-allowed"
                         />
                       </label>
                       <label>
                         Width ({cropW}%)
                         <input
                           type="range"
+                          disabled={!loaded}
                           min={10}
                           max={100 - cropX}
                           value={cropW}
                           onChange={(e) => setCropW(Number(e.target.value))}
-                          className="w-full accent-teal-700"
+                          className="w-full accent-teal-700 disabled:cursor-not-allowed"
                         />
                       </label>
                       <label>
                         Height ({cropH}%)
                         <input
                           type="range"
+                          disabled={!loaded}
                           min={10}
                           max={100 - cropY}
                           value={cropH}
                           onChange={(e) => setCropH(Number(e.target.value))}
-                          className="w-full accent-teal-700"
+                          className="w-full accent-teal-700 disabled:cursor-not-allowed"
                         />
                       </label>
                     </div>

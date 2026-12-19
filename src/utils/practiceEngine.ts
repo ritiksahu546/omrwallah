@@ -20,7 +20,14 @@ export const MARKING_SCHEMES: MarkingSchemeOption[] = [
     wrong: -(2 / 3),
     wrongFractionOfCorrect: 1 / 3,
   },
-  { id: 'plus1-minus025', label: '+1 / -0.25 (Railway, Banking)', correct: 1, wrong: -0.25 },
+  {
+    id: 'railway-rrb-one-third',
+    label: '+1 / -1/3 (Railway / RRB)',
+    correct: 1,
+    wrong: -(1 / 3),
+    wrongFractionOfCorrect: 1 / 3,
+  },
+  { id: 'plus1-minus025-banking', label: '+1 / -0.25 (Banking)', correct: 1, wrong: -0.25 },
   { id: 'plus1-zero', label: '+1 / 0 (CTET, TET, No Negative)', correct: 1, wrong: 0 },
 ];
 

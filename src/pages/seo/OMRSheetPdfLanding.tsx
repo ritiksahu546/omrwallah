@@ -191,6 +191,30 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
             page.
           </p>
 
+          {/* Quick Size Shortcuts (50 / 100 / 150 / 200 Questions) */}
+          <div className="flex flex-wrap justify-center gap-2 pt-2">
+            {[
+              { q: 50, href: '/pdfs/omr-sheet-50-questions.pdf', file: 'omr-sheet-50-questions.pdf' },
+              { q: 100, href: '/pdfs/omr-sheet-100-questions.pdf', file: 'omr-sheet-100-questions.pdf' },
+              { q: 150, href: '/pdfs/omr-sheet-150-questions.pdf', file: 'omr-sheet-150-questions.pdf' },
+              { q: 200, href: '/pdfs/omr-sheet-200-questions.pdf', file: 'omr-sheet-200-questions.pdf' },
+            ].map((s) => (
+              <a
+                key={s.q}
+                href={s.href}
+                download={s.file}
+                onClick={() => {
+                  const found = BLANK_STATIC_OMR_PDFS.find((x) => x.questions === s.q);
+                  if (found) handleStaticDownloadClick(found, 'omr-sheet-pdf-hero-shortcut');
+                }}
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 rounded-xl text-xs font-bold text-[#1E1B4B] transition tabular-nums shadow-2xs"
+              >
+                <Download className="w-3.5 h-3.5 text-[#C2410C]" />
+                <span>{`${s.q}Q PDF`}</span>
+              </a>
+            ))}
+          </div>
+
           <div className="flex flex-wrap justify-center items-center gap-x-5 gap-y-2 text-xs font-semibold text-slate-600 pt-1">
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-[#1E1B4B]" />

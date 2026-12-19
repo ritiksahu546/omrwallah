@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Play,
   RotateCcw,
@@ -11,6 +11,7 @@ import {
   ArrowLeft,
   Grid2x2,
 } from 'lucide-react';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 export interface GameSettingsProps {
   open: boolean;
@@ -39,6 +40,8 @@ export const GameSettings: React.FC<GameSettingsProps> = ({
   onLanguageChange,
   variant = 'kids',
 }) => {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(open, onClose, panelRef);
   if (!open) return null;
   const isKids = variant === 'kids';
 
@@ -51,7 +54,9 @@ export const GameSettings: React.FC<GameSettingsProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl"
+        ref={panelRef}
+        tabIndex={-1}
+        className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -192,6 +197,8 @@ export const PauseModal: React.FC<PauseModalProps> = ({
   onExit,
   variant = 'kids',
 }) => {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(open, onResume, panelRef);
   if (!open) return null;
   const isKids = variant === 'kids';
 
@@ -201,8 +208,14 @@ export const PauseModal: React.FC<PauseModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Game Paused"
+      onClick={onResume}
     >
-      <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-xl">
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-xl focus:outline-none"
+      >
         <h2 className="font-display text-2xl font-bold text-slate-900">Paused</h2>
         <p className="mt-1 text-sm text-slate-600">{gameTitle}</p>
         <div className="mt-6 flex flex-col gap-2.5">

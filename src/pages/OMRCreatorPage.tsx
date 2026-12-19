@@ -17,6 +17,8 @@ import {
   RotateCcw,
   Check,
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { OMRConfig } from '../types/omr';
 import { DEFAULT_OMR_CONFIG, getTodayFormattedDate } from '../data/templates';
@@ -60,6 +62,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
   });
   const [activeTab, setActiveTab] = useState<'basic' | 'fields' | 'design' | 'page' | 'header' | 'instructions' | 'advanced'>('basic');
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const tabScrollRef = useRef<HTMLDivElement>(null);
 
   // Calculate exact scale required to fit width or full page without horizontal overflow
   const calculateFitScale = useCallback((mode: 'width' | 'page' = 'width') => {
@@ -263,10 +266,10 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
           <button
             type="button"
             onClick={() => setMobilePreviewOpen(!mobilePreviewOpen)}
-            className="lg:hidden px-2.5 py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg flex items-center gap-1 shrink-0 cursor-pointer whitespace-nowrap"
+            className="lg:hidden min-h-[40px] px-3 py-1.5 text-xs font-extrabold bg-indigo-50 hover:bg-indigo-100 text-[#1E1B4B] border border-indigo-200 rounded-lg flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
           >
             <Eye className="w-3.5 h-3.5 text-[#1E1B4B]" />
-            <span>{mobilePreviewOpen ? 'Editor' : 'Preview'}</span>
+            <span>{mobilePreviewOpen ? 'Settings' : 'Preview'}</span>
           </button>
 
           {/* Templates Link */}
@@ -339,22 +342,53 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
             mobilePreviewOpen ? 'hidden lg:flex' : 'flex'
           }`}
         >
-          {/* Tabs Navigation Header */}
-          <div className="flex items-center overflow-x-auto border-b border-slate-200 bg-slate-50/80 p-1.5 gap-1 scrollbar-none overscroll-x-contain touch-pan-x">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
-                  activeTab === tab.id
-                    ? 'bg-white text-[#1E1B4B] shadow-xs border border-indigo-200/80 font-black'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                }`}
+          {/* Tabs Navigation Header with visible scroll arrows & fade affordance */}
+          <div className="relative flex items-center border-b border-slate-200 bg-slate-50/90">
+            <button
+              type="button"
+              aria-label="Scroll settings tabs left"
+              onClick={() => tabScrollRef.current?.scrollBy({ left: -140, behavior: 'smooth' })}
+              className="lg:hidden shrink-0 w-9 h-10 flex items-center justify-center text-slate-500 hover:text-[#1E1B4B] hover:bg-white border-r border-slate-200 cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <div className="relative flex-1 min-w-0">
+              <div
+                ref={tabScrollRef}
+                role="tablist"
+                aria-label="OMR sheet settings sections"
+                className="flex items-center overflow-x-auto p-1.5 pr-6 gap-1 scrollbar-none overscroll-x-contain touch-pan-x"
               >
-                {tab.label}
-              </button>
-            ))}
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === tab.id}
+                    onClick={() => setActiveTab(tab.id as any)}
+                    className={`min-h-[38px] px-3 py-1.5 text-xs font-bold rounded-lg whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                      activeTab === tab.id
+                        ? 'bg-white text-[#1E1B4B] shadow-xs border border-indigo-200/80 font-black'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-slate-50 to-transparent"
+              />
+            </div>
+            <button
+              type="button"
+              aria-label="Scroll settings tabs right"
+              onClick={() => tabScrollRef.current?.scrollBy({ left: 140, behavior: 'smooth' })}
+              className="lg:hidden shrink-0 w-9 h-10 flex items-center justify-center text-slate-500 hover:text-[#1E1B4B] hover:bg-white border-l border-slate-200 cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
           </div>
 
           {/* Active Sub-tab Content Area */}
@@ -405,11 +439,12 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
             <div className="flex items-center gap-1 bg-slate-100 rounded-lg p-0.5 sm:p-1 border border-slate-300 shrink-0">
               <button
                 type="button"
+                aria-label="Zoom out preview"
                 onClick={() => setZoomLevel((prev) => Math.max(0.2, Number((prev - 0.05).toFixed(2))))}
-                className="p-1 hover:bg-white rounded text-slate-700 cursor-pointer"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center hover:bg-white rounded text-slate-700 cursor-pointer"
                 title="Zoom Out"
               >
-                <ZoomOut className="w-3.5 h-3.5" />
+                <ZoomOut className="w-4 h-4" />
               </button>
 
               <span className="px-1.5 font-mono font-bold text-[11px] min-w-[38px] text-center">
@@ -418,11 +453,12 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
 
               <button
                 type="button"
+                aria-label="Zoom in preview"
                 onClick={() => setZoomLevel((prev) => Math.min(1.5, Number((prev + 0.05).toFixed(2))))}
-                className="p-1 hover:bg-white rounded text-slate-700 cursor-pointer"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center hover:bg-white rounded text-slate-700 cursor-pointer"
                 title="Zoom In"
               >
-                <ZoomIn className="w-3.5 h-3.5" />
+                <ZoomIn className="w-4 h-4" />
               </button>
 
               <button

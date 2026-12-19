@@ -117,12 +117,12 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-20">
+    <div className="min-h-screen bg-[#F8FAFC] pb-24">
       {/* Header Band */}
       <section className="bg-white border-b border-slate-200/90">
-        <div className="ow-container py-9 sm:py-12">
+        <div className="ow-container py-3 sm:py-7">
           {/* Breadcrumbs */}
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-500 mb-4">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-500 mb-1 sm:mb-2.5">
             <button
               type="button"
               onClick={() => onNavigate('home')}
@@ -148,49 +148,21 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
             )}
           </nav>
 
-          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
-            <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-2 ow-kicker mb-2">
-                <BookOpen className="w-4 h-4" />
-                <span>100% Free Student Practice</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight">
-                {activeExam
-                  ? `${activeExam.name} OMR Practice Papers & PYQ Library`
-                  : 'OMR PYQ Library & Split-View Exam Practice'}
-              </h1>
-              <p className="text-sm sm:text-base text-slate-600 mt-3 leading-relaxed">
-                {activeExam
-                  ? `${activeExam.englishName} — Practice published question papers side by side with a timed Digital OMR bubble sheet, instant scoring, and downloadable Result PDF. Every student feature is completely free.`
-                  : 'Read question paper PDFs side by side with a realistic Digital OMR sheet, automatic exam timer, section-wise scorecards, and PDF result downloads — completely free for every student.'}
-              </p>
+          <div className="max-w-3xl">
+            <div className="hidden sm:inline-flex items-center gap-2 ow-kicker mb-1.5">
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>100% Free Student Practice</span>
             </div>
-
-            {/* Local PDF CTA */}
-            <div className="bg-indigo-50/75 border border-indigo-200/90 rounded-2xl p-4 sm:p-5 lg:max-w-sm shrink-0">
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[#1E1B4B] text-white flex items-center justify-center shrink-0">
-                  <FolderUp className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-sm font-bold text-slate-900">
-                    Have Your Own Question Paper PDF?
-                  </div>
-                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                    Open any local PDF directly in your browser alongside a timed Digital OMR sheet.
-                    Never uploaded to any server.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('pyq/local-practice')}
-                    className="mt-3 px-3.5 py-2 ow-btn-brand text-xs"
-                  >
-                    Open Local PDF Practice
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            </div>
+            <h1 className="text-lg sm:text-3xl font-extrabold text-slate-900 tracking-normal leading-tight">
+              {activeExam
+                ? `${activeExam.name} OMR Practice Papers & PYQ Library`
+                : 'OMR PYQ Library & Split-View Exam Practice'}
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-600 mt-1 sm:mt-1.5 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
+              {activeExam
+                ? `${activeExam.englishName} — Practice published question papers side by side with a timed Digital OMR bubble sheet, instant scoring, and downloadable Result PDF.`
+                : 'Read question paper PDFs side by side with a realistic Digital OMR sheet, exam timer, section-wise scorecards, and PDF result downloads — 100% free.'}
+            </p>
           </div>
 
           {/* Exam Pattern Strip when viewing a specific exam hub */}
@@ -220,40 +192,26 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
               </div>
             </div>
           )}
-          <div className="mt-6 p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
-            <span>
-              <strong className="text-slate-900">Independent Educational Platform:</strong> Not
-              affiliated with CBSE, NTA, SSC, UPSC, or any exam authority. Third-party papers are
-              published only with documented authorization or as official-source reference links.
-            </span>
-            <button
-              type="button"
-              onClick={() => onNavigate('copyright-policy')}
-              className="text-[#1E1B4B] font-bold hover:text-[#C2410C] hover:underline shrink-0 cursor-pointer"
-            >
-              Copyright &amp; Content Removal Policy →
-            </button>
-          </div>
         </div>
       </section>
 
       {/* Main Content */}
-      <div className="ow-container pt-8 space-y-7">
-        {/* Search & Filter Bar */}
-        <div className="ow-card p-4 sm:p-5 flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
+      <div className="ow-container pt-2.5 sm:pt-5 space-y-3 sm:space-y-5">
+        {/* Sticky Search & Filter Bar */}
+        <div className="ow-card p-2 sm:p-4 flex flex-col lg:flex-row gap-2 lg:items-center lg:justify-between sticky top-16 z-20 bg-white/95 backdrop-blur-sm shadow-sm">
           <div className="relative flex-1 max-w-lg">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => handleFilterChange(() => setSearch(e.target.value))}
-              placeholder="Search papers by exam, title, year, or paper code..."
-              className="w-full pl-10 pr-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-[#1E1B4B]"
+              placeholder="Search exam, title, year, or code..."
+              className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-[#1E1B4B]"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 mr-1">
+          <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
+            <span className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-slate-500 mr-1">
               <Filter className="w-3.5 h-3.5" />
               Filter:
             </span>
@@ -263,7 +221,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
                 aria-label="Filter by exam"
                 value={selectedExamSlug}
                 onChange={(e) => handleFilterChange(() => setSelectedExamSlug(e.target.value))}
-                className="px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl text-slate-700"
+                className="w-full sm:w-auto px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold bg-white border border-slate-300 rounded-xl text-slate-700"
               >
                 <option value="all">All Exams</option>
                 {exams.map((ex) => (
@@ -278,7 +236,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
               aria-label="Filter by year"
               value={selectedYear}
               onChange={(e) => handleFilterChange(() => setSelectedYear(e.target.value))}
-              className="px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl text-slate-700"
+              className="w-full sm:w-auto px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold bg-white border border-slate-300 rounded-xl text-slate-700"
             >
               <option value="all">All Years</option>
               {availableYears.map((yr) => (
@@ -292,9 +250,9 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
               aria-label="Filter by language"
               value={selectedLanguage}
               onChange={(e) => handleFilterChange(() => setSelectedLanguage(e.target.value))}
-              className="px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl text-slate-700"
+              className="w-full sm:w-auto px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold bg-white border border-slate-300 rounded-xl text-slate-700"
             >
-              <option value="All">All Languages</option>
+              <option value="All">All Langs</option>
               <option value="Bilingual">Bilingual</option>
               <option value="English">English</option>
               <option value="Hindi">Hindi</option>
@@ -389,8 +347,8 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
               <ChevronLeft className="w-4 h-4" />
               Previous
             </button>
-            <span className="text-xs font-semibold text-slate-600 tabular-nums px-2">
-              Page {safePage} of {totalPages}
+            <span className="text-xs font-semibold text-slate-600 tabular-nums px-2.5 tracking-normal">
+              {`Page ${safePage} of ${totalPages}`}
             </span>
             <button
               type="button"
@@ -404,8 +362,36 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
           </div>
         )}
 
+        {/* Own Local PDF CTA (Moved below paper list so first paper card stays above fold on mobile) */}
+        <section className="bg-indigo-50/80 border border-indigo-200/90 rounded-2xl p-4 sm:p-5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-[#1E1B4B] text-white flex items-center justify-center shrink-0">
+                <FolderUp className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-slate-900">
+                  Have Your Own Question Paper PDF?
+                </div>
+                <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                  Open any local PDF directly in your browser alongside a timed Digital OMR sheet.
+                  Never uploaded to any server.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('pyq/local-practice')}
+              className="px-4 py-2.5 min-h-[44px] ow-btn-brand text-xs shrink-0"
+            >
+              Open Local PDF Practice
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </section>
+
         {/* Exam Directory & Internal SEO Links */}
-        <section className="ow-card p-6 sm:p-7 mt-8">
+        <section className="ow-card p-6 sm:p-7">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
             <div>
               <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
@@ -443,6 +429,28 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
             ))}
           </div>
         </section>
+
+        {/* Collapsed Platform Disclaimer (Moved below paper list for faster discovery) */}
+        <details className="rounded-xl bg-slate-100/90 border border-slate-200 text-xs text-slate-600 overflow-hidden">
+          <summary className="px-4 py-3 font-bold text-slate-800 cursor-pointer select-none flex items-center justify-between gap-2">
+            <span>Independent Educational Platform &amp; Copyright Notice</span>
+            <span className="text-[11px] font-semibold text-slate-500">Expand</span>
+          </summary>
+          <div className="px-4 pb-3.5 pt-1 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <strong className="text-slate-900">Independent Educational Platform:</strong> Not
+              affiliated with CBSE, NTA, SSC, UPSC, or any exam authority. Third-party papers are
+              published only with documented authorization or as official-source reference links.
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigate('copyright-policy')}
+              className="text-[#1E1B4B] font-bold hover:text-[#C2410C] hover:underline shrink-0 cursor-pointer"
+            >
+              Copyright &amp; Content Removal Policy →
+            </button>
+          </div>
+        </details>
       </div>
     </div>
   );
@@ -490,17 +498,19 @@ const PaperCard: React.FC<{
         </div>
       )}
 
-      <div className="p-6 flex-1 flex flex-col">
-        <div className="flex items-center justify-between gap-2 text-xs mb-2.5">
-          <span className="font-bold text-[#1E1B4B] uppercase tracking-wide">
-            {paper.examName} • {paper.examMode.toUpperCase()}
+      <div className="p-4 sm:p-6 flex-1 flex flex-col">
+        <div className="flex items-center justify-between gap-2 text-xs mb-1.5 sm:mb-2.5">
+          <span className="font-bold text-[#1E1B4B] uppercase tracking-wide inline-flex items-center gap-1.5">
+            <span>{paper.examName}</span>
+            <span aria-hidden="true">•</span>
+            <span>{paper.examMode.toUpperCase()}</span>
           </span>
           <span className="font-bold text-[#1E1B4B] bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-md text-[11px]">
             FREE
           </span>
         </div>
 
-        <h2 className="text-base font-extrabold text-slate-900 leading-snug">
+        <h2 className="text-[15px] sm:text-base font-extrabold text-slate-900 leading-snug tracking-normal">
           <button
             type="button"
             onClick={() => onNavigate(detailRoute)}
@@ -514,17 +524,19 @@ const PaperCard: React.FC<{
           <p className="text-xs text-slate-500 mt-1 line-clamp-1">{paper.hindiTitle}</p>
         )}
 
-        <div className="mt-4 pt-3.5 border-t border-slate-100 grid grid-cols-2 gap-y-2 gap-x-3 text-xs text-slate-600">
-          <div className="flex items-center gap-1.5">
+        <div className="mt-2.5 sm:mt-4 pt-2.5 sm:pt-3.5 border-t border-slate-100 grid grid-cols-2 gap-y-1.5 sm:gap-y-2 gap-x-3 text-xs text-slate-600">
+          <div className="flex items-center gap-1.5 min-w-0">
             <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span className="tabular-nums font-medium text-slate-800">
-              {paper.totalQuestions} Qs • {paper.totalMarks} Marks
+            <span className="tabular-nums font-medium text-slate-800 whitespace-nowrap">
+              {`${paper.totalQuestions} Qs`}
+              <span className="mx-1 text-slate-400" aria-hidden="true">•</span>
+              {`${paper.totalMarks} Marks`}
             </span>
           </div>
           <div className="flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <span className="tabular-nums font-medium text-slate-800">
-              {paper.durationMinutes} min
+              {`${paper.durationMinutes} min`}
             </span>
           </div>
           <div className="flex items-center gap-1.5">
@@ -537,16 +549,16 @@ const PaperCard: React.FC<{
           </div>
         </div>
 
-        <div className="mt-3 text-[11px] text-slate-500 tabular-nums">
+        <div className="mt-2 sm:mt-3 text-[11px] text-slate-500 tabular-nums">
           Marking: <strong className="text-slate-700">+{paper.marksPerCorrect}</strong> correct /{' '}
           <strong className="text-slate-700">-{Math.abs(paper.negativeMarks)}</strong> incorrect
         </div>
 
-        <div className="mt-5 pt-3.5 border-t border-slate-100 flex items-center gap-2.5">
+        <div className="mt-3 sm:mt-5 pt-2.5 sm:pt-3.5 border-t border-slate-100 flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => onNavigate(practiceRoute)}
-            className="flex-1 px-3.5 py-2.5 ow-btn-primary text-xs"
+            className="flex-1 px-3.5 py-2.5 min-h-[44px] ow-btn-primary text-xs"
           >
             <PlayCircle className="w-4 h-4" />
             Start Free Practice

@@ -85,11 +85,11 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
     <div className="min-h-screen bg-[#F8FAFC] pb-20">
       {/* Header Section */}
       <section className="bg-white border-b border-slate-200/90">
-        <div className="ow-container py-10 sm:py-14">
+        <div className="ow-container py-3 sm:py-8">
           {/* Breadcrumbs */}
           <nav
             aria-label="Breadcrumb"
-            className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500 mb-5"
+            className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs font-medium text-slate-500 mb-1 sm:mb-3"
           >
             <button
               type="button"
@@ -116,66 +116,33 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
             )}
           </nav>
 
-          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
-            <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B] mb-2.5">
-                <Monitor size={15} className="text-[#C2410C]" />
-                <span>Authentic Indian CBT Simulator • 100% FREE</span>
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-                {currentExam
-                  ? `${currentExam.name} Online CBT Practice Tests`
-                  : 'Free Online CBT Practice & Exam Simulator'}
-              </h1>
-              <p className="text-slate-600 text-sm sm:text-base mt-3.5 leading-relaxed">
-                {currentExam
-                  ? `Practice ${currentExam.name} in an authentic SSC / IBPS / NTA Computer-Based Test interface with 5-state Question Palette, bilingual English & Hindi switching, live wall-clock countdown, and instant unified scorecard.`
-                  : 'Experience real Indian competitive exam Computer-Based Tests (SSC, Banking, Railway, Defence) with authentic 5-state palette navigation, bilingual question switching, section tabs, auto-save resume, and detailed PDF scorecards — completely free for students.'}
-              </p>
+          <div className="max-w-3xl">
+            <div className="hidden sm:inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B] mb-1.5">
+              <Monitor size={14} className="text-[#C2410C]" />
+              <span>Authentic Indian CBT Simulator • 100% FREE</span>
             </div>
-
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => onNavigate('pyq')}
-                className="ow-btn-secondary px-4 py-2.5 text-xs sm:text-sm"
-              >
-                <BookOpen size={15} />
-                Switch to OMR PYQ Library
-              </button>
-            </div>
-          </div>
-
-          {/* Transparency & Independent Platform Banner */}
-          <div className="mt-7 p-4 rounded-xl bg-amber-50/90 border border-amber-200/90 flex items-start gap-2.5 text-xs sm:text-sm text-amber-950">
-            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-            <div>
-              <strong>Academic Integrity &amp; Independent Platform Notice:</strong> OMRWallah is an
-              independent educational platform not affiliated with CBSE, NTA, SSC, UPSC, IBPS, RRB,
-              or any government body. Original practice mocks and demonstration sets are clearly
-              distinguished from official previous year papers. All CBT tests are 100% free with no
-              paywalls or ads.{' '}
-              <button
-                type="button"
-                onClick={() => onNavigate('copyright-policy')}
-                className="underline font-bold text-[#1E1B4B] hover:text-[#C2410C] cursor-pointer"
-              >
-                Copyright &amp; Content Removal Policy
-              </button>
-              .
-            </div>
+            <h1 className="text-lg sm:text-3xl font-extrabold text-slate-900 tracking-normal leading-tight">
+              {currentExam
+                ? `${currentExam.name} Online CBT Practice Tests`
+                : 'Free Online CBT Practice & Exam Simulator'}
+            </h1>
+            <p className="text-slate-600 text-xs sm:text-sm mt-1 sm:mt-1.5 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
+              {currentExam
+                ? `Practice ${currentExam.name} with a 5-state Question Palette, bilingual EN/HI toggle, live countdown, and instant scorecard.`
+                : 'Experience SSC, Banking, Railway, and Defence CBT tests with 5-state palette navigation, bilingual switching, auto-save resume, and PDF scorecards — 100% free.'}
+            </p>
           </div>
         </div>
       </section>
 
       {/* Main Content */}
-      <div className="ow-container pt-8 space-y-7">
-        {/* Search & Filters */}
-        <div className="ow-card p-4 flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
+      <div className="ow-container pt-2.5 sm:pt-5 space-y-3 sm:space-y-5">
+        {/* Sticky Search & Filters */}
+        <div className="ow-card p-2 sm:p-4 flex flex-col lg:flex-row gap-2 lg:items-center lg:justify-between sticky top-16 z-20 bg-white/95 backdrop-blur-sm shadow-sm">
           <div className="relative flex-1 max-w-md">
             <Search
-              size={16}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+              size={15}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
             />
             <input
               type="text"
@@ -184,13 +151,13 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search CBT papers by title, exam, subject, or code..."
-              className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
+              placeholder="Search CBT papers by title, exam, or code..."
+              className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 mr-1">
+          <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
+            <span className="hidden sm:inline-flex items-center gap-1 text-xs font-bold text-slate-500 mr-1">
               <Filter size={13} /> Filter:
             </span>
             {!examSlug && (
@@ -288,12 +255,14 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
               return (
                 <article
                   key={paper.id}
-                  className="ow-card-interactive p-5 sm:p-6 flex flex-col justify-between"
+                  className="ow-card-interactive p-4 sm:p-6 flex flex-col justify-between"
                 >
-                  <div className="space-y-3.5">
+                  <div className="space-y-2.5 sm:space-y-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#1E1B4B]">
-                        {paper.examName} • {paper.year}
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#1E1B4B] inline-flex items-center gap-1.5">
+                        <span>{paper.examName}</span>
+                        <span aria-hidden="true">•</span>
+                        <span>{paper.year}</span>
                       </span>
                       <span className="px-2 py-0.5 rounded bg-indigo-50 text-[#1E1B4B] border border-indigo-200/80 text-[10px] font-extrabold uppercase">
                         100% FREE
@@ -345,12 +314,12 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
                         <Languages size={13} className="text-[#1E1B4B]" /> {paper.language}
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <Layers size={13} className="text-[#1E1B4B]" /> {paper.sections.length}{' '}
-                        Sections
+                        <Layers size={13} className="text-[#1E1B4B]" />
+                        <span>{`${paper.sections.length} Sections`}</span>
                       </span>
                       <span className="inline-flex items-center gap-1 ow-tabular">
-                        <CheckCircle2 size={13} className="text-[#15803D]" /> +{paper.marksPerCorrect}{' '}
-                        / {paper.negativeMarks < 0 ? `-${Math.abs(paper.negativeMarks)}` : '0'}
+                        <CheckCircle2 size={13} className="text-[#15803D]" />
+                        <span>{`+${paper.marksPerCorrect} / ${paper.negativeMarks < 0 ? `-${Math.abs(paper.negativeMarks)}` : '0'}`}</span>
                       </span>
                     </div>
                   </div>
@@ -397,14 +366,18 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
           </div>
         )}
 
-        {/* Quick Exam Hub Links */}
-        <section className="ow-card p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+        {/* Quick Exam Hub Links & OMR Switch */}
+        <section className="ow-card p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3.5">
             <h2 className="text-sm font-extrabold text-slate-900">Explore CBT Exam Hubs</h2>
-            <span className="text-xs text-slate-500">
-              <Clock size={12} className="inline mr-1" />
-              All published CBT tests are 100% free
-            </span>
+            <button
+              type="button"
+              onClick={() => onNavigate('pyq')}
+              className="ow-btn-secondary px-3.5 py-2 text-xs min-h-[40px]"
+            >
+              <BookOpen size={14} />
+              Switch to OMR PYQ Library
+            </button>
           </div>
           <div className="flex flex-wrap gap-2">
             {['ssc-cgl', 'ssc-chsl', 'rrb-ntpc', 'ibps-po', 'sbi-po', 'ctet'].map((slug) => {
@@ -417,12 +390,37 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
                   onClick={() => onNavigate(`cbt/${slug}`)}
                   className="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 text-xs font-semibold text-slate-700 hover:text-[#1E1B4B] transition cursor-pointer"
                 >
-                  {ex.name} CBT
+                  {`${ex.name} CBT`}
                 </button>
               );
             })}
           </div>
         </section>
+
+        {/* Collapsed Academic Integrity Notice (Moved below paper list) */}
+        <details className="rounded-xl bg-amber-50/90 border border-amber-200/90 text-xs sm:text-sm text-amber-950 overflow-hidden">
+          <summary className="px-4 py-3 font-bold cursor-pointer select-none flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+              <span>Academic Integrity &amp; Independent Platform Notice</span>
+            </span>
+            <span className="text-[11px] font-semibold text-amber-800">Expand</span>
+          </summary>
+          <div className="px-4 pb-3.5 pt-1 border-t border-amber-200/80">
+            OMRWallah is an independent educational platform not affiliated with CBSE, NTA, SSC,
+            UPSC, IBPS, RRB, or any government body. Original practice mocks and demonstration sets
+            are clearly distinguished from official previous year papers. All CBT tests are 100%
+            free with no paywalls or ads.{' '}
+            <button
+              type="button"
+              onClick={() => onNavigate('copyright-policy')}
+              className="underline font-bold text-[#1E1B4B] hover:text-[#C2410C] cursor-pointer"
+            >
+              Copyright &amp; Content Removal Policy
+            </button>
+            .
+          </div>
+        </details>
       </div>
     </div>
   );

@@ -352,8 +352,46 @@ export const HomePage: React.FC<HomePageProps> = ({
                 )}
               </div>
 
-              {/* Hero CTAs: ONE prominent primary CTA + visually quiet secondary links (crawlable <a> links) */}
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pt-2">
+              {/* Primary Blank OMR PDF Action + 50Q/100Q/150Q Shortcuts */}
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <a
+                  href="/blank-omr-sheet-pdf"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking('blank-omr-sheet-pdf', 'hero_cta_blank_pdf');
+                    }
+                  }}
+                  className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 shadow-md shadow-orange-950/30 transition-colors cursor-pointer"
+                >
+                  <FileText className="w-4 h-4 shrink-0" />
+                  <span>Download Blank OMR PDF</span>
+                </a>
+                {[
+                  { q: 50, href: '/pdfs/omr-sheet-50-questions.pdf', file: 'omr-sheet-50-questions.pdf' },
+                  { q: 100, href: '/pdfs/omr-sheet-100-questions.pdf', file: 'omr-sheet-100-questions.pdf' },
+                  { q: 150, href: '/pdfs/omr-sheet-150-questions.pdf', file: 'omr-sheet-150-questions.pdf' },
+                ].map((s) => (
+                  <a
+                    key={s.q}
+                    href={s.href}
+                    download={s.file}
+                    onClick={() =>
+                      trackOMREvent('homepage_interaction', {
+                        section_name: `hero_blank_pdf_${s.q}q`,
+                        target_route: s.href,
+                      })
+                    }
+                    className="min-h-[44px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors tabular-nums"
+                  >
+                    <span>{s.q}Q</span>
+                    <ArrowRight className="w-3 h-3 opacity-80" />
+                  </a>
+                ))}
+              </div>
+
+              {/* Hero CTAs: visually balanced secondary exam navigation */}
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 pt-1">
                 <a
                   href="/pyq"
                   onClick={(e) => {
@@ -362,7 +400,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       navigateWithTracking('pyq', 'hero_cta_pyq');
                     }
                   }}
-                  className="px-6 py-3.5 text-sm ow-btn-primary shadow-lg shadow-orange-950/30"
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-white text-[#1E1B4B] hover:bg-indigo-50 text-sm font-extrabold inline-flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
                 >
                   <BookOpen className="w-4 h-4" />
                   <span>Explore PYQ Library</span>
@@ -376,7 +414,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       navigateWithTracking('cbt', 'hero_cta_cbt');
                     }
                   }}
-                  className="px-4 py-2.5 rounded-xl text-sm font-semibold text-indigo-100 hover:text-white border border-white/20 hover:bg-white/10 inline-flex items-center gap-2 transition-colors cursor-pointer"
+                  className="min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-semibold text-indigo-100 hover:text-white border border-white/20 hover:bg-white/10 inline-flex items-center gap-2 transition-colors cursor-pointer"
                 >
                   <Monitor className="w-4 h-4 text-indigo-200" />
                   <span>CBT Practice</span>
@@ -389,7 +427,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       navigateWithTracking('creator', 'hero_cta_creator');
                     }
                   }}
-                  className="px-2 py-2 text-sm font-semibold text-slate-200 hover:text-orange-300 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="min-h-[44px] px-2 py-2 text-sm font-semibold text-slate-200 hover:text-orange-300 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <FileText className="w-4 h-4 text-slate-300" />
                   <span>OMR Creator</span>

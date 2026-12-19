@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Download, Smartphone, Share2, PlusSquare, X, CheckCircle2 } from 'lucide-react';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 interface PWAInstallButtonProps {
   variant?: 'nav' | 'banner' | 'card' | 'mobile-item';
@@ -17,14 +18,17 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
 }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
+  const iosModalRef = useRef<HTMLDivElement>(null);
   const [installing, setInstalling] = useState(false);
   const [dismissed, setDismissed] = useState(() => {
     try {
-      return sessionStorage.getItem('omr_pwa_banner_dismissed') === 'true';
+      return localStorage.getItem('omr_pwa_banner_dismissed') === 'true';
     } catch {
       return false;
     }
   });
+
+  useDialogA11y(showIOSGuide, () => setShowIOSGuide(false), iosModalRef);
 
   const isBannerVisible = variant === 'banner' && !isInstalled && !dismissed;
 
@@ -110,10 +114,10 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               />
               <div className="min-w-0">
                 <h3 className="font-bold text-xs tracking-tight text-slate-900 truncate">
-                  Install OMRWallah App
+                  Install OMRWallah
                 </h3>
                 <p className="text-xs text-slate-600 truncate">
-                  Create A4 OMR PDFs &amp; practice offline
+                  Fast offline access
                 </p>
               </div>
             </div>
@@ -123,7 +127,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 type="button"
                 onClick={handleInstallClick}
                 disabled={installing}
-                className="px-3.5 py-1.5 ow-btn-primary text-xs"
+                className="px-3.5 py-2 min-h-[40px] ow-btn-primary text-xs"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Install</span>
@@ -133,14 +137,14 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 onClick={() => {
                   setDismissed(true);
                   try {
-                    sessionStorage.setItem('omr_pwa_banner_dismissed', 'true');
+                    localStorage.setItem('omr_pwa_banner_dismissed', 'true');
                   } catch {
                     // ignore
                   }
                 }}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-indigo-100/80 transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 hover:bg-indigo-100/80 transition-colors cursor-pointer"
                 title="Dismiss banner"
-                aria-label="Dismiss banner"
+                aria-label="Dismiss install banner"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -178,12 +182,18 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           aria-modal="true"
           aria-labelledby="ios-install-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+          onClick={() => setShowIOSGuide(false)}
         >
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 relative">
+          <div
+            ref={iosModalRef}
+            tabIndex={-1}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 relative focus:outline-none"
+          >
             <button
               type="button"
               onClick={() => setShowIOSGuide(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+              className="absolute top-3 right-3 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
               aria-label="Close dialog"
             >
               <X className="w-5 h-5" />

@@ -17,7 +17,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   return (
     <div
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      className={`rounded-3xl border p-4 sm:p-6 md:p-7 ${
+      className={`rounded-2xl sm:rounded-3xl border p-3 sm:p-6 md:p-7 ${
         isKids
           ? 'border-sky-100 bg-white shadow-sm'
           : 'border-slate-200 bg-white shadow-sm'

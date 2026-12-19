@@ -236,7 +236,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               >
                 <option value="4_-1">NEET / JEE (+4 Correct, -1 Wrong)</option>
                 <option value="2_-0.5">UPSC / SSC (+2 Correct, -0.5 Wrong)</option>
-                <option value="1_-0.25">Banking / Railway (+1 Correct, -0.25 Wrong)</option>
+                <option value={`1_${-(1 / 3)}`}>Railway / RRB (+1 Correct, -1/3 Wrong)</option>
+                <option value="1_-0.25">Banking (+1 Correct, -0.25 Wrong)</option>
                 <option value="1_0">CTET / School Assessment (+1 Correct, No Negative)</option>
               </select>
             </div>

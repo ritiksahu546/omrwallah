@@ -150,11 +150,12 @@ export const FreeResourcesHub: React.FC<FreeResourcesHubProps> = ({ onNavigate }
                 <button
                   key={cat}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setSelectedCat(cat)}
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+                  className={`min-h-[44px] px-3.5 py-1.5 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
                     active
                       ? 'bg-amber-700 text-white border-amber-700'
-                      : 'bg-white text-slate-700 border-slate-200 hover:border-amber-400'
+                      : 'bg-white text-slate-700 border-slate-300 hover:border-amber-400 hover:bg-amber-50'
                   }`}
                 >
                   {cat}

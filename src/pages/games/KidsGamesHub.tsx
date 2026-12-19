@@ -95,6 +95,18 @@ export const KidsGamesHub: React.FC<KidsGamesHubProps> = ({
     }
   }, [initialGameId, queryGame]);
 
+  const boardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!activeGameId) return;
+    if (window.innerWidth < 640) {
+      const id = window.requestAnimationFrame(() => {
+        boardRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' });
+      });
+      return () => window.cancelAnimationFrame(id);
+    }
+  }, [activeGameId, gameInstanceKey]);
+
   useEffect(() => {
     return () => cancelLocalSpeech();
   }, [activeGameId]);
@@ -155,8 +167,11 @@ export const KidsGamesHub: React.FC<KidsGamesHubProps> = ({
     };
 
     return (
-      <div className="min-h-screen bg-gradient-to-b from-sky-50/70 via-white to-amber-50/40 px-4 py-5 sm:px-6 sm:py-8">
-        <div className="mx-auto max-w-3xl space-y-5">
+      <div className="min-h-screen bg-gradient-to-b from-sky-50/70 via-white to-amber-50/40 px-2.5 py-2 sm:px-6 sm:py-6">
+        <div
+          ref={boardRef}
+          className="mx-auto max-w-3xl scroll-mt-16 space-y-1.5 sm:space-y-4"
+        >
           <GameHeader
             title={activeMeta.title}
             subtitle={prefs.language !== 'en' ? activeMeta.titleHi : undefined}
@@ -169,7 +184,7 @@ export const KidsGamesHub: React.FC<KidsGamesHubProps> = ({
             onPause={() => setPaused(true)}
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <DifficultySelector
               value={difficulty}
               onChange={(d) => {
@@ -179,9 +194,38 @@ export const KidsGamesHub: React.FC<KidsGamesHubProps> = ({
               }}
               variant="kids"
             />
-            <span className="text-xs font-semibold text-slate-600">
-              {activeMeta.ageRange} · {activeMeta.category}
-            </span>
+            <div className="flex items-center gap-2">
+              {activeMeta.id === 'spelling' && (
+                <div
+                  role="group"
+                  aria-label="Language toggle"
+                  className="inline-flex rounded-xl border border-sky-200 bg-white p-0.5"
+                >
+                  {([
+                    { id: 'en', label: 'EN' },
+                    { id: 'hi', label: 'हिंदी' },
+                    { id: 'both', label: 'Both' },
+                  ] as const).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      aria-pressed={prefs.language === opt.id}
+                      onClick={() => updatePrefs({ language: opt.id })}
+                      className={`min-h-[34px] rounded-lg px-2.5 text-xs font-bold transition-colors cursor-pointer ${
+                        prefs.language === opt.id
+                          ? 'bg-sky-600 text-white'
+                          : 'text-slate-700 hover:bg-sky-50'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <span className="hidden text-xs font-semibold text-slate-600 sm:inline">
+                {activeMeta.ageRange} · {activeMeta.category}
+              </span>
+            </div>
           </div>
 
           <GameInstructions
@@ -260,20 +304,20 @@ export const KidsGamesHub: React.FC<KidsGamesHubProps> = ({
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-sky-50/70 via-white to-amber-50/30">
-      <div className="mx-auto max-w-6xl space-y-10 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto max-w-6xl space-y-5 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-8">
         {/* Compact Hero Banner with Original Mascot & WebP Scene */}
         <section className="overflow-hidden rounded-3xl border border-sky-100 bg-white shadow-sm">
           <div className="grid items-stretch lg:grid-cols-12">
-            <div className="flex flex-col justify-center p-6 sm:p-8 lg:col-span-7">
+            <div className="flex flex-col justify-center p-4 sm:p-7 lg:col-span-7">
               <div className="flex items-center gap-3">
                 <img
                   src="/images/games/mascot-owl.webp"
                   alt="Friendly OMRWallah Kids learning owl mascot"
-                  className="h-14 w-14 shrink-0 rounded-full border-2 border-amber-200 bg-amber-50 object-cover"
+                  className="h-11 w-11 sm:h-14 sm:w-14 shrink-0 rounded-full border-2 border-amber-200 bg-amber-50 object-cover"
                   referrerPolicy="no-referrer"
                 />
                 <div>
-                  <p className="text-xs font-bold text-sky-700">
+                  <p className="text-[11px] sm:text-xs font-bold text-sky-700">
                     100% Free · No Ads · No Login · Kids Privacy Safe
                   </p>
                   <p className="text-xs font-medium text-slate-600" lang="hi">
@@ -281,25 +325,36 @@ export const KidsGamesHub: React.FC<KidsGamesHubProps> = ({
                   </p>
                 </div>
               </div>
-              <h1 className="mt-4 font-display text-3xl font-extrabold leading-tight text-slate-900 sm:text-4xl [text-wrap:balance]">
+              <h1 className="mt-2.5 sm:mt-3.5 font-display text-2xl font-extrabold leading-tight text-slate-900 sm:text-4xl [text-wrap:balance]">
                 Free Educational Kids Games
               </h1>
-              <p className="mt-2.5 max-w-xl text-base leading-relaxed text-slate-600">
-                12 cheerful visual games for math, counting, English spelling, alphabet matching, shapes, colours, and memory — playable calmly at your own pace with Hindi &amp; English help.
+              <p className="mt-1.5 sm:mt-2 max-w-xl text-sm sm:text-base leading-relaxed text-slate-600">
+                12 cheerful visual games for math, counting, spelling, alphabet matching, shapes, colours, and memory — with Hindi &amp; English help.
               </p>
 
-              <div className="mt-5 flex flex-wrap items-center gap-2.5">
+              <div className="mt-3.5 sm:mt-5 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => launchGame('addition', 'easy')}
-                  className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl bg-sky-600 px-6 text-sm font-bold text-white shadow-sm transition-colors hover:bg-sky-700"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl bg-sky-600 px-5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-sky-700 cursor-pointer"
                 >
-                  Start Playing <ArrowRight className="h-4 w-4" />
+                  Play Addition <ArrowRight className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    document
+                      .getElementById('kids-games-grid')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-sky-300 bg-sky-50 px-4 text-sm font-bold text-sky-900 hover:bg-sky-100 cursor-pointer"
+                >
+                  Choose a Game
                 </button>
                 <button
                   type="button"
                   onClick={() => updatePrefs({ soundEnabled: !prefs.soundEnabled })}
-                  className="inline-flex min-h-[46px] items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
                   {prefs.soundEnabled ? (
                     <Volume2 className="h-4 w-4 text-emerald-700" />
@@ -311,7 +366,7 @@ export const KidsGamesHub: React.FC<KidsGamesHubProps> = ({
                 <button
                   type="button"
                   onClick={() => setSettingsOpen(true)}
-                  className="inline-flex min-h-[46px] items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
                   <Settings2 className="h-4 w-4" /> Language &amp; Settings
                 </button>
@@ -366,15 +421,16 @@ export const KidsGamesHub: React.FC<KidsGamesHubProps> = ({
         )}
 
         {/* Interactive Category Filter */}
-        <section>
+        <section id="kids-games-grid" className="scroll-mt-20">
           <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-sky-100 bg-white p-2">
             <button
               type="button"
+              aria-pressed={selectedCategory === 'all'}
               onClick={() => setSelectedCategory('all')}
-              className={`min-h-[40px] whitespace-nowrap rounded-xl px-4 text-sm font-bold transition-colors ${
+              className={`min-h-[44px] whitespace-nowrap rounded-xl border px-4 text-sm font-bold transition-colors cursor-pointer ${
                 selectedCategory === 'all'
-                  ? 'bg-sky-600 text-white'
-                  : 'text-slate-700 hover:bg-sky-50'
+                  ? 'border-sky-600 bg-sky-600 text-white'
+                  : 'border-sky-200 bg-sky-50/40 text-slate-700 hover:border-sky-400 hover:bg-sky-50'
               }`}
             >
               All 12 Games
@@ -383,11 +439,12 @@ export const KidsGamesHub: React.FC<KidsGamesHubProps> = ({
               <button
                 key={cat}
                 type="button"
+                aria-pressed={selectedCategory === cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`min-h-[40px] whitespace-nowrap rounded-xl px-4 text-sm font-semibold transition-colors ${
+                className={`min-h-[44px] whitespace-nowrap rounded-xl border px-4 text-sm font-semibold transition-colors cursor-pointer ${
                   selectedCategory === cat
-                    ? 'bg-sky-600 text-white'
-                    : 'text-slate-700 hover:bg-sky-50'
+                    ? 'border-sky-600 bg-sky-600 text-white'
+                    : 'border-sky-200 bg-sky-50/40 text-slate-700 hover:border-sky-400 hover:bg-sky-50'
                 }`}
               >
                 {cat}

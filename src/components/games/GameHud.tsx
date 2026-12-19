@@ -21,14 +21,14 @@ export const GameProgress: React.FC<GameProgressProps> = ({
 
   return (
     <div className="w-full">
-      <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-600">
-        <span>{label}</span>
-        <span className="font-mono tabular-nums text-slate-800">
-          {clamped} / {safeTotal}
+      <div className="mb-0.5 sm:mb-1.5 flex items-center justify-between text-[11px] sm:text-xs font-semibold text-slate-600">
+        <span className="truncate">{label}</span>
+        <span className="font-mono tabular-nums text-slate-800 shrink-0 ml-1">
+          {`${clamped} / ${safeTotal}`}
         </span>
       </div>
       <div
-        className={`h-2.5 w-full overflow-hidden rounded-full ${
+        className={`h-1.5 sm:h-2.5 w-full overflow-hidden rounded-full ${
           isKids ? 'bg-sky-100' : 'bg-slate-100'
         }`}
         role="progressbar"
@@ -66,14 +66,14 @@ export const ScoreDisplay: React.FC<ScoreDisplayProps> = ({
   const isKids = variant === 'kids';
   return (
     <div
-      className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-sm font-semibold ${
+      className={`inline-flex items-center gap-1 sm:gap-2 rounded-xl border px-2 py-1 sm:px-3 sm:py-1.5 text-xs sm:text-sm font-semibold ${
         isKids
           ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
           : 'border-indigo-100 bg-indigo-50 text-indigo-900'
       }`}
     >
       <CheckCircle2
-        className={`h-4 w-4 shrink-0 ${isKids ? 'text-emerald-700' : 'text-indigo-700'}`}
+        className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isKids ? 'text-emerald-700' : 'text-indigo-700'}`}
         aria-hidden="true"
       />
       <span>{label}:</span>

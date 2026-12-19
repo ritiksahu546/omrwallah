@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutGrid, LayoutDashboard, FileEdit, BookOpen, Award, User } from 'lucide-react';
+import { LayoutGrid, FileEdit, BookOpen, Award, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 interface MobileBottomNavProps {
@@ -13,14 +13,13 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   onNavigate,
   onOpenAuth,
 }) => {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
 
   const isHome = currentRoute === 'home';
-  const isDashboard = currentRoute === 'dashboard';
   const isCreate = currentRoute === 'creator';
   const isPractice = currentRoute === 'practice';
   const isResults = currentRoute === 'results';
-  const isProfile = currentRoute === 'profile';
+  const isAccount = currentRoute === 'profile' || currentRoute === 'dashboard';
 
   // Hide mobile bottom navigation during active exam/practice workspaces so it never overlaps controls
   if (
@@ -38,33 +37,30 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] md:hidden pb-[max(0.25rem,env(safe-area-inset-bottom))]"
     >
       <div className="grid grid-cols-5 items-end px-2 pt-1 pb-1.5">
-        {/* 1. Dashboard (signed-in) or Home (visitors) */}
+        {/* 1. Home (consistent across auth states) */}
         <button
           type="button"
-          onClick={() => onNavigate(user ? 'dashboard' : 'home')}
-          className="flex flex-col items-center justify-center py-1 cursor-pointer transition-colors group"
+          onClick={() => onNavigate('home')}
+          aria-current={isHome ? 'page' : undefined}
+          className="flex flex-col items-center justify-center py-1 min-h-[44px] cursor-pointer transition-colors group"
         >
           <div
             className={`p-1 transition-transform group-active:scale-90 ${
-              (user ? isDashboard : isHome)
+              isHome
                 ? 'text-[#1E1B4B]'
                 : 'text-slate-400 group-hover:text-slate-600'
             }`}
           >
-            {user ? (
-              <LayoutDashboard className="w-5 h-5 stroke-[2.2]" />
-            ) : (
-              <LayoutGrid className="w-5 h-5 stroke-[2.2]" />
-            )}
+            <LayoutGrid className="w-5 h-5 stroke-[2.2]" />
           </div>
           <span
             className={`text-[11px] tracking-tight transition-colors ${
-              (user ? isDashboard : isHome)
+              isHome
                 ? 'text-[#1E1B4B] font-bold'
                 : 'text-slate-500 font-medium'
             }`}
           >
-            {user ? 'Dashboard' : 'Home'}
+            Home
           </span>
         </button>
 
@@ -134,10 +130,13 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           </span>
         </button>
 
-        {/* 5. Profile or Sign In */}
+        {/* 5. Account (consistent label; routes to profile when signed in or login modal when signed out) */}
         <button
           type="button"
+          disabled={loading}
+          aria-current={isAccount ? 'page' : undefined}
           onClick={() => {
+            if (loading) return;
             if (user) {
               onNavigate('profile');
             } else if (onOpenAuth) {
@@ -146,21 +145,21 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               onNavigate('login');
             }
           }}
-          className="flex flex-col items-center justify-center py-1 cursor-pointer transition-colors group"
+          className="flex flex-col items-center justify-center py-1 min-h-[44px] cursor-pointer disabled:cursor-wait transition-colors group"
         >
           <div
             className={`p-1 transition-transform group-active:scale-90 ${
-              user && isProfile ? 'text-[#1E1B4B]' : 'text-slate-400 group-hover:text-slate-600'
+              isAccount ? 'text-[#1E1B4B]' : 'text-slate-400 group-hover:text-slate-600'
             }`}
           >
             <User className="w-5 h-5 stroke-[2.2]" />
           </div>
           <span
             className={`text-[11px] tracking-tight transition-colors ${
-              user && isProfile ? 'text-[#1E1B4B] font-bold' : 'text-slate-500 font-medium'
+              isAccount ? 'text-[#1E1B4B] font-bold' : 'text-slate-500 font-medium'
             }`}
           >
-            {user ? 'Profile' : 'Sign In'}
+            Account
           </span>
         </button>
       </div>

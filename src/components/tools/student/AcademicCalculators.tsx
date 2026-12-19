@@ -15,6 +15,20 @@ const num = (v: string, fallback = 0): number => {
   return Number.isFinite(n) ? n : fallback;
 };
 
+const parseMarkValue = (v: string, fallback = 0): number => {
+  const trimmed = v.trim();
+  const fractionMatch = trimmed.match(/^([+-]?\d*\.?\d+)\s*\/\s*([+-]?\d*\.?\d+)$/);
+  if (fractionMatch) {
+    const numerator = Number(fractionMatch[1]);
+    const denominator = Number(fractionMatch[2]);
+    if (Number.isFinite(numerator) && Number.isFinite(denominator) && denominator !== 0) {
+      return numerator / denominator;
+    }
+    return fallback;
+  }
+  return num(trimmed, fallback);
+};
+
 /* ---------------- 1. Percentage Calculator ---------------- */
 export const PercentageCalculator: React.FC = () => {
   const [part, setPart] = useState('420');
@@ -302,12 +316,13 @@ export const MarksCalculator: React.FC = () => {
 
 /* ---------------- 3. Negative Marking Calculator ---------------- */
 const MARKING_PRESETS = [
-  { id: 'neet', label: 'NEET / JEE (+4 / −1)', correct: 4, wrong: 1, totalQ: 180 },
-  { id: 'cuet', label: 'CUET UG (+5 / −1)', correct: 5, wrong: 1, totalQ: 50 },
-  { id: 'ssc', label: 'SSC (+2 / −0.5)', correct: 2, wrong: 0.5, totalQ: 100 },
-  { id: 'upsc', label: 'UPSC Prelims (+2 / −1/3 of marks)', correct: 2, wrong: Number((2 / 3).toFixed(6)), totalQ: 100 },
-  { id: 'railway', label: 'Railway / Banking (+1 / −0.25)', correct: 1, wrong: 0.25, totalQ: 100 },
-  { id: 'ctet', label: 'CTET / No Negative (+1 / 0)', correct: 1, wrong: 0, totalQ: 150 },
+  { id: 'neet', label: 'NEET / JEE (+4 / −1)', correct: 4, wrong: '1', totalQ: 180 },
+  { id: 'cuet', label: 'CUET UG (+5 / −1)', correct: 5, wrong: '1', totalQ: 50 },
+  { id: 'ssc', label: 'SSC (+2 / −0.5)', correct: 2, wrong: '0.5', totalQ: 100 },
+  { id: 'upsc', label: 'UPSC Prelims (+2 / −1/3 of marks)', correct: 2, wrong: '2/3', totalQ: 100 },
+  { id: 'railway', label: 'Railway / RRB (+1 / −1/3)', correct: 1, wrong: '1/3', totalQ: 100 },
+  { id: 'banking', label: 'Banking (+1 / −0.25)', correct: 1, wrong: '0.25', totalQ: 100 },
+  { id: 'ctet', label: 'CTET / No Negative (+1 / 0)', correct: 1, wrong: '0', totalQ: 150 },
 ];
 
 export const NegativeMarkingCalculator: React.FC = () => {
@@ -321,8 +336,8 @@ export const NegativeMarkingCalculator: React.FC = () => {
     const tq = Math.max(0, Math.round(num(totalQ)));
     const c = Math.max(0, Math.round(num(correct)));
     const w = Math.max(0, Math.round(num(wrong)));
-    const mc = Math.max(0, num(markCorrect));
-    const mw = Math.max(0, num(markWrong));
+    const mc = Math.max(0, parseMarkValue(markCorrect));
+    const mw = Math.max(0, parseMarkValue(markWrong));
     const attempted = c + w;
     const unattempted = Math.max(0, tq - attempted);
     const positive = c * mc;
@@ -355,7 +370,7 @@ export const NegativeMarkingCalculator: React.FC = () => {
               setTotalQ(String(p.totalQ));
               trackCalc('negative_marking');
             }}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 text-xs font-semibold text-slate-800 cursor-pointer"
+            className="min-h-[44px] px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 text-xs font-semibold text-slate-800 cursor-pointer inline-flex items-center"
           >
             {p.label}
           </button>
@@ -381,39 +396,39 @@ export const NegativeMarkingCalculator: React.FC = () => {
         </label>
         <label className="text-xs font-semibold text-slate-700">
           Penalty per Wrong (−)
-          <input type="number" min="0" step="any" value={markWrong} onChange={(e) => setMarkWrong(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          <input type="text" inputMode="decimal" placeholder="e.g. 0.25 or 1/3" value={markWrong} onChange={(e) => setMarkWrong(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
         </label>
       </div>
 
-      {calc.exceedsTotal && (
-        <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900">
-          Note: Correct ({calc.c}) + Wrong ({calc.w}) = {calc.attempted}, which exceeds Total Questions ({calc.tq}). Adjust values if needed.
+      {calc.exceedsTotal ? (
+        <div role="alert" className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-sm font-semibold text-rose-800">
+          Invalid input: Correct ({calc.c}) + Wrong ({calc.w}) = {calc.attempted}, which exceeds Total Questions ({calc.tq}). Please enter values whose sum is at most {calc.tq} to view your score.
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div className="text-[11px] font-bold text-emerald-800 uppercase">Net Score</div>
+            <div className="text-2xl font-extrabold text-emerald-950 tabular-nums mt-1">{calc.net.toFixed(2)}</div>
+            <div className="text-[11px] text-emerald-800 tabular-nums">out of {calc.maxScore.toFixed(1)}</div>
+          </div>
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div className="text-[11px] font-bold text-slate-500 uppercase">Positive</div>
+            <div className="text-xl font-extrabold text-slate-900 tabular-nums mt-1">+{calc.positive.toFixed(2)}</div>
+          </div>
+          <div className="p-4 rounded-xl bg-rose-50 border border-rose-200">
+            <div className="text-[11px] font-bold text-rose-700 uppercase">Penalty</div>
+            <div className="text-xl font-extrabold text-rose-900 tabular-nums mt-1">−{calc.penalty.toFixed(2)}</div>
+          </div>
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div className="text-[11px] font-bold text-slate-500 uppercase">Accuracy</div>
+            <div className="text-xl font-extrabold text-slate-900 tabular-nums mt-1">{calc.accuracy.toFixed(1)}%</div>
+          </div>
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div className="text-[11px] font-bold text-slate-500 uppercase">Score %</div>
+            <div className="text-xl font-extrabold text-slate-900 tabular-nums mt-1">{calc.pct.toFixed(2)}%</div>
+          </div>
         </div>
       )}
-
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
-          <div className="text-[11px] font-bold text-emerald-800 uppercase">Net Score</div>
-          <div className="text-2xl font-extrabold text-emerald-950 tabular-nums mt-1">{calc.net.toFixed(2)}</div>
-          <div className="text-[11px] text-emerald-800 tabular-nums">out of {calc.maxScore.toFixed(1)}</div>
-        </div>
-        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-          <div className="text-[11px] font-bold text-slate-500 uppercase">Positive</div>
-          <div className="text-xl font-extrabold text-slate-900 tabular-nums mt-1">+{calc.positive.toFixed(2)}</div>
-        </div>
-        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200">
-          <div className="text-[11px] font-bold text-rose-700 uppercase">Penalty</div>
-          <div className="text-xl font-extrabold text-rose-900 tabular-nums mt-1">−{calc.penalty.toFixed(2)}</div>
-        </div>
-        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-          <div className="text-[11px] font-bold text-slate-500 uppercase">Accuracy</div>
-          <div className="text-xl font-extrabold text-slate-900 tabular-nums mt-1">{calc.accuracy.toFixed(1)}%</div>
-        </div>
-        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-          <div className="text-[11px] font-bold text-slate-500 uppercase">Score %</div>
-          <div className="text-xl font-extrabold text-slate-900 tabular-nums mt-1">{calc.pct.toFixed(2)}%</div>
-        </div>
-      </div>
     </div>
   );
 };
@@ -434,14 +449,17 @@ export const ExamScoreCalculator: React.FC = () => {
       const plus = Math.max(0, num(s.plus));
       const minus = Math.max(0, num(s.minus));
       const tq = Math.max(0, Math.round(num(s.totalQ)));
+      const attempted = c + w;
+      const exceedsTotal = tq > 0 && attempted > tq;
       const score = c * plus - w * minus;
       const max = tq * plus;
-      return { ...s, score, max };
+      return { ...s, c, w, tq, attempted, exceedsTotal, score, max };
     });
+    const invalidSections = details.filter((d) => d.exceedsTotal);
     const totalScore = details.reduce((sum, d) => sum + d.score, 0);
     const totalMax = details.reduce((sum, d) => sum + d.max, 0);
     const diff = totalScore - num(targetCutoff);
-    return { details, totalScore, totalMax, diff };
+    return { details, invalidSections, totalScore, totalMax, diff };
   }, [sections, targetCutoff]);
 
   return (
@@ -467,7 +485,73 @@ export const ExamScoreCalculator: React.FC = () => {
         </button>
       </div>
 
-      <div className="overflow-x-auto">
+      {/* Mobile stacked section cards — avoids horizontal table overflow */}
+      <div className="md:hidden space-y-3">
+        {computed.details.map((row) => (
+          <div
+            key={row.id}
+            className={`p-3.5 rounded-xl border space-y-3 ${
+              row.exceedsTotal ? 'bg-rose-50/70 border-rose-200' : 'bg-slate-50/70 border-slate-200'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <label className="flex-1 text-[11px] font-bold text-slate-600">
+                Section Name
+                <input
+                  value={row.name}
+                  onChange={(e) =>
+                    setSections((p) => p.map((r) => (r.id === row.id ? { ...r, name: e.target.value } : r)))
+                  }
+                  className="mt-1 w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-900"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => setSections((p) => (p.length > 1 ? p.filter((r) => r.id !== row.id) : p))}
+                className="min-w-[44px] min-h-[44px] mt-4 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer"
+                aria-label={`Delete ${row.name || 'section'}`}
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {([
+                ['totalQ', 'Total Q'],
+                ['correct', 'Correct'],
+                ['wrong', 'Wrong'],
+                ['plus', '+Mark'],
+                ['minus', '−Penalty'],
+              ] as const).map(([field, label]) => (
+                <label key={field} className="text-[11px] font-bold text-slate-600">
+                  {label}
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={row[field]}
+                    onChange={(e) => {
+                      setSections((p) =>
+                        p.map((r) => (r.id === row.id ? { ...r, [field]: e.target.value } : r))
+                      );
+                      trackCalc('exam_score');
+                    }}
+                    className="mt-1 w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-900"
+                  />
+                </label>
+              ))}
+              <div className="flex flex-col justify-end p-2 rounded-lg bg-white border border-slate-200">
+                <span className="text-[10px] font-bold uppercase text-slate-500">Score</span>
+                <span className={`text-xs font-extrabold tabular-nums ${row.exceedsTotal ? 'text-rose-700' : 'text-emerald-900'}`}>
+                  {row.exceedsTotal ? 'Invalid' : `${row.score.toFixed(2)} / ${row.max.toFixed(1)}`}
+                </span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop / tablet table */}
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left text-xs sm:text-sm border-collapse min-w-[620px]">
           <thead>
             <tr className="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
@@ -483,7 +567,7 @@ export const ExamScoreCalculator: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {computed.details.map((row) => (
-              <tr key={row.id}>
+              <tr key={row.id} className={row.exceedsTotal ? 'bg-rose-50/50' : undefined}>
                 <td className="py-2 pr-2">
                   <input value={row.name} onChange={(e) => setSections((p) => p.map((r) => (r.id === row.id ? { ...r, name: e.target.value } : r)))} className="w-full px-2 py-1.5 rounded border border-slate-300 text-xs sm:text-sm" />
                 </td>
@@ -503,10 +587,14 @@ export const ExamScoreCalculator: React.FC = () => {
                   </td>
                 ))}
                 <td className="py-2 pl-2 text-right font-bold tabular-nums whitespace-nowrap">
-                  {row.score.toFixed(2)} / {row.max.toFixed(1)}
+                  {row.exceedsTotal ? (
+                    <span className="text-xs font-bold text-rose-700">Invalid</span>
+                  ) : (
+                    `${row.score.toFixed(2)} / ${row.max.toFixed(1)}`
+                  )}
                 </td>
                 <td className="py-2 pl-2 text-right">
-                  <button type="button" onClick={() => setSections((p) => (p.length > 1 ? p.filter((r) => r.id !== row.id) : p))} className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer" aria-label="Delete section">
+                  <button type="button" onClick={() => setSections((p) => (p.length > 1 ? p.filter((r) => r.id !== row.id) : p))} className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-slate-400 hover:text-rose-600 cursor-pointer" aria-label="Delete section">
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </td>
@@ -516,23 +604,33 @@ export const ExamScoreCalculator: React.FC = () => {
         </table>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200">
-        <div>
-          <div className="text-xs font-bold uppercase text-emerald-800">Combined Total Score</div>
-          <div className="text-2xl font-extrabold text-emerald-950 tabular-nums">
-            {computed.totalScore.toFixed(2)} / {computed.totalMax.toFixed(1)}
+      {computed.invalidSections.length > 0 ? (
+        <div role="alert" className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-sm font-semibold text-rose-800">
+          Invalid input:{' '}
+          {computed.invalidSections
+            .map((s) => `${s.name || 'Section'} has Correct (${s.c}) + Wrong (${s.w}) = ${s.attempted}, exceeding Total Q (${s.tq})`)
+            .join('; ')}
+          . Adjust the values to view your combined score.
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+          <div>
+            <div className="text-xs font-bold uppercase text-emerald-800">Combined Total Score</div>
+            <div className="text-2xl font-extrabold text-emerald-950 tabular-nums">
+              {computed.totalScore.toFixed(2)} / {computed.totalMax.toFixed(1)}
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <label className="text-xs font-semibold text-slate-700">
+              Personal Target
+              <input type="number" value={targetCutoff} onChange={(e) => setTargetCutoff(e.target.value)} className="ml-2 w-24 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-sm" />
+            </label>
+            <span className={`text-xs font-bold px-2.5 py-1.5 rounded-lg ${computed.diff >= 0 ? 'bg-emerald-700 text-white' : 'bg-amber-100 text-amber-900'}`}>
+              {computed.diff >= 0 ? `+${computed.diff.toFixed(1)} above target` : `${computed.diff.toFixed(1)} below target`}
+            </span>
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          <label className="text-xs font-semibold text-slate-700">
-            Personal Target
-            <input type="number" value={targetCutoff} onChange={(e) => setTargetCutoff(e.target.value)} className="ml-2 w-24 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-sm" />
-          </label>
-          <span className={`text-xs font-bold px-2.5 py-1.5 rounded-lg ${computed.diff >= 0 ? 'bg-emerald-700 text-white' : 'bg-amber-100 text-amber-900'}`}>
-            {computed.diff >= 0 ? `+${computed.diff.toFixed(1)} above target` : `${computed.diff.toFixed(1)} below target`}
-          </span>
-        </div>
-      </div>
+      )}
     </div>
   );
 };

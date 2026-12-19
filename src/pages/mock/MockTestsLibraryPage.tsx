@@ -568,8 +568,8 @@ export const MockTestsLibraryPage: React.FC<MockTestsLibraryPageProps> = ({
             >
               Previous
             </button>
-            <span className="text-xs font-semibold text-slate-600 px-2">
-              Page {safePage} of {totalPages}
+            <span className="text-xs font-semibold text-slate-600 px-2.5 tracking-normal">
+              {`Page ${safePage} of ${totalPages}`}
             </span>
             <button
               type="button"

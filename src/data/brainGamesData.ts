@@ -307,7 +307,7 @@ export const ODD_ONE_OUT_BANK: OddOneOutQuestion[] = [
 export const BRAIN_FAQS = [
   {
     q: 'Does every Sudoku puzzle on OMRWallah have exactly one unique solution?',
-    a: 'Yes. Every generated puzzle is checked by our backtracking solution counter (countSolutions limit 2) before being shown, ensuring strictly one valid solution.',
+    a: 'Yes. Every generated puzzle is checked by our backtracking solution counter (strict single-solution verification) before being shown, ensuring strictly one valid solution.',
   },
   {
     q: 'Are Brain Games free and playable without signing in?',

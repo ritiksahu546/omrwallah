@@ -886,7 +886,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       {
         question: 'Can I configure custom negative marking or CGPA formulas?',
         answer:
-          'Yes. The Negative Marking Calculator supports NEET/JEE (+4/−1), CUET (+5/−1), SSC (+2/−0.5), UPSC Prelims (+2/−1/3), Railway (+1/−0.25), CTET (+1/0), or any custom values. The CGPA converter supports CBSE ×9.5, direct scale, engineering −0.75, and custom formulas.',
+          'Yes. The Negative Marking Calculator supports NEET/JEE (+4/−1), CUET (+5/−1), SSC (+2/−0.5), UPSC Prelims (+2/−1/3), Railway / RRB (+1/−1/3), Banking (+1/−0.25), CTET (+1/0), or any custom values. The CGPA converter supports CBSE ×9.5, direct scale, engineering −0.75, and custom formulas.',
       },
       {
         question: 'Is my data sent to any server?',
@@ -944,7 +944,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       {
         question: 'Does every Sudoku puzzle have exactly one unique solution?',
         answer:
-          'Yes. Every generated Sudoku puzzle is verified by our MRV backtracking solution counter (countSolutions limit 2) so strictly one valid solution exists. Sliding Puzzles are shuffled solely via legal empty-tile moves, ensuring 100% solvability.',
+          'Yes. Every generated Sudoku puzzle is verified by our backtracking solution counter (strict single-solution verification) so strictly one valid solution exists. Sliding Puzzles are shuffled solely via legal empty-tile moves, ensuring 100% solvability.',
       },
       {
         question: 'Where are my best scores saved?',
@@ -1051,7 +1051,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       { name: 'Sudoku 9×9', path: '/brain-games/sudoku' },
     ],
     faqs: [
-      { question: 'How do you guarantee unique Sudoku solutions?', answer: 'Every generated board is checked with an MRV backtracking solution counter (countSolutions limit 2) so strictly one solution exists.' },
+      { question: 'How do you guarantee unique Sudoku solutions?', answer: 'Every generated board is checked with a backtracking solution counter (strict single-solution verification) so strictly one solution exists.' },
     ],
   },
 

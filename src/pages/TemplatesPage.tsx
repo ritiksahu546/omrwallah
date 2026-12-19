@@ -186,47 +186,66 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
       <div className="ow-card p-4 sm:p-5 space-y-3.5">
         {/* Exam Filters */}
         <div className="space-y-1.5">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-            Filter by Exam
-          </span>
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-            {EXAM_FILTERS.map((exam) => (
-              <button
-                key={exam}
-                type="button"
-                onClick={() => setSelectedExam(exam)}
-                className={`px-3 py-1.5 text-xs font-bold rounded-xl border transition-all whitespace-nowrap cursor-pointer ${
-                  selectedExam === exam
-                    ? 'bg-[#1E1B4B] text-white border-[#1E1B4B] shadow-xs'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-300 hover:text-[#1E1B4B]'
-                }`}
-              >
-                {exam}
-              </button>
-            ))}
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+              Filter by Exam
+            </span>
+            <span className="text-[10px] font-semibold text-slate-400 sm:hidden">
+              Swipe →
+            </span>
+          </div>
+          <div className="relative">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pr-8 scrollbar-none">
+              {EXAM_FILTERS.map((exam) => (
+                <button
+                  key={exam}
+                  type="button"
+                  aria-pressed={selectedExam === exam}
+                  onClick={() => setSelectedExam(exam)}
+                  className={`min-h-[44px] px-3.5 py-1.5 text-xs font-bold rounded-xl border transition-all whitespace-nowrap cursor-pointer shrink-0 ${
+                    selectedExam === exam
+                      ? 'bg-[#1E1B4B] text-white border-[#1E1B4B] shadow-xs'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-300 hover:text-[#1E1B4B]'
+                  }`}
+                >
+                  {exam}
+                </button>
+              ))}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent"
+            />
           </div>
         </div>
 
         {/* Question Count Filters */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2.5 border-t border-slate-100">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mr-1 shrink-0">
-              Questions:
-            </span>
-            {QUESTION_COUNT_FILTERS.map((cnt) => (
-              <button
-                key={cnt.id}
-                type="button"
-                onClick={() => setSelectedCount(cnt.id)}
-                className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition-all whitespace-nowrap cursor-pointer ${
-                  selectedCount === cnt.id
-                    ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
-                    : 'bg-white text-slate-700 border-slate-300 hover:border-indigo-300 hover:text-[#1E1B4B]'
-                }`}
-              >
-                {cnt.label}
-              </button>
-            ))}
+          <div className="relative min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pr-8 sm:pb-0 scrollbar-none">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mr-1 shrink-0">
+                Questions:
+              </span>
+              {QUESTION_COUNT_FILTERS.map((cnt) => (
+                <button
+                  key={cnt.id}
+                  type="button"
+                  aria-pressed={selectedCount === cnt.id}
+                  onClick={() => setSelectedCount(cnt.id)}
+                  className={`min-h-[44px] px-3 py-1.5 text-xs font-bold rounded-lg border transition-all whitespace-nowrap cursor-pointer shrink-0 ${
+                    selectedCount === cnt.id
+                      ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
+                      : 'bg-white text-slate-700 border-slate-300 hover:border-indigo-300 hover:text-[#1E1B4B]'
+                  }`}
+                >
+                  {cnt.label}
+                </button>
+              ))}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-white to-transparent sm:hidden"
+            />
           </div>
 
           <div className="text-xs font-semibold text-slate-500 shrink-0 ow-tabular">

@@ -164,16 +164,16 @@ export const HindiCtetOMRPage: React.FC<HindiCtetOMRPageProps> = ({
         </div>
 
         {/* Hero Section */}
-        <header className="text-center space-y-4">
-          <div className="ow-kicker">अनौपचारिक अभ्यास संसाधन • 150 प्रश्न • बिना लॉगिन निःशुल्क</div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-[1.2]">
+        <header className="text-center space-y-3 sm:space-y-4">
+          <div className="ow-kicker">अनौपचारिक अभ्यास • 150 प्रश्न • निःशुल्क</div>
+          <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-[1.2]">
             सीटेट ओएमआर शीट PDF डाउनलोड – पेपर 1 और पेपर 2 (निःशुल्क अभ्यास)
           </h1>
-          <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
-            सीटेट पेपर 1 (कक्षा 1–5) और पेपर 2 (कक्षा 6–8) दोनों में 150 बहुविकल्पीय प्रश्न, 150 अंक और 2 घंटे 30 मिनट (150 मिनट) का समय होता है। ऑफलाइन पेन-एंड-पेपर अभ्यास के लिए ब्लैक-एंड-व्हाइट A4 सीटेट ओएमआर शीट PDF बिना साइनअप डाउनलोड करें, या टाइमर के साथ ऑनलाइन मॉक अभ्यास शुरू करें।
+          <p className="text-sm sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
+            पेपर 1 (कक्षा 1–5) और पेपर 2 (कक्षा 6–8) दोनों में 150 प्रश्न, 150 अंक और 150 मिनट। ऑफलाइन अभ्यास के लिए A4 PDF बिना साइनअप डाउनलोड करें या ऑनलाइन मॉक शुरू करें।
           </p>
 
-          <div className="flex flex-wrap justify-center gap-3 pt-2">
+          <div className="flex flex-wrap justify-center gap-2.5 pt-1">
             <a
               href={paper1Static.pdfPath}
               download={paper1Static.pdfFilename}
@@ -184,9 +184,9 @@ export const HindiCtetOMRPage: React.FC<HindiCtetOMRPageProps> = ({
                   'hindi-ctet-omr-hero'
                 )
               }
-              className="inline-flex items-center gap-2 px-5 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white text-sm font-bold rounded-xl transition cursor-pointer"
+              className="min-h-[44px] inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white text-xs sm:text-sm font-bold rounded-xl transition cursor-pointer"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-4 h-4 shrink-0" />
               <span>पेपर 1 ओएमआर PDF डाउनलोड करें</span>
             </a>
             <a
@@ -199,9 +199,9 @@ export const HindiCtetOMRPage: React.FC<HindiCtetOMRPageProps> = ({
                   'hindi-ctet-omr-hero'
                 )
               }
-              className="inline-flex items-center gap-2 px-5 py-3 bg-[#1E1B4B] hover:bg-[#312E81] text-white text-sm font-bold rounded-xl transition cursor-pointer"
+              className="min-h-[44px] inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 bg-[#1E1B4B] hover:bg-[#312E81] text-white text-xs sm:text-sm font-bold rounded-xl transition cursor-pointer"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-4 h-4 shrink-0" />
               <span>पेपर 2 ओएमआर PDF डाउनलोड करें</span>
             </a>
           </div>

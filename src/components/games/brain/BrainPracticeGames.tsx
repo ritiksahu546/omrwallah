@@ -245,6 +245,7 @@ export const MentalAndQuickMathGame: React.FC<QuizProps & { mode: 'mental-maths'
   const [attempted, setAttempted] = useState(0);
   const [review, setReview] = useState<ReviewItem[]>([]);
   const [timeLeft, setTimeLeft] = useState(SPRINT_DURATION);
+  const [sprintStarted, setSprintStarted] = useState(false);
   const [finished, setFinished] = useState(false);
 
   useEffect(() => {
@@ -255,11 +256,12 @@ export const MentalAndQuickMathGame: React.FC<QuizProps & { mode: 'mental-maths'
     setAttempted(0);
     setReview([]);
     setTimeLeft(SPRINT_DURATION);
+    setSprintStarted(false);
     setFinished(false);
   }, [difficulty, SPRINT_DURATION, roundKey]);
 
   useEffect(() => {
-    if (!isSprint || finished) return;
+    if (!isSprint || !sprintStarted || finished) return;
     if (timeLeft <= 0) {
       setFinished(true);
       const pct = attempted > 0 ? Math.round((score / attempted) * 100) : 0;
@@ -269,10 +271,13 @@ export const MentalAndQuickMathGame: React.FC<QuizProps & { mode: 'mental-maths'
     }
     const id = window.setInterval(() => setTimeLeft((t) => t - 1), 1000);
     return () => window.clearInterval(id);
-  }, [isSprint, finished, timeLeft, attempted, score, difficulty, onScoreSaved]);
+  }, [isSprint, sprintStarted, finished, timeLeft, attempted, score, difficulty, onScoreSaved]);
 
   const choose = (opt: number) => {
     if (finished || (!isSprint && picked !== null)) return;
+    if (isSprint && !sprintStarted) {
+      setSprintStarted(true);
+    }
     const right = opt === currentItem.answer;
     const nextScore = right ? score + 1 : score;
     const nextAttempted = attempted + 1;
@@ -326,13 +331,20 @@ export const MentalAndQuickMathGame: React.FC<QuizProps & { mode: 'mental-maths'
 
   return (
     <GameBoard variant="brain">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-3 sm:mb-5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         {!isSprint ? (
           <div className="min-w-[160px] flex-1">
             <GameProgress current={idx + (picked !== null ? 1 : 0)} total={TOTAL} variant="brain" />
           </div>
         ) : (
-          <TimerDisplay seconds={timeLeft} isCountdown isLow={timeLeft <= 10} label="Time Left:" />
+          <div className="flex items-center gap-2">
+            <TimerDisplay seconds={timeLeft} isCountdown isLow={sprintStarted && timeLeft <= 10} label="Time Left:" />
+            {!sprintStarted && (
+              <span className="text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-lg">
+                Ready
+              </span>
+            )}
+          </div>
         )}
         <ScoreDisplay
           score={score}
@@ -342,33 +354,53 @@ export const MentalAndQuickMathGame: React.FC<QuizProps & { mode: 'mental-maths'
         />
       </div>
 
-      <div className="my-6 rounded-2xl border border-indigo-100 bg-indigo-50/50 py-10 text-center">
-        <p className="font-mono text-4xl font-extrabold tabular-nums text-slate-900 sm:text-5xl">
-          {currentItem.prompt}
-        </p>
-      </div>
+      {isSprint && !sprintStarted ? (
+        <div className="my-4 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-6 sm:p-8 text-center space-y-3">
+          <p className="text-base sm:text-lg font-extrabold text-slate-900">
+            {`Quick Calculation Sprint (${SPRINT_DURATION}s)`}
+          </p>
+          <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
+            The countdown will NOT start until you click Start Sprint below.
+          </p>
+          <button
+            type="button"
+            onClick={() => setSprintStarted(true)}
+            className="min-h-[46px] px-7 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-sm font-bold shadow-sm transition-colors cursor-pointer"
+          >
+            Start Sprint
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="my-4 sm:my-6 rounded-2xl border border-indigo-100 bg-indigo-50/50 py-6 sm:py-10 text-center">
+            <p className="font-mono text-3xl font-extrabold tabular-nums text-slate-900 sm:text-5xl">
+              {currentItem.prompt}
+            </p>
+          </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {currentItem.options.map((opt) => {
-          let cls = 'border-slate-200 bg-white text-slate-900 hover:border-indigo-400 hover:bg-indigo-50';
-          if (!isSprint && picked !== null) {
-            if (opt === currentItem.answer) cls = 'border-emerald-500 bg-emerald-50 text-emerald-950';
-            else if (opt === picked) cls = 'border-rose-400 bg-rose-50 text-rose-950';
-            else cls = 'border-slate-200 bg-slate-50 text-slate-400';
-          }
-          return (
-            <button
-              key={opt}
-              type="button"
-              disabled={!isSprint && picked !== null}
-              onClick={() => choose(opt)}
-              className={`min-h-[60px] rounded-2xl border-2 font-mono text-2xl font-bold tabular-nums transition-colors ${cls}`}
-            >
-              {opt}
-            </button>
-          );
-        })}
-      </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 sm:grid-cols-4">
+            {currentItem.options.map((opt) => {
+              let cls = 'border-slate-200 bg-white text-slate-900 hover:border-indigo-400 hover:bg-indigo-50';
+              if (!isSprint && picked !== null) {
+                if (opt === currentItem.answer) cls = 'border-emerald-500 bg-emerald-50 text-emerald-950';
+                else if (opt === picked) cls = 'border-rose-400 bg-rose-50 text-rose-950';
+                else cls = 'border-slate-200 bg-slate-50 text-slate-400';
+              }
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  disabled={!isSprint && picked !== null}
+                  onClick={() => choose(opt)}
+                  className={`min-h-[54px] sm:min-h-[60px] rounded-2xl border-2 font-mono text-xl sm:text-2xl font-bold tabular-nums transition-colors cursor-pointer ${cls}`}
+                >
+                  {opt}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
 
       {!isSprint && picked !== null && (
         <div className="mt-5 space-y-3">

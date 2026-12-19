@@ -162,8 +162,8 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
   };
 
   return (
-    <div className="bg-slate-50 min-h-screen py-6 sm:py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto space-y-10 sm:space-y-12">
+    <div className="bg-slate-50 min-h-screen pt-4 pb-24 sm:py-10 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto space-y-8 sm:space-y-12">
         <Breadcrumbs
           items={[
             { label: 'Home', route: 'home', path: '/' },
@@ -174,10 +174,10 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
         />
 
         {/* Hero Section */}
-        <header className="text-center space-y-4">
+        <header className="text-center space-y-3 sm:space-y-4">
           <div className="ow-kicker inline-flex items-center gap-2">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>UNOFFICIAL PRACTICE RESOURCE • 150 QUESTIONS • NO LOGIN</span>
+            <span>UNOFFICIAL PRACTICE • 150 Qs • NO LOGIN</span>
           </div>
           <div>
             <a
@@ -194,11 +194,11 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
               <span>हिंदी में पढ़ें — सीटेट ओएमआर शीट →</span>
             </a>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
             CTET OMR Sheet 150 Questions PDF – Free Practice for Paper 1 &amp; 2
           </h1>
-          <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
-            Both CTET Paper 1 (Classes 1–5) and Paper 2 (Classes 6–8) contain 150 compulsory MCQs for 150 marks in 2.5 hours (150 minutes) with no negative marking in offline pen-and-paper OMR mode. Download free black-and-white A4 practice PDFs or start a timed 150-minute online mock test without login, browse{' '}
+          <p className="text-sm sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
+            Both CTET Paper 1 (Classes 1–5) and Paper 2 (Classes 6–8) contain 150 MCQs for 150 marks in 150 minutes with no negative marking. Download free A4 practice PDFs or start timed online practice without login, browse{' '}
             <a
               href="https://omrwallah.in/templates"
               onClick={(e) => {
@@ -227,7 +227,7 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
             .
           </p>
 
-          <div className="flex flex-wrap justify-center gap-3 pt-2">
+          <div className="flex flex-wrap justify-center gap-2.5 pt-1">
             <a
               href={paper1Static.pdfPath}
               download={paper1Static.pdfFilename}

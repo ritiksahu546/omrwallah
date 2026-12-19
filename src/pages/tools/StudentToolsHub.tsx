@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Calculator } from 'lucide-react';
 import { ToolHubShell } from '../../components/platform/ToolHubShell';
 import {
@@ -32,6 +32,24 @@ interface StudentToolsHubProps {
   routeSearch?: string;
 }
 
+const STUDENT_TOOL_GROUPS = [
+  {
+    id: 'exam-scores',
+    heading: 'Exam Scores',
+    toolIds: ['negative-marking', 'exam-score', 'percentage', 'marks', 'cgpa', 'grade', 'attendance', 'age'],
+  },
+  {
+    id: 'study-timers',
+    heading: 'Study Timers',
+    toolIds: ['study-timer', 'pomodoro', 'countdown', 'timetable'],
+  },
+  {
+    id: 'other',
+    heading: 'Other',
+    toolIds: ['unit-converter', 'scientific-calc'],
+  },
+] as const;
+
 export const STUDENT_TOOLS_FAQS = [
   {
     q: 'Are all 14 student calculators and study timers free without login?',
@@ -43,7 +61,7 @@ export const STUDENT_TOOLS_FAQS = [
   },
   {
     q: 'Can I configure custom negative marking or CGPA formulas?',
-    a: 'Yes. The Negative Marking Calculator supports NEET/JEE (+4/−1), CUET (+5/−1), SSC (+2/−0.5), UPSC Prelims (+2/−1/3), Railway (+1/−0.25), CTET (+1/0), or any custom values. The CGPA converter supports CBSE ×9.5, direct scale, engineering −0.75, and custom formulas.',
+    a: 'Yes. The Negative Marking Calculator supports NEET/JEE (+4/−1), CUET (+5/−1), SSC (+2/−0.5), UPSC Prelims (+2/−1/3), Railway / RRB (+1/−1/3), Banking (+1/−0.25), CTET (+1/0), or any custom values. The CGPA converter supports CBSE ×9.5, direct scale, engineering −0.75, and custom formulas.',
   },
   {
     q: 'Is my data sent to any server?',
@@ -56,6 +74,7 @@ export const StudentToolsHub: React.FC<StudentToolsHubProps> = ({ onNavigate, ro
   const [activeTool, setActiveTool] = useState<string>(() =>
     STUDENT_TOOLS_LIST.some((t) => t.id === initialTool) ? initialTool : 'negative-marking'
   );
+  const workspaceRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const param = new URLSearchParams(routeSearch).get('tool');
@@ -76,6 +95,9 @@ export const StudentToolsHub: React.FC<StudentToolsHubProps> = ({ onNavigate, ro
     if (typeof window !== 'undefined') {
       window.history.replaceState(null, '', `/student-tools?tool=${id}`);
     }
+    requestAnimationFrame(() => {
+      workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   };
 
   const renderTool = () => {
@@ -119,7 +141,7 @@ export const StudentToolsHub: React.FC<StudentToolsHubProps> = ({ onNavigate, ro
       h1="Student Calculators, Timers & Study Tools (14 Free Utilities)"
       subtitle="Calculate exam scores with negative marking, convert CGPA to percentage, plan your weekly study timetable, track attendance, and run persistent Pomodoro timers — all free and private inside your browser."
       instructions={[
-        'Choose any calculator, timer, or planner from the 14-tool grid below.',
+        'Choose any calculator, timer, or planner from the grouped 14-tool grid above.',
         'Pick a preset or customize formulas (marking scheme, CGPA multiplier, or grade limits).',
         'Results update immediately with transparent formulas and validation checks.',
         'Timers and exam countdowns stay saved locally across refreshes.',
@@ -134,37 +156,57 @@ export const StudentToolsHub: React.FC<StudentToolsHubProps> = ({ onNavigate, ro
       onNavigate={onNavigate}
     >
       <div className="space-y-6">
-        {/* 14-Tool Selector Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-2">
-          {STUDENT_TOOLS_LIST.map((tool) => {
-            const active = activeTool === tool.id;
+        {/* Grouped 14-Tool Selector */}
+        <div className="space-y-4">
+          {STUDENT_TOOL_GROUPS.map((group) => {
+            const tools = group.toolIds
+              .map((id) => STUDENT_TOOLS_LIST.find((t) => t.id === id))
+              .filter((t): t is (typeof STUDENT_TOOLS_LIST)[number] => Boolean(t));
             return (
-              <button
-                key={tool.id}
-                type="button"
-                onClick={() => selectTool(tool.id)}
-                className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
-                  active
-                    ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
-                    : 'bg-white text-slate-800 border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <Calculator className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-emerald-200' : 'text-emerald-700'}`} />
-                  <span className={`text-[10px] font-bold ${active ? 'text-emerald-100' : 'text-slate-400'}`}>
-                    {tool.tag}
-                  </span>
+              <section key={group.id} aria-labelledby={`student-group-${group.id}`} className="space-y-2">
+                <h2
+                  id={`student-group-${group.id}`}
+                  className="text-xs font-extrabold uppercase tracking-wider text-slate-600 px-0.5"
+                >
+                  {group.heading}
+                </h2>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                  {tools.map((tool) => {
+                    const active = activeTool === tool.id;
+                    return (
+                      <button
+                        key={tool.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => selectTool(tool.id)}
+                        className={`min-h-[44px] p-2.5 sm:p-3 rounded-xl border text-left transition cursor-pointer ${
+                          active
+                            ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                            : 'bg-white text-slate-800 border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <Calculator className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-emerald-200' : 'text-emerald-700'}`} />
+                          <span className={`text-[10px] font-bold ${active ? 'text-emerald-100' : 'text-slate-500'}`}>
+                            {tool.tag}
+                          </span>
+                        </div>
+                        <div className="text-xs font-bold mt-1.5 leading-snug line-clamp-2">
+                          {tool.title}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
-                <div className="text-xs font-bold mt-1.5 leading-snug line-clamp-2">
-                  {tool.title}
-                </div>
-              </button>
+              </section>
             );
           })}
         </div>
 
         {/* Active Tool Panel */}
-        <div className="ow-card p-5 sm:p-7 min-w-0">{renderTool()}</div>
+        <div ref={workspaceRef} className="ow-card p-5 sm:p-7 min-w-0 scroll-mt-20">
+          {renderTool()}
+        </div>
       </div>
     </ToolHubShell>
   );

@@ -154,6 +154,7 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
             <span className="text-xs text-slate-500 font-semibold">Custom:</span>
             <input
               type="number"
+              aria-label="Custom question count"
               min="1"
               max="200"
               value={config.questionsCount}
@@ -251,6 +252,7 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
             <input
               key={i}
               type="text"
+              aria-label={`Option ${i + 1} label`}
               maxLength={2}
               value={config.optionLabels[i] || ''}
               onChange={(e) => {
@@ -360,14 +362,17 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
 
                 <button
                   type="button"
+                  role="switch"
+                  aria-checked={isEnabled}
+                  aria-label={item.label}
                   onClick={() => onChange({ [item.key]: !isEnabled } as any)}
-                  className={`w-10 h-5.5 rounded-full transition-colors relative cursor-pointer ${
+                  className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
                     isEnabled ? 'bg-[#1E1B4B]' : 'bg-slate-300'
                   }`}
                 >
                   <span
-                    className={`absolute top-0.5 left-0.5 w-4.5 h-4.5 bg-white rounded-full transition-transform shadow-xs ${
-                      isEnabled ? 'translate-x-4.5' : 'translate-x-0'
+                    className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform shadow-xs ${
+                      isEnabled ? 'translate-x-5' : 'translate-x-0'
                     }`}
                   />
                 </button>

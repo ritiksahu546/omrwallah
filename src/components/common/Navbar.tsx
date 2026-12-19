@@ -27,11 +27,25 @@ export const Navbar: React.FC<NavbarProps> = ({
   onNavigate,
   onOpenAuth,
 }) => {
-  const { user, userProfile, logOut } = useAuth();
+  const { user, userProfile, loading, logOut } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [openNavGroup, setOpenNavGroup] = useState<string | null>(null);
   const [isVerifiedAdmin, setIsVerifiedAdmin] = useState(false);
+
+  // Close open navigation dropdowns, account menu, or mobile drawer on Escape
+  useEffect(() => {
+    if (!openNavGroup && !userDropdownOpen && !mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenNavGroup(null);
+        setUserDropdownOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [openNavGroup, userDropdownOpen, mobileMenuOpen]);
 
   // Role-gated visibility check reusing the exact same verification logic as /admin
   // (stays strictly false / invisible for guests, students, and non-admin accounts)
@@ -297,8 +311,16 @@ export const Navbar: React.FC<NavbarProps> = ({
               <PWAInstallButton variant="nav" />
             </div>
 
-            {user ? (
-              <div className="flex items-center gap-2 relative">
+            {loading ? (
+              <div
+                aria-hidden="true"
+                className="hidden sm:flex items-center justify-end gap-2 w-[164px] h-9 shrink-0"
+              >
+                <div className="h-9 w-16 rounded-xl bg-slate-100 animate-pulse" />
+                <div className="h-9 w-22 rounded-xl bg-slate-200/80 animate-pulse" />
+              </div>
+            ) : user ? (
+              <div className="flex items-center justify-end gap-2 relative sm:min-w-[164px]">
                 <button
                   type="button"
                   onClick={() => onNavigate('creator')}
@@ -417,7 +439,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="hidden sm:flex items-center gap-2 shrink-0">
+              <div className="hidden sm:flex items-center justify-end gap-2 shrink-0 min-w-[164px]">
                 <button
                   type="button"
                   onClick={() => onOpenAuth('login')}

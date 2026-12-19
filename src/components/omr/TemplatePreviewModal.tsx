@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useRef } from 'react';
 import { OMRConfig } from '../../types/omr';
 import { OMRSheetRenderer } from './OMRSheetRenderer';
 import {
@@ -10,6 +10,7 @@ import {
   Play,
   Loader2,
 } from 'lucide-react';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 interface TemplatePreviewModalProps {
   title: string;
@@ -34,16 +35,8 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
   onStartPractice,
   unofficialNote,
 }) => {
-  useEffect(() => {
-    if (!config) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [config, onClose]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(Boolean(config), onClose, panelRef);
 
   if (!config) return null;
 
@@ -56,7 +49,9 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden"
+        ref={panelRef}
+        tabIndex={-1}
+        className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}

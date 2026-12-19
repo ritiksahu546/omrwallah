@@ -63,12 +63,14 @@
   h2 {
     font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     text-wrap: balance;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.01em;
+    word-spacing: 0.03em;
   }
 
   h3 {
     font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    letter-spacing: -0.015em;
+    letter-spacing: normal;
+    word-spacing: 0.02em;
   }
 }
 

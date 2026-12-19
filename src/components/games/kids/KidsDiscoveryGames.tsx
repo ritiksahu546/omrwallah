@@ -166,8 +166,8 @@ export const KidsTapMatchGame: React.FC<
 
   return (
     <GameBoard variant="kids" reducedMotion={reducedMotion}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-[160px] flex-1">
+      <div className="flex items-center justify-between gap-2 sm:gap-3">
+        <div className="min-w-0 flex-1">
           <GameProgress
             current={matchedIds.size}
             total={pairs.length}
@@ -178,24 +178,24 @@ export const KidsTapMatchGame: React.FC<
         <button
           type="button"
           onClick={handleRestart}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          className="inline-flex min-h-[36px] sm:min-h-[40px] shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 sm:px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
         >
           <RotateCcw className="h-3.5 w-3.5" /> New Set
         </button>
       </div>
 
-      <p className="mt-4 text-center text-sm font-medium text-slate-700">
+      <p className="mt-2 sm:mt-4 text-center text-xs sm:text-sm font-medium text-slate-700 leading-snug">
         {language === 'hi'
           ? mode === 'alphabet'
-            ? 'बाईं ओर बड़ा अक्षर चुनें, फिर दाईं ओर उसका छोटा अक्षर टैप करें।'
-            : 'बाईं ओर संख्या चुनें, फिर दाईं ओर उसका अंग्रेज़ी शब्द टैप करें।'
+            ? 'बाईं ओर बड़ा अक्षर, फिर दाईं ओर छोटा अक्षर चुनें।'
+            : 'बाईं ओर संख्या, फिर दाईं ओर उसका शब्द चुनें।'
           : mode === 'alphabet'
-          ? 'Step 1: Tap a BIG letter on the left. Step 2: Tap its small partner on the right.'
-          : 'Step 1: Tap a number on the left. Step 2: Tap its matching word on the right.'}
+          ? 'Tap a BIG letter, then its small partner.'
+          : 'Tap a number, then its matching word.'}
       </p>
 
-      <div className="mt-5 grid grid-cols-2 gap-4 sm:gap-8">
-        <div className="space-y-3">
+      <div className="mt-2.5 sm:mt-5 grid grid-cols-2 gap-2.5 sm:gap-8">
+        <div className="space-y-2 sm:space-y-3">
           {pairs.map((p) => {
             const matched = matchedIds.has(p.id);
             const active = selectedLeft === p.id;
@@ -205,7 +205,7 @@ export const KidsTapMatchGame: React.FC<
                 type="button"
                 disabled={matched}
                 onClick={() => handlePickLeft(p)}
-                className={`flex min-h-[68px] w-full items-center justify-between rounded-2xl border-2 px-4 py-3 text-left transition-colors ${
+                className={`flex min-h-[50px] sm:min-h-[68px] w-full items-center justify-between rounded-xl sm:rounded-2xl border-2 px-3 py-2 sm:px-4 sm:py-3 text-left transition-colors ${
                   matched
                     ? 'border-emerald-300 bg-emerald-50 text-emerald-800 opacity-75'
                     : active
@@ -213,18 +213,18 @@ export const KidsTapMatchGame: React.FC<
                     : 'border-sky-200 bg-white text-slate-900 hover:bg-sky-50'
                 }`}
               >
-                <span className="font-display text-3xl font-extrabold">{p.left}</span>
+                <span className="font-display text-2xl sm:text-3xl font-extrabold">{p.left}</span>
                 {mode === 'alphabet' && (
-                  <span className={`text-xs font-semibold ${active ? 'text-sky-100' : 'text-slate-500'}`}>
+                  <span className={`text-[11px] sm:text-xs font-semibold ${active ? 'text-sky-100' : 'text-slate-500'}`}>
                     {p.hint}
                   </span>
                 )}
                 {mode === 'number-match' && Number(p.left) <= 10 && (
-                  <span className="flex max-w-[66px] flex-wrap justify-end gap-1" aria-hidden="true">
+                  <span className="flex max-w-[54px] sm:max-w-[66px] flex-wrap justify-end gap-0.5 sm:gap-1" aria-hidden="true">
                     {Array.from({ length: Number(p.left) }).map((_, d) => (
                       <span
                         key={d}
-                        className={`h-2 w-2 rounded-full ${active ? 'bg-white' : 'bg-sky-500'}`}
+                        className={`h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full ${active ? 'bg-white' : 'bg-sky-500'}`}
                       />
                     ))}
                   </span>
@@ -234,7 +234,7 @@ export const KidsTapMatchGame: React.FC<
           })}
         </div>
 
-        <div className="space-y-3">
+        <div className="space-y-2 sm:space-y-3">
           {rightShuffled.map((p) => {
             const matched = matchedIds.has(p.id);
             return (
@@ -243,13 +243,13 @@ export const KidsTapMatchGame: React.FC<
                 type="button"
                 disabled={matched}
                 onClick={() => handlePickRight(p)}
-                className={`flex min-h-[68px] w-full items-center justify-center rounded-2xl border-2 px-4 py-3 transition-colors ${
+                className={`flex min-h-[50px] sm:min-h-[68px] w-full items-center justify-center rounded-xl sm:rounded-2xl border-2 px-3 py-2 sm:px-4 sm:py-3 transition-colors ${
                   matched
                     ? 'border-emerald-300 bg-emerald-50 text-emerald-800 opacity-75'
                     : 'border-amber-200 bg-amber-50/50 text-slate-900 hover:border-amber-400 hover:bg-amber-50'
                 }`}
               >
-                <span className={mode === 'alphabet' ? 'font-display text-3xl font-extrabold' : 'font-display text-xl font-bold'}>
+                <span className={mode === 'alphabet' ? 'font-display text-2xl sm:text-3xl font-extrabold' : 'font-display text-base sm:text-xl font-bold'}>
                   {p.right}
                 </span>
               </button>
@@ -259,7 +259,7 @@ export const KidsTapMatchGame: React.FC<
       </div>
 
       {feedback && (
-        <div className="mt-5">
+        <div className="mt-3 sm:mt-5">
           <AnswerFeedback status={feedback.status} title={feedback.text} language={language} />
         </div>
       )}
@@ -374,40 +374,42 @@ export const KidsVisualIdentifyGame: React.FC<
 
   return (
     <GameBoard variant="kids" reducedMotion={reducedMotion}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-[160px] flex-1">
+      <div className="flex items-center justify-between gap-2 sm:gap-3">
+        <div className="min-w-0 flex-1">
           <GameProgress current={idx + (selectedId ? 1 : 0)} total={items.length} variant="kids" />
         </div>
         <ScoreDisplay score={score} total={items.length} variant="kids" />
       </div>
 
-      <h2 className="mt-5 text-center font-display text-xl font-bold text-slate-900 sm:text-2xl">
+      <h2 className="mt-2.5 sm:mt-5 text-center font-display text-base font-bold text-slate-900 sm:text-2xl tracking-normal">
         {mode === 'shapes' ? 'Which shape is this?' : 'Which colour is this?'}
       </h2>
 
-      <div className="my-6 flex flex-col items-center justify-center rounded-3xl border border-slate-100 bg-slate-50/70 p-8">
+      <div className="my-2.5 sm:my-6 flex flex-col items-center justify-center rounded-2xl sm:rounded-3xl border border-slate-100 bg-slate-50/70 p-3.5 sm:p-8">
         {mode === 'shapes' ? (
-          <ShapeSvg
-            shapeId={current.target.id}
-            color={(current.target as (typeof SHAPES_DATA)[number]).color}
-            size={156}
-          />
+          <div className="[&_svg]:h-28 [&_svg]:w-28 sm:[&_svg]:h-[156px] sm:[&_svg]:w-[156px]">
+            <ShapeSvg
+              shapeId={current.target.id}
+              color={(current.target as (typeof SHAPES_DATA)[number]).color}
+              size={156}
+            />
+          </div>
         ) : (
-          <div className="flex flex-col items-center gap-3">
+          <div className="flex flex-col items-center gap-2 sm:gap-3">
             <div
-              className="h-36 w-56 rounded-3xl border-4 border-white shadow-md sm:w-72"
+              className="h-24 w-44 sm:h-36 sm:w-72 rounded-2xl sm:rounded-3xl border-4 border-white shadow-md"
               style={{ backgroundColor: (current.target as (typeof COLOURS_DATA)[number]).hex }}
               role="img"
               aria-label={`Colour swatch clue: ${(current.target as (typeof COLOURS_DATA)[number]).clue}`}
             />
-            <p className="text-xs font-medium text-slate-600">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-600">
               Clue: {(current.target as (typeof COLOURS_DATA)[number]).clue}
             </p>
           </div>
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
         {current.options.map((opt) => {
           const isPicked = selectedId === opt.id;
           const isRight = opt.id === current.target.id;
@@ -423,11 +425,11 @@ export const KidsVisualIdentifyGame: React.FC<
               type="button"
               disabled={selectedId !== null}
               onClick={() => handlePick(opt.id, opt.name)}
-              className={`min-h-[60px] rounded-2xl border-2 px-4 py-3 text-center transition-colors ${cls}`}
+              className={`min-h-[48px] sm:min-h-[60px] rounded-xl sm:rounded-2xl border-2 px-3 py-2 sm:px-4 sm:py-3 text-center transition-colors ${cls}`}
             >
-              <span className="block font-display text-lg font-bold">{opt.name}</span>
+              <span className="block font-display text-base sm:text-lg font-bold">{opt.name}</span>
               {(language === 'hi' || language === 'both') && (
-                <span className="block text-sm font-medium opacity-80" lang="hi">
+                <span className="block text-xs sm:text-sm font-medium opacity-80" lang="hi">
                   {opt.nameHi}
                 </span>
               )}
@@ -436,7 +438,7 @@ export const KidsVisualIdentifyGame: React.FC<
         })}
       </div>
 
-      <div className="mt-5 flex flex-col gap-3">
+      <div className="mt-2.5 sm:mt-5 flex flex-col gap-2 sm:gap-3">
         {selectedId === null ? (
           <div className="flex justify-center">
             <HintButton
@@ -610,8 +612,8 @@ export const KidsMemoryMatchGame: React.FC<KidsGamePlayProps> = ({
 
   return (
     <GameBoard variant="kids" reducedMotion={reducedMotion}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-[160px] flex-1">
+      <div className="flex items-center justify-between gap-2 sm:gap-3">
+        <div className="min-w-0 flex-1">
           <GameProgress
             current={matched.size}
             total={pairCount}
@@ -619,23 +621,20 @@ export const KidsMemoryMatchGame: React.FC<KidsGamePlayProps> = ({
             label="Pairs found"
           />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <ScoreDisplay score={moves} label="Moves" variant="kids" />
           <button
             type="button"
             onClick={handleRestart}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            className="inline-flex min-h-[36px] sm:min-h-[40px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 sm:px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
           >
-            <RotateCcw className="h-3.5 w-3.5" /> Shuffle
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Shuffle</span>
           </button>
         </div>
       </div>
 
-      <div
-        className={`mt-6 grid gap-3 ${
-          pairCount === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-4'
-        }`}
-      >
+      <div className="mt-2.5 sm:mt-6 grid grid-cols-4 gap-2 sm:gap-3">
         {deck.map((card) => {
           const isOpen = flipped.includes(card.uid) || matched.has(card.pairId);
           const isMatched = matched.has(card.pairId);
@@ -645,7 +644,7 @@ export const KidsMemoryMatchGame: React.FC<KidsGamePlayProps> = ({
               type="button"
               onClick={() => handleCardClick(card)}
               aria-label={isOpen ? card.label : 'Hidden memory card'}
-              className={`flex aspect-square flex-col items-center justify-center rounded-2xl border-2 p-2 transition-transform duration-200 motion-reduce:transform-none motion-reduce:transition-none ${
+              className={`flex h-20 sm:h-auto sm:aspect-square flex-col items-center justify-center rounded-xl sm:rounded-2xl border-2 p-1.5 sm:p-2 transition-transform duration-200 motion-reduce:transform-none motion-reduce:transition-none ${
                 isMatched
                   ? 'border-emerald-400 bg-emerald-50'
                   : isOpen
@@ -774,32 +773,32 @@ export const KidsSpellingGame: React.FC<KidsGamePlayProps> = ({
 
   return (
     <GameBoard variant="kids" reducedMotion={reducedMotion}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-[160px] flex-1">
+      <div className="flex items-center justify-between gap-2 sm:gap-3">
+        <div className="min-w-0 flex-1">
           <GameProgress current={idx + (checked ? 1 : 0)} total={words.length} variant="kids" />
         </div>
         <ScoreDisplay score={score} total={words.length} variant="kids" />
       </div>
 
-      <div className="mt-5 flex flex-col items-center rounded-3xl border border-pink-100 bg-pink-50/40 p-6 text-center">
-        <MemoryIconSvg iconId={current.visualKey} size={76} />
-        <p className="mt-3 text-base font-bold text-slate-900">{current.meaning}</p>
+      <div className="mt-2 flex flex-col items-center rounded-2xl border border-pink-100 bg-pink-50/40 p-2.5 sm:mt-4 sm:rounded-3xl sm:p-5 text-center">
+        <MemoryIconSvg iconId={current.visualKey} size={46} />
+        <p className="mt-1.5 text-sm sm:text-base font-bold text-slate-900 leading-snug">{current.meaning}</p>
         {(language === 'hi' || language === 'both') && (
-          <p className="mt-0.5 text-sm text-slate-700" lang="hi">
+          <p className="mt-0.5 text-xs sm:text-sm text-slate-700" lang="hi">
             {current.meaningHi}
           </p>
         )}
         <button
           type="button"
           onClick={() => speakLocalWord(current.word, true)}
-          className="mt-3 inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-sky-200 bg-white px-3.5 text-xs font-bold text-sky-800 hover:bg-sky-50"
+          className="mt-2.5 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-sky-200 bg-white px-4 text-xs sm:text-sm font-bold text-sky-800 hover:bg-sky-50 cursor-pointer"
         >
           <Volume2 className="h-4 w-4" /> Hear Word
         </button>
       </div>
 
       {/* Answer Slots */}
-      <div className="my-5 flex flex-wrap items-center justify-center gap-2">
+      <div className="my-3 sm:my-4 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
         {Array.from({ length: current.word.length }).map((_, slotIdx) => {
           const tileIdx = pickedIndices[slotIdx];
           const ch = tileIdx !== undefined ? letterTiles[tileIdx].ch : '';
@@ -813,7 +812,7 @@ export const KidsSpellingGame: React.FC<KidsGamePlayProps> = ({
                 setPickedIndices((prev) => prev.filter((__, i) => i !== slotIdx));
               }}
               aria-label={ch ? `Remove letter ${ch}` : `Empty letter slot ${slotIdx + 1}`}
-              className={`flex h-14 w-12 items-center justify-center rounded-2xl border-2 font-display text-2xl font-extrabold sm:h-16 sm:w-14 ${
+              className={`flex h-11 w-10 items-center justify-center rounded-xl border-2 font-display text-xl font-extrabold sm:h-14 sm:w-12 sm:rounded-2xl sm:text-2xl ${
                 checked
                   ? isCorrect
                     ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
@@ -830,7 +829,7 @@ export const KidsSpellingGame: React.FC<KidsGamePlayProps> = ({
       </div>
 
       {/* Clickable Letter Tiles */}
-      <div className="flex flex-wrap items-center justify-center gap-2.5">
+      <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2.5">
         {letterTiles.map((tile, ti) => {
           const used = pickedIndices.includes(ti);
           return (
@@ -842,7 +841,7 @@ export const KidsSpellingGame: React.FC<KidsGamePlayProps> = ({
                 playKidsClickSound(soundEnabled, volume);
                 setPickedIndices((prev) => [...prev, ti]);
               }}
-              className={`flex h-14 w-12 items-center justify-center rounded-2xl border-2 font-display text-2xl font-extrabold transition-colors sm:h-16 sm:w-14 ${
+              className={`flex h-11 w-10 items-center justify-center rounded-xl border-2 font-display text-xl font-extrabold transition-colors sm:h-14 sm:w-12 sm:rounded-2xl sm:text-2xl cursor-pointer ${
                 used
                   ? 'border-slate-200 bg-slate-100 text-slate-300'
                   : 'border-indigo-200 bg-white text-slate-900 shadow-sm hover:border-sky-500 hover:bg-sky-50'
@@ -855,7 +854,7 @@ export const KidsSpellingGame: React.FC<KidsGamePlayProps> = ({
       </div>
 
       {/* Actions */}
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+      <div className="mt-3.5 sm:mt-5 flex flex-wrap items-center justify-center gap-2">
         {!checked ? (
           <>
             <button

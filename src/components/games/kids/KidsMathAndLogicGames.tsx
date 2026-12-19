@@ -312,21 +312,21 @@ export const KidsMathAndLogicGame: React.FC<
 
   return (
     <GameBoard variant="kids" reducedMotion={reducedMotion}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-[160px] flex-1">
+      <div className="flex items-center justify-between gap-2 sm:gap-3">
+        <div className="min-w-0 flex-1">
           <GameProgress
             current={idx + (selected !== null ? 1 : 0)}
             total={questions.length}
             variant="kids"
-            label={`Question ${idx + 1} of ${questions.length}`}
+            label={`Q${idx + 1} of ${questions.length}`}
           />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <ScoreDisplay score={score} total={questions.length} variant="kids" />
           <button
             type="button"
             onClick={handleRestart}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            className="inline-flex min-h-[36px] min-w-[36px] sm:min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2 sm:px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
             aria-label="Restart round"
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -335,41 +335,41 @@ export const KidsMathAndLogicGame: React.FC<
         </div>
       </div>
 
-      <div className="mt-6 text-center">
+      <div className="mt-2.5 sm:mt-6 text-center">
         {(language === 'en' || language === 'both') && (
-          <h2 className="font-display text-xl font-bold text-slate-900 sm:text-2xl">
+          <h2 className="font-display text-base font-bold text-slate-900 sm:text-2xl leading-snug tracking-normal">
             {current.promptEn}
           </h2>
         )}
         {(language === 'hi' || language === 'both') && (
-          <p className="mt-1 text-base font-medium text-slate-700" lang="hi">
+          <p className="mt-0.5 text-xs sm:text-base font-medium text-slate-700" lang="hi">
             {current.promptHi}
           </p>
         )}
       </div>
 
       {/* Visual Interactive Stage */}
-      <div className="my-6 flex flex-col items-center justify-center rounded-3xl border border-sky-100 bg-sky-50/45 p-5 sm:p-7">
+      <div className="my-2.5 sm:my-6 flex flex-col items-center justify-center rounded-2xl sm:rounded-3xl border border-sky-100 bg-sky-50/45 p-2.5 sm:p-7">
         {current.kind === 'addition' && (
-          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
-            <div className="rounded-2xl border border-sky-200 bg-white p-4">
-              <div className="flex max-w-[190px] flex-wrap justify-center gap-2">
+          <div className="flex items-center justify-center gap-2 sm:gap-6">
+            <div className="rounded-xl sm:rounded-2xl border border-sky-200 bg-white p-2 sm:p-4">
+              <div className="flex max-w-[132px] sm:max-w-[190px] flex-wrap justify-center gap-1 sm:gap-2 [&>span]:!h-7 [&>span]:!w-7 sm:[&>span]:!h-[38px] sm:[&>span]:!w-[38px] [&_svg]:h-7 [&_svg]:w-7 sm:[&_svg]:h-[38px] sm:[&_svg]:w-[38px]">
                 {Array.from({ length: current.a }).map((_, i) => (
                   <CountingObjectSvg key={i} type={current.itemType} size={38} />
                 ))}
               </div>
-              <p className="mt-2 text-center font-mono text-lg font-bold tabular-nums text-sky-800">
+              <p className="mt-1 sm:mt-2 text-center font-mono text-sm sm:text-lg font-bold tabular-nums text-sky-800">
                 {current.a}
               </p>
             </div>
-            <span className="font-display text-4xl font-extrabold text-sky-700">+</span>
-            <div className="rounded-2xl border border-amber-200 bg-white p-4">
-              <div className="flex max-w-[190px] flex-wrap justify-center gap-2">
+            <span className="font-display text-2xl sm:text-4xl font-extrabold text-sky-700">+</span>
+            <div className="rounded-xl sm:rounded-2xl border border-amber-200 bg-white p-2 sm:p-4">
+              <div className="flex max-w-[132px] sm:max-w-[190px] flex-wrap justify-center gap-1 sm:gap-2 [&>span]:!h-7 [&>span]:!w-7 sm:[&>span]:!h-[38px] sm:[&>span]:!w-[38px] [&_svg]:h-7 [&_svg]:w-7 sm:[&_svg]:h-[38px] sm:[&_svg]:w-[38px]">
                 {Array.from({ length: current.b }).map((_, i) => (
                   <CountingObjectSvg key={i} type={current.itemType} size={38} />
                 ))}
               </div>
-              <p className="mt-2 text-center font-mono text-lg font-bold tabular-nums text-amber-800">
+              <p className="mt-1 sm:mt-2 text-center font-mono text-sm sm:text-lg font-bold tabular-nums text-amber-800">
                 {current.b}
               </p>
             </div>
@@ -377,8 +377,8 @@ export const KidsMathAndLogicGame: React.FC<
         )}
 
         {current.kind === 'subtraction' && (
-          <div className="space-y-3 text-center">
-            <div className="flex max-w-lg flex-wrap justify-center gap-2.5 rounded-2xl border border-rose-200 bg-white p-4">
+          <div className="space-y-1.5 sm:space-y-3 text-center">
+            <div className="flex max-w-lg flex-wrap justify-center gap-1.5 sm:gap-2.5 rounded-xl sm:rounded-2xl border border-rose-200 bg-white p-2 sm:p-4 [&>span]:!h-7 [&>span]:!w-7 sm:[&>span]:!h-[40px] sm:[&>span]:!w-[40px] [&_svg]:h-7 [&_svg]:w-7 sm:[&_svg]:h-[40px] sm:[&_svg]:w-[40px]">
               {Array.from({ length: current.a }).map((_, i) => (
                 <CountingObjectSvg
                   key={i}
@@ -388,22 +388,22 @@ export const KidsMathAndLogicGame: React.FC<
                 />
               ))}
             </div>
-            <p className="text-xs font-semibold text-slate-600">
-              Total: {current.a} · Taken away: {current.b} · Remaining: ?
+            <p className="text-[11px] sm:text-xs font-semibold text-slate-600">
+              {`Total: ${current.a} · Taken away: ${current.b} · Remaining: ?`}
             </p>
           </div>
         )}
 
         {current.kind === 'multiplication' && (
-          <div className="space-y-3">
-            <div className="flex flex-wrap justify-center gap-3">
+          <div className="space-y-2 sm:space-y-3">
+            <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
               {Array.from({ length: current.a }).map((_, rIdx) => (
                 <div
                   key={rIdx}
-                  className="rounded-2xl border border-emerald-200 bg-white p-3 text-center"
+                  className="rounded-xl sm:rounded-2xl border border-emerald-200 bg-white p-2 sm:p-3 text-center"
                 >
-                  <p className="mb-1.5 text-xs font-bold text-emerald-700">Group {rIdx + 1}</p>
-                  <div className="flex flex-wrap justify-center gap-1.5 max-w-[140px]">
+                  <p className="mb-1 text-[10px] sm:text-xs font-bold text-emerald-700">{`Group ${rIdx + 1}`}</p>
+                  <div className="flex max-w-[110px] sm:max-w-[140px] flex-wrap justify-center gap-1 sm:gap-1.5 [&>span]:!h-6 [&>span]:!w-6 sm:[&>span]:!h-[30px] sm:[&>span]:!w-[30px] [&_svg]:h-6 [&_svg]:w-6 sm:[&_svg]:h-[30px] sm:[&_svg]:w-[30px]">
                     {Array.from({ length: current.b }).map((__, cIdx) => (
                       <CountingObjectSvg key={cIdx} type={current.itemType} size={30} />
                     ))}
@@ -415,33 +415,33 @@ export const KidsMathAndLogicGame: React.FC<
         )}
 
         {current.kind === 'division' && (
-          <div className="space-y-4 text-center">
-            <p className="text-xs font-bold text-slate-600">
+          <div className="space-y-2 sm:space-y-4 text-center">
+            <p className="text-[11px] sm:text-xs font-bold text-slate-600">
               {selected !== null
                 ? `Shared equally: ${current.answer} in every basket`
                 : `Total to share equally: ${current.a} items across ${current.b} baskets`}
             </p>
-            <div className="flex flex-wrap justify-center gap-3">
+            <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
               {Array.from({ length: current.b }).map((_, gIdx) => (
                 <div
                   key={gIdx}
-                  className="min-w-[100px] rounded-2xl border-2 border-dashed border-amber-400 bg-white p-3"
+                  className="min-w-[74px] sm:min-w-[100px] rounded-xl sm:rounded-2xl border-2 border-dashed border-amber-400 bg-white p-2 sm:p-3"
                 >
-                  <p className="mb-1.5 text-xs font-bold text-amber-800">Basket {gIdx + 1}</p>
+                  <p className="mb-1 text-[10px] sm:text-xs font-bold text-amber-800">{`Basket ${gIdx + 1}`}</p>
                   {selected !== null ? (
-                    <div className="flex max-w-[130px] flex-wrap justify-center gap-1">
+                    <div className="flex max-w-[110px] sm:max-w-[130px] flex-wrap justify-center gap-1 [&>span]:!h-6 [&>span]:!w-6 sm:[&>span]:!h-[28px] sm:[&>span]:!w-[28px] [&_svg]:h-6 [&_svg]:w-6 sm:[&_svg]:h-[28px] sm:[&_svg]:w-[28px]">
                       {Array.from({ length: current.answer }).map((__, k) => (
                         <CountingObjectSvg key={k} type={current.itemType} size={28} />
                       ))}
                     </div>
                   ) : (
-                    <p className="py-3 font-mono text-2xl font-bold text-amber-500">?</p>
+                    <p className="py-1 sm:py-3 font-mono text-lg sm:text-2xl font-bold text-amber-500">?</p>
                   )}
                 </div>
               ))}
             </div>
             {selected === null && (
-              <div className="flex max-w-xl flex-wrap justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white p-3">
+              <div className="flex max-w-xl flex-wrap justify-center gap-1 sm:gap-1.5 rounded-xl sm:rounded-2xl border border-slate-200 bg-white p-2 sm:p-3 [&>span]:!h-6 [&>span]:!w-6 sm:[&>span]:!h-[26px] sm:[&>span]:!w-[26px] [&_svg]:h-6 [&_svg]:w-6 sm:[&_svg]:h-[26px] sm:[&_svg]:w-[26px]">
                 {Array.from({ length: current.a }).map((_, k) => (
                   <CountingObjectSvg key={k} type={current.itemType} size={26} />
                 ))}
@@ -451,11 +451,11 @@ export const KidsMathAndLogicGame: React.FC<
         )}
 
         {current.kind === 'counting' && (
-          <div className="space-y-3 text-center">
-            <p className="text-xs font-semibold text-slate-600">
-              Tip: tap each item to mark it while counting ({tappedCountIndices.size} marked)
+          <div className="space-y-1.5 sm:space-y-3 text-center">
+            <p className="text-[11px] sm:text-xs font-semibold text-slate-600">
+              {`Tap items to count (${tappedCountIndices.size} marked)`}
             </p>
-            <div className="grid grid-cols-4 gap-2.5 rounded-2xl border border-emerald-200 bg-white p-4 sm:grid-cols-5">
+            <div className="grid grid-cols-5 gap-1.5 sm:gap-2.5 rounded-xl sm:rounded-2xl border border-emerald-200 bg-white p-2 sm:p-4">
               {Array.from({ length: current.a }).map((_, i) => {
                 const marked = tappedCountIndices.has(i);
                 return (
@@ -470,7 +470,7 @@ export const KidsMathAndLogicGame: React.FC<
                         return next;
                       });
                     }}
-                    className={`flex min-h-[54px] min-w-[54px] items-center justify-center rounded-2xl border-2 p-1 transition-transform active:scale-95 ${
+                    className={`flex min-h-[44px] min-w-[44px] sm:min-h-[54px] sm:min-w-[54px] items-center justify-center rounded-xl sm:rounded-2xl border-2 p-0.5 sm:p-1 transition-transform active:scale-95 [&>span]:!h-7 [&>span]:!w-7 sm:[&>span]:!h-[38px] sm:[&>span]:!w-[38px] [&_svg]:h-7 [&_svg]:w-7 sm:[&_svg]:h-[38px] sm:[&_svg]:w-[38px] ${
                       marked
                         ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-200'
                         : 'border-slate-100 bg-slate-50 hover:border-sky-300'
@@ -486,11 +486,11 @@ export const KidsMathAndLogicGame: React.FC<
         )}
 
         {current.kind === 'missing-number' && current.sequence && (
-          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-4">
             {current.sequence.map((num, sIdx) => (
               <React.Fragment key={sIdx}>
                 <div
-                  className={`flex h-16 w-16 items-center justify-center rounded-full border-4 font-mono text-2xl font-extrabold tabular-nums sm:h-20 sm:w-20 sm:text-3xl ${
+                  className={`flex h-11 w-11 items-center justify-center rounded-full border-3 sm:border-4 font-mono text-base font-extrabold tabular-nums sm:h-20 sm:w-20 sm:text-3xl ${
                     num === null
                       ? selected !== null
                         ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
@@ -501,7 +501,7 @@ export const KidsMathAndLogicGame: React.FC<
                   {num === null ? (selected !== null ? current.answer : '?') : num}
                 </div>
                 {sIdx < current.sequence!.length - 1 && (
-                  <span className="font-mono text-xs font-bold text-slate-500">
+                  <span className="font-mono text-[10px] sm:text-xs font-bold text-slate-500">
                     {selected !== null || hintOpen ? `+${current.step}` : '→'}
                   </span>
                 )}
@@ -511,8 +511,8 @@ export const KidsMathAndLogicGame: React.FC<
         )}
       </div>
 
-      {/* Answer Options */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {/* Answer Options (4 across on mobile saves ~76px vertically while staying >=44px tap targets) */}
+      <div className="grid grid-cols-4 gap-2 sm:gap-3">
         {current.options.map((opt) => {
           const isPicked = selected === opt;
           const isRight = opt === current.answer;
@@ -529,7 +529,7 @@ export const KidsMathAndLogicGame: React.FC<
               type="button"
               disabled={selected !== null}
               onClick={() => handleSelectOption(opt)}
-              className={`min-h-[64px] rounded-2xl border-2 px-4 py-3 font-mono text-2xl font-extrabold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 sm:text-3xl ${cls}`}
+              className={`min-h-[48px] sm:min-h-[64px] rounded-xl sm:rounded-2xl border-2 px-2 py-2 sm:px-4 sm:py-3 font-mono text-xl font-extrabold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 sm:text-3xl ${cls}`}
             >
               {opt}
             </button>
@@ -538,7 +538,7 @@ export const KidsMathAndLogicGame: React.FC<
       </div>
 
       {/* Hint or Feedback + Explicit Next Question Button (NO auto-advance) */}
-      <div className="mt-5 flex flex-col gap-3">
+      <div className="mt-2.5 sm:mt-5 flex flex-col gap-2 sm:gap-3">
         {selected === null ? (
           <div className="flex justify-center">
             <HintButton

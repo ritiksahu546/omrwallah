@@ -1044,6 +1044,15 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
         ...(optionsCount === 5 ? { E: 'E', '5': 'E' } : {}),
       };
 
+      if (e.key === 'Escape') {
+        setShowMoreMenu(false);
+        setShowPalette(false);
+        setShowExamSelectorModal(false);
+        setShowAnswerKeyModal(false);
+        setShowShortcutsModal(false);
+        return;
+      }
+
       if (optionMap[key]) {
         handleBubbleClick(currentActiveQ, optionMap[key]);
       } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
@@ -1205,10 +1214,10 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
         <div className="flex items-center justify-between gap-1.5 mt-2 pt-1.5 border-t border-slate-100 text-xs">
           
           {/* Left: Active Question Indicator & Flag Button */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <span className="text-slate-500 text-xs font-medium">
-              Q.<strong className="text-[#1E1B4B] font-black text-sm">#{currentActiveQ}</strong>
-              <span className="hidden sm:inline text-slate-400 font-normal"> / {questionsCount}</span>
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0 min-w-0">
+            <span className="text-slate-500 text-xs font-medium whitespace-nowrap shrink-0">
+              {`Q.#${currentActiveQ}`}
+              <span className="hidden sm:inline text-slate-400 font-normal">{` / ${questionsCount}`}</span>
             </span>
 
             <button
@@ -1288,59 +1297,62 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
               </span>
             </button>
 
-            {/* Zoom Controls with Auto-Fit */}
-            <div className="flex items-center bg-slate-100 border border-slate-200 rounded-lg p-0.5 shrink-0">
+            {/* Zoom Controls with Auto-Fit (>=44px on sm+, 320px-safe on xs) */}
+            <div className="hidden min-[360px]:flex items-center bg-slate-100 border border-slate-200 rounded-lg p-0.5 shrink-0">
               <button
                 type="button"
+                aria-label="Zoom Out"
                 onClick={() => setZoomScale((prev) => Math.max(0.35, parseFloat((prev - 0.08).toFixed(2))))}
-                className="p-1 text-slate-600 hover:text-slate-900 rounded hover:bg-white cursor-pointer"
+                className="min-w-[32px] min-h-[32px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center text-slate-600 hover:text-slate-900 rounded hover:bg-white cursor-pointer"
                 title="Zoom Out"
               >
-                <ZoomOut className="w-3 h-3" />
+                <ZoomOut className="w-3.5 h-3.5" />
               </button>
               <button
                 type="button"
                 onClick={() => setZoomScale(getAutoFitScale())}
-                className="text-[10px] font-mono font-bold text-[#1E1B4B] hover:underline px-1 cursor-pointer"
+                className="text-[10px] font-mono font-bold text-[#1E1B4B] hover:underline px-1 cursor-pointer whitespace-nowrap"
                 title="Reset to Fit Screen"
               >
-                Fit {Math.round(zoomScale * 100)}%
+                {`${Math.round(zoomScale * 100)}%`}
               </button>
               <button
                 type="button"
+                aria-label="Zoom In"
                 onClick={() => setZoomScale((prev) => Math.min(1.4, parseFloat((prev + 0.08).toFixed(2))))}
-                className="p-1 text-slate-600 hover:text-slate-900 rounded hover:bg-white cursor-pointer"
+                className="min-w-[32px] min-h-[32px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center text-slate-600 hover:text-slate-900 rounded hover:bg-white cursor-pointer"
                 title="Zoom In"
               >
-                <ZoomIn className="w-3 h-3" />
+                <ZoomIn className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            {/* Desktop Only Extra Buttons */}
-            <div className="hidden md:flex items-center gap-1 shrink-0">
+            {/* Desktop Only Extra Buttons (lg+ prevents tablet clipping of Auto-Next) */}
+            <div className="hidden lg:flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={handleToggleAutoAdvance}
-                className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition-colors flex items-center gap-1 cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
                   autoAdvance
                     ? 'bg-indigo-50 text-[#1E1B4B] border-indigo-200/80'
                     : 'bg-slate-100 text-slate-600 border-slate-200'
                 }`}
                 title="Toggle optional Auto-Advance to next question after marking a bubble"
               >
-                <FastForward className="w-3 h-3" />
-                <span>Auto-Next: {autoAdvance ? 'ON' : 'OFF'}</span>
+                <FastForward className="w-3 h-3 shrink-0" />
+                <span className="whitespace-nowrap">{`Auto-Next: ${autoAdvance ? 'ON' : 'OFF'}`}</span>
               </button>
               {onToggleZenMode && (
                 <button
                   type="button"
                   onClick={onToggleZenMode}
-                  className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
+                  className={`p-1.5 rounded-lg border transition-colors cursor-pointer shrink-0 ${
                     isZenMode
                       ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
                       : 'bg-slate-100 text-slate-700 border-slate-200'
                   }`}
                   title={isZenMode ? 'Exit Zen Mode' : 'Zen Mode'}
+                  aria-label={isZenMode ? 'Exit Zen Mode' : 'Zen Mode'}
                 >
                   {isZenMode ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
                 </button>
@@ -1348,28 +1360,32 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
               <button
                 type="button"
                 onClick={() => setShowShortcutsModal(true)}
-                className="p-1.5 text-slate-500 hover:text-slate-800 bg-slate-100 border border-slate-200 rounded-lg cursor-pointer"
+                className="p-1.5 text-slate-500 hover:text-slate-800 bg-slate-100 border border-slate-200 rounded-lg cursor-pointer shrink-0"
                 title="Keyboard Shortcuts"
+                aria-label="Keyboard Shortcuts"
               >
                 <Keyboard className="w-3.5 h-3.5" />
               </button>
               <button
                 type="button"
                 onClick={handleClear}
-                className="p-1.5 text-slate-400 hover:text-rose-600 bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-rose-600 bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer shrink-0"
                 title="Clear All Bubbles"
+                aria-label="Clear All Bubbles"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            {/* Mobile / Compact More Dropdown Trigger */}
-            <div className="relative md:hidden">
+            {/* Mobile & Tablet More Dropdown Trigger */}
+            <div className="relative lg:hidden">
               <button
                 type="button"
                 onClick={() => setShowMoreMenu((p) => !p)}
-                className="p-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer"
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer"
                 title="More Options"
+                aria-label="More Options"
+                aria-expanded={showMoreMenu}
               >
                 <MoreVertical className="w-3.5 h-3.5" />
               </button>

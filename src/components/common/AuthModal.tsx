@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   Mail,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { AgeGroup } from '../../utils/privacyStorage';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -31,6 +32,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onSuccess,
 }) => {
   const { signInWithEmail, signUpWithEmail, resetPassword } = useAuth();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(isOpen, onClose, dialogRef);
   const [activeMode, setActiveMode] = useState<'login' | 'signup'>(mode);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -197,14 +200,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const passwordsMismatch = activeMode === 'signup' && confirmPassword.length > 0 && password !== confirmPassword;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-white text-slate-900 rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative border border-slate-200 my-auto max-h-[92vh] overflow-y-auto">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={activeMode === 'login' ? 'Log in to OMRWallah' : 'Sign up for OMRWallah'}
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs overflow-y-auto"
+    >
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white text-slate-900 rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative border border-slate-200 my-auto max-h-[92vh] overflow-y-auto focus:outline-none"
+      >
         {/* Close button */}
         <button
           type="button"
           onClick={onClose}
           aria-label="Close authentication modal"
-          className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-full transition-colors cursor-pointer"
+          className="absolute top-3 right-3 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-full transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>

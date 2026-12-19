@@ -118,6 +118,14 @@ export const PdfToolsHub: React.FC<PdfToolsHubProps> = ({ onNavigate, routeSearc
   const [outputs, setOutputs] = useState<PdfExportFile[]>([]);
   const [renderedImages, setRenderedImages] = useState<RenderedPageImage[]>([]);
   const renderedUrlsRef = useRef<string[]>([]);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const param = new URLSearchParams(routeSearch || '').get('tool');
+    if (param && PDF_TOOLS_LIST.some((t) => t.id === param)) {
+      setActiveTool(param as PdfToolId);
+    }
+  }, [routeSearch]);
 
   const cleanupRendered = useCallback(() => {
     renderedUrlsRef.current.forEach((u) => {
@@ -157,6 +165,12 @@ export const PdfToolsHub: React.FC<PdfToolsHubProps> = ({ onNavigate, routeSearc
     setError(null);
     setProgress(0);
     setProgressLabel('');
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', `/pdf-tools?tool=${nextTool}`);
+    }
+    requestAnimationFrame(() => {
+      workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   };
 
   const handleFilesSelected = async (incoming: FileList | File[]) => {
@@ -317,7 +331,7 @@ export const PdfToolsHub: React.FC<PdfToolsHubProps> = ({ onNavigate, routeSearc
       h1="Free Browser PDF Tools — Merge, Split, Rotate & Convert"
       subtitle="Process PDFs privately right inside your browser. Merge notes, split question papers, rotate scans, reorder or delete pages, and convert between images and PDF without uploading files anywhere."
       instructions={[
-        'Choose any of the 7 PDF utilities from the tool bar below.',
+        'Choose any of the 7 PDF utilities from the tool bar above.',
         'Drag & drop or browse files from your device (up to 25 MB, 200 pages per PDF).',
         'Adjust page selections, order, rotation angles, or output format.',
         'Click Process and download your watermark-free file immediately.',
@@ -350,6 +364,7 @@ export const PdfToolsHub: React.FC<PdfToolsHubProps> = ({ onNavigate, routeSearc
               <button
                 key={tool.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => resetWorkspace(tool.id as PdfToolId)}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-1.5 min-h-[74px] ${
                   active
@@ -365,7 +380,7 @@ export const PdfToolsHub: React.FC<PdfToolsHubProps> = ({ onNavigate, routeSearc
         </div>
 
         {/* Workspace Card */}
-        <div className="ow-card p-5 sm:p-7 space-y-5">
+        <div ref={workspaceRef} className="ow-card p-5 sm:p-7 space-y-5 scroll-mt-20">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-4">
             <div>
               <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
@@ -766,11 +781,16 @@ export const PdfToolsHub: React.FC<PdfToolsHubProps> = ({ onNavigate, routeSearc
               type="button"
               disabled={busy || files.length === 0}
               onClick={() => void runTool()}
-              className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-sm font-bold transition-colors cursor-pointer inline-flex items-center gap-2 min-h-[44px]"
+              className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:bg-slate-200 disabled:text-slate-500 disabled:border disabled:border-slate-300 disabled:cursor-not-allowed text-white text-sm font-bold transition-colors cursor-pointer inline-flex items-center gap-2 min-h-[44px]"
             >
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
               <span>Process Locally</span>
             </button>
+            {files.length === 0 && (
+              <span className="text-xs font-medium text-slate-500">
+                Upload a file first to enable processing.
+              </span>
+            )}
           </div>
 
           {/* PDF Output Downloads */}

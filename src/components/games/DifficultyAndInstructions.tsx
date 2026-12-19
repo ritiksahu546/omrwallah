@@ -29,7 +29,7 @@ export const DifficultySelector: React.FC<DifficultySelectorProps> = ({
     <div
       role="radiogroup"
       aria-label="Difficulty level"
-      className={`inline-flex items-center gap-1 rounded-xl p-1 ${
+      className={`inline-flex items-center gap-0.5 sm:gap-1 rounded-xl p-0.5 sm:p-1 ${
         isKids ? 'bg-sky-50 border border-sky-100' : 'bg-slate-100 border border-slate-200'
       } ${className}`}
     >
@@ -42,14 +42,14 @@ export const DifficultySelector: React.FC<DifficultySelectorProps> = ({
             role="radio"
             aria-checked={active}
             onClick={() => onChange(item.id)}
-            className={`whitespace-nowrap rounded-lg px-3.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 ${
+            className={`whitespace-nowrap rounded-lg px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 ${
               isKids
-                ? `min-h-[40px] focus-visible:ring-sky-500 ${
+                ? `min-h-[34px] sm:min-h-[40px] focus-visible:ring-sky-500 ${
                     active
                       ? 'bg-sky-600 text-white shadow-sm'
                       : 'text-slate-700 hover:bg-white'
                   }`
-                : `min-h-[36px] focus-visible:ring-indigo-500 ${
+                : `min-h-[34px] sm:min-h-[36px] focus-visible:ring-indigo-500 ${
                     active
                       ? 'bg-indigo-700 text-white shadow-sm'
                       : 'text-slate-700 hover:bg-white'
@@ -85,8 +85,8 @@ export const GameInstructions: React.FC<GameInstructionsProps> = ({
 
   return (
     <div
-      className={`flex items-start gap-2.5 rounded-2xl border ${
-        compact ? 'px-3.5 py-2.5' : 'px-4 py-3.5'
+      className={`flex items-start gap-2 rounded-xl sm:rounded-2xl border ${
+        compact ? 'px-2.5 py-1.5 sm:px-3.5 sm:py-2.5' : 'px-3 py-2 sm:px-4 sm:py-3.5'
       } ${
         isKids
           ? 'border-amber-200 bg-amber-50/70 text-slate-800'
@@ -94,13 +94,13 @@ export const GameInstructions: React.FC<GameInstructionsProps> = ({
       }`}
     >
       <HelpCircle
-        className={`mt-0.5 h-4 w-4 shrink-0 ${isKids ? 'text-amber-700' : 'text-indigo-700'}`}
+        className={`mt-0.5 h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isKids ? 'text-amber-700' : 'text-indigo-700'}`}
         aria-hidden="true"
       />
-      <div className="space-y-0.5 text-sm leading-relaxed">
-        {showEn && <p className="font-medium text-slate-900">{en}</p>}
+      <div className="min-w-0 space-y-0.5 text-[11px] sm:text-sm leading-snug sm:leading-relaxed">
+        {showEn && <p className="font-medium text-slate-900 line-clamp-1 sm:line-clamp-none">{en}</p>}
         {showHi && (
-          <p className="text-slate-700" lang="hi">
+          <p className={`text-slate-700 ${showEn ? 'hidden sm:block' : 'line-clamp-1 sm:line-clamp-none'}`} lang="hi">
             {hi}
           </p>
         )}
