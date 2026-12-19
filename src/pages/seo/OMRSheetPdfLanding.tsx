@@ -59,6 +59,20 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
 
   const relatedTools = [
     {
+      title: 'Blank OMR Sheet PDF (25–200 Qs)',
+      desc: 'Dedicated printable blank A4 OMR PDF guide with quick comparison table and print settings.',
+      route: 'blank-omr-sheet-pdf',
+      path: 'blank-omr-sheet-pdf',
+      tag: 'Blank PDF',
+    },
+    {
+      title: 'सीटेट ओएमआर शीट (हिंदी में)',
+      desc: 'CTET पेपर 1 और पेपर 2 की 150-प्रश्न OMR शीट PDF डाउनलोड, सही भाग क्रम और हिंदी FAQ।',
+      route: 'hindi/ctet-omr-sheet',
+      path: 'hindi/ctet-omr-sheet',
+      tag: 'हिंदी गाइड',
+    },
+    {
       title: 'Free OMR Sheet Templates Library',
       desc: 'Filter exam-specific printable PDFs for CTET, NEET (180Q), UPSC, MPPSC, UPTET, MP TET & REET.',
       route: 'templates',

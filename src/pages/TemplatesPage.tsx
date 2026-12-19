@@ -490,7 +490,21 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                 className="text-[#1E1B4B] font-semibold hover:underline"
               >
                 CTET (150Q Paper 1 &amp; 2)
+              </a>{' '}
+              (
+              <a
+                href="https://omrwallah.in/hindi/ctet-omr-sheet"
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0 && onNavigate) {
+                    e.preventDefault();
+                    onNavigate('hindi/ctet-omr-sheet');
+                  }
+                }}
+                className="text-[#1E1B4B] font-semibold hover:underline"
+              >
+                सीटेट ओएमआर शीट हिंदी में
               </a>
+              )
               ,{' '}
               <a
                 href="https://omrwallah.in/neet-omr-sheet"
@@ -562,6 +576,19 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                 className="text-[#1E1B4B] font-semibold hover:underline"
               >
                 OMR Sheet PDF Download
+              </a>{' '}
+              or dedicated{' '}
+              <a
+                href="https://omrwallah.in/blank-omr-sheet-pdf"
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0 && onNavigate) {
+                    e.preventDefault();
+                    onNavigate('blank-omr-sheet-pdf');
+                  }
+                }}
+                className="text-[#1E1B4B] font-semibold hover:underline"
+              >
+                Blank OMR Sheet PDF (25–200 Qs)
               </a>{' '}
               page, or explore classroom workflows in{' '}
               <a

@@ -93,6 +93,12 @@ const OMRSheetMakerLanding = lazy(() =>
 const OMRSheetPdfLanding = lazy(() =>
   import('./pages/seo/OMRSheetPdfLanding').then((m) => ({ default: m.OMRSheetPdfLanding }))
 );
+const BlankOMRSheetPdfPage = lazy(() =>
+  import('./pages/seo/BlankOMRSheetPdfPage').then((m) => ({ default: m.BlankOMRSheetPdfPage }))
+);
+const HindiCtetOMRPage = lazy(() =>
+  import('./pages/seo/HindiCtetOMRPage').then((m) => ({ default: m.HindiCtetOMRPage }))
+);
 const OnlineOMRSheetLanding = lazy(() =>
   import('./pages/seo/OnlineOMRSheetLanding').then((m) => ({ default: m.OnlineOMRSheetLanding }))
 );
@@ -205,6 +211,7 @@ const VALID_PUBLIC_ROUTES = [
   'omr-sheet-generator',
   'omr-sheet-maker',
   'omr-sheet-pdf',
+  'blank-omr-sheet-pdf',
   'online-omr-sheet',
   'omr-sheet-for-coaching',
   'omr-sheet-for-schools',
@@ -215,6 +222,7 @@ const VALID_PUBLIC_ROUTES = [
   'ssc-omr-sheet',
   'cuet-omr-sheet',
   'ctet-omr-sheet',
+  'hindi/ctet-omr-sheet',
   'about',
   'contact',
   'privacy-policy',
@@ -1535,6 +1543,15 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
             />
           )}
 
+          {currentRoute === 'blank-omr-sheet-pdf' && (
+            <BlankOMRSheetPdfPage
+              onNavigate={handleNavigate}
+              onSelectTemplate={handleSelectTemplate}
+              onStartPractice={handleStartPracticePreset}
+              showToast={showToast}
+            />
+          )}
+
           {currentRoute === 'online-omr-sheet' && (
             <OnlineOMRSheetLanding
               onNavigate={handleNavigate}
@@ -1601,6 +1618,15 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
 
           {currentRoute === 'ctet-omr-sheet' && (
             <CtetOMRGuidePage
+              onNavigate={handleNavigate}
+              onSelectTemplate={handleSelectTemplate}
+              onStartPractice={handleStartPracticePreset}
+              showToast={showToast}
+            />
+          )}
+
+          {currentRoute === 'hindi/ctet-omr-sheet' && (
+            <HindiCtetOMRPage
               onNavigate={handleNavigate}
               onSelectTemplate={handleSelectTemplate}
               onStartPractice={handleStartPracticePreset}

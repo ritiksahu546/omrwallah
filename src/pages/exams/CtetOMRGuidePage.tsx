@@ -179,6 +179,21 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
             <Sparkles className="w-3.5 h-3.5" />
             <span>UNOFFICIAL PRACTICE RESOURCE • 150 QUESTIONS • NO LOGIN</span>
           </div>
+          <div>
+            <a
+              href="https://omrwallah.in/hindi/ctet-omr-sheet"
+              hrefLang="hi"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  onNavigate('hindi/ctet-omr-sheet');
+                }
+              }}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E1B4B] hover:text-[#C2410C] hover:underline"
+            >
+              <span>हिंदी में पढ़ें — सीटेट ओएमआर शीट →</span>
+            </a>
+          </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
             CTET OMR Sheet 150 Questions PDF – Free Practice for Paper 1 &amp; 2
           </h1>

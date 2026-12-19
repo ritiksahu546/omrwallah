@@ -197,12 +197,12 @@ export const HomePage: React.FC<HomePageProps> = ({
             {/* Left Column: Clear Hierarchy — Display Headline, One Supporting Line, Search, One Primary CTA */}
             <div className="lg:col-span-7 space-y-6">
               <div className="text-xs font-bold uppercase tracking-[0.12em] text-orange-300">
-                100% Free Student Exam Preparation &amp; OMR Platform
+                Practice Today. Perform Better Tomorrow.
               </div>
 
-              <h1 className="text-3xl sm:text-5xl lg:text-[3.35rem] font-extrabold text-white tracking-tight leading-[1.08]">
-                Practice Today.{' '}
-                <span className="text-orange-400">Perform Better Tomorrow.</span>
+              <h1 className="text-3xl sm:text-5xl lg:text-[3.2rem] font-extrabold text-white tracking-tight leading-[1.1]">
+                Free Online OMR Sheet Creator,{' '}
+                <span className="text-orange-400">Templates &amp; Exam Practice</span>
               </h1>
 
               <p className="text-base sm:text-lg text-slate-200 leading-relaxed max-w-2xl">
@@ -988,7 +988,9 @@ export const HomePage: React.FC<HomePageProps> = ({
             <div className="pt-5 border-t border-slate-200 flex flex-wrap items-center gap-2 text-xs">
               <span className="font-bold text-slate-500 mr-1">Exam Guides &amp; Resources:</span>
               {[
+                { label: 'Blank OMR Sheet PDF (25–200 Qs)', route: 'blank-omr-sheet-pdf', href: '/blank-omr-sheet-pdf' },
                 { label: 'CTET OMR Sheet', route: 'ctet-omr-sheet', href: '/ctet-omr-sheet' },
+                { label: 'सीटेट ओएमआर शीट (हिंदी)', route: 'hindi/ctet-omr-sheet', href: '/hindi/ctet-omr-sheet' },
                 { label: 'NEET OMR Sheet', route: 'neet-omr-sheet', href: '/neet-omr-sheet' },
                 { label: 'JEE OMR Sheet', route: 'jee-omr-sheet', href: '/jee-omr-sheet' },
                 { label: 'SSC OMR Sheet', route: 'ssc-omr-sheet', href: '/ssc-omr-sheet' },

@@ -13,6 +13,8 @@ export interface SEOProps {
   type?: 'website' | 'article';
   image?: string;
   noindex?: boolean;
+  lang?: string;
+  alternates?: { hreflang: string; href: string }[];
   breadcrumbs?: { name: string; path: string }[];
   faqs?: { question: string; answer: string }[];
   article?: {
@@ -59,6 +61,11 @@ export function updatePageSEO(seo: SEOProps) {
     setMeta('name', 'robots', 'index, follow');
   }
 
+  // Document language
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.lang = seo.lang || 'en';
+  }
+
   // Canonical link
   const canonicalUrl = seo.canonicalPath
     ? (seo.canonicalPath.startsWith('http') ? seo.canonicalPath : `${BASE_URL}${seo.canonicalPath}`)
@@ -71,6 +78,23 @@ export function updatePageSEO(seo: SEOProps) {
     document.head.appendChild(canonicalLink);
   }
   canonicalLink.setAttribute('href', canonicalUrl);
+
+  // Bidirectional hreflang alternates
+  document
+    .querySelectorAll('link[rel="alternate"][hreflang]')
+    .forEach((node) => node.remove());
+  if (seo.alternates && seo.alternates.length > 0) {
+    seo.alternates.forEach((alt) => {
+      const linkEl = document.createElement('link');
+      linkEl.setAttribute('rel', 'alternate');
+      linkEl.setAttribute('hreflang', alt.hreflang);
+      linkEl.setAttribute(
+        'href',
+        alt.href.startsWith('http') ? alt.href : `${BASE_URL}${alt.href}`
+      );
+      document.head.appendChild(linkEl);
+    });
+  }
 
   const resolvedImage = seo.image || DEFAULT_OG_IMAGE;
 
@@ -130,6 +154,7 @@ export const PUBLIC_SITEMAP_ROUTES: SitemapRouteEntry[] = [
   { routeKey: 'online-omr-sheet', path: '/online-omr-sheet', changefreq: 'weekly', priority: 0.85 },
   { routeKey: 'templates', path: '/templates', changefreq: 'weekly', priority: 0.9 },
   { routeKey: 'omr-sheet-pdf', path: '/omr-sheet-pdf', changefreq: 'weekly', priority: 0.9 },
+  { routeKey: 'blank-omr-sheet-pdf', path: '/blank-omr-sheet-pdf', changefreq: 'weekly', priority: 0.9 },
   { routeKey: 'practice', path: '/practice', changefreq: 'weekly', priority: 0.9 },
   { routeKey: 'pyq', path: '/pyq', changefreq: 'weekly', priority: 0.9 },
   { routeKey: 'pyq/ctet', path: '/pyq/ctet', changefreq: 'weekly', priority: 0.85 },
@@ -163,6 +188,7 @@ export const PUBLIC_SITEMAP_ROUTES: SitemapRouteEntry[] = [
   { routeKey: 'ssc-omr-sheet', path: '/ssc-omr-sheet', changefreq: 'weekly', priority: 0.85 },
   { routeKey: 'cuet-omr-sheet', path: '/cuet-omr-sheet', changefreq: 'weekly', priority: 0.85 },
   { routeKey: 'ctet-omr-sheet', path: '/ctet-omr-sheet', changefreq: 'weekly', priority: 0.85 },
+  { routeKey: 'hindi/ctet-omr-sheet', path: '/hindi/ctet-omr-sheet', changefreq: 'weekly', priority: 0.85 },
   { routeKey: 'blog', path: '/blog', changefreq: 'weekly', priority: 0.8 },
   ...BLOG_SITEMAP_ROUTES,
   { routeKey: 'faq', path: '/faq', changefreq: 'monthly', priority: 0.7 },
@@ -327,7 +353,7 @@ export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): stri
       url: currentUrl,
       name: seo.title,
       description: seo.description,
-      inLanguage: 'en-IN',
+      inLanguage: seo.lang === 'hi' ? 'hi-IN' : 'en-IN',
       isPartOf: {
         '@id': `${BASE_URL}/#website`,
       },

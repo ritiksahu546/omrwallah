@@ -172,7 +172,7 @@ export const HomeBelowFoldDetails: React.FC<HomeBelowFoldDetailsProps> = ({
             <div>
               <div className="ow-kicker">Benefits for Students</div>
               <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight mt-1.5">
-                Practice Today. Perform Better Tomorrow.
+                Built for calm, accurate exam-day performance
               </h2>
               <p className="text-sm text-slate-600 mt-2 leading-relaxed">
                 Whether you are preparing for CTET, NEET, SSC, Railway, Banking, or State PSC exams,

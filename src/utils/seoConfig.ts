@@ -101,7 +101,7 @@ function parseBlogDateToIso(dateStr: string): string {
 
 export const SEO_CONFIG: Record<string, SEOProps> = {
   home: {
-    title: 'OMRWallah — Free Online OMR Sheet Creator, Templates & Practice Portal',
+    title: 'OMRWallah: Free OMR Sheet Creator, Templates & Practice',
     description:
       'Practice Today. Perform Better Tomorrow. Free A4 OMR sheet creator, printable PDF templates, online OMR simulator, PYQ papers, CBT & mock tests on OMRWallah.',
     canonicalPath: '/',
@@ -332,9 +332,9 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   },
 
   'omr-sheet-pdf': {
-    title: 'OMR Sheet PDF Download (25 to 200 Questions) | OMRWallah',
+    title: 'OMR Sheet PDF Download – Free Printable 25 to 200 Questions | OMRWallah',
     description:
-      'Download free blank black-and-white A4 OMR sheet PDFs for 25, 50, 100, 150, 180, and 200 questions without login. Preview layouts and print at 100% scale.',
+      'Free download of A4 print-ready black-and-white OMR sheet PDFs (25, 50, 100, 150, 180 & 200 questions). No signup required — preview layouts and print at 100% scale.',
     canonicalPath: '/omr-sheet-pdf',
     type: 'website',
     breadcrumbs: [
@@ -361,6 +361,47 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
         question: 'Are there watermarks on the downloaded OMR sheet PDF?',
         answer:
           'No, downloaded A4 PDFs are clean and free of obstructing watermarks, and you can also customize headers or question counts in our OMR Creator.',
+      },
+    ],
+  },
+
+  'blank-omr-sheet-pdf': {
+    title: 'Blank OMR Sheet PDF – Free Printable 25, 50, 100, 150 & 200 Questions | OMRWallah',
+    description:
+      'Download free printable blank OMR sheet PDFs for 25, 50, 100, 150, 180, and 200 questions. A4 print-ready black-and-white format with no signup required.',
+    canonicalPath: '/blank-omr-sheet-pdf',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'OMR Sheet PDF', path: '/omr-sheet-pdf' },
+      { name: 'Blank OMR Sheet PDF', path: '/blank-omr-sheet-pdf' },
+    ],
+    faqs: [
+      {
+        question:
+          'Are these blank OMR sheet PDFs free to download and print for 25, 50, 100, 150, and 200 questions?',
+        answer:
+          'Yes. Every blank A4 black-and-white OMR sheet PDF on this page — covering 25, 50, 100, 150, 180, and 200 questions — is completely free to preview, download, and print with no login or signup required.',
+      },
+      {
+        question: 'What printer settings should I use to print a blank OMR sheet PDF accurately?',
+        answer:
+          'Load standard white A4 paper (210mm × 297mm, 70–80 GSM) and select "Actual Size" (100% scale) in your printer dialog instead of "Fit to Page" or "Shrink to Fit". Keep print quality on Normal/High in Black-and-White (Grayscale) mode so all bubbles and corner marks remain sharp.',
+      },
+      {
+        question: 'Can I use these blank OMR sheets for coaching mock tests and classroom quizzes?',
+        answer:
+          'Yes. Schools, teachers, and coaching institutes can print unlimited copies for daily practice problems (DPPs), weekly tests, and full-length mocks. There are no obstructive watermarks across the bubble grid.',
+      },
+      {
+        question: 'Which pen works best when bubbling printed blank OMR sheets?',
+        answer:
+          'Use a blue or black ballpoint pen to darken the circles fully inside the border. Avoid gel pens, fountain pens, pencils, whitener fluid, or stray ticks outside the bubbles.',
+      },
+      {
+        question: 'How do I create a blank OMR sheet with a custom question count or school name?',
+        answer:
+          'Open the OMR Sheet Creator to choose any question count from 5 to 200, select 4 or 5 options (A–D or A–E), add your institute header and roll number digits, and export a fresh A4 PDF directly in your browser.',
       },
     ],
   },
@@ -735,11 +776,16 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   },
 
   'ctet-omr-sheet': {
-    title: 'CTET OMR Sheet 150 Questions PDF & Practice | OMRWallah',
+    title: 'CTET OMR Sheet PDF – Paper 1 & 2 Free Download + Practice | OMRWallah',
     description:
-      'Download free unofficial 150-question CTET Paper 1 and Paper 2 practice OMR sheet PDFs in A4 format or practice online with a 2.5-hour countdown timer.',
+      'Free download of unofficial CTET Paper 1 & Paper 2 OMR sheet PDFs (150 Qs, A4 print-ready). Practice online with a 150-minute timer and no signup required.',
     canonicalPath: '/ctet-omr-sheet',
     type: 'website',
+    alternates: [
+      { hreflang: 'en', href: 'https://omrwallah.in/ctet-omr-sheet' },
+      { hreflang: 'hi', href: 'https://omrwallah.in/hindi/ctet-omr-sheet' },
+      { hreflang: 'x-default', href: 'https://omrwallah.in/ctet-omr-sheet' },
+    ],
     breadcrumbs: [
       { name: 'Home', path: '/' },
       { name: 'Exam Guides', path: '/omr-exams' },
@@ -765,6 +811,52 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
         question: 'Are these CTET OMR sheets official CBSE sheets?',
         answer:
           'No. All CTET Paper 1 and Paper 2 OMR sheets on OMRWallah are unofficial educational practice resources created solely for self-study and mock preparation. We are not affiliated with CBSE or CTET.',
+      },
+    ],
+  },
+
+  'hindi/ctet-omr-sheet': {
+    title: 'सीटेट ओएमआर शीट PDF डाउनलोड – पेपर 1 व 2 निःशुल्क अभ्यास | OMRWallah',
+    description:
+      'सीटेट पेपर 1 और पेपर 2 (150 प्रश्न) की निःशुल्क A4 प्रिंट-रेडी ओएमआर शीट PDF बिना साइनअप डाउनलोड करें। आधिकारिक विषय क्रम, हिंदी FAQ और ऑनलाइन मॉक अभ्यास।',
+    canonicalPath: '/hindi/ctet-omr-sheet',
+    type: 'website',
+    lang: 'hi',
+    alternates: [
+      { hreflang: 'hi', href: 'https://omrwallah.in/hindi/ctet-omr-sheet' },
+      { hreflang: 'en', href: 'https://omrwallah.in/ctet-omr-sheet' },
+      { hreflang: 'x-default', href: 'https://omrwallah.in/ctet-omr-sheet' },
+    ],
+    breadcrumbs: [
+      { name: 'होम', path: '/' },
+      { name: 'CTET OMR Guide (English)', path: '/ctet-omr-sheet' },
+      { name: 'सीटेट ओएमआर शीट (हिंदी)', path: '/hindi/ctet-omr-sheet' },
+    ],
+    faqs: [
+      {
+        question: 'सीटेट पेपर 1 और पेपर 2 ओएमआर शीट में कुल कितने प्रश्न होते हैं?',
+        answer:
+          'सीटेट पेपर 1 (कक्षा 1–5) और पेपर 2 (कक्षा 6–8) दोनों में 150 बहुविकल्पीय प्रश्न होते हैं, जिनके कुल 150 अंक होते हैं। परीक्षा की अवधि 2 घंटे 30 मिनट (150 मिनट) होती है और इसमें कोई नेगेटिव मार्किंग नहीं होती।',
+      },
+      {
+        question: 'सीटेट पेपर 1 की ओएमआर शीट में विषयों का सही क्रम क्या होता है?',
+        answer:
+          'सीटेट पेपर 1 पाँच भागों में विभाजित होता है (प्रत्येक में 30 प्रश्न): भाग I बाल विकास एवं शिक्षाशास्त्र (प्रश्न 1–30), भाग II गणित (प्रश्न 31–60), भाग III पर्यावरण अध्ययन (प्रश्न 61–90), भाग IV भाषा I — अनिवार्य (प्रश्न 91–120), और भाग V भाषा II — अनिवार्य (प्रश्न 121–150)।',
+      },
+      {
+        question: 'सीटेट पेपर 2 की ओएमआर शीट में कौन-कौन से भाग होते हैं?',
+        answer:
+          'सीटेट पेपर 2 में चार भाग होते हैं (कुल 150 प्रश्न): बाल विकास एवं शिक्षाशास्त्र (30 प्रश्न), भाषा I — अनिवार्य (30 प्रश्न), भाषा II — अनिवार्य (30 प्रश्न), और वैकल्पिक भाग जिसमें गणित एवं विज्ञान (60 प्रश्न) या सामाजिक अध्ययन / सामाजिक विज्ञान (60 प्रश्न) में से किसी एक का चयन किया जाता है।',
+      },
+      {
+        question: 'सीटेट ओएमआर शीट भरने के लिए कौन सा पेन उपयोग करना चाहिए?',
+        answer:
+          'गोले पूरी तरह गहराने के लिए केवल नीले या काले बॉलपॉइंट पेन का उपयोग करें। जेल पेन, पेंसिल, व्हाइटनर फ्लूइड या उत्तर ग्रिड पर अनावश्यक निशान लगाने से बचें।',
+      },
+      {
+        question: 'क्या ये सीटेट ओएमआर शीट PDF आधिकारिक CBSE शीट हैं?',
+        answer:
+          'नहीं। OMRWallah पर उपलब्ध सभी सीटेट पेपर 1 और पेपर 2 ओएमआर शीट PDF केवल स्व-अध्ययन और मॉक अभ्यास के लिए अनौपचारिक शैक्षिक संसाधन हैं। हमारा CBSE या CTET से कोई आधिकारिक संबंध नहीं है।',
       },
     ],
   },

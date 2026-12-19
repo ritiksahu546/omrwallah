@@ -13,7 +13,12 @@ import {
   getAllPrerenderRoutes,
 } from '../src/utils/seo';
 import { getRouteSEO } from '../src/utils/seoConfig';
-import { STATIC_OMR_PDFS, CTET_STATIC_OMR_PDFS, StaticOMRPdfItem } from '../src/data/staticPdfs';
+import {
+  STATIC_OMR_PDFS,
+  BLANK_STATIC_OMR_PDFS,
+  CTET_STATIC_OMR_PDFS,
+  StaticOMRPdfItem,
+} from '../src/data/staticPdfs';
 import { fetchPublishedCMSFromFirestore } from '../src/services/cmsFirestoreService';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -168,7 +173,9 @@ export function generateSitemapXml(): string {
 
   const routeImagesMap: Record<string, StaticOMRPdfItem[]> = {
     '/omr-sheet-pdf': STATIC_OMR_PDFS,
+    '/blank-omr-sheet-pdf': BLANK_STATIC_OMR_PDFS,
     '/ctet-omr-sheet': CTET_STATIC_OMR_PDFS,
+    '/hindi/ctet-omr-sheet': CTET_STATIC_OMR_PDFS,
   };
 
   const sitemapRoutes = getAllPublishedSitemapRoutes();
@@ -223,6 +230,10 @@ function injectSeoAndHtml(templateHtml: string, routeKey: string, appHtml: strin
   const structuredDataJson = buildStructuredDataJson(seo, canonicalUrl);
 
   let html = templateHtml;
+
+  // Sync <html lang="...">
+  const targetLang = escapeHtmlAttr(seo.lang || 'en');
+  html = html.replace(/<html\s+lang="[^"]*"/i, `<html lang="${targetLang}"`);
 
   // Replace <title>
   html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`);
@@ -281,16 +292,26 @@ function injectSeoAndHtml(templateHtml: string, routeKey: string, appHtml: strin
     `<meta name="twitter:image" content="${ogImage}" />`
   );
 
-  // Strip any previously injected robots meta or JSON-LD script so prerender is 100% idempotent
+  // Strip any previously injected robots meta, hreflang links, or JSON-LD script so prerender is 100% idempotent
   html = html.replace(/\s*<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/gi, '');
+  html = html.replace(/\s*<link\s+rel="alternate"\s+hreflang="[^"]*"\s+href="[^"]*"\s*\/?>/gi, '');
   html = html.replace(
     /\s*<script\s+id="omrwallah-schema-jsonld"\s+type="application\/ld\+json">[\s\S]*?<\/script>/gi,
     ''
   );
 
-  // Inject robots meta & Schema.org JSON-LD right before </head>
+  const alternateLinks = (seo.alternates || []).map((alt) => {
+    const safeLang = escapeHtmlAttr(alt.hreflang);
+    const safeHref = escapeHtmlAttr(
+      alt.href.startsWith('http') ? alt.href : `${BASE_URL}${alt.href}`
+    );
+    return `    <link rel="alternate" hreflang="${safeLang}" href="${safeHref}" />`;
+  });
+
+  // Inject robots meta, hreflang alternates & Schema.org JSON-LD right before </head>
   const headInjection = [
     `    <meta name="robots" content="${robotsContent}" />`,
+    ...alternateLinks,
     `    <script id="omrwallah-schema-jsonld" type="application/ld+json">${structuredDataJson}</script>`,
     '  </head>',
   ].join('\n');
