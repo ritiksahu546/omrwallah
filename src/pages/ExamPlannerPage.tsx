@@ -27,7 +27,7 @@ interface ExamPlannerPageProps {
   onNavigate: (route: string) => void;
 }
 
-const SAMPLE_PDF_PATH = '/exam-planner-free-sample.pdf';
+const SAMPLE_PDF_PATH = '/free-kit/01-exam-planner-sample.pdf';
 
 export const EXAM_PLANNER_FAQS = [
   {
@@ -268,7 +268,7 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
     trackOMREvent('planner_sample_downloaded', {
       source_page: 'exam-planner',
       action_type: 'free_sample_pdf',
-      template_id: 'exam-planner-free-sample',
+      template_id: '01-exam-planner-sample',
     });
   };
 
@@ -278,7 +278,7 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
       return (
         <a
           href={SAMPLE_PDF_PATH}
-          download="exam-planner-free-sample.pdf"
+          download="01-exam-planner-sample.pdf"
           onClick={handleSampleDownloadClick}
           className={`inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 bg-[#047857] hover:bg-[#065F46] text-white text-sm font-bold rounded-xl shadow-xs transition cursor-pointer ${widthClass}`}
         >
