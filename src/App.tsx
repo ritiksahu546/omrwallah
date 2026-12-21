@@ -1270,7 +1270,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
   ].includes(currentRoute);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col font-sans text-slate-900 selection:bg-[#064E3B] selection:text-white w-full max-w-full overflow-x-hidden">
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col font-sans text-slate-900 selection:bg-[#047857] selection:text-white w-full max-w-full overflow-x-hidden">
       {/* Top Header Navbar */}
       {(!practiceZenMode || currentRoute !== 'practice') && (
         <Navbar
@@ -1422,7 +1422,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
 
           {currentRoute === 'scan-retired' && (
             <div className="p-8 sm:p-10 max-w-2xl mx-auto my-12 ow-card text-center space-y-5">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#064E3B] font-black text-2xl font-mono">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#047857] font-black text-2xl font-mono">
                 410
               </div>
               <div className="space-y-2">
@@ -1801,7 +1801,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
           {/* 404 Not Found Page */}
           {currentRoute === 'not-found' && (
             <div className="p-8 sm:p-10 max-w-2xl mx-auto my-12 ow-card text-center space-y-5">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#064E3B] font-black text-2xl font-mono">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#047857] font-black text-2xl font-mono">
                 404
               </div>
               <div className="space-y-2">

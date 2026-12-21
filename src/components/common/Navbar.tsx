@@ -168,7 +168,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-[#064E3B] text-white border-b border-emerald-800 shadow-sm">
+    <header className="sticky top-0 z-40 bg-white text-[#0F172A] border-b border-slate-200/90 shadow-2xs">
       <div className="ow-container">
         <div className="flex items-center justify-between h-16 gap-2 sm:gap-5">
           {/* Brand Logo */}
@@ -183,7 +183,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             aria-label="OMRWallah Homepage"
             className="flex items-center gap-2 sm:gap-2.5 text-left group cursor-pointer focus:outline-none shrink-0"
           >
-            <div className="relative rounded-full p-[1.5px] bg-emerald-400 shadow-xs shrink-0 transition-transform duration-200 group-hover:scale-105">
+            <div className="relative rounded-full p-[1.5px] bg-[#047857]/10 ring-1 ring-[#047857]/30 shadow-xs shrink-0 transition-transform duration-200 group-hover:scale-105">
               <img
                 src="/images/omrwallah-logo.png"
                 alt="OMRWallah logo"
@@ -191,16 +191,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                 height={40}
                 fetchPriority="high"
                 decoding="async"
-                className="w-9 h-9 sm:w-10 sm:h-10 object-contain rounded-full block bg-[#064E3B]"
+                className="w-9 h-9 sm:w-10 sm:h-10 object-contain rounded-full block bg-white"
               />
             </div>
             <div className="shrink-0">
               <div className="flex items-center gap-1.5 leading-none">
-                <span className="font-extrabold text-lg sm:text-xl tracking-tight text-white whitespace-nowrap" style={{ fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif" }}>
-                  OMR<span className="text-emerald-300">Wallah</span>
+                <span className="font-extrabold text-lg sm:text-xl tracking-tight text-[#0F172A] whitespace-nowrap" style={{ fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif" }}>
+                  OMR<span className="text-[#047857]">Wallah</span>
                 </span>
               </div>
-              <p className="text-[11px] text-emerald-200/80 font-medium tracking-tight mt-0.5 hidden 2xl:block whitespace-nowrap">
+              <p className="text-[11px] text-slate-500 font-medium tracking-tight mt-0.5 hidden 2xl:block whitespace-nowrap">
                 Practice Today. Perform Better Tomorrow.
               </p>
             </div>
@@ -223,8 +223,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               }}
               className={`px-2.5 py-2 text-xs font-bold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 currentRoute === 'home'
-                  ? 'text-white bg-emerald-800/90 ring-1 ring-inset ring-emerald-400/50'
-                  : 'text-emerald-100 hover:text-white hover:bg-emerald-800/60'
+                  ? 'text-[#047857] bg-emerald-50 ring-1 ring-inset ring-emerald-300/80 font-bold'
+                  : 'text-slate-700 hover:text-[#047857] hover:bg-emerald-50/60'
               }`}
             >
               Home
@@ -245,12 +245,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onClick={() => setOpenNavGroup(isOpen ? null : group.id)}
                     className={`px-2.5 py-2 text-xs font-bold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
                       isGroupActive || isOpen
-                        ? 'text-white bg-emerald-800/90'
-                        : 'text-emerald-100 hover:text-white hover:bg-emerald-800/60'
+                        ? 'text-[#047857] bg-emerald-50 font-bold'
+                        : 'text-slate-700 hover:text-[#047857] hover:bg-emerald-50/60'
                     }`}
                   >
                     <span>{group.label}</span>
-                    <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                    <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180 text-[#047857]' : 'text-slate-400'}`} />
                   </button>
 
                   {isOpen && (
@@ -269,7 +269,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                             }}
                             className={`block px-3 py-2 rounded-xl transition-colors ${
                               isRouteActive(item.route)
-                                ? 'bg-emerald-50 text-[#064E3B] font-bold'
+                                ? 'bg-emerald-50 text-[#047857] font-bold'
                                 : 'hover:bg-slate-50 text-slate-800'
                             }`}
                           >
@@ -315,7 +315,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <button
                     type="button"
                     onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                    className="flex items-center gap-1.5 p-1 rounded-xl border border-emerald-700/80 hover:border-emerald-500 hover:bg-emerald-800/60 transition-colors cursor-pointer shrink-0"
+                    className="flex items-center gap-1.5 p-1 rounded-xl border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/40 transition-colors cursor-pointer shrink-0"
                     title={userProfile?.name || user.displayName || user.email || 'User Account'}
                     aria-expanded={userDropdownOpen}
                     aria-label="Account menu"
@@ -325,7 +325,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         .charAt(0)
                         .toUpperCase()}
                     </div>
-                    <span className="text-xs font-bold text-emerald-100 max-w-[90px] truncate hidden 2xl:inline-block pr-1">
+                    <span className="text-xs font-bold text-slate-800 max-w-[90px] truncate hidden 2xl:inline-block pr-1">
                       {userProfile?.name || user.displayName || user.email?.split('@')[0]}
                     </span>
                   </button>
@@ -337,7 +337,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           {userProfile?.name || user.displayName || 'Student'}
                         </p>
                         <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
-                        <p className="mt-1 text-[10px] font-bold text-[#064E3B]">
+                        <p className="mt-1 text-[10px] font-bold text-[#047857]">
                           100% Free Student Access
                         </p>
                       </div>
@@ -423,7 +423,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenAuth('login')}
-                  className="px-3.5 py-2 text-xs font-bold text-emerald-100 hover:text-white hover:bg-emerald-800/60 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-3.5 py-2 text-xs font-bold text-slate-700 hover:text-[#047857] hover:bg-emerald-50/60 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Log In
                 </button>
@@ -444,7 +444,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-white hover:bg-emerald-800/60 rounded-xl focus:outline-none cursor-pointer transition-colors"
+                className="p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-700 hover:text-[#0F172A] hover:bg-slate-100 rounded-xl focus:outline-none cursor-pointer transition-colors"
                 aria-label="Toggle menu"
                 aria-expanded={mobileMenuOpen}
                 title="Open Navigation Menu"
@@ -468,7 +468,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               onNavigate('dashboard');
               setMobileMenuOpen(false);
             }}
-            className="w-full py-3 px-4 text-left text-xs font-bold bg-[#064E3B] hover:bg-[#047857] text-white rounded-xl flex items-center justify-between cursor-pointer transition-colors"
+            className="w-full py-3 px-4 text-left text-xs font-bold bg-[#047857] hover:bg-[#065F46] text-white rounded-xl flex items-center justify-between cursor-pointer transition-colors"
           >
             <span>Student Dashboard &amp; Results</span>
             <ArrowRight className="w-4 h-4 text-emerald-200" />
@@ -489,7 +489,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     }
                   }}
                   className={`w-full min-h-[44px] text-left py-2.5 text-sm font-semibold flex items-center justify-between cursor-pointer transition-colors ${
-                    active ? 'text-[#064E3B] font-bold bg-emerald-50/70 px-2 rounded-lg' : 'text-slate-700 hover:text-[#064E3B]'
+                    active ? 'text-[#047857] font-bold bg-emerald-50/80 px-2 rounded-lg' : 'text-slate-700 hover:text-[#047857]'
                   }`}
                 >
                   <span>{link.label}</span>

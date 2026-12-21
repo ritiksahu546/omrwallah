@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  /* Primary Brand: Dark Emerald (#064E3B for Header/Footer/Nav, #047857 for Primary Buttons/Icons) */
-  --ow-brand: #064E3B;
-  --ow-brand-hover: #047857;
-  --ow-brand-mid: #065F46;
-  --ow-brand-dark: #022C22;
+  /* Primary Brand: Emerald Green (#047857 for Primary Buttons/Icons/Logo, #065F46 for Hover) */
+  --ow-brand: #047857;
+  --ow-brand-hover: #065F46;
+  --ow-brand-mid: #059669;
+  --ow-brand-dark: #064E3B;
   --ow-brand-soft: #ECFDF5;
   --ow-brand-border: #A7F3D0;
 
@@ -27,15 +27,16 @@
   --ow-success-soft: #ECFDF5;
   --ow-success-border: #A7F3D0;
 
-  /* Surfaces & Ink */
+  /* Surfaces & Ink: Background #F8FAFC, Cards #FFFFFF, Text Dark Navy #0F172A */
   --ow-bg: #F8FAFC;
   --ow-surface: #FFFFFF;
   --ow-border: #E2E8F0;
   --ow-ink: #0F172A;
   --ow-ink-muted: #475569;
+  --ow-navy: #0F172A;
   --ow-card-radius: 1rem;
   --ow-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
-  --ow-card-shadow-hover: 0 10px 24px -10px rgba(6, 78, 59, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --ow-card-shadow-hover: 0 10px 24px -10px rgba(4, 120, 87, 0.16), 0 2px 6px rgba(15, 23, 42, 0.04);
 }
 
 @layer base {

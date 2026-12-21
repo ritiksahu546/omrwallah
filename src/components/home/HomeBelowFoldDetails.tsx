@@ -161,7 +161,7 @@ export const HomeBelowFoldDetails: React.FC<HomeBelowFoldDetailsProps> = ({
                       <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100 text-[#047857] flex items-center justify-center shrink-0">
                         <Icon className="w-4 h-4" />
                       </div>
-                      <span className="text-[10px] font-semibold text-[#064E3B] bg-white px-2 py-0.5 rounded border border-emerald-100 truncate">
+                      <span className="text-[10px] font-semibold text-[#047857] bg-white px-2 py-0.5 rounded border border-emerald-100 truncate">
                         {item.tag}
                       </span>
                     </div>

@@ -327,8 +327,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Ritik Kumar"
-                  className="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 text-slate-900 placeholder-slate-400 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-[#064E3B] transition-colors"
+                  placeholder="e.g. Student Name"
+                  className="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 text-slate-900 placeholder-slate-400 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-[#047857] transition-colors"
                 />
               </div>
             </div>
@@ -346,7 +346,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
-                className="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 text-slate-900 placeholder-slate-400 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-[#064E3B] transition-colors"
+                className="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 text-slate-900 placeholder-slate-400 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-[#047857] transition-colors"
               />
             </div>
           </div>
@@ -361,7 +361,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   type="button"
                   onClick={handleResetPassword}
                   disabled={resetLoading}
-                  className="text-[11px] text-[#064E3B] hover:text-[#C2410C] font-bold hover:underline cursor-pointer flex items-center gap-1"
+                  className="text-[11px] text-[#047857] hover:text-[#065F46] font-bold hover:underline cursor-pointer flex items-center gap-1"
                 >
                   <KeyRound className="w-3 h-3" />
                   <span>{resetLoading ? 'Sending...' : 'Forgot Password?'}</span>
@@ -376,7 +376,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full pl-9 pr-10 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 text-slate-900 placeholder-slate-400 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-[#064E3B] transition-colors"
+                className="w-full pl-9 pr-10 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 text-slate-900 placeholder-slate-400 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-[#047857] transition-colors"
               />
               <button
                 type="button"
@@ -419,7 +419,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       ? 'border border-rose-400 focus:ring-rose-500/20 focus:border-rose-500'
                       : passwordsMatch
                       ? 'border border-green-500 focus:ring-green-500/20 focus:border-green-600'
-                      : 'border border-slate-300 focus:ring-indigo-600/20 focus:border-[#064E3B]'
+                      : 'border border-slate-300 focus:ring-emerald-500/20 focus:border-[#047857]'
                   }`}
                 />
                 <button

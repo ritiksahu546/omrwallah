@@ -47,7 +47,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           <div
             className={`p-1 transition-transform group-active:scale-90 ${
               isHome
-                ? 'text-[#1E1B4B]'
+                ? 'text-[#047857]'
                 : 'text-slate-400 group-hover:text-slate-600'
             }`}
           >
@@ -56,7 +56,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           <span
             className={`text-[11px] tracking-tight transition-colors ${
               isHome
-                ? 'text-[#1E1B4B] font-bold'
+                ? 'text-[#047857] font-bold'
                 : 'text-slate-500 font-medium'
             }`}
           >
@@ -71,15 +71,15 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           className="flex flex-col items-center justify-center -mt-3.5 cursor-pointer group"
         >
           <div
-            className={`w-11 h-11 rounded-full bg-[#C2410C] hover:bg-[#9A3412] text-white flex items-center justify-center shadow-md shadow-orange-900/20 border-3 border-white transition-transform group-active:scale-90 ${
-              isCreate ? 'ring-2 ring-[#C2410C] ring-offset-1' : ''
+            className={`w-11 h-11 rounded-full bg-[#047857] hover:bg-[#065F46] text-white flex items-center justify-center shadow-md shadow-emerald-900/20 border-3 border-white transition-transform group-active:scale-90 ${
+              isCreate ? 'ring-2 ring-[#047857] ring-offset-1' : ''
             }`}
           >
             <FileEdit className="w-4.5 h-4.5 stroke-[2.4]" />
           </div>
           <span
             className={`text-[11px] mt-0.5 tracking-tight ${
-              isCreate ? 'text-[#C2410C] font-extrabold' : 'text-[#1E1B4B] font-bold'
+              isCreate ? 'text-[#047857] font-extrabold' : 'text-slate-700 font-bold'
             }`}
           >
             Create
@@ -94,14 +94,14 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         >
           <div
             className={`p-1 transition-transform group-active:scale-90 ${
-              isPractice ? 'text-[#1E1B4B]' : 'text-slate-400 group-hover:text-slate-600'
+              isPractice ? 'text-[#047857]' : 'text-slate-400 group-hover:text-slate-600'
             }`}
           >
             <BookOpen className="w-5 h-5 stroke-[2.2]" />
           </div>
           <span
             className={`text-[11px] tracking-tight transition-colors ${
-              isPractice ? 'text-[#1E1B4B] font-bold' : 'text-slate-500 font-medium'
+              isPractice ? 'text-[#047857] font-bold' : 'text-slate-500 font-medium'
             }`}
           >
             Practice
@@ -116,14 +116,14 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         >
           <div
             className={`p-1 transition-transform group-active:scale-90 ${
-              isResults ? 'text-[#1E1B4B]' : 'text-slate-400 group-hover:text-slate-600'
+              isResults ? 'text-[#047857]' : 'text-slate-400 group-hover:text-slate-600'
             }`}
           >
             <Award className="w-5 h-5 stroke-[2.2]" />
           </div>
           <span
             className={`text-[11px] tracking-tight transition-colors ${
-              isResults ? 'text-[#1E1B4B] font-bold' : 'text-slate-500 font-medium'
+              isResults ? 'text-[#047857] font-bold' : 'text-slate-500 font-medium'
             }`}
           >
             Results
@@ -149,14 +149,14 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         >
           <div
             className={`p-1 transition-transform group-active:scale-90 ${
-              isAccount ? 'text-[#1E1B4B]' : 'text-slate-400 group-hover:text-slate-600'
+              isAccount ? 'text-[#047857]' : 'text-slate-400 group-hover:text-slate-600'
             }`}
           >
             <User className="w-5 h-5 stroke-[2.2]" />
           </div>
           <span
             className={`text-[11px] tracking-tight transition-colors ${
-              isAccount ? 'text-[#1E1B4B] font-bold' : 'text-slate-500 font-medium'
+              isAccount ? 'text-[#047857] font-bold' : 'text-slate-500 font-medium'
             }`}
           >
             Account

@@ -68,10 +68,10 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         <button
           type="button"
           onClick={handleInstallClick}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl text-emerald-100 bg-emerald-800/80 border border-emerald-700/80 hover:bg-emerald-700 hover:text-white transition-colors cursor-pointer ${className}`}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl text-[#047857] bg-emerald-50 border border-emerald-200/90 hover:bg-emerald-100 transition-colors cursor-pointer ${className}`}
           title="Install OMRWallah App on your Device"
         >
-          <Smartphone className="w-3.5 h-3.5 text-emerald-300" />
+          <Smartphone className="w-3.5 h-3.5 text-[#047857]" />
           <span className="hidden sm:inline">Install App</span>
           <span className="sm:hidden">App</span>
         </button>
@@ -82,10 +82,10 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         <button
           type="button"
           onClick={handleInstallClick}
-          className={`w-full flex items-center justify-between p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-[#064E3B] font-bold text-xs transition-colors hover:bg-emerald-100/80 cursor-pointer ${className}`}
+          className={`w-full flex items-center justify-between p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-[#047857] font-bold text-xs transition-colors hover:bg-emerald-100/80 cursor-pointer ${className}`}
         >
           <div className="flex items-center gap-3 text-left">
-            <div className="w-8 h-8 rounded-lg bg-[#064E3B] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[#047857] flex items-center justify-center shrink-0">
               <Smartphone className="w-4 h-4 text-white" />
             </div>
             <div>
@@ -157,7 +157,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
       {variant === 'card' && (
         <div className={`p-4 ow-card flex items-center justify-between gap-4 ${className}`}>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#064E3B] text-white flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#047857] text-white flex items-center justify-center shrink-0">
               <Smartphone className="w-5 h-5" />
             </div>
             <div>
@@ -215,7 +215,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
 
             <div className="space-y-3 py-2 text-xs text-slate-700">
               <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200/70">
-                <div className="w-6 h-6 rounded-full bg-emerald-100 text-[#064E3B] flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
+                <div className="w-6 h-6 rounded-full bg-emerald-100 text-[#047857] flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
                   1
                 </div>
                 <div>
@@ -237,7 +237,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               </div>
 
               <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200/70">
-                <div className="w-6 h-6 rounded-full bg-emerald-100 text-[#064E3B] flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
+                <div className="w-6 h-6 rounded-full bg-emerald-100 text-[#047857] flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
                   2
                 </div>
                 <div>

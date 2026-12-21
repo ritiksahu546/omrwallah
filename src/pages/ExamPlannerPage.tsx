@@ -280,7 +280,7 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
           href={SAMPLE_PDF_PATH}
           download="exam-planner-free-sample.pdf"
           onClick={handleSampleDownloadClick}
-          className={`inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white text-sm font-bold rounded-xl shadow-xs transition cursor-pointer ${widthClass}`}
+          className={`inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 bg-[#047857] hover:bg-[#065F46] text-white text-sm font-bold rounded-xl shadow-xs transition cursor-pointer ${widthClass}`}
         >
           <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>Free Sample Download Karo (12 Page)</span>
@@ -339,7 +339,7 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
             {renderSampleButton(true)}
             <a
               href="#pricing"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 bg-white hover:bg-indigo-50 text-[#1E1B4B] border border-indigo-200 text-sm font-bold rounded-xl transition tabular-nums"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 bg-white hover:bg-emerald-50 text-[#0F172A] border border-slate-300 hover:border-emerald-300 text-sm font-bold rounded-xl transition tabular-nums"
             >
               <span>Basic ₹79 / Complete Bundle ₹149</span>
               <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -366,7 +366,7 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
               const Icon = item.icon;
               return (
                 <article key={item.title} className="ow-card p-6 space-y-3">
-                  <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-[#C2410C]">
+                  <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-[#D97706]">
                     <Icon className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <h3 className="text-lg font-extrabold text-slate-900">{item.title}</h3>
@@ -394,10 +394,10 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
                 <article key={item.title} className="ow-card p-5 flex flex-col justify-between gap-3">
                   <div className="space-y-2.5">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-[#1E1B4B] shrink-0">
+                      <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center text-[#047857] shrink-0">
                         <Icon className="w-4.5 h-4.5" aria-hidden="true" />
                       </div>
-                      <span className="text-[11px] font-bold text-[#1E1B4B] bg-indigo-50 border border-indigo-100 px-2.5 py-0.5 rounded-md whitespace-nowrap">
+                      <span className="text-[11px] font-bold text-[#047857] bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-md whitespace-nowrap">
                         {item.tier}
                       </span>
                     </div>
@@ -442,27 +442,27 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
 
                 <ul className="space-y-2.5 text-sm text-slate-700 border-t border-slate-100 pt-4">
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4.5 h-4.5 text-[#1E1B4B] shrink-0 mt-0.5" aria-hidden="true" />
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#047857] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>30 din study plan</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4.5 h-4.5 text-[#1E1B4B] shrink-0 mt-0.5" aria-hidden="true" />
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#047857] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>Revision tracker (1-7-30 din)</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4.5 h-4.5 text-[#1E1B4B] shrink-0 mt-0.5" aria-hidden="true" />
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#047857] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>Chapter tick-list</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4.5 h-4.5 text-[#1E1B4B] shrink-0 mt-0.5" aria-hidden="true" />
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#047857] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>20 mock record pages</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4.5 h-4.5 text-[#1E1B4B] shrink-0 mt-0.5" aria-hidden="true" />
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#047857] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>Galti diary</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4.5 h-4.5 text-[#1E1B4B] shrink-0 mt-0.5" aria-hidden="true" />
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#047857] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>Last-7-day revision plan</span>
                   </li>
                 </ul>
@@ -480,12 +480,12 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
             </article>
 
             {/* Complete Bundle Plan */}
-            <article className="ow-card p-6 sm:p-7 border-2 border-[#1E1B4B] bg-white flex flex-col justify-between gap-6 relative">
+            <article className="ow-card p-6 sm:p-7 border-2 border-amber-400 bg-white flex flex-col justify-between gap-6 relative shadow-sm">
               <div className="space-y-5">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <h3 className="text-xl font-extrabold text-slate-900">Complete Bundle</h3>
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md bg-[#1E1B4B] text-white">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md bg-[#F59E0B] text-slate-900">
                       Zyada Faydemand
                     </span>
                   </div>
@@ -500,27 +500,27 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
 
                 <ul className="space-y-2.5 text-sm text-slate-700 border-t border-slate-100 pt-4">
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4.5 h-4.5 text-[#C2410C] shrink-0 mt-0.5" aria-hidden="true" />
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#D97706] shrink-0 mt-0.5" aria-hidden="true" />
                     <span><strong>Basic ki sabhi cheezein shamil</strong> (30 din plan, revision tracker, galti diary)</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4.5 h-4.5 text-[#C2410C] shrink-0 mt-0.5" aria-hidden="true" />
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#D97706] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>60 aur 90 din study plans</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4.5 h-4.5 text-[#C2410C] shrink-0 mt-0.5" aria-hidden="true" />
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#D97706] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>PYQ tracker</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4.5 h-4.5 text-[#C2410C] shrink-0 mt-0.5" aria-hidden="true" />
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#D97706] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>40 mock record pages</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4.5 h-4.5 text-[#C2410C] shrink-0 mt-0.5" aria-hidden="true" />
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#D97706] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>Last-15-day revision plan + Exam-day checklist</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4.5 h-4.5 text-[#C2410C] shrink-0 mt-0.5" aria-hidden="true" />
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#D97706] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>CDP One-Liner Sheet PDF (100 one-liners + glossary + 50 practice MCQ)</span>
                   </li>
                 </ul>
@@ -616,10 +616,10 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
                   className="p-5 rounded-xl bg-[#F8FAFC] border border-slate-200/90 space-y-3"
                 >
                   <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[#1E1B4B]">
+                    <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[#0F172A]">
                       <Icon className="w-5 h-5" aria-hidden="true" />
                     </div>
-                    <span className="text-xs font-extrabold tracking-widest text-[#C2410C] tabular-nums">
+                    <span className="text-xs font-extrabold tracking-widest text-[#047857] tabular-nums">
                       STEP {item.step}
                     </span>
                   </div>
@@ -634,7 +634,7 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
         {/* 7. FAQ Section (matches seoConfig.ts verbatim) */}
         <section className="space-y-4">
           <div className="flex items-center gap-2">
-            <HelpCircle className="w-5 h-5 text-[#1E1B4B]" aria-hidden="true" />
+            <HelpCircle className="w-5 h-5 text-[#047857]" aria-hidden="true" />
             <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
               Aksar Puche Jaane Wale Sawal (FAQ)
             </h2>
@@ -650,12 +650,12 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
         </section>
 
         {/* 8. Honest Note */}
-        <section className="ow-card bg-indigo-50/70 border-indigo-200 p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-white border border-indigo-200 flex items-center justify-center text-[#1E1B4B] shrink-0">
+        <section className="ow-card bg-emerald-50/60 border border-emerald-200 p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-white border border-emerald-200 flex items-center justify-center text-[#047857] shrink-0">
             <ShieldCheck className="w-6 h-6" aria-hidden="true" />
           </div>
           <div className="space-y-1">
-            <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#1E1B4B]">
+            <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#047857]">
               Zaroori aur Imaandar Baat
             </h2>
             <p className="text-base sm:text-lg font-bold text-slate-900 leading-relaxed">
@@ -682,23 +682,23 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
                   key={link.route}
                   href={link.href}
                   onClick={(e) => handleInternalLink(e, link.route)}
-                  className="ow-card p-5 flex flex-col justify-between gap-3 hover:border-indigo-300 transition-colors group"
+                  className="ow-card p-5 flex flex-col justify-between gap-3 hover:border-emerald-300 transition-colors group"
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="w-9 h-9 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-[#1E1B4B]">
+                      <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center text-[#047857]">
                         <Icon className="w-4.5 h-4.5" aria-hidden="true" />
                       </div>
                       <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                         {link.tag}
                       </span>
                     </div>
-                    <h3 className="text-base font-extrabold text-slate-900 group-hover:text-[#1E1B4B] transition-colors">
+                    <h3 className="text-base font-extrabold text-slate-900 group-hover:text-[#047857] transition-colors">
                       {link.title}
                     </h3>
                     <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{link.desc}</p>
                   </div>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#C2410C]">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#047857]">
                     <span>Abhi Practice Karein</span>
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </div>

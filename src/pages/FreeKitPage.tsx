@@ -264,14 +264,14 @@ export const FreeKitPage: React.FC<FreeKitPageProps> = ({ onNavigate, showToast 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <a
               href="#kit-files"
-              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-2.5 bg-[#C2410C] hover:bg-[#9A3412] text-white text-sm font-bold rounded-xl shadow-xs transition"
+              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white text-sm font-bold rounded-xl shadow-xs transition"
             >
               <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>5 PDFs Niche Se Download Karein</span>
             </a>
             <a
               href="#bundle-section"
-              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-2.5 bg-white hover:bg-indigo-50 text-[#1E1B4B] border border-indigo-200 text-sm font-bold rounded-xl transition"
+              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-2.5 bg-white hover:bg-emerald-50 text-[#0F172A] border border-slate-300 hover:border-emerald-300 text-sm font-bold rounded-xl transition"
             >
               <span>Poora Planner (₹79 / ₹149) Dekhein</span>
               <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -280,15 +280,15 @@ export const FreeKitPage: React.FC<FreeKitPageProps> = ({ onNavigate, showToast 
 
           <div className="pt-2 flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs font-semibold text-slate-500">
             <span className="flex items-center gap-1.5">
-              <Printer className="w-3.5 h-3.5 text-[#1E1B4B]" aria-hidden="true" />
+              <Printer className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
               Print-Friendly A4 Monochrome
             </span>
             <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
               Zero Sign-Up Required
             </span>
             <span className="flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#1E1B4B]" aria-hidden="true" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
               Original OMRWallah Study Material
             </span>
           </div>
@@ -312,11 +312,11 @@ export const FreeKitPage: React.FC<FreeKitPageProps> = ({ onNavigate, showToast 
               return (
                 <article
                   key={item.id}
-                  className="ow-card p-6 flex flex-col justify-between hover:border-indigo-300 transition-all group"
+                  className="ow-card p-6 flex flex-col justify-between hover:border-emerald-300 transition-all group"
                 >
                   <div className="space-y-4">
                     <div className="flex items-start justify-between gap-2">
-                      <span className="text-xs font-extrabold text-[#C2410C] bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-md tabular-nums">
+                      <span className="text-xs font-extrabold text-[#047857] bg-emerald-50 border border-emerald-200/90 px-2.5 py-1 rounded-md tabular-nums">
                         PART {item.order}
                       </span>
                       <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
@@ -325,7 +325,7 @@ export const FreeKitPage: React.FC<FreeKitPageProps> = ({ onNavigate, showToast 
                     </div>
 
                     <div className="space-y-1">
-                      <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-[#1E1B4B] transition-colors">
+                      <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-[#047857] transition-colors">
                         {item.title}
                       </h3>
                       <p className="text-xs font-semibold text-slate-500">{item.hindiTitle}</p>
@@ -336,7 +336,7 @@ export const FreeKitPage: React.FC<FreeKitPageProps> = ({ onNavigate, showToast 
                     <ul className="space-y-2 text-xs text-slate-700 border-t border-slate-100 pt-3">
                       {item.keyPoints.map((point) => (
                         <li key={point} className="flex items-start gap-2">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-[#1E1B4B] shrink-0 mt-0.5" aria-hidden="true" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#047857] shrink-0 mt-0.5" aria-hidden="true" />
                           <span>{point}</span>
                         </li>
                       ))}
@@ -349,7 +349,7 @@ export const FreeKitPage: React.FC<FreeKitPageProps> = ({ onNavigate, showToast 
                         href={item.filePath}
                         download={item.fileName}
                         onClick={() => handleDownload(item)}
-                        className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 bg-[#C2410C] hover:bg-[#9A3412] text-white text-xs font-bold rounded-xl transition cursor-pointer"
+                        className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold rounded-xl transition cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                         <span>Download PDF ({item.pages} Page)</span>
@@ -375,12 +375,12 @@ export const FreeKitPage: React.FC<FreeKitPageProps> = ({ onNavigate, showToast 
         {/* 4. Bundle Prachar Section (Basic ₹79 / Complete Bundle ₹149) */}
         <section
           id="bundle-section"
-          className="ow-card p-6 sm:p-10 bg-gradient-to-br from-indigo-50/70 via-white to-amber-50/50 border-indigo-200/90 space-y-6 scroll-mt-20"
+          className="ow-card p-6 sm:p-10 bg-gradient-to-br from-amber-50/40 via-white to-emerald-50/30 border border-amber-200/90 space-y-6 scroll-mt-20"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-indigo-100 pb-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-amber-100 pb-5">
             <div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B]">
-                <Sparkles className="w-4 h-4 text-[#C2410C]" aria-hidden="true" />
+              <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#D97706]">
+                <Sparkles className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
                 <span>Poora Planner Chahiye?</span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">
@@ -393,7 +393,7 @@ export const FreeKitPage: React.FC<FreeKitPageProps> = ({ onNavigate, showToast 
             <a
               href="https://omrwallah.in/exam-planner"
               onClick={(e) => handleInternalNav(e, 'exam-planner')}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1E1B4B] hover:bg-[#312E81] text-white text-xs sm:text-sm font-bold rounded-xl transition shrink-0 self-start sm:self-center"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#0F172A] hover:bg-slate-800 text-white text-xs sm:text-sm font-bold rounded-xl transition shrink-0 self-start sm:self-center"
             >
               <span>Exam Planner Dekhein</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -412,31 +412,31 @@ export const FreeKitPage: React.FC<FreeKitPageProps> = ({ onNavigate, showToast 
               </div>
               <ul className="space-y-1.5 text-xs text-slate-600">
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#1E1B4B] shrink-0" aria-hidden="true" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#047857] shrink-0" aria-hidden="true" />
                   <span>30 din study plan</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#1E1B4B] shrink-0" aria-hidden="true" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#047857] shrink-0" aria-hidden="true" />
                   <span>Revision tracker (1-7-30 din)</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#1E1B4B] shrink-0" aria-hidden="true" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#047857] shrink-0" aria-hidden="true" />
                   <span>20 mock test record pages + Galti diary</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#1E1B4B] shrink-0" aria-hidden="true" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#047857] shrink-0" aria-hidden="true" />
                   <span>Last-7-day revision plan</span>
                 </li>
               </ul>
             </div>
 
             {/* Complete Bundle ₹149 Summary */}
-            <div className="p-5 rounded-xl bg-white border-2 border-[#1E1B4B] space-y-3 relative">
+            <div className="p-5 rounded-xl bg-white border-2 border-amber-400 space-y-3 relative shadow-xs">
               <div className="flex items-center justify-between">
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-lg font-extrabold text-slate-900">Complete Bundle</h3>
-                    <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-[#1E1B4B] text-white">
+                    <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-[#F59E0B] text-slate-900">
                       Zyada Faydemand
                     </span>
                   </div>
@@ -448,19 +448,19 @@ export const FreeKitPage: React.FC<FreeKitPageProps> = ({ onNavigate, showToast 
               </div>
               <ul className="space-y-1.5 text-xs text-slate-600">
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#C2410C] shrink-0" aria-hidden="true" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#D97706] shrink-0" aria-hidden="true" />
                   <span><strong>Basic ki sabhi cheezein shamil</strong> (30 din plan, Revision tracker)</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#C2410C] shrink-0" aria-hidden="true" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#D97706] shrink-0" aria-hidden="true" />
                   <span>60 aur 90 din study plans + PYQ tracker</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#C2410C] shrink-0" aria-hidden="true" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#D97706] shrink-0" aria-hidden="true" />
                   <span>40 mock record pages + Last-15-day plan + Exam-day checklist</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#C2410C] shrink-0" aria-hidden="true" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#D97706] shrink-0" aria-hidden="true" />
                   <span>CDP One-Liner Sheet PDF (100 one-liners + glossary + 50 MCQ)</span>
                 </li>
               </ul>
@@ -475,7 +475,7 @@ export const FreeKitPage: React.FC<FreeKitPageProps> = ({ onNavigate, showToast 
         {/* 5. FAQ Section (matches seoConfig.ts verbatim) */}
         <section className="space-y-4">
           <div className="flex items-center gap-2">
-            <HelpCircle className="w-5 h-5 text-[#1E1B4B]" aria-hidden="true" />
+            <HelpCircle className="w-5 h-5 text-[#047857]" aria-hidden="true" />
             <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
               Aksar Puche Jaane Wale Sawal (FAQ)
             </h2>
@@ -491,12 +491,12 @@ export const FreeKitPage: React.FC<FreeKitPageProps> = ({ onNavigate, showToast 
         </section>
 
         {/* 6. Honest Note */}
-        <section className="ow-card bg-indigo-50/70 border-indigo-200 p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-white border border-indigo-200 flex items-center justify-center text-[#1E1B4B] shrink-0">
+        <section className="ow-card bg-emerald-50/60 border border-emerald-200 p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-white border border-emerald-200 flex items-center justify-center text-[#047857] shrink-0">
             <ShieldCheck className="w-6 h-6" aria-hidden="true" />
           </div>
           <div className="space-y-1">
-            <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#1E1B4B]">
+            <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#047857]">
               Zaroori aur Imaandar Baat
             </h2>
             <p className="text-base sm:text-lg font-bold text-slate-900 leading-relaxed">
@@ -523,23 +523,23 @@ export const FreeKitPage: React.FC<FreeKitPageProps> = ({ onNavigate, showToast 
                   key={link.route}
                   href={link.href}
                   onClick={(e) => handleInternalNav(e, link.route)}
-                  className="ow-card p-5 flex flex-col justify-between gap-3 hover:border-indigo-300 transition-colors group"
+                  className="ow-card p-5 flex flex-col justify-between gap-3 hover:border-emerald-300 transition-colors group"
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="w-9 h-9 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-[#1E1B4B]">
+                      <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center text-[#047857]">
                         <Icon className="w-4.5 h-4.5" aria-hidden="true" />
                       </div>
                       <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                         {link.tag}
                       </span>
                     </div>
-                    <h3 className="text-base font-extrabold text-slate-900 group-hover:text-[#1E1B4B] transition-colors">
+                    <h3 className="text-base font-extrabold text-slate-900 group-hover:text-[#047857] transition-colors">
                       {link.title}
                     </h3>
                     <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{link.desc}</p>
                   </div>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#C2410C]">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#047857]">
                     <span>Abhi Practice Karein</span>
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </div>
