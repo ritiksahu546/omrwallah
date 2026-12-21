@@ -126,17 +126,17 @@ export const ToolHubShell: React.FC<ToolHubShellProps> = ({
                       onNavigate(item.route);
                     }
                   }}
-                  className="ow-card p-4 hover:border-indigo-300 transition-colors flex flex-col justify-between gap-2 group"
+                  className="ow-card p-4 hover:border-emerald-300 transition-colors flex flex-col justify-between gap-2 group"
                 >
                   <div>
-                    <div className="text-sm font-bold text-slate-900 group-hover:text-[#1E1B4B]">
+                    <div className="text-sm font-bold text-slate-900 group-hover:text-[#047857]">
                       {item.title}
                     </div>
                     <p className="text-xs text-slate-600 mt-1 leading-relaxed">
                       {item.shortDesc}
                     </p>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-[#1E1B4B]">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-[#047857]">
                     Open <ArrowRight className="w-3.5 h-3.5" />
                   </span>
                 </a>

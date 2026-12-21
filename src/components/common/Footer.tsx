@@ -7,7 +7,7 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   return (
-    <footer className="bg-gradient-to-b from-[#131136] to-[#0F172A] text-slate-300 border-t border-indigo-900/60 text-sm w-full max-w-full overflow-hidden min-w-0">
+    <footer className="bg-[#064E3B] text-emerald-100 border-t border-emerald-800/90 text-sm w-full max-w-full overflow-hidden min-w-0">
       <div className="ow-container py-12 sm:py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 sm:gap-10">
           {/* Brand Col */}
@@ -23,38 +23,38 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               aria-label="OMRWallah Homepage"
               className="inline-flex items-center gap-2.5 group cursor-pointer focus:outline-none"
             >
-              <div className="rounded-full p-[1.5px] bg-orange-500/80 shadow-md shrink-0 transition-transform duration-200 group-hover:scale-105">
+              <div className="rounded-full p-[1.5px] bg-emerald-500 shadow-md shrink-0 transition-transform duration-200 group-hover:scale-105">
                 <img
                   src="/images/omrwallah-logo.png"
                   alt="OMRWallah logo"
                   width={42}
                   height={42}
                   loading="lazy"
-                  className="w-9 h-9 sm:w-10 sm:h-10 object-contain rounded-full bg-[#0F172A] block"
+                  className="w-9 h-9 sm:w-10 sm:h-10 object-contain rounded-full bg-[#064E3B] block"
                 />
               </div>
               <span
                 className="font-extrabold text-xl text-white tracking-tight"
                 style={{ fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif" }}
               >
-                OMR<span className="text-orange-400">Wallah</span>
+                OMR<span className="text-emerald-300">Wallah</span>
               </span>
             </a>
-            <p className="text-slate-400 text-xs leading-relaxed">
+            <p className="text-emerald-200/90 text-xs leading-relaxed">
               India&apos;s free online examination &amp; OMR preparation platform. Practice PYQs,
               CBT exams, mock tests, and custom printable A4 OMR sheets — completely free for students.
             </p>
             <div className="pt-0.5">
               <a
                 href="mailto:omrwallah@gmail.com"
-                className="text-xs font-semibold text-indigo-200 hover:text-orange-300 transition-colors break-all"
+                className="text-xs font-semibold text-emerald-200 hover:text-white transition-colors break-all"
                 title="Email OMRWallah (opens your email app)"
               >
                 omrwallah@gmail.com
               </a>
             </div>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs text-orange-200 font-semibold">
-              <Sparkles className="w-3.5 h-3.5 text-orange-400" />
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-800/80 border border-emerald-700/80 text-xs text-emerald-100 font-semibold">
+              <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
               <span>Apni OMR, Apne Rules.</span>
             </div>
           </div>
@@ -72,7 +72,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('creator');
                     }
                   }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                  className="text-emerald-200/90 hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   OMR Creator
                 </a>
@@ -86,7 +86,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('omr-sheet-pdf');
                     }
                   }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                  className="text-emerald-200/90 hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   OMR Sheet PDF
                 </a>
@@ -100,7 +100,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('online-omr-sheet');
                     }
                   }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                  className="text-emerald-200/90 hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   Online OMR Sheet
                 </a>
@@ -114,7 +114,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('templates');
                     }
                   }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                  className="text-emerald-200/90 hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   OMR Templates
                 </a>
@@ -128,7 +128,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('omr-sheet-maker');
                     }
                   }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                  className="text-emerald-200/90 hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   OMR Sheet Maker
                 </a>
@@ -142,7 +142,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('practice');
                     }
                   }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                  className="text-emerald-200/90 hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   Online OMR Practice
                 </a>
@@ -163,7 +163,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('pyq');
                     }
                   }}
-                  className="hover:text-white transition-colors cursor-pointer text-left font-semibold text-orange-300 block"
+                  className="text-emerald-300 font-semibold hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   PYQ Library
                 </a>
@@ -177,7 +177,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('cbt');
                     }
                   }}
-                  className="hover:text-white transition-colors cursor-pointer text-left font-semibold text-indigo-200 block"
+                  className="text-emerald-300 font-semibold hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   CBT Practice
                 </a>
@@ -191,7 +191,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('mock-tests');
                     }
                   }}
-                  className="hover:text-white transition-colors cursor-pointer text-left font-semibold text-indigo-200 block"
+                  className="text-emerald-300 font-semibold hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   Mock Tests
                 </a>
@@ -205,7 +205,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('mock-tests/custom');
                     }
                   }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                  className="text-emerald-200/90 hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   Custom Mock Test Builder
                 </a>
@@ -219,7 +219,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('pyq/local-practice');
                     }
                   }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                  className="text-emerald-200/90 hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   Local PDF OMR Practice
                 </a>
@@ -233,7 +233,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('omr-sheet-for-coaching');
                     }
                   }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                  className="text-emerald-200/90 hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   For Coaching Institutes
                 </a>
@@ -247,7 +247,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('omr-sheet-for-schools');
                     }
                   }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                  className="text-emerald-200/90 hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   For Schools &amp; Teachers
                 </a>
@@ -268,7 +268,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('ctet-omr-sheet');
                     }
                   }}
-                  className="hover:text-white transition-colors cursor-pointer text-left font-semibold text-orange-300 block"
+                  className="text-emerald-300 font-semibold hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   CTET OMR Sheet
                 </a>
@@ -282,7 +282,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('neet-omr-sheet');
                     }
                   }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                  className="text-emerald-200/90 hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   NEET OMR Sheet
                 </a>
@@ -296,7 +296,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('jee-omr-sheet');
                     }
                   }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                  className="text-emerald-200/90 hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   JEE OMR Sheet
                 </a>
@@ -310,7 +310,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('ssc-omr-sheet');
                     }
                   }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                  className="text-emerald-200/90 hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   SSC OMR Sheet
                 </a>
@@ -324,7 +324,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('cuet-omr-sheet');
                     }
                   }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                  className="text-emerald-200/90 hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   CUET OMR Sheet
                 </a>
@@ -338,7 +338,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('omr-exams');
                     }
                   }}
-                  className="hover:text-white transition-colors cursor-pointer text-left font-semibold text-indigo-200 block"
+                  className="text-emerald-300 font-semibold hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   All Exam Guides
                 </a>
@@ -359,7 +359,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('blog');
                     }
                   }}
-                  className="hover:text-white transition-colors cursor-pointer text-left font-semibold text-indigo-200 block"
+                  className="text-emerald-300 font-semibold hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   OMR Knowledge Hub
                 </a>
@@ -373,7 +373,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('faq');
                     }
                   }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                  className="text-emerald-200/90 hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   Help Center &amp; FAQs
                 </a>
@@ -387,7 +387,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('pricing');
                     }
                   }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                  className="text-emerald-200/90 hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   100% Free Platform
                 </a>
@@ -401,7 +401,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('about');
                     }
                   }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                  className="text-emerald-200/90 hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   About OMRWallah
                 </a>
@@ -415,7 +415,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate('contact');
                     }
                   }}
-                  className="text-slate-300 hover:text-white transition-colors cursor-pointer text-left block"
+                  className="text-emerald-200/90 hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   Contact Us
                 </a>
@@ -425,7 +425,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   href="https://forms.gle/DjjUcoDuq32gVnqQ8"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-orange-300 hover:text-orange-200 font-semibold transition-colors cursor-pointer text-left block"
+                  className="text-emerald-300 hover:text-white font-semibold transition-colors cursor-pointer text-left block"
                 >
                   Give Feedback
                 </a>
@@ -435,8 +435,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
         </div>
 
         {/* Free Educational Tools & Games Links */}
-        <div className="mt-10 pt-6 border-t border-white/10 flex flex-wrap items-center justify-center md:justify-start gap-x-5 gap-y-2 text-xs">
-          <span className="font-bold uppercase tracking-wider text-slate-400 mr-1">
+        <div className="mt-10 pt-6 border-t border-emerald-800/80 flex flex-wrap items-center justify-center md:justify-start gap-x-5 gap-y-2 text-xs">
+          <span className="font-bold uppercase tracking-wider text-emerald-300 mr-1">
             Free Tools &amp; Games:
           </span>
           {[
@@ -458,26 +458,26 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   onNavigate(item.route);
                 }
               }}
-              className="text-slate-300 hover:text-orange-300 transition-colors font-semibold cursor-pointer"
+              className="text-emerald-200/90 hover:text-white transition-colors font-semibold cursor-pointer"
             >
               {item.label}
             </a>
           ))}
         </div>
 
-        <div className="mt-8 pt-6 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-400 text-center md:text-left">
+        <div className="mt-8 pt-6 border-t border-emerald-800/80 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-emerald-200/80 text-center md:text-left">
           <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
-            <p className="text-slate-400">{`© ${new Date().getFullYear()} OMRWallah (omrwallah.in). All rights reserved.`}</p>
+            <p className="text-emerald-200/80">{`© ${new Date().getFullYear()} OMRWallah (omrwallah.in). All rights reserved.`}</p>
             <a
               href="mailto:omrwallah@gmail.com"
-              className="text-slate-300 hover:text-orange-300 font-semibold transition-colors"
+              className="text-emerald-200 hover:text-white font-semibold transition-colors"
             >
               omrwallah@gmail.com
             </a>
           </div>
           <nav
             aria-label="Legal and policy navigation"
-            className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-semibold text-slate-300"
+            className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-semibold text-emerald-200/90"
           >
             <a
               href="/privacy-policy"
@@ -487,7 +487,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   onNavigate('privacy-policy');
                 }
               }}
-              className="hover:text-orange-300 transition-colors cursor-pointer"
+              className="hover:text-white transition-colors cursor-pointer"
             >
               Privacy Policy
             </a>
@@ -499,7 +499,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   onNavigate('terms');
                 }
               }}
-              className="hover:text-orange-300 transition-colors cursor-pointer"
+              className="hover:text-white transition-colors cursor-pointer"
             >
               Terms &amp; Conditions
             </a>
@@ -511,14 +511,14 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   onNavigate('copyright-policy');
                 }
               }}
-              className="hover:text-orange-300 transition-colors cursor-pointer"
+              className="hover:text-white transition-colors cursor-pointer"
             >
               Copyright Policy
             </a>
           </nav>
         </div>
 
-        <p className="mt-5 pt-4 border-t border-white/5 text-[11px] text-slate-400 text-center leading-relaxed">
+        <p className="mt-5 pt-4 border-t border-emerald-800/50 text-[11px] text-emerald-300/70 text-center leading-relaxed">
           Independent Educational Platform Disclaimer: OMRWallah is not affiliated with, endorsed
           by, or connected to CBSE, NTA, SSC, UPSC, IBPS, RRB, or any government body or official
           examination authority.

@@ -60,7 +60,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="h-16 flex items-center justify-between px-3.5 sm:px-4 border-b border-slate-200/80">
           {!collapsed ? (
             <div className="flex items-center gap-2.5 overflow-hidden">
-              <div className="w-8 h-8 rounded-xl bg-[#1E1B4B] text-white flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-[#064E3B] text-white flex items-center justify-center shrink-0">
                 <GraduationCap className="w-4 h-4" />
               </div>
               <div className="min-w-0">
@@ -75,7 +75,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           ) : (
             <div className="w-full flex justify-center">
               <div
-                className="w-8 h-8 rounded-xl bg-[#1E1B4B] text-white flex items-center justify-center"
+                className="w-8 h-8 rounded-xl bg-[#064E3B] text-white flex items-center justify-center"
                 title="Student Workspace"
               >
                 <GraduationCap className="w-4 h-4" />
@@ -87,7 +87,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={onToggleCollapse}
-              className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-[#1E1B4B] transition-colors cursor-pointer shrink-0"
+              className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-[#064E3B] transition-colors cursor-pointer shrink-0"
               title={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
               aria-label={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
             >
@@ -119,8 +119,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 title={collapsed ? item.label : undefined}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm transition-all cursor-pointer ${
                   isActive
-                    ? 'bg-[#1E1B4B] text-white font-bold shadow-xs'
-                    : 'text-slate-600 hover:text-[#1E1B4B] hover:bg-indigo-50/70'
+                    ? 'bg-[#064E3B] text-white font-bold shadow-xs'
+                    : 'text-slate-600 hover:text-[#064E3B] hover:bg-emerald-50/70'
                 }`}
               >
                 <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
@@ -134,9 +134,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Bottom Free Student Platform Notice (Monetization Disabled) */}
       <div className="p-3 border-t border-slate-200/80">
         {!collapsed ? (
-          <div className="bg-indigo-50/70 border border-indigo-200/80 rounded-xl p-3.5 space-y-1.5">
-            <div className="flex items-center gap-2 text-[#1E1B4B] font-bold text-xs">
-              <ShieldCheck className="w-4 h-4 shrink-0 text-[#C2410C]" />
+          <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3.5 space-y-1.5">
+            <div className="flex items-center gap-2 text-[#064E3B] font-bold text-xs">
+              <ShieldCheck className="w-4 h-4 shrink-0 text-[#047857]" />
               <span>100% Free Student Access</span>
             </div>
             <p className="text-[11px] text-slate-600 leading-relaxed">
@@ -145,7 +145,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         ) : (
           <div
-            className="w-full p-2.5 rounded-xl bg-indigo-50 border border-indigo-200/80 text-[#1E1B4B] flex items-center justify-center"
+            className="w-full p-2.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-[#064E3B] flex items-center justify-center"
             title="100% Free Student Access"
           >
             <ShieldCheck className="w-5 h-5" />

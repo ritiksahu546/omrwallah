@@ -44,7 +44,12 @@ export type OMRAnalyticsEvent =
   | 'image_processed'
   | 'worksheet_generated'
   | 'worksheet_downloaded'
-  | 'resource_downloaded';
+  | 'resource_downloaded'
+  | 'planner_viewed'
+  | 'planner_sample_downloaded'
+  | 'planner_pricing_viewed'
+  | 'free_kit_viewed'
+  | 'free_kit_downloaded';
 
 export interface OMRAnalyticsParams {
   exam_type?: string;
@@ -78,6 +83,10 @@ export interface OMRAnalyticsParams {
   tool_category?: string;
   tool_name?: string;
   tool_status?: string;
+  /** Name of free kit or downloadable file (whitelisted, non-PII) */
+  file_name?: string;
+  /** Coarse viewport category for mobile vs desktop conversion analysis (never PII) */
+  device_type?: 'mobile' | 'tablet' | 'desktop';
   /** Internal-only deduplication key (NEVER transmitted to GA4) */
   attempt_id?: string;
 }
@@ -288,6 +297,17 @@ function sanitizeSafeLabel(value: string, maxLen: number): string | undefined {
 }
 
 /**
+ * Derives a coarse viewport category without reading or transmitting user-agent strings.
+ */
+export function getDeviceType(): 'mobile' | 'tablet' | 'desktop' {
+  if (typeof window === 'undefined') return 'desktop';
+  const width = window.innerWidth || 0;
+  if (width > 0 && width < 768) return 'mobile';
+  if (width >= 768 && width < 1024) return 'tablet';
+  return 'desktop';
+}
+
+/**
  * Sends a single deduplicated GA4 `page_view` event for SPA route changes
  * (including initial load, since `send_page_view: false` is configured in index.html).
  */
@@ -334,6 +354,7 @@ export function trackPageView(pagePath: string, pageTitle?: string): void {
     send_to: GA_MEASUREMENT_ID,
     page_path: cleanPath,
     page_location: `${origin}${cleanPath}`,
+    device_type: getDeviceType(),
     ...(safeTitle ? { page_title: safeTitle } : {}),
   };
 
@@ -475,6 +496,16 @@ export function trackOMREvent(
     const val = sanitizeSafeLabel(params.tool_status, 30);
     if (val) safeParams.tool_status = val;
   }
+  if (params.file_name) {
+    const val = sanitizeSafeLabel(params.file_name, 80);
+    if (val) safeParams.file_name = val;
+  }
+  safeParams.device_type =
+    params.device_type === 'mobile' ||
+    params.device_type === 'tablet' ||
+    params.device_type === 'desktop'
+      ? params.device_type
+      : getDeviceType();
 
   // Strict permanent dedupe for completion and result-view events per attempt_id
   // (attempt_id itself is NEVER sent to GA4)

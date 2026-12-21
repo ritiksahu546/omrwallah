@@ -406,6 +406,84 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     ],
   },
 
+  'exam-planner': {
+    title: 'Exam Planner PDF — 30/60/90 Din Padhai Plan + Revision Tracker | OMRWallah',
+    description:
+      'CTET, UPTET, REET aur MP Police ke liye printable PDF study planner. 30/60/90 din plan, 1-7-30 revision tracker, mock galti diary. Basic ₹79, Complete ₹149.',
+    canonicalPath: '/exam-planner',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Exam Planner', path: '/exam-planner' },
+    ],
+    faqs: [
+      {
+        question: 'Kya yeh planner print karna zaroori hai?',
+        answer:
+          'Print karke use karna sabse asaan aur effective hota hai kyunki roz tick karne, galti diary likhne aur revision date mark karne mein pen-paper se dhyan behtar lagta hai. Aap ise standard A4 paper par 100% scale aur black-and-white mode mein print kar sakte hain.',
+      },
+      {
+        question: 'Kya yeh planner mobile ya tablet par khul jayega?',
+        answer:
+          'Haan. Yeh ek standard PDF file hai jo mobile, tablet aur laptop par aasani se open ho jaati hai. Aap ise mobile par dekh kar apni notebook mein bhi follow kar sakte hain ya print nikalwa sakte hain.',
+      },
+      {
+        question: 'Yeh Exam Planner kin exams ke liye useful hai?',
+        answer:
+          'Yeh planner khaas taur par CTET, UPTET, REET aur MP Police aspirants ke liye design kiya gaya hai. Complete Bundle mein alag se CDP One-Liner Sheet PDF bhi shamil hai jo teaching exams ke revision mein kaam aati hai.',
+      },
+      {
+        question: 'Payment kab shuru hoga aur tab tak kya karein?',
+        answer:
+          'Payment abhi live nahi hai aur checkout jald shuru kiya jayega. Buy buttons abhi disabled hain. Tab tak jab free sample PDF uplabdh ho, aap "Free Sample Download Karo (12 Page)" se layout dekh sakte hain aur site ke free OMR, PYQ aur CBT tools se practice jaari rakh sakte hain.',
+      },
+      {
+        question: 'Basic (₹79) aur Complete Bundle (₹149) mein kya antar hai?',
+        answer:
+          'Basic (₹79) mein 47 page ka printable planner milta hai — 30 din plan, Revision tracker (1-7-30 din), 20 mock record, galti diary aur last-7-day plan. Complete Bundle (₹149) mein 97 page ka planner (Basic sab + 60/90 din plan, PYQ tracker, 40 mock record, last-15-day plan aur exam-day checklist) aur 30 page ki alag CDP One-Liner Sheet PDF shamil hai.',
+      },
+    ],
+  },
+
+  'free-kit': {
+    title: 'OMRWallah Free Exam Kit — Planner, CDP Sheet & Must Know Topics PDF',
+    description:
+      'CTET, UPTET, REET aur MP Police ke liye muft exam kit. 5 printable A4 PDFs: study planner sample, CDP mini sheet, must know topics list aur practice links.',
+    canonicalPath: '/free-kit',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Free Exam Kit', path: '/free-kit' },
+    ],
+    faqs: [
+      {
+        question: 'Kya OMRWallah Free Exam Kit sach mein 100% muft hai?',
+        answer:
+          'Haan, yeh poori Exam Kit bilkul muft hai. Isme shamil sabhi 5 PDFs (Start Yahan Se, Exam Planner Sample, CDP Mini Sheet, Must Know Topics aur Practice Links) ko bina kisi signup, login ya fee ke download aur print kiya ja sakta hai.',
+      },
+      {
+        question: 'In PDFs ko kaise print karein taaki layout sahi aaye?',
+        answer:
+          'Sabhi PDFs standard A4 paper (210mm × 297mm) ke hisaab se calibrated hain. Printer settings mein "Actual Size" (100% scale) aur Black-and-White (Grayscale) mode chunein taaki text aur tables bilkul saaf print hon.',
+      },
+      {
+        question: 'Yeh Free Exam Kit kin exams ke liye banayi gayi hai?',
+        answer:
+          'Yeh kit mukhya roop se CTET, UPTET, REET aur MP Police aspirants ke liye taiyar ki gayi hai. Iske study rules, revision tracker aur topic checklists anya competitive exams ke revision mein bhi kaafi madadgar hain.',
+      },
+      {
+        question: 'Kya is muft kit ke baad paid planner lena zaroori hai?',
+        answer:
+          'Bilkul nahi. Pehle is muft kit ke 5 PDFs download karein aur 7 din ka tareeka follow karke dekhein. Agar yeh naksha aapki padhai mein madad kare, tabhi poore 30/60/90 din ke planner ke baare mein sochein.',
+      },
+      {
+        question: 'Mobile par bina print kiye kaise istemaal karein?',
+        answer:
+          'Agar turant print nahi nikalwa sakte, toh mobile ya tablet par PDF khol kar apni diary ya notebook mein wahi columns (7 din plan, 1-7-30 dohraai, galti diary) haath se bana lein. Sadhan se zyada roz ki aadat kaam aati hai.',
+      },
+    ],
+  },
+
   'online-omr-sheet': {
     title: 'Online OMR Sheet Practice & Simulator | OMRWallah',
     description:

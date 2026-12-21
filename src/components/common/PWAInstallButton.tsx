@@ -68,10 +68,10 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         <button
           type="button"
           onClick={handleInstallClick}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl text-[#1E1B4B] bg-indigo-50 border border-indigo-200/90 hover:bg-indigo-100 transition-colors cursor-pointer ${className}`}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl text-emerald-100 bg-emerald-800/80 border border-emerald-700/80 hover:bg-emerald-700 hover:text-white transition-colors cursor-pointer ${className}`}
           title="Install OMRWallah App on your Device"
         >
-          <Smartphone className="w-3.5 h-3.5 text-[#1E1B4B]" />
+          <Smartphone className="w-3.5 h-3.5 text-emerald-300" />
           <span className="hidden sm:inline">Install App</span>
           <span className="sm:hidden">App</span>
         </button>
@@ -82,10 +82,10 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         <button
           type="button"
           onClick={handleInstallClick}
-          className={`w-full flex items-center justify-between p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-[#1E1B4B] font-bold text-xs transition-colors hover:bg-indigo-100/80 cursor-pointer ${className}`}
+          className={`w-full flex items-center justify-between p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-[#064E3B] font-bold text-xs transition-colors hover:bg-emerald-100/80 cursor-pointer ${className}`}
         >
           <div className="flex items-center gap-3 text-left">
-            <div className="w-8 h-8 rounded-lg bg-[#1E1B4B] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[#064E3B] flex items-center justify-center shrink-0">
               <Smartphone className="w-4 h-4 text-white" />
             </div>
             <div>
@@ -93,7 +93,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               <p className="text-[11px] text-slate-600 font-normal">Install on Mobile • Fast &amp; Offline</p>
             </div>
           </div>
-          <span className="px-2.5 py-1 bg-[#C2410C] text-white text-[10px] font-bold rounded-lg uppercase tracking-wider shrink-0">
+          <span className="px-2.5 py-1 bg-[#047857] text-white text-[10px] font-bold rounded-lg uppercase tracking-wider shrink-0">
             Install
           </span>
         </button>
@@ -103,14 +103,14 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
       {variant === 'banner' && (
         <aside
           aria-label="App installation prompt"
-          className={`w-full bg-indigo-50/90 text-slate-900 border-t border-indigo-200/80 px-4 py-3 ${className}`}
+          className={`w-full bg-emerald-50/90 text-slate-900 border-t border-emerald-200/80 px-4 py-3 ${className}`}
         >
           <div className="ow-container px-0! flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <img
                 src="/pwa-192x192.png"
                 alt="OMRWallah App"
-                className="w-8 h-8 rounded-lg shadow-2xs border border-indigo-200 shrink-0"
+                className="w-8 h-8 rounded-lg shadow-2xs border border-emerald-200 shrink-0"
               />
               <div className="min-w-0">
                 <h3 className="font-bold text-xs tracking-tight text-slate-900 truncate">
@@ -142,7 +142,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                     // ignore
                   }
                 }}
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 hover:bg-indigo-100/80 transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 hover:bg-emerald-100/80 transition-colors cursor-pointer"
                 title="Dismiss banner"
                 aria-label="Dismiss install banner"
               >
@@ -157,7 +157,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
       {variant === 'card' && (
         <div className={`p-4 ow-card flex items-center justify-between gap-4 ${className}`}>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#1E1B4B] text-white flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#064E3B] text-white flex items-center justify-center shrink-0">
               <Smartphone className="w-5 h-5" />
             </div>
             <div>
@@ -215,7 +215,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
 
             <div className="space-y-3 py-2 text-xs text-slate-700">
               <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200/70">
-                <div className="w-6 h-6 rounded-full bg-indigo-100 text-[#1E1B4B] flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
+                <div className="w-6 h-6 rounded-full bg-emerald-100 text-[#064E3B] flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
                   1
                 </div>
                 <div>
@@ -225,7 +225,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                   <p className="text-slate-600 mt-0.5">
                     {isIOS ? (
                       <>
-                        Tap the <Share2 className="w-3.5 h-3.5 inline text-[#1E1B4B] mx-0.5" /> <strong>Share</strong> button at the bottom of Safari.
+                        Tap the <Share2 className="w-3.5 h-3.5 inline text-[#047857] mx-0.5" /> <strong>Share</strong> button at the bottom of Safari.
                       </>
                     ) : (
                       <>
@@ -237,13 +237,13 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               </div>
 
               <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200/70">
-                <div className="w-6 h-6 rounded-full bg-indigo-100 text-[#1E1B4B] flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
+                <div className="w-6 h-6 rounded-full bg-emerald-100 text-[#064E3B] flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
                   2
                 </div>
                 <div>
                   <p className="font-semibold text-slate-800">Select Add to Home Screen</p>
                   <p className="text-slate-600 mt-0.5">
-                    Scroll down and select <PlusSquare className="w-3.5 h-3.5 inline text-[#1E1B4B] mx-0.5" /> <strong>Add to Home Screen</strong> or <strong>Install App</strong>.
+                    Scroll down and select <PlusSquare className="w-3.5 h-3.5 inline text-[#047857] mx-0.5" /> <strong>Add to Home Screen</strong> or <strong>Install App</strong>.
                   </p>
                 </div>
               </div>

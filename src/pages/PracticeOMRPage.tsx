@@ -1188,10 +1188,11 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
                     });
                   }
                 }}
-                className="p-0.5 hover:bg-white/20 rounded cursor-pointer ml-0.5"
+                className="min-w-[32px] min-h-[32px] inline-flex items-center justify-center hover:bg-white/20 rounded-lg cursor-pointer ml-0.5"
                 title={timerRunning ? 'Pause Timer' : 'Resume Timer'}
+                aria-label={timerRunning ? 'Pause Timer' : 'Resume Timer'}
               >
-                {timerRunning ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 text-amber-300" />}
+                {timerRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 text-amber-300" />}
               </button>
             </div>
           </div>
@@ -1201,7 +1202,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
             <button
               type="button"
               onClick={handleSubmit}
-              className="px-3 sm:px-4 py-1.5 bg-[#C2410C] hover:bg-[#9A3412] active:bg-[#7C2D12] text-white rounded-xl text-xs sm:text-sm font-black shadow-xs flex items-center gap-1.5 transition-all cursor-pointer shrink-0"
+              className="min-h-[40px] px-3 sm:px-4 py-2 bg-[#C2410C] hover:bg-[#9A3412] active:bg-[#7C2D12] text-white rounded-xl text-xs sm:text-sm font-black shadow-xs flex items-center gap-1.5 transition-all cursor-pointer shrink-0"
               title="Submit Test & View Evaluation"
             >
               <Send className="w-3.5 h-3.5" />

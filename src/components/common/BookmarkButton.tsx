@@ -81,12 +81,12 @@ export const BookmarkButton: React.FC<BookmarkButtonProps> = ({
         compact ? 'px-2.5 py-2 text-xs' : 'px-4 py-2.5 text-xs sm:text-sm'
       } ${
         saved
-          ? 'bg-indigo-50 border-indigo-300 text-[#1E1B4B] hover:bg-indigo-100'
+          ? 'bg-emerald-50 border-emerald-300 text-[#064E3B] hover:bg-emerald-100'
           : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-slate-400'
       } ${className}`}
     >
       {saved ? (
-        <BookmarkCheck className="w-4 h-4 text-[#1E1B4B] shrink-0" />
+        <BookmarkCheck className="w-4 h-4 text-[#047857] shrink-0" />
       ) : (
         <Bookmark className="w-4 h-4 text-slate-500 shrink-0" />
       )}

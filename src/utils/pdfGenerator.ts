@@ -103,9 +103,19 @@ async function resolveLogoDataUrl(logoUrl?: string): Promise<{ dataUrl: string; 
   }
   if (typeof window === 'undefined' || typeof fetch === 'undefined') return null;
   try {
+    const isRelative = trimmed.startsWith('/') && !trimmed.startsWith('//');
+    if (!isRelative) {
+      const parsed = new URL(trimmed, window.location.origin);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:' && parsed.protocol !== 'blob:') {
+        return null;
+      }
+    }
     const res = await fetch(trimmed, { mode: 'cors' });
     if (!res.ok) return null;
     const blob = await res.blob();
+    if (!blob.type.startsWith('image/') || blob.size > 5 * 1024 * 1024) {
+      return null;
+    }
     const dataUrl = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
       reader.onloadend = () => resolve(String(reader.result || ''));
@@ -1373,7 +1383,9 @@ export async function printOMRSheet(elementId: string = 'printable-omr-container
   }
 
   try {
+    const safeElementId = elementId.replace(/[^a-zA-Z0-9_-]/g, '');
     const printFrame = document.createElement('iframe');
+    printFrame.setAttribute('sandbox', 'allow-modals allow-same-origin');
     printFrame.style.position = 'fixed';
     printFrame.style.top = '-9999px';
     printFrame.style.left = '-9999px';
@@ -1391,9 +1403,9 @@ export async function printOMRSheet(elementId: string = 'printable-omr-container
       return;
     }
 
-    // Clone only the clean A4 pages (stripping any preview page separator badges)
+    // Clone only the clean A4 pages (stripping preview badges and any script tags)
     const clone = element.cloneNode(true) as HTMLElement;
-    clone.querySelectorAll('[data-preview-only="true"]').forEach((n) => n.remove());
+    clone.querySelectorAll('[data-preview-only="true"], script').forEach((n) => n.remove());
 
     frameDoc.open();
     frameDoc.write(`
@@ -1419,7 +1431,7 @@ export async function printOMRSheet(elementId: string = 'printable-omr-container
               color: #000000 !important;
               width: 210mm !important;
             }
-            #${elementId} {
+            ${safeElementId ? `#${safeElementId}` : 'body > div'} {
               display: block !important;
               transform: none !important;
               margin: 0 !important;

@@ -23,65 +23,63 @@ interface HomeBelowFoldDetailsProps {
 const HOW_IT_WORKS_STEPS = [
   {
     num: '01.',
-    title: 'Choose Your Exam or Tool',
-    desc: 'Search your target exam across Teaching, SSC, Railway, Banking, Medical/Engineering, or State PSC — or open the A4 OMR Creator directly.',
+    title: 'Choose Exam or Tool',
+    desc: 'Search your target exam across Teaching, SSC, Railway, Banking, or State PSC — or open the A4 OMR Creator directly.',
   },
   {
     num: '02.',
-    title: 'Practice in Authentic Exam Mode',
-    desc: 'Attempt Split-View OMR PYQ papers, full CBT simulations with a 5-state question palette, Daily Practice drills, or custom topic tests.',
+    title: 'Practice Authentically',
+    desc: 'Attempt Split-View OMR PYQs, CBT simulations with 5-state palette, or custom topic drills with real countdown timers.',
   },
   {
     num: '03.',
-    title: 'Review Instant Verified Scorecards',
-    desc: 'Get transparent positive, negative, and section-wise scoring immediately on submission — zero fake All-India Ranks or inflated stats.',
+    title: 'Instant Verified Scorecard',
+    desc: 'Get transparent positive, negative, and section-wise scoring immediately on submission — zero fake ranks or inflated stats.',
   },
   {
     num: '04.',
-    title: 'Track Real Progress & Export PDFs',
-    desc: 'Bookmark papers, save custom OMR layouts, review accuracy trends in your Dashboard, and download clean A4 Result PDFs anytime.',
+    title: 'Track Progress & Export',
+    desc: 'Bookmark papers, review accuracy trends in your Dashboard, and download clean A4 Result PDFs anytime.',
   },
 ];
 
-const PLATFORM_FEATURES = [
+const WHY_CHOOSE_ITEMS = [
   {
     title: 'Split-View PDF + Digital OMR',
-    desc: 'Read official-style PDFs alongside a synchronized interactive OMR bubble sheet, or practice your own PDF locally with zero server upload.',
+    tag: 'Official PYQs & Device Privacy',
+    desc: 'Solve authentic question papers alongside synchronized digital bubbles, or open your own PDF locally with zero cloud upload.',
     icon: PenTool,
   },
   {
     title: 'Authentic Bilingual CBT Simulator',
-    desc: 'Switch seamlessly between English and Hindi where available, use Mark for Review, navigate sections cleanly, and auto-recover progress.',
+    tag: 'English & Hindi • 5-State Palette',
+    desc: 'Practice real Indian CBT interface with countdown timer, Mark for Review, instant recovery, and transparent section-wise scoring.',
     icon: Monitor,
   },
   {
-    title: 'Custom Mock & Daily Practice',
-    desc: 'Generate focused tests by exam, subject, topic, difficulty mix, and duration — or complete a fresh short Daily Practice drill.',
+    title: 'Custom Mock Tests & Daily Drills',
+    tag: 'Target Weak Subjects Daily',
+    desc: 'Generate customized practice sets by subject, topic, and difficulty mix — or take a quick Daily Practice drill in 15 minutes.',
     icon: SlidersHorizontal,
   },
   {
     title: 'Calibrated A4 OMR Sheet Creator',
-    desc: 'Configure 5 to 200 questions, roll number grids, institute headers, and black-and-white print layouts for standard A4 printers.',
+    tag: '5 to 200 Questions • Standard A4',
+    desc: 'Configure roll number grids, institute headers, and custom negative marking. Prints razor-sharp on any standard printer.',
     icon: Printer,
   },
   {
-    title: 'Instant Result PDF Scorecards',
-    desc: 'Every OMR, PYQ, CBT, and Mock scorecard generates a real printable PDF saved straight into your Dashboard Downloads list.',
+    title: 'Instant Verified Scorecard PDFs',
+    tag: 'Transparent Marks • Printable Report',
+    desc: 'Zero fake ranks or inflated percentiles. Every attempt produces a verified breakdown saved straight to your Dashboard Downloads.',
     icon: Download,
   },
   {
-    title: 'Private Guest Mode + Optional Sync',
-    desc: 'Start practicing immediately without registration. Your browser keeps local results and sheets private; sign in free anytime for sync.',
+    title: '100% Free • Private Guest Mode',
+    tag: 'No Paywalls • Offline PWA Ready',
+    desc: 'Start practicing instantly without login. Data stays private in your browser, with optional free account sync whenever you choose.',
     icon: ShieldCheck,
   },
-];
-
-const STUDENT_BENEFITS = [
-  '100% free access for students — no subscriptions, no paywalls, and no hidden upgrades',
-  'Build real bubbling speed for offline OMR exams and navigation rhythm for online CBT exams',
-  'Track genuine subject-wise and section-wise accuracy without fabricated rankings',
-  'Works cleanly on phones, tablets, laptops, and desktops with offline-friendly PWA support',
-  'Print unlimited clean A4 OMR sheets for home self-testing, classrooms, and coaching batches',
 ];
 
 export const HomeBelowFoldDetails: React.FC<HomeBelowFoldDetailsProps> = ({
@@ -108,100 +106,99 @@ export const HomeBelowFoldDetails: React.FC<HomeBelowFoldDetailsProps> = ({
   const featuredTemplates = TEMPLATES_DATA.slice(0, 4);
 
   return (
-    <div className="space-y-20 sm:space-y-24">
-      {/* HOW IT WORKS — Editorial Numbered Sequence */}
+    <div className="space-y-8 sm:space-y-12">
+      {/* HOW IT WORKS — Compact Editorial Numbered Sequence */}
       <section className="ow-container">
         <div className="max-w-2xl">
           <div className="ow-kicker">How It Works</div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1.5">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight mt-0.5">
             Four clear steps from selection to verified scorecard
           </h2>
-          <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
             Designed so students spend time solving questions rather than fighting menus or paywalls.
           </p>
         </div>
 
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="mt-4 sm:mt-5 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
           {HOW_IT_WORKS_STEPS.map((step) => (
-            <div key={step.num} className="ow-card p-6 flex flex-col justify-between">
+            <div key={step.num} className="ow-card p-3 sm:p-4 flex flex-col justify-between">
               <div>
-                <div className="font-mono text-2xl font-extrabold text-[#C2410C] tabular-nums">
+                <div className="font-mono text-lg sm:text-xl font-extrabold text-[#047857] tabular-nums">
                   {step.num}
                 </div>
-                <h3 className="text-base font-extrabold text-slate-900 mt-3">{step.title}</h3>
-                <p className="text-sm text-slate-600 leading-relaxed mt-2">{step.desc}</p>
+                <h3 className="text-xs sm:text-sm font-extrabold text-slate-900 mt-1.5">{step.title}</h3>
+                <p className="text-[11px] sm:text-xs text-slate-600 leading-relaxed mt-1">{step.desc}</p>
               </div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* PLATFORM FEATURES & STUDENT BENEFITS (LIGHT CLEAN SURFACES) */}
-      <section className="bg-white border-y border-slate-200/90 py-14 sm:py-20">
-        <div className="ow-container grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-          {/* Features Grid */}
-          <div className="lg:col-span-7 space-y-7">
-            <div>
-              <div className="ow-kicker">Platform Features</div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1.5">
-                Built for both offline OMR and online CBT exams
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-              {PLATFORM_FEATURES.map((feat) => {
-                const Icon = feat.icon;
-                return (
-                  <div
-                    key={feat.title}
-                    className="p-5 rounded-2xl border border-slate-200/90 bg-slate-50/70 space-y-2.5"
-                  >
-                    <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 text-[#1E1B4B] flex items-center justify-center">
-                      <Icon className="w-4.5 h-4.5" />
-                    </div>
-                    <h3 className="text-sm font-extrabold text-slate-900">{feat.title}</h3>
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{feat.desc}</p>
-                  </div>
-                );
-              })}
-            </div>
+      {/* MERGED PLATFORM FEATURES & STUDENT BENEFITS (COMPACT & UNIFIED) */}
+      <section className="bg-white border-y border-slate-200/90 py-8 sm:py-10">
+        <div className="ow-container space-y-6">
+          <div className="max-w-3xl">
+            <div className="ow-kicker">Platform Features &amp; Student Benefits</div>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight mt-0.5">
+              Built for calm, accurate exam-day performance
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+              Whether you are preparing for CTET, NEET, SSC, Railway, Banking, or State PSC exams,
+              OMRWallah combines offline bubbling practice and online CBT simulations — 100% free with no paywalls.
+            </p>
           </div>
 
-          {/* Student Benefits Panel (Crisp Light Indigo Card — keeps dark strictly to hero & footer) */}
-          <div className="lg:col-span-5 bg-indigo-50/75 border border-indigo-200/90 rounded-2xl p-6 sm:p-8 space-y-6">
-            <div>
-              <div className="ow-kicker">Benefits for Students</div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight mt-1.5">
-                Built for calm, accurate exam-day performance
-              </h2>
-              <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                Whether you are preparing for CTET, NEET, SSC, Railway, Banking, or State PSC exams,
-                consistent timed practice makes exam day calm and predictable.
-              </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+            {WHY_CHOOSE_ITEMS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="p-3.5 sm:p-4 rounded-xl border border-slate-200/90 bg-slate-50/70 hover:bg-emerald-50/30 hover:border-emerald-300 transition-all flex flex-col justify-between gap-2.5"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100 text-[#047857] flex items-center justify-center shrink-0">
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <span className="text-[10px] font-semibold text-[#064E3B] bg-white px-2 py-0.5 rounded border border-emerald-100 truncate">
+                        {item.tag}
+                      </span>
+                    </div>
+                    <h3 className="text-xs sm:text-sm font-extrabold text-slate-900">{item.title}</h3>
+                    <p className="text-[11px] sm:text-xs text-slate-600 leading-relaxed">{item.desc}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Trust Strip & Action Buttons */}
+          <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-200/80">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-700">
+              <span className="inline-flex items-center gap-1 font-bold text-slate-900">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> 100% Free Access
+              </span>
+              <span className="inline-flex items-center gap-1 font-bold text-slate-900">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> Real Exam Marking Schemes
+              </span>
+              <span className="inline-flex items-center gap-1 font-bold text-slate-900">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> Clean A4 PDF Downloads
+              </span>
             </div>
-
-            <ul className="space-y-3">
-              {STUDENT_BENEFITS.map((benefit) => (
-                <li key={benefit} className="flex items-start gap-2.5 text-sm">
-                  <CheckCircle2 className="w-4 h-4 text-[#1E1B4B] shrink-0 mt-1" />
-                  <span className="text-slate-700 leading-relaxed">{benefit}</span>
-                </li>
-              ))}
-            </ul>
-
-            <div className="pt-2 flex flex-wrap gap-3">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => onNavigate('dashboard', 'benefits_dashboard')}
-                className="px-4 py-2.5 text-xs ow-btn-primary"
+                className="px-3.5 py-2 text-xs ow-btn-primary cursor-pointer"
               >
-                <span>Open Student Dashboard</span>
+                <span>Student Dashboard</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
               <button
                 type="button"
                 onClick={() => onOpenAuth('signup')}
-                className="px-4 py-2.5 text-xs ow-btn-secondary"
+                className="px-3 py-2 text-xs ow-btn-secondary cursor-pointer"
               >
                 Optional Free Account
               </button>
@@ -212,44 +209,44 @@ export const HomeBelowFoldDetails: React.FC<HomeBelowFoldDetailsProps> = ({
 
       {/* LIVE A4 OMR PREVIEW & QUICK TEMPLATES */}
       <section className="ow-container">
-        <div className="ow-card p-6 sm:p-9 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          <div className="lg:col-span-6 space-y-5">
+        <div className="ow-card p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-center">
+          <div className="lg:col-span-6 space-y-4">
             <div>
               <div className="ow-kicker">Live A4 OMR Engine</div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1.5">
+              <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight mt-0.5">
                 Print-calibrated OMR templates ready in one click
               </h2>
-              <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
                 Pick a pre-configured exam layout below to customize headers, roll number grids,
                 negative marking, or question counts from 5 to 200 in the OMR Sheet Creator.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="grid grid-cols-2 gap-2.5">
               {featuredTemplates.map((tpl) => (
                 <button
                   key={tpl.id}
                   type="button"
                   onClick={() => onSelectTemplate(tpl.id)}
-                  className="p-4 rounded-xl border border-slate-200/90 hover:border-indigo-300 hover:bg-indigo-50/40 text-left transition-colors cursor-pointer"
+                  className="p-2.5 sm:p-3 rounded-xl border border-slate-200/90 hover:border-emerald-300 hover:bg-emerald-50/40 text-left transition-colors cursor-pointer"
                 >
-                  <div className="text-xs font-extrabold text-slate-900 line-clamp-1">
+                  <div className="text-xs font-extrabold text-slate-900 truncate">
                     {tpl.name}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-1 tabular-nums">
-                    {tpl.questions} Qs • {tpl.options} Options • A4 PDF
+                  <div className="text-[10px] sm:text-[11px] text-slate-500 mt-0.5 tabular-nums">
+                    {tpl.questions} Qs • {tpl.options} Options • A4
                   </div>
                 </button>
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={() => onNavigate('templates', 'omr_preview_templates')}
-                className="px-4 py-2.5 text-xs ow-btn-brand"
+                className="px-3.5 py-2 text-xs ow-btn-brand cursor-pointer"
               >
-                <Layers className="w-4 h-4" />
+                <Layers className="w-3.5 h-3.5" />
                 <span>Browse All {TEMPLATES_DATA.length} Templates</span>
               </button>
               <PWAInstallButton variant="nav" />
@@ -259,20 +256,20 @@ export const HomeBelowFoldDetails: React.FC<HomeBelowFoldDetailsProps> = ({
           {/* Scaled A4 OMR Preview */}
           <div
             ref={previewWrapRef}
-            className="lg:col-span-6 bg-slate-50 border border-slate-200/90 rounded-2xl p-4 flex flex-col items-center overflow-hidden"
+            className="lg:col-span-6 bg-slate-50 border border-slate-200/90 rounded-xl p-3 sm:p-4 flex flex-col items-center overflow-hidden"
           >
-            <div className="w-full flex items-center justify-between text-[11px] font-semibold text-slate-500 mb-3 px-1">
+            <div className="w-full flex items-center justify-between text-[11px] font-semibold text-slate-500 mb-2 px-1">
               <span>Live A4 Sheet Preview (210 × 297 mm)</span>
               <button
                 type="button"
                 onClick={() => onNavigate('creator', 'omr_preview_edit')}
-                className="text-[#C2410C] font-bold hover:underline cursor-pointer"
+                className="text-[#047857] font-bold hover:underline cursor-pointer"
               >
                 Customize in Creator →
               </button>
             </div>
             <div
-              className="overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm"
+              className="overflow-hidden rounded-lg border border-slate-300 bg-white shadow-xs"
               style={{
                 width: `${Math.round(794 * previewScale)}px`,
                 height: `${Math.round(520 * previewScale)}px`,

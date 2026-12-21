@@ -99,6 +99,12 @@ const BlankOMRSheetPdfPage = lazy(() =>
 const HindiCtetOMRPage = lazy(() =>
   import('./pages/seo/HindiCtetOMRPage').then((m) => ({ default: m.HindiCtetOMRPage }))
 );
+const ExamPlannerPage = lazy(() =>
+  import('./pages/ExamPlannerPage').then((m) => ({ default: m.ExamPlannerPage }))
+);
+const FreeKitPage = lazy(() =>
+  import('./pages/FreeKitPage').then((m) => ({ default: m.FreeKitPage }))
+);
 const OnlineOMRSheetLanding = lazy(() =>
   import('./pages/seo/OnlineOMRSheetLanding').then((m) => ({ default: m.OnlineOMRSheetLanding }))
 );
@@ -238,6 +244,8 @@ const VALID_PUBLIC_ROUTES = [
   'omr-sheet-maker',
   'omr-sheet-pdf',
   'blank-omr-sheet-pdf',
+  'exam-planner',
+  'free-kit',
   'online-omr-sheet',
   'omr-sheet-for-coaching',
   'omr-sheet-for-schools',
@@ -574,22 +582,21 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
 
   // Keep '/' accessible when users click the brand logo; AuthModal onSuccess handles post-login redirect to dashboard
 
-  // Initial fetch of published CMS content from Firestore for CMS-driven browser routes only
-  // (never during Node SSG and never on purely browser-local game/utility hubs)
+  // Initial fetch of published CMS content from Firestore strictly for CMS-backed catalog routes
+  // (never during Node SSG, and never on static SEO/PDF/template/creator/legal/game/tool pages)
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const isLocalOnlyHub =
-      currentRoute === 'kids-games' ||
-      currentRoute.startsWith('kids-games/') ||
-      currentRoute === 'brain-games' ||
-      currentRoute.startsWith('brain-games/') ||
-      currentRoute === 'pdf-tools' ||
-      currentRoute === 'image-tools' ||
-      currentRoute === 'student-tools' ||
-      currentRoute === 'teacher-tools' ||
-      currentRoute === 'daily-learning' ||
-      currentRoute === 'free-resources';
-    if (isLocalOnlyHub) return;
+    const isCmsBackedRoute =
+      currentRoute === 'pyq' ||
+      currentRoute.startsWith('pyq/') ||
+      currentRoute === 'cbt' ||
+      currentRoute.startsWith('cbt/') ||
+      currentRoute === 'mock-tests' ||
+      currentRoute.startsWith('mock-tests/') ||
+      currentRoute === 'daily-practice' ||
+      currentRoute === 'admin' ||
+      currentRoute.startsWith('admin/');
+    if (!isCmsBackedRoute) return;
     fetchPublishedCMSFromFirestore().catch((err) => {
       console.warn('Initial CMS fetch warning:', err);
     });
@@ -1263,7 +1270,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
   ].includes(currentRoute);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col font-sans text-slate-900 selection:bg-[#1E1B4B] selection:text-white w-full max-w-full overflow-x-hidden">
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col font-sans text-slate-900 selection:bg-[#064E3B] selection:text-white w-full max-w-full overflow-x-hidden">
       {/* Top Header Navbar */}
       {(!practiceZenMode || currentRoute !== 'practice') && (
         <Navbar
@@ -1300,6 +1307,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
               onNavigate={handleNavigate}
               onSelectTemplate={handleSelectTemplate}
               onOpenAuth={(mode) => setAuthModal({ open: true, mode })}
+              onStartPractice={handleStartPracticePreset}
             />
           )}
 
@@ -1414,7 +1422,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
 
           {currentRoute === 'scan-retired' && (
             <div className="p-8 sm:p-10 max-w-2xl mx-auto my-12 ow-card text-center space-y-5">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-indigo-50 border border-indigo-200 text-[#1E1B4B] font-black text-2xl font-mono">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#064E3B] font-black text-2xl font-mono">
                 410
               </div>
               <div className="space-y-2">
@@ -1635,6 +1643,14 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
             />
           )}
 
+          {currentRoute === 'exam-planner' && (
+            <ExamPlannerPage onNavigate={handleNavigate} />
+          )}
+
+          {currentRoute === 'free-kit' && (
+            <FreeKitPage onNavigate={handleNavigate} showToast={showToast} />
+          )}
+
           {currentRoute === 'online-omr-sheet' && (
             <OnlineOMRSheetLanding
               onNavigate={handleNavigate}
@@ -1785,7 +1801,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
           {/* 404 Not Found Page */}
           {currentRoute === 'not-found' && (
             <div className="p-8 sm:p-10 max-w-2xl mx-auto my-12 ow-card text-center space-y-5">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-indigo-50 border border-indigo-200 text-[#1E1B4B] font-black text-2xl font-mono">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#064E3B] font-black text-2xl font-mono">
                 404
               </div>
               <div className="space-y-2">

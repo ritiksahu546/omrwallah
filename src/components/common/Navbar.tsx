@@ -81,16 +81,18 @@ export const Navbar: React.FC<NavbarProps> = ({
       items: [
         { label: 'OMR Creator', route: 'creator', href: '/creator', desc: 'Design 5–200Q A4 sheets' },
         { label: 'OMR Templates', route: 'templates', href: '/templates', desc: 'Ready-to-print exam sets' },
-        { label: 'OMR Sheet PDF', route: 'omr-sheet-pdf', href: '/omr-sheet-pdf', desc: 'Blank downloadable PDFs' },
-        { label: 'Blank OMR PDFs', route: 'blank-omr-sheet-pdf', href: '/blank-omr-sheet-pdf', desc: '25 to 200 question grids' },
-        { label: 'Online OMR Practice', route: 'practice', href: '/practice', desc: 'Digital timer & scorecard' },
+        { label: 'Blank OMR Sheet PDF', route: 'blank-omr-sheet-pdf', href: '/blank-omr-sheet-pdf', desc: '25 to 200 question grids' },
+        { label: 'All OMR Sheet PDFs', route: 'omr-sheet-pdf', href: '/omr-sheet-pdf', desc: 'Monochrome printable PDFs' },
+        { label: 'Online OMR Practice', route: 'practice', href: '/practice', desc: 'Digital timer & instant scorecard' },
       ],
     },
     {
       id: 'exam',
-      label: 'Exam Prep',
-      routes: ['pyq', 'cbt', 'mock-tests', 'omr-exams', 'ctet-omr-sheet', 'neet-omr-sheet'],
+      label: 'Exams & Kits',
+      routes: ['free-kit', 'exam-planner', 'pyq', 'cbt', 'mock-tests', 'omr-exams', 'ctet-omr-sheet', 'neet-omr-sheet', 'hindi/ctet-omr-sheet'],
       items: [
+        { label: 'Free Exam Kit (5 PDFs)', route: 'free-kit', href: '/free-kit', desc: 'Planner, CDP sheet & topics' },
+        { label: 'Exam Planner PDF', route: 'exam-planner', href: '/exam-planner', desc: '30/60/90 din padhai ka naksha' },
         { label: 'PYQ Library', route: 'pyq', href: '/pyq', desc: 'Previous year question papers' },
         { label: 'CBT Practice', route: 'cbt', href: '/cbt', desc: 'Computer-based mock simulator' },
         { label: 'Mock Tests', route: 'mock-tests', href: '/mock-tests', desc: 'Timed full & mini mocks' },
@@ -98,34 +100,28 @@ export const Navbar: React.FC<NavbarProps> = ({
       ],
     },
     {
-      id: 'games',
-      label: 'Learning Games',
-      routes: ['kids-games', 'brain-games', 'daily-learning'],
-      items: [
-        { label: 'Kids Games (12)', route: 'kids-games', href: '/kids-games', desc: 'Ad-free, safe for children' },
-        { label: 'Brain Games (10)', route: 'brain-games', href: '/brain-games', desc: 'Sudoku, logic & speed maths' },
-        { label: 'Daily Learning (6)', route: 'daily-learning', href: '/daily-learning', desc: 'Daily quiz, word & puzzle' },
-      ],
-    },
-    {
       id: 'tools',
-      label: 'Free Tools',
-      routes: ['student-tools', 'pdf-tools', 'image-tools', 'teacher-tools'],
+      label: 'Tools & Games',
+      routes: ['student-tools', 'pdf-tools', 'image-tools', 'teacher-tools', 'kids-games', 'brain-games', 'daily-learning'],
       items: [
         { label: 'Student Tools (14)', route: 'student-tools', href: '/student-tools', desc: 'Calculators, timers & planner' },
-        { label: 'PDF Tools (7)', route: 'pdf-tools', href: '/pdf-tools', desc: 'Merge, split, rotate locally' },
-        { label: 'Image Tools (8)', route: 'image-tools', href: '/image-tools', desc: 'Photo, signature & compress' },
-        { label: 'Teacher Tools (7)', route: 'teacher-tools', href: '/teacher-tools', desc: 'Worksheets, MCQs & keys' },
+        { label: 'PDF Tools (7)', route: 'pdf-tools', href: '/pdf-tools', desc: 'Merge, split & compress locally' },
+        { label: 'Image Tools (8)', route: 'image-tools', href: '/image-tools', desc: 'Photo, signature & resize' },
+        { label: 'Teacher Tools (7)', route: 'teacher-tools', href: '/teacher-tools', desc: 'Worksheets, MCQs & answer keys' },
+        { label: 'Learning Games (12)', route: 'kids-games', href: '/kids-games', desc: 'Maths, spelling & memory' },
+        { label: 'Brain Games (10)', route: 'brain-games', href: '/brain-games', desc: 'Sudoku, series & logic drills' },
       ],
     },
     {
       id: 'resources',
       label: 'Resources',
-      routes: ['free-resources', 'blog', 'faq'],
+      routes: ['free-resources', 'dashboard', 'blog', 'faq', 'pricing'],
       items: [
-        { label: 'Free Resources Library', route: 'free-resources', href: '/free-resources', desc: 'Tables, planners & printables' },
+        { label: 'Free Resources Library', route: 'free-resources', href: '/free-resources', desc: 'Study tables & printables' },
+        { label: 'Student Dashboard', route: 'dashboard', href: '/dashboard', desc: 'Saved sheets & scorecards' },
         { label: 'OMR Knowledge Hub', route: 'blog', href: '/blog', desc: 'Guides & exam strategies' },
         { label: 'FAQ & Help', route: 'faq', href: '/faq', desc: 'Answers & print tips' },
+        { label: '100% Free Info', route: 'pricing', href: '/pricing', desc: 'Free educational mission' },
       ],
     },
   ];
@@ -133,6 +129,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   // Full responsive drawer list preserving every primary & expansion link
   const mobileDrawerLinks = [
     { label: 'Home', route: 'home', href: '/' },
+    { label: 'Free Exam Kit (5 PDFs)', route: 'free-kit', href: '/free-kit' },
+    { label: 'Exam Planner PDF', route: 'exam-planner', href: '/exam-planner' },
     { label: 'PYQ Library', route: 'pyq', href: '/pyq' },
     { label: 'CBT Practice', route: 'cbt', href: '/cbt' },
     { label: 'Mock Tests', route: 'mock-tests', href: '/mock-tests' },
@@ -153,7 +151,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { label: 'Exam Guides', route: 'omr-exams', href: '/omr-exams' },
     { label: 'Blog & Guides', route: 'blog', href: '/blog' },
     { label: 'FAQ', route: 'faq', href: '/faq' },
-    { label: '100% Free Platform', route: 'pricing', href: '/pricing' },
+    { label: 'Student Dashboard', route: 'dashboard', href: '/dashboard' },
   ];
 
   const isRouteActive = (route: string) =>
@@ -170,7 +168,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90">
+    <header className="sticky top-0 z-40 bg-[#064E3B] text-white border-b border-emerald-800 shadow-sm">
       <div className="ow-container">
         <div className="flex items-center justify-between h-16 gap-2 sm:gap-5">
           {/* Brand Logo */}
@@ -185,7 +183,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             aria-label="OMRWallah Homepage"
             className="flex items-center gap-2 sm:gap-2.5 text-left group cursor-pointer focus:outline-none shrink-0"
           >
-            <div className="relative rounded-full p-[1.5px] bg-[#1E1B4B] shadow-xs shrink-0 transition-transform duration-200 group-hover:scale-105">
+            <div className="relative rounded-full p-[1.5px] bg-emerald-400 shadow-xs shrink-0 transition-transform duration-200 group-hover:scale-105">
               <img
                 src="/images/omrwallah-logo.png"
                 alt="OMRWallah logo"
@@ -193,16 +191,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                 height={40}
                 fetchPriority="high"
                 decoding="async"
-                className="w-9 h-9 sm:w-10 sm:h-10 object-contain rounded-full block bg-[#0F172A]"
+                className="w-9 h-9 sm:w-10 sm:h-10 object-contain rounded-full block bg-[#064E3B]"
               />
             </div>
             <div className="shrink-0">
               <div className="flex items-center gap-1.5 leading-none">
-                <span className="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 whitespace-nowrap" style={{ fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif" }}>
-                  OMR<span className="text-[#1E1B4B]">Wallah</span>
+                <span className="font-extrabold text-lg sm:text-xl tracking-tight text-white whitespace-nowrap" style={{ fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif" }}>
+                  OMR<span className="text-emerald-300">Wallah</span>
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 font-medium tracking-tight mt-0.5 hidden 2xl:block whitespace-nowrap">
+              <p className="text-[11px] text-emerald-200/80 font-medium tracking-tight mt-0.5 hidden 2xl:block whitespace-nowrap">
                 Practice Today. Perform Better Tomorrow.
               </p>
             </div>
@@ -225,8 +223,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               }}
               className={`px-2.5 py-2 text-xs font-bold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 currentRoute === 'home'
-                  ? 'text-[#1E1B4B] bg-indigo-50 ring-1 ring-inset ring-indigo-200/80'
-                  : 'text-slate-600 hover:text-[#1E1B4B] hover:bg-slate-100/80'
+                  ? 'text-white bg-emerald-800/90 ring-1 ring-inset ring-emerald-400/50'
+                  : 'text-emerald-100 hover:text-white hover:bg-emerald-800/60'
               }`}
             >
               Home
@@ -247,8 +245,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onClick={() => setOpenNavGroup(isOpen ? null : group.id)}
                     className={`px-2.5 py-2 text-xs font-bold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
                       isGroupActive || isOpen
-                        ? 'text-[#1E1B4B] bg-indigo-50'
-                        : 'text-slate-600 hover:text-[#1E1B4B] hover:bg-slate-100/80'
+                        ? 'text-white bg-emerald-800/90'
+                        : 'text-emerald-100 hover:text-white hover:bg-emerald-800/60'
                     }`}
                   >
                     <span>{group.label}</span>
@@ -257,7 +255,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                   {isOpen && (
                     <div className="absolute left-0 top-full pt-1.5 w-64 z-50">
-                      <div className="bg-white border border-slate-200 rounded-2xl shadow-xl p-2 space-y-0.5">
+                      <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl shadow-xl p-2 space-y-0.5">
                         {group.items.map((item) => (
                           <a
                             key={item.route}
@@ -271,7 +269,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                             }}
                             className={`block px-3 py-2 rounded-xl transition-colors ${
                               isRouteActive(item.route)
-                                ? 'bg-indigo-50 text-[#1E1B4B]'
+                                ? 'bg-emerald-50 text-[#064E3B] font-bold'
                                 : 'hover:bg-slate-50 text-slate-800'
                             }`}
                           >
@@ -285,24 +283,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </div>
               );
             })}
-
-            <a
-              href="/dashboard"
-              onClick={(e) => {
-                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                  e.preventDefault();
-                  setOpenNavGroup(null);
-                  onNavigate('dashboard');
-                }
-              }}
-              className={`px-2.5 py-2 text-xs font-bold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                currentRoute === 'dashboard'
-                  ? 'text-[#1E1B4B] bg-indigo-50 ring-1 ring-inset ring-indigo-200/80'
-                  : 'text-slate-600 hover:text-[#1E1B4B] hover:bg-slate-100/80'
-              }`}
-            >
-              Dashboard
-            </a>
           </nav>
 
           {/* Action Buttons */}
@@ -335,17 +315,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <button
                     type="button"
                     onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                    className="flex items-center gap-1.5 p-1 rounded-xl border border-slate-200 hover:border-indigo-200 hover:bg-indigo-50/40 transition-colors cursor-pointer shrink-0"
+                    className="flex items-center gap-1.5 p-1 rounded-xl border border-emerald-700/80 hover:border-emerald-500 hover:bg-emerald-800/60 transition-colors cursor-pointer shrink-0"
                     title={userProfile?.name || user.displayName || user.email || 'User Account'}
                     aria-expanded={userDropdownOpen}
                     aria-label="Account menu"
                   >
-                    <div className="w-8 h-8 rounded-lg bg-[#1E1B4B] text-white font-bold flex items-center justify-center text-xs shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-[#047857] text-white font-bold flex items-center justify-center text-xs shrink-0 ring-1 ring-emerald-300/40">
                       {(userProfile?.name || user.displayName || user.email || 'U')
                         .charAt(0)
                         .toUpperCase()}
                     </div>
-                    <span className="text-xs font-bold text-slate-800 max-w-[90px] truncate hidden 2xl:inline-block pr-1">
+                    <span className="text-xs font-bold text-emerald-100 max-w-[90px] truncate hidden 2xl:inline-block pr-1">
                       {userProfile?.name || user.displayName || user.email?.split('@')[0]}
                     </span>
                   </button>
@@ -357,7 +337,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           {userProfile?.name || user.displayName || 'Student'}
                         </p>
                         <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
-                        <p className="mt-1 text-[10px] font-bold text-[#1E1B4B]">
+                        <p className="mt-1 text-[10px] font-bold text-[#064E3B]">
                           100% Free Student Access
                         </p>
                       </div>
@@ -368,7 +348,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           setUserDropdownOpen(false);
                           onNavigate('dashboard');
                         }}
-                        className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-indigo-50/60 hover:text-[#1E1B4B] flex items-center gap-2 cursor-pointer"
+                        className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-[#064E3B] flex items-center gap-2 cursor-pointer"
                       >
                         <Layers className="w-3.5 h-3.5 text-slate-400" />
                         <span>Dashboard</span>
@@ -380,7 +360,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           setUserDropdownOpen(false);
                           onNavigate('saved');
                         }}
-                        className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-indigo-50/60 hover:text-[#1E1B4B] flex items-center gap-2 cursor-pointer"
+                        className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-[#064E3B] flex items-center gap-2 cursor-pointer"
                       >
                         <FileText className="w-3.5 h-3.5 text-slate-400" />
                         <span>Saved Sheets</span>
@@ -392,7 +372,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           setUserDropdownOpen(false);
                           onNavigate('profile');
                         }}
-                        className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-indigo-50/60 hover:text-[#1E1B4B] flex items-center gap-2 cursor-pointer"
+                        className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-[#064E3B] flex items-center gap-2 cursor-pointer"
                       >
                         <UserIcon className="w-3.5 h-3.5 text-slate-400" />
                         <span>Student Profile</span>
@@ -404,7 +384,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           setUserDropdownOpen(false);
                           onNavigate('settings');
                         }}
-                        className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-indigo-50/60 hover:text-[#1E1B4B] flex items-center gap-2 cursor-pointer"
+                        className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-[#064E3B] flex items-center gap-2 cursor-pointer"
                       >
                         <Sliders className="w-3.5 h-3.5 text-slate-400" />
                         <span>Settings</span>
@@ -417,9 +397,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                             setUserDropdownOpen(false);
                             onNavigate('admin');
                           }}
-                          className="w-full text-left px-4 py-2 text-xs font-bold text-[#1E1B4B] hover:bg-indigo-50 flex items-center gap-2 cursor-pointer"
+                          className="w-full text-left px-4 py-2 text-xs font-bold text-[#064E3B] hover:bg-emerald-50 flex items-center gap-2 cursor-pointer"
                         >
-                          <ShieldCheck className="w-3.5 h-3.5 text-[#C2410C]" />
+                          <ShieldCheck className="w-3.5 h-3.5 text-[#047857]" />
                           <span>Admin Portal</span>
                         </button>
                       )}
@@ -443,7 +423,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenAuth('login')}
-                  className="px-3.5 py-2 text-xs font-bold text-slate-700 hover:text-[#1E1B4B] hover:bg-slate-100 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-3.5 py-2 text-xs font-bold text-emerald-100 hover:text-white hover:bg-emerald-800/60 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Log In
                 </button>
@@ -464,7 +444,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-700 hover:text-[#1E1B4B] hover:bg-slate-100 rounded-xl focus:outline-none cursor-pointer transition-colors"
+                className="p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-white hover:bg-emerald-800/60 rounded-xl focus:outline-none cursor-pointer transition-colors"
                 aria-label="Toggle menu"
                 aria-expanded={mobileMenuOpen}
                 title="Open Navigation Menu"
@@ -488,10 +468,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               onNavigate('dashboard');
               setMobileMenuOpen(false);
             }}
-            className="w-full py-3 px-4 text-left text-xs font-bold bg-[#1E1B4B] hover:bg-[#312E81] text-white rounded-xl flex items-center justify-between cursor-pointer transition-colors"
+            className="w-full py-3 px-4 text-left text-xs font-bold bg-[#064E3B] hover:bg-[#047857] text-white rounded-xl flex items-center justify-between cursor-pointer transition-colors"
           >
             <span>Student Dashboard &amp; Results</span>
-            <ArrowRight className="w-4 h-4 text-indigo-200" />
+            <ArrowRight className="w-4 h-4 text-emerald-200" />
           </button>
 
           <div className="divide-y divide-slate-100">
@@ -509,7 +489,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     }
                   }}
                   className={`w-full min-h-[44px] text-left py-2.5 text-sm font-semibold flex items-center justify-between cursor-pointer transition-colors ${
-                    active ? 'text-[#1E1B4B] font-bold' : 'text-slate-700 hover:text-[#1E1B4B]'
+                    active ? 'text-[#064E3B] font-bold bg-emerald-50/70 px-2 rounded-lg' : 'text-slate-700 hover:text-[#064E3B]'
                   }`}
                 >
                   <span>{link.label}</span>
@@ -529,7 +509,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </div>
                     <div className="text-[11px] text-slate-500 truncate">{user.email}</div>
                   </div>
-                  <span className="text-[10px] text-[#1E1B4B] font-bold shrink-0">
+                  <span className="text-[10px] text-[#064E3B] font-bold shrink-0">
                     100% Free
                   </span>
                 </div>
@@ -540,9 +520,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setMobileMenuOpen(false);
                       onNavigate('admin');
                     }}
-                    className="w-full py-2.5 text-center text-xs font-bold text-[#1E1B4B] bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl cursor-pointer transition-colors flex items-center justify-center gap-1.5"
+                    className="w-full py-2.5 text-center text-xs font-bold text-[#064E3B] bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl cursor-pointer transition-colors flex items-center justify-center gap-1.5"
                   >
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#C2410C]" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#047857]" />
                     <span>Admin Portal</span>
                   </button>
                 )}

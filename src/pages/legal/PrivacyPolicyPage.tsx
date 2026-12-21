@@ -88,7 +88,8 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate
             Policy explains how information is collected, stored, and processed when you use our
             free educational tools: the OMR Sheet Creator, Printable A4 Templates, Online OMR
             Practice Simulator, OMR PYQ Split-View &amp; Local PDF Practice, Online CBT Simulator,
-            and Mock Tests (including Daily Practice and Custom Tests).
+            Mock Tests (including Daily Practice and Custom Tests), Student/PDF/Image/Teacher
+            utility tools, Brain Games, Kids Games, Daily Learning, and Free Resources.
           </p>
           <p>
             <strong>Independent Educational Platform:</strong> OMRWallah is an independent
@@ -102,12 +103,14 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate
             creating an account or submitting personal identification details.
           </p>
           <p>
-            <strong>Private Local PDF Mode:</strong> When you open your own question paper PDF
-            inside our Local PDF Practice workspace (
+            <strong>Private Local PDF Mode &amp; Browser-Side Utility Tools:</strong> When you open
+            your own question paper PDF inside Local PDF Practice (
             <code className="bg-slate-100 px-1 py-0.5 rounded font-mono text-xs">
               /pyq/local-practice
             </code>
-            ), your PDF file is processed strictly in your browser&apos;s local memory and is{' '}
+            ) or use our PDF Tools, Image Tools, Student Calculators, Teacher Tools, Brain Games,
+            or Kids Games, processing happens strictly in your browser&apos;s local memory. Your
+            uploaded PDFs, photos, worksheets, and game progress are{' '}
             <strong>never uploaded</strong> to our servers or third-party storage.
           </p>
         </section>
@@ -260,10 +263,20 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate
           </div>
 
           <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800">
-            <strong>No Active Advertisements or Ad Cookies:</strong> OMRWallah is 100% free for
-            students and currently runs <strong>no third-party ad networks</strong>, no Google
-            AdSense scripts, and no advertising or cross-site tracking cookies. Ad storage and ad
-            personalization are explicitly denied in our Google Consent Mode v2 configuration.
+            <strong>No Active Advertisements, No AdSense Scripts &amp; No ads.txt Yet:</strong>{' '}
+            OMRWallah is 100% free for students and currently runs{' '}
+            <strong>no third-party ad networks</strong>, no Google AdSense scripts, no live{' '}
+            <code className="bg-slate-200/70 px-1 py-0.5 rounded font-mono text-[11px]">
+              ads.txt
+            </code>{' '}
+            publisher entry, and no advertising or cross-site tracking cookies. Ad storage and ad
+            personalization are explicitly denied in our Google Consent Mode v2 configuration. If
+            advertising is ever introduced on eligible general-audience pages in the future after
+            formal approval, this policy will be updated beforehand — and Kids Games (
+            <code className="bg-slate-200/70 px-1 py-0.5 rounded font-mono text-[11px]">
+              /kids-games
+            </code>
+            ) will remain permanently ad-free and tracking-free.
           </div>
 
           <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
@@ -271,12 +284,17 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate
               Google Analytics 4 ({GA_MEASUREMENT_ID}) &amp; Your Consent Choice
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              We use privacy-configured Google Analytics 4 with Consent Mode v2 to measure
-              aggregated page visits and tool usage (such as template previews, PDF exports, and
-              practice starts). We never transmit student marked answers, answer keys, emails,
-              names, roll numbers, or local PDF files to Google Analytics. Browser Global Privacy
-              Control (GPC) and Do Not Track (DNT) signals are respected automatically, and
-              analytics is disabled by default for users who indicate they are under 18.
+              We use privacy-configured Google Analytics 4 with Consent Mode v2 (production host
+              only) to measure aggregated page visits and tool usage (such as template previews, PDF
+              downloads, practice starts/completions, and coarse viewport device category:{' '}
+              <em>mobile</em>, <em>tablet</em>, or <em>desktop</em>). We never transmit student
+              marked answers, answer keys, emails, names, roll numbers, or local PDF/image files to
+              Google Analytics. Browser Global Privacy Control (GPC) and Do Not Track (DNT) signals
+              are respected automatically, GA4 is completely disabled on all{' '}
+              <code className="bg-slate-200/70 px-1 py-0.5 rounded font-mono text-[11px]">
+                /kids-games
+              </code>{' '}
+              routes, and analytics is disabled by default for users who indicate they are under 18.
             </p>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <span className="text-xs font-semibold text-slate-700">
@@ -329,6 +347,14 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate
               , users who indicate they are under 18 are asked to provide a parent/guardian name and
               contact email and confirm parental/guardian permission before creating a synced
               account.
+            </li>
+            <li>
+              <strong>Ad-Free &amp; Tracking-Free Kids Games:</strong> All routes under{' '}
+              <code className="bg-slate-100 px-1 py-0.5 rounded font-mono text-xs">
+                /kids-games
+              </code>{' '}
+              block Google Analytics loading completely, run 100% offline in the browser using local
+              progress storage only, require zero login, and display zero advertisements.
             </li>
             <li>
               <strong>No Behavioral Tracking or Ads for Minors:</strong> When an under-18 profile is

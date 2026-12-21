@@ -236,6 +236,7 @@ export const deleteOMRSheetFromFirestore = async (sheetId: string): Promise<void
 
 // Fetch single OMR Sheet from Firestore (supports intentional public templates or owner access)
 export const getOMRSheetFromFirestore = async (sheetId: string): Promise<OMRConfig | null> => {
+  if (isFirestoreQuotaCooldownActive()) return null;
   const path = `omr_sheets/${sheetId}`;
   try {
     const sheetDocRef = doc(db, 'omr_sheets', sheetId);
@@ -246,6 +247,7 @@ export const getOMRSheetFromFirestore = async (sheetId: string): Promise<OMRConf
     return null;
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
+    if (isQuotaExceededError(error)) return null;
     throw error;
   }
 };
@@ -295,6 +297,7 @@ export const getUserOMRSheets = async (userId: string): Promise<OMRConfig[]> => 
     return sheets;
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
+    if (isQuotaExceededError(error)) return [];
     throw error;
   }
 };
@@ -434,6 +437,7 @@ export const getUserTestResults = async (userId: string): Promise<TestResult[]> 
     return results;
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
+    if (isQuotaExceededError(error)) return [];
     throw error;
   }
 };

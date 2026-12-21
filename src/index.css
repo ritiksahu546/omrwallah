@@ -1,25 +1,31 @@
 @import "tailwindcss";
 
 :root {
-  /* Primary Brand: Deep Indigo / Navy */
-  --ow-brand: #1E1B4B;
-  --ow-brand-hover: #312E81;
-  --ow-brand-mid: #3730A3;
-  --ow-brand-dark: #0F172A;
-  --ow-brand-soft: #EEF2FF;
-  --ow-brand-border: #C7D2FE;
+  /* Primary Brand: Dark Emerald (#064E3B for Header/Footer/Nav, #047857 for Primary Buttons/Icons) */
+  --ow-brand: #064E3B;
+  --ow-brand-hover: #047857;
+  --ow-brand-mid: #065F46;
+  --ow-brand-dark: #022C22;
+  --ow-brand-soft: #ECFDF5;
+  --ow-brand-border: #A7F3D0;
 
-  /* Single Accent: Burnt Orange (Primary CTAs & Key Highlights Only) */
-  --ow-accent: #C2410C;
-  --ow-accent-hover: #9A3412;
-  --ow-accent-bright: #EA580C;
-  --ow-accent-soft: #FFF7ED;
-  --ow-accent-border: #FED7AA;
+  /* Primary Accent: Emerald (#047857 for Primary Buttons/Icons) */
+  --ow-accent: #047857;
+  --ow-accent-hover: #065F46;
+  --ow-accent-bright: #059669;
+  --ow-accent-soft: #ECFDF5;
+  --ow-accent-border: #6EE7B7;
 
-  /* Semantic Success (Correct Answers & Positive Scores Only — Not Decorative) */
-  --ow-success: #15803D;
-  --ow-success-soft: #F0FDF4;
-  --ow-success-border: #BBF7D0;
+  /* Amber (#F59E0B) strictly for Exam Planner / pricing / paid highlights */
+  --ow-amber-highlight: #F59E0B;
+  --ow-amber-highlight-hover: #D97706;
+  --ow-amber-highlight-soft: #FEF3C7;
+  --ow-amber-highlight-border: #FCD34D;
+
+  /* Semantic Success (Green) */
+  --ow-success: #047857;
+  --ow-success-soft: #ECFDF5;
+  --ow-success-border: #A7F3D0;
 
   /* Surfaces & Ink */
   --ow-bg: #F8FAFC;
@@ -29,7 +35,7 @@
   --ow-ink-muted: #475569;
   --ow-card-radius: 1rem;
   --ow-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
-  --ow-card-shadow-hover: 0 10px 24px -10px rgba(30, 27, 75, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --ow-card-shadow-hover: 0 10px 24px -10px rgba(6, 78, 59, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
 }
 
 @layer base {
@@ -143,7 +149,7 @@
     border-radius: 0.75rem;
     transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
     cursor: pointer;
-    box-shadow: 0 1px 2px rgba(154, 52, 18, 0.22);
+    box-shadow: 0 1px 2px rgba(4, 120, 87, 0.25);
   }
 
   .ow-btn-primary:hover {

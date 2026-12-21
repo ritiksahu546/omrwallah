@@ -3,11 +3,18 @@ import {
   AlertTriangle,
   ArrowRight,
   BookOpen,
+  Calculator,
+  Calendar,
+  CheckCircle2,
   ChevronDown,
   ClipboardList,
+  Clock,
   Download,
+  FileCheck,
   FileText,
+  Gift,
   GraduationCap,
+  Image as ImageIcon,
   Layers,
   Monitor,
   PenTool,
@@ -15,6 +22,8 @@ import {
   Search,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
+  Upload,
   X,
 } from 'lucide-react';
 import { listCategories, listExams } from '../services/adminDataService';
@@ -26,6 +35,7 @@ import { TEMPLATES_DATA } from '../data/templates';
 import { HOME_FAQS } from '../data/homeFaqs';
 import { trackOMREvent } from '../utils/analytics';
 import { ExamRecord } from '../types/admin';
+import { PracticeLaunchConfig } from '../types/omr';
 
 const HomeBelowFoldDetails = lazy(() => import('../components/home/HomeBelowFoldDetails'));
 
@@ -33,6 +43,7 @@ interface HomePageProps {
   onNavigate: (route: string) => void;
   onSelectTemplate: (templateId: string) => void;
   onOpenAuth: (mode: 'login' | 'signup') => void;
+  onStartPractice?: (preset: PracticeLaunchConfig) => void;
 }
 
 const POPULAR_EXAM_PRIORITY_SLUGS = [
@@ -54,11 +65,13 @@ export const HomePage: React.FC<HomePageProps> = ({
   onNavigate,
   onSelectTemplate,
   onOpenAuth,
+  onStartPractice,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [cmsVersion, setCmsVersion] = useState<number>(0);
+  const [lastDownloadedQ, setLastDownloadedQ] = useState<number | null>(null);
 
   useEffect(() => {
     return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
@@ -161,6 +174,18 @@ export const HomePage: React.FC<HomePageProps> = ({
     return prioritized;
   }, [exams, selectedCategoryId]);
 
+  // Sample exam badges per category for PW-style compact chip cards
+  const sampleExamsByCat = useMemo(() => {
+    const map: Record<string, string[]> = {};
+    for (const cat of categories) {
+      map[cat.id] = exams
+        .filter((e) => e.categoryId === cat.id)
+        .slice(0, 3)
+        .map((e) => e.shortName || e.name);
+    }
+    return map;
+  }, [categories, exams]);
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = searchQuery.trim();
@@ -177,57 +202,83 @@ export const HomePage: React.FC<HomePageProps> = ({
   };
 
   return (
-    <div className="bg-[#F8FAFC] text-slate-900 pb-20">
+    <div className="bg-[#F8FAFC] text-[#0F172A] pb-20">
       {/* ================================================================== */}
-      {/* 1. HERO SECTION (DEEP INDIGO / NAVY) + REAL EXAM SEARCH            */}
+      {/* 1. HERO SECTION (LIGHT THEME - 'Practice today. Be exam ready.')     */}
       {/* ================================================================== */}
-      <section className="relative bg-gradient-to-br from-[#0F172A] via-[#1E1B4B] to-[#172554] text-white border-b border-indigo-950/80 overflow-hidden">
-        {/* Subtle architectural radial sheen */}
+      <section className="relative bg-gradient-to-b from-emerald-50/70 via-white to-[#F8FAFC] text-[#0F172A] border-b border-emerald-100/90 overflow-hidden">
+        {/* Subtle decorative mesh */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-35"
+          className="pointer-events-none absolute inset-0 opacity-40"
           style={{
             backgroundImage:
-              'radial-gradient(600px circle at 15% 20%, rgba(99, 102, 241, 0.28), transparent 60%), radial-gradient(480px circle at 85% 80%, rgba(234, 88, 12, 0.16), transparent 60%)',
+              'radial-gradient(600px circle at 15% 20%, rgba(167, 243, 208, 0.4), transparent 60%), radial-gradient(480px circle at 85% 80%, rgba(209, 250, 229, 0.35), transparent 60%)',
           }}
         />
 
-        <div className="relative ow-container py-14 sm:py-20 lg:py-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-            {/* Left Column: Clear Hierarchy — Display Headline, One Supporting Line, Search, One Primary CTA */}
-            <div className="lg:col-span-7 space-y-6">
-              <div className="text-xs font-bold uppercase tracking-[0.12em] text-orange-300">
-                Practice Today. Perform Better Tomorrow.
+        <div className="relative ow-container py-6 sm:py-8 lg:py-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+            {/* Left Column: Headline, CTAs, and Exam Search */}
+            <div className="lg:col-span-7 space-y-3 sm:space-y-4">
+              <div className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.14em] text-[#047857]">
+                Practice today. Be exam ready.
               </div>
 
-              <h1 className="text-3xl sm:text-5xl lg:text-[3.2rem] font-extrabold text-white tracking-tight leading-[1.1]">
-                Free Online OMR Sheet Creator,{' '}
-                <span className="text-orange-400">Templates &amp; Exam Practice</span>
+              <h1 className="text-2xl sm:text-3xl lg:text-[2.65rem] font-extrabold text-[#0F172A] tracking-tight leading-[1.14]">
+                Practice Your Exam Papers with{' '}
+                <span className="text-[#047857]">Digital OMR &amp; CBT</span>
               </h1>
 
-              <p className="text-base sm:text-lg text-slate-200 leading-relaxed max-w-2xl">
-                Prepare for Indian competitive exams completely free — attempt Split-View{' '}
-                <strong className="text-white font-semibold">OMR PYQ Papers</strong>, authentic bilingual{' '}
-                <strong className="text-white font-semibold">CBT Tests</strong>, timed{' '}
-                <strong className="text-white font-semibold">Mock Tests</strong>, and generate print-ready{' '}
-                <strong className="text-white font-semibold">A4 OMR Sheets</strong> with instant PDF
-                scorecards.
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-xl">
+                Solve authentic previous year papers, practice your own coaching PDF locally with synchronized OMR bubbles, or take timed online CBT simulations — 100% free with no login required.
               </p>
+
+              {/* Primary & Secondary Hero CTAs */}
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
+                <a
+                  href="/pyq/local-practice"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking('pyq/local-practice', 'hero_cta_practice_own');
+                    }
+                  }}
+                  className="min-h-[44px] px-4 sm:px-5 py-2.5 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 shadow-sm transition-all cursor-pointer"
+                >
+                  <Upload className="w-4 h-4 shrink-0" />
+                  <span>Practice Your Own Paper</span>
+                </a>
+
+                <a
+                  href="/practice"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking('practice', 'hero_cta_start_online_omr');
+                    }
+                  }}
+                  className="min-h-[44px] px-4 sm:px-5 py-2.5 rounded-xl bg-white hover:bg-emerald-50 text-[#064E3B] border border-emerald-200/90 text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-all cursor-pointer shadow-2xs"
+                >
+                  <PenTool className="w-4 h-4 shrink-0 text-[#047857]" />
+                  <span>Start Online OMR</span>
+                </a>
+              </div>
 
               {/* Prominent Real Exam Search */}
               <div className="relative max-w-xl pt-1">
                 <form
                   onSubmit={handleSearchSubmit}
-                  className="flex items-center bg-white border border-white/20 focus-within:ring-2 focus-within:ring-orange-400 rounded-2xl p-1.5 shadow-lg shadow-slate-950/25 transition-all"
+                  className="flex items-center bg-white border border-slate-300 focus-within:border-[#047857] focus-within:ring-2 focus-within:ring-emerald-500/20 rounded-xl p-1 shadow-sm transition-all"
                 >
-                  <Search className="w-5 h-5 text-slate-400 ml-3 shrink-0" />
+                  <Search className="w-4 h-4 text-slate-400 ml-2.5 shrink-0" />
                   <input
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search your exam (e.g., CTET, SSC CGL, NEET, JEE, RRB NTPC, UPSC)…"
+                    placeholder="Search exam (e.g. CTET, SSC CGL, NEET, JEE, RRB NTPC)…"
                     aria-label="Search competitive exams on OMRWallah"
-                    className="w-full px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 bg-transparent focus:outline-none"
+                    className="w-full px-2.5 py-1.5 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 bg-transparent focus:outline-none"
                   />
                   {searchQuery && (
                     <button
@@ -241,7 +292,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   )}
                   <button
                     type="submit"
-                    className="px-4 py-2.5 rounded-xl bg-[#1E1B4B] hover:bg-[#312E81] text-white text-xs sm:text-sm font-bold shrink-0 transition-colors cursor-pointer"
+                    className="min-h-[38px] px-3.5 sm:px-4 py-2 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white text-xs sm:text-sm font-bold shrink-0 transition-colors cursor-pointer"
                   >
                     Search
                   </button>
@@ -261,7 +312,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                               'hero_search_empty_pyq'
                             )
                           }
-                          className="font-bold text-[#C2410C] hover:underline cursor-pointer"
+                          className="font-bold text-[#047857] hover:underline cursor-pointer"
                         >
                           PYQ Library
                         </button>{' '}
@@ -269,7 +320,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         <button
                           type="button"
                           onClick={() => navigateWithTracking('creator', 'hero_search_empty_creator')}
-                          className="font-bold text-[#1E1B4B] hover:underline cursor-pointer"
+                          className="font-bold text-[#064E3B] hover:underline cursor-pointer"
                         >
                           create a custom OMR sheet
                         </button>
@@ -280,7 +331,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         {searchResults.map((exam) => (
                           <li
                             key={exam.id}
-                            className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-indigo-50/50"
+                            className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-emerald-50/50"
                           >
                             <button
                               type="button"
@@ -313,7 +364,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                                   onClick={() =>
                                     navigateWithTracking(`pyq/${exam.slug}`, 'hero_search_pyq')
                                   }
-                                  className="px-2.5 py-1 rounded-lg bg-indigo-50 text-[#1E1B4B] border border-indigo-200 text-[11px] font-bold hover:bg-indigo-100 cursor-pointer"
+                                  className="px-2.5 py-1 rounded-lg bg-emerald-50 text-[#064E3B] border border-emerald-200 text-[11px] font-bold hover:bg-emerald-100 cursor-pointer"
                                 >
                                   PYQ
                                 </button>
@@ -338,7 +389,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                                       'hero_search_mock'
                                     )
                                   }
-                                  className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 text-[11px] font-bold hover:bg-slate-200 cursor-pointer"
+                                  className="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-[11px] font-bold hover:bg-teal-100 cursor-pointer"
                                 >
                                   Mocks
                                 </button>
@@ -351,164 +402,100 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </div>
                 )}
               </div>
-
-              {/* Primary Blank OMR PDF Action + 50Q/100Q/150Q Shortcuts */}
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <a
-                  href="/blank-omr-sheet-pdf"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      navigateWithTracking('blank-omr-sheet-pdf', 'hero_cta_blank_pdf');
-                    }
-                  }}
-                  className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 shadow-md shadow-orange-950/30 transition-colors cursor-pointer"
-                >
-                  <FileText className="w-4 h-4 shrink-0" />
-                  <span>Download Blank OMR PDF</span>
-                </a>
-                {[
-                  { q: 50, href: '/pdfs/omr-sheet-50-questions.pdf', file: 'omr-sheet-50-questions.pdf' },
-                  { q: 100, href: '/pdfs/omr-sheet-100-questions.pdf', file: 'omr-sheet-100-questions.pdf' },
-                  { q: 150, href: '/pdfs/omr-sheet-150-questions.pdf', file: 'omr-sheet-150-questions.pdf' },
-                ].map((s) => (
-                  <a
-                    key={s.q}
-                    href={s.href}
-                    download={s.file}
-                    onClick={() =>
-                      trackOMREvent('homepage_interaction', {
-                        section_name: `hero_blank_pdf_${s.q}q`,
-                        target_route: s.href,
-                      })
-                    }
-                    className="min-h-[44px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors tabular-nums"
-                  >
-                    <span>{s.q}Q</span>
-                    <ArrowRight className="w-3 h-3 opacity-80" />
-                  </a>
-                ))}
-              </div>
-
-              {/* Hero CTAs: visually balanced secondary exam navigation */}
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 pt-1">
-                <a
-                  href="/pyq"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      navigateWithTracking('pyq', 'hero_cta_pyq');
-                    }
-                  }}
-                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-white text-[#1E1B4B] hover:bg-indigo-50 text-sm font-extrabold inline-flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
-                >
-                  <BookOpen className="w-4 h-4" />
-                  <span>Explore PYQ Library</span>
-                  <ArrowRight className="w-4 h-4" />
-                </a>
-                <a
-                  href="/cbt"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      navigateWithTracking('cbt', 'hero_cta_cbt');
-                    }
-                  }}
-                  className="min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-semibold text-indigo-100 hover:text-white border border-white/20 hover:bg-white/10 inline-flex items-center gap-2 transition-colors cursor-pointer"
-                >
-                  <Monitor className="w-4 h-4 text-indigo-200" />
-                  <span>CBT Practice</span>
-                </a>
-                <a
-                  href="/creator"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      navigateWithTracking('creator', 'hero_cta_creator');
-                    }
-                  }}
-                  className="min-h-[44px] px-2 py-2 text-sm font-semibold text-slate-200 hover:text-orange-300 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <FileText className="w-4 h-4 text-slate-300" />
-                  <span>OMR Creator</span>
-                </a>
-              </div>
             </div>
 
-            {/* Right Column: Real Platform Modes Overview Card (Zero Fabricated Stats) */}
+            {/* Right Column: Split-View Simulation Demo Card (Light card, WCAG compliant) */}
             <div className="lg:col-span-5">
-              <div className="bg-white/[0.06] backdrop-blur-sm text-white rounded-2xl p-6 sm:p-7 space-y-5 border border-white/15 shadow-2xl shadow-slate-950/30">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-orange-300">
-                      Complete Free Suite
+              <div className="bg-white text-slate-900 rounded-2xl p-4 sm:p-5 border border-emerald-200/90 shadow-md space-y-3">
+                {/* Demo Card Header: Simulation badge, Countdown Timer, Answered counter */}
+                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 text-[11px]">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-[#064E3B]">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                    <span>Split-View Workspace Demo</span>
+                  </span>
+                  <div className="flex items-center gap-2.5 font-mono tabular-nums text-slate-600">
+                    <span className="inline-flex items-center gap-1 font-bold text-[#047857]">
+                      <Clock className="w-3.5 h-3.5" /> 01:42:15
+                    </span>
+                    <span className="text-slate-800 font-semibold">24/150</span>
+                  </div>
+                </div>
+
+                {/* Split-View Body: Left (Sample Paper) + Right (Digital OMR) */}
+                <div className="grid grid-cols-12 gap-2.5 bg-slate-50 rounded-xl p-3 border border-slate-200/90 text-xs">
+                  {/* Left: Sample Question Paper Preview */}
+                  <div className="col-span-7 pr-2 border-r border-slate-200 space-y-2">
+                    <div className="flex items-center justify-between text-[10px] text-slate-500 uppercase tracking-wider font-semibold">
+                      <span>Question Paper</span>
+                      <span className="text-[#047857] font-bold">Q.14 / 150</span>
                     </div>
-                    <h2 className="text-lg sm:text-xl font-extrabold text-white mt-0.5">
-                      Four Ways to Practice Today
-                    </h2>
-                  </div>
-                  <GraduationCap className="w-7 h-7 text-indigo-200 shrink-0" />
-                </div>
-
-                <div className="space-y-2.5">
-                  {[
-                    {
-                      title: 'PYQ Library',
-                      desc: 'Split-view PDF + Digital OMR & Local PDF practice',
-                      route: 'pyq',
-                    },
-                    {
-                      title: 'CBT Practice',
-                      desc: '5-state palette, bilingual English/Hindi & timer',
-                      route: 'cbt',
-                    },
-                    {
-                      title: 'Mock Tests',
-                      desc: 'Full-length, subject, topic, daily & custom drills',
-                      route: 'mock-tests',
-                    },
-                    {
-                      title: 'OMR Creator',
-                      desc: '5–200 question printable sheets & exam templates',
-                      route: 'creator',
-                    },
-                  ].map((mode) => (
-                    <a
-                      key={mode.route}
-                      href={`/${mode.route}`}
-                      onClick={(e) => {
-                        if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                          e.preventDefault();
-                          navigateWithTracking(mode.route, `hero_card_${mode.route}`);
-                        }
-                      }}
-                      className="w-full p-3.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.13] border border-white/10 hover:border-orange-400/50 text-left flex items-center justify-between gap-3 transition-all cursor-pointer group"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-sm font-bold text-white group-hover:text-orange-200 transition-colors">
-                          {mode.title}
-                        </div>
-                        <div className="text-xs text-slate-300 mt-0.5">{mode.desc}</div>
+                    <div className="text-[11px] leading-relaxed font-semibold text-slate-800">
+                      A teacher uses formative assessment during classroom practice primarily to:
+                    </div>
+                    <div className="space-y-1 text-[10px] text-slate-600">
+                      <div className="p-1 rounded bg-white border border-slate-200">A. Rank students</div>
+                      <div className="p-1 rounded bg-emerald-50 border border-emerald-300 text-[#064E3B] font-semibold">
+                        B. Diagnose gaps &amp; guide learning
                       </div>
-                      <ArrowRight className="w-4 h-4 text-orange-300 shrink-0 transition-transform group-hover:translate-x-0.5" />
-                    </a>
-                  ))}
+                      <div className="p-1 rounded bg-white border border-slate-200">C. Declare final results</div>
+                    </div>
+                  </div>
+
+                  {/* Right: Digital OMR Bubbles */}
+                  <div className="col-span-5 pl-1 flex flex-col justify-between">
+                    <div className="text-[10px] text-slate-500 font-bold uppercase tracking-wider text-center">
+                      Digital OMR
+                    </div>
+                    <div className="space-y-1.5 text-[10px] font-mono tabular-nums">
+                      <div className="flex items-center justify-between px-1">
+                        <span className="text-slate-400">13</span>
+                        <div className="flex gap-1">
+                          <span className="w-4 h-4 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[9px] text-slate-600">A</span>
+                          <span className="w-4 h-4 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[9px] text-slate-600">B</span>
+                          <span className="w-4 h-4 rounded-full bg-slate-800 text-white font-bold flex items-center justify-center text-[9px]">C</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between px-1 bg-emerald-50 rounded py-0.5 border border-emerald-200/60">
+                        <span className="text-[#064E3B] font-bold">14</span>
+                        <div className="flex gap-1">
+                          <span className="w-4 h-4 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[9px] text-slate-600">A</span>
+                          <span className="w-4 h-4 rounded-full bg-[#047857] text-white font-extrabold flex items-center justify-center text-[9px] shadow-xs">B</span>
+                          <span className="w-4 h-4 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[9px] text-slate-600">C</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between px-1">
+                        <span className="text-slate-400">15</span>
+                        <div className="flex gap-1">
+                          <span className="w-4 h-4 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[9px] text-slate-600">A</span>
+                          <span className="w-4 h-4 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[9px] text-slate-600">B</span>
+                          <span className="w-4 h-4 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[9px] text-slate-600">C</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-[9px] text-slate-500 text-center pt-1 font-medium">
+                      Instant bubbling response
+                    </div>
+                  </div>
                 </div>
 
-                {/* Real Dynamic Catalog Counts Strip */}
-                <div className="grid grid-cols-3 gap-2 pt-3 border-t border-white/15 text-center tabular-nums">
-                  <div>
-                    <div className="text-xl font-extrabold text-white">{categories.length}</div>
-                    <div className="text-[11px] text-slate-300">Categories</div>
+                {/* Card Footer: Action Button */}
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <div className="text-[11px] text-slate-600 font-medium">
+                    Real exam bubbling experience
                   </div>
-                  <div>
-                    <div className="text-xl font-extrabold text-white">{exams.length}</div>
-                    <div className="text-[11px] text-slate-300">Exams Configured</div>
-                  </div>
-                  <div>
-                    <div className="text-xl font-extrabold text-white">{TEMPLATES_DATA.length}</div>
-                    <div className="text-[11px] text-slate-300">OMR Templates</div>
-                  </div>
+                  <a
+                    href="/practice"
+                    onClick={(e) => {
+                      if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                        e.preventDefault();
+                        navigateWithTracking('practice', 'hero_demo_submit');
+                      }
+                    }}
+                    className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold transition-colors inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <span>Submit Demo</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </a>
                 </div>
               </div>
             </div>
@@ -516,15 +503,393 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </section>
 
-      <div className="space-y-20 sm:space-y-24 pt-14 sm:pt-20">
+      <div className="space-y-8 sm:space-y-12 pt-6 sm:pt-8">
         {/* ================================================================== */}
-        {/* 2. EXAM CATEGORY CARDS (FROM REAL ADMIN CATEGORIES)                */}
+        {/* 2. QUICK OMR PDF DOWNLOAD CARDS (50/100/150/200 Qs - 1 row desktop, 2x2 mobile) */}
         {/* ================================================================== */}
         <section className="ow-container">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-3.5">
             <div>
-              <div className="ow-kicker">Exam Categories</div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1.5">
+              <div className="ow-kicker">Print-Ready Blank Sheets</div>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight mt-0.5">
+                Quick OMR PDF Downloads (Standard A4)
+              </h2>
+            </div>
+            <a
+              href="/blank-omr-sheet-pdf"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  navigateWithTracking('blank-omr-sheet-pdf', 'quick_pdf_view_all');
+                }
+              }}
+              className="text-xs font-bold text-[#064E3B] hover:text-[#047857] inline-flex items-center gap-1 self-start sm:self-auto cursor-pointer transition-colors"
+            >
+              <span>View All Sheets (25–200 Qs)</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3.5">
+            {[
+              {
+                q: 50,
+                mins: 45,
+                cols: '2 Cols',
+                desc: 'Quick chapter & topic drill',
+                href: '/pdfs/omr-sheet-50-questions.pdf',
+                file: 'omr-sheet-50-questions.pdf',
+              },
+              {
+                q: 100,
+                mins: 90,
+                cols: '4 Cols',
+                desc: 'SSC CGL, Railway & Banking',
+                href: '/pdfs/omr-sheet-100-questions.pdf',
+                file: 'omr-sheet-100-questions.pdf',
+              },
+              {
+                q: 150,
+                mins: 150,
+                cols: '5 Cols',
+                desc: 'CTET, UPTET & State TETs',
+                href: '/pdfs/omr-sheet-150-questions.pdf',
+                file: 'omr-sheet-150-questions.pdf',
+              },
+              {
+                q: 200,
+                mins: 180,
+                cols: '5 Cols',
+                desc: 'NEET & Comprehensive mocks',
+                href: '/pdfs/omr-sheet-200-questions.pdf',
+                file: 'omr-sheet-200-questions.pdf',
+              },
+            ].map((s) => (
+              <div
+                key={s.q}
+                className="p-3.5 sm:p-4 rounded-xl border border-slate-200/90 bg-white hover:border-emerald-300 transition-all flex flex-col justify-between gap-3 shadow-2xs hover:shadow-xs group"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="text-base sm:text-lg font-black text-[#0F172A] tabular-nums">
+                      {s.q} Questions
+                    </span>
+                    <span className="text-[10px] font-mono font-bold text-[#047857] bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200/60 tabular-nums">
+                      {s.mins}m
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 font-medium mt-0.5 truncate">
+                    {s.cols} • Standard A4 PDF
+                  </div>
+                  <p className="text-[11px] text-slate-600 mt-1 leading-snug line-clamp-1">
+                    {s.desc}
+                  </p>
+                </div>
+
+                <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                  <a
+                    href={s.href}
+                    download={s.file}
+                    onClick={() => {
+                      trackOMREvent('pdf_downloaded', {
+                        template_id: `blank-${s.q}q`,
+                        exam_type: 'blank',
+                        question_count: s.q,
+                        options_count: 4,
+                        source_page: 'home_quick_pdf_card',
+                        action_type: 'static_pdf',
+                      });
+                      setLastDownloadedQ(s.q);
+                    }}
+                    className="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5 shrink-0" />
+                    <span>Download PDF</span>
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      trackOMREvent('homepage_interaction', {
+                        section_name: `quick_card_online_practice_${s.q}q`,
+                        target_route: 'practice',
+                      });
+                      if (onStartPractice) {
+                        onStartPractice({
+                          id: `blank-${s.q}q-practice`,
+                          name: `Blank ${s.q}Q Practice Sheet`,
+                          questionsCount: s.q,
+                          durationMinutes: s.mins,
+                          optionsCount: 4,
+                          examType: 'blank',
+                        });
+                      } else {
+                        onNavigate('practice');
+                      }
+                    }}
+                    className="w-full text-center text-[11px] font-bold text-[#047857] hover:text-[#064E3B] transition-colors cursor-pointer py-0.5"
+                  >
+                    Online Practice →
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Toast feedback after quick PDF download */}
+          {lastDownloadedQ !== null && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="mt-3 p-3 rounded-xl bg-emerald-50 border border-emerald-300/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-emerald-950"
+            >
+              <span className="leading-snug">
+                <strong>{`${lastDownloadedQ}Q Blank OMR PDF`}</strong> download started. Practice online with digital timer?
+              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const durationMinutes =
+                      lastDownloadedQ === 50
+                        ? 45
+                        : lastDownloadedQ === 100
+                        ? 90
+                        : lastDownloadedQ === 150
+                        ? 150
+                        : 180;
+                    if (onStartPractice) {
+                      onStartPractice({
+                        id: `blank-${lastDownloadedQ}q-practice`,
+                        name: `Blank ${lastDownloadedQ}Q Practice Sheet`,
+                        questionsCount: lastDownloadedQ,
+                        durationMinutes,
+                        optionsCount: 4,
+                        examType: 'blank',
+                      });
+                    } else {
+                      onNavigate('practice');
+                    }
+                  }}
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Play className="w-3 h-3" />
+                  <span>{`Start ${lastDownloadedQ}Q Online`}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLastDownloadedQ(null)}
+                  aria-label="Dismiss feedback"
+                  className="p-1.5 text-emerald-700 hover:text-emerald-900 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* ================================================================== */}
+        {/* 3. 'START YOUR PREPARATION' (6 CARDS - 2 COLS MOBILE)              */}
+        {/* ================================================================== */}
+        <section className="ow-container">
+          <div className="max-w-2xl mb-3.5">
+            <div className="ow-kicker">Core Practice Modes</div>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight mt-0.5">
+              Start Your Preparation
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+              Pick the study mode that fits your routine — 100% free with zero registration barriers.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
+            {[
+              {
+                title: 'Upload Question Paper',
+                desc: 'Practice your own coaching or previous year PDF with digital OMR bubbles.',
+                route: 'pyq/local-practice',
+                href: '/pyq/local-practice',
+                icon: Upload,
+                badge: 'Local PDF',
+              },
+              {
+                title: 'Online OMR Practice',
+                desc: 'Fill interactive OMR bubbles with countdown timer & instant verified score.',
+                route: 'practice',
+                href: '/practice',
+                icon: PenTool,
+                badge: 'Interactive',
+              },
+              {
+                title: 'OMR Sheet Creator',
+                desc: 'Generate print-ready 5 to 200 question sheets with custom roll numbers.',
+                route: 'creator',
+                href: '/creator',
+                icon: Layers,
+                badge: 'Printable A4',
+              },
+              {
+                title: 'PYQ Library',
+                desc: 'Browse authentic previous year question papers in split-view mode.',
+                route: 'pyq',
+                href: '/pyq',
+                icon: BookOpen,
+                badge: `${pyqPapers.length} Papers`,
+              },
+              {
+                title: 'CBT Practice',
+                desc: 'Computer-based test simulator with 5-state palette in English & Hindi.',
+                route: 'cbt',
+                href: '/cbt',
+                icon: Monitor,
+                badge: `${cbtPapers.length} Tests`,
+              },
+              {
+                title: 'Mock Tests & Drills',
+                desc: 'Full-length, subject-wise, topic-wise and customized test series.',
+                route: 'mock-tests',
+                href: '/mock-tests',
+                icon: ClipboardList,
+                badge: `${mockTests.length} Mocks`,
+              },
+            ].map((card) => {
+              const Icon = card.icon;
+              return (
+                <a
+                  key={card.route}
+                  href={card.href}
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking(card.route, `home_start_prep_${card.route.replace('/', '_')}`);
+                    }
+                  }}
+                  className="p-3 sm:p-4 rounded-xl border border-slate-200/90 bg-white hover:border-emerald-300 hover:bg-emerald-50/20 transition-all flex flex-col justify-between gap-3 shadow-2xs hover:shadow-xs group cursor-pointer"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100 text-[#047857] flex items-center justify-center shrink-0">
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <span className="text-[10px] font-bold text-[#064E3B] bg-emerald-50 px-1.5 py-0.5 rounded truncate">
+                        {card.badge}
+                      </span>
+                    </div>
+                    <h3 className="text-xs sm:text-sm font-extrabold text-[#0F172A] group-hover:text-[#064E3B] transition-colors leading-snug">
+                      {card.title}
+                    </h3>
+                    <p className="text-[11px] sm:text-xs text-slate-600 leading-snug line-clamp-2">
+                      {card.desc}
+                    </p>
+                  </div>
+                  <span className="text-xs font-bold text-[#047857] group-hover:text-[#064E3B] inline-flex items-center gap-1">
+                    Open Mode <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ================================================================== */}
+        {/* 4. CUSTOM MOCK BANNER                                              */}
+        {/* ================================================================== */}
+        <section className="ow-container">
+          <div className="p-4 sm:p-5 rounded-2xl bg-[#064E3B] text-white border border-emerald-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-emerald-300 shrink-0">
+                <SlidersHorizontal className="w-5 h-5" />
+              </div>
+              <div className="space-y-0.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                  Targeted Preparation
+                </div>
+                <h3 className="text-base sm:text-lg font-extrabold text-white">
+                  Create Your Custom Mock Test — Tailored to Your Syllabus
+                </h3>
+                <p className="text-xs text-emerald-100/90 max-w-2xl">
+                  Choose your target exam, specific subjects, question mix, and negative marking rules for private personalized practice.
+                </p>
+              </div>
+            </div>
+
+            <a
+              href="/mock-tests/custom"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  navigateWithTracking('mock-tests/custom', 'home_custom_mock_banner');
+                }
+              }}
+              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-emerald-50 text-[#064E3B] text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 shrink-0 transition-colors shadow-sm cursor-pointer self-start md:self-center"
+            >
+              <span>Build Custom Mock</span>
+              <ArrowRight className="w-4 h-4 text-[#047857]" />
+            </a>
+          </div>
+        </section>
+
+        {/* ================================================================== */}
+        {/* 5. FREE KIT BANNER (ATTRACTIVE & NO POPUP)                         */}
+        {/* ================================================================== */}
+        <section className="ow-container">
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50/50 to-amber-50/50 border border-emerald-200/90 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="flex items-start sm:items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-white border border-emerald-200 flex items-center justify-center text-[#047857] shrink-0 shadow-2xs">
+                <Gift className="w-4.5 h-4.5" aria-hidden="true" />
+              </div>
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#047857]">
+                  <span>100% Free Downloads • No Signup</span>
+                </div>
+                <h2 className="text-sm sm:text-base font-extrabold text-[#0F172A] leading-snug">
+                  Muft Exam Kit Download Karo — Planner + CDP Sheet + Must Know Topics
+                </h2>
+                <p className="text-[11px] sm:text-xs text-slate-600">
+                  CTET • UPTET • REET • MP Police ke liye 5 printable A4 PDFs ek sath.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0 self-start md:self-center">
+              <a
+                href="/free-kit"
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                    e.preventDefault();
+                    navigateWithTracking('free-kit', 'home_free_kit_banner');
+                  }
+                }}
+                className="min-h-[40px] px-3.5 py-2 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold rounded-xl shrink-0 transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
+              >
+                <span>Free Kit (5 PDFs)</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </a>
+              <a
+                href="/exam-planner"
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                    e.preventDefault();
+                    navigateWithTracking('exam-planner', 'home_planner_banner');
+                  }
+                }}
+                className="min-h-[40px] px-3 py-2 bg-white hover:bg-amber-50 text-amber-900 border border-amber-300 text-xs font-bold rounded-xl shrink-0 transition-colors inline-flex items-center gap-1 cursor-pointer"
+              >
+                <span>Exam Planner (₹79)</span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* ================================================================== */}
+        {/* 6. BROWSE BY EXAM CHIPS & POPULAR EXAMS CARDS                      */}
+        {/* ================================================================== */}
+        <section className="ow-container space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <div className="ow-kicker">Exam Streams</div>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight mt-0.5">
                 Browse by Competitive Exam Stream
               </h2>
             </div>
@@ -532,17 +897,19 @@ export const HomePage: React.FC<HomePageProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedCategoryId('all')}
-                className="text-xs font-bold text-[#C2410C] hover:underline self-start sm:self-auto cursor-pointer"
+                className="text-xs font-bold text-[#047857] hover:underline self-start sm:self-auto cursor-pointer"
               >
-                Show All Popular Exams
+                Clear Filter (Show All)
               </button>
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {/* Categories PW-style filter chips */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5">
             {categories.map((cat) => {
               const count = examCountByCategory[cat.id] || 0;
               const isSelected = selectedCategoryId === cat.id;
+              const sampleChips = sampleExamsByCat[cat.id] || [];
               return (
                 <button
                   key={cat.id}
@@ -554,501 +921,226 @@ export const HomePage: React.FC<HomePageProps> = ({
                       target_route: `category:${cat.slug}`,
                     });
                   }}
-                  className={`p-6 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-4 ${
+                  className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
                     isSelected
-                      ? 'bg-indigo-50/70 border-[#1E1B4B] ring-1 ring-[#1E1B4B] shadow-sm'
-                      : 'ow-card-interactive'
+                      ? 'bg-emerald-50 border-[#064E3B] ring-2 ring-[#064E3B] shadow-2xs'
+                      : 'bg-white hover:bg-slate-50 border-slate-200/90 hover:border-emerald-300'
                   }`}
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-base font-extrabold text-slate-900">{cat.name}</h3>
-                      <span className="text-xs font-mono font-bold text-[#1E1B4B] tabular-nums shrink-0">
-                        {count} {count === 1 ? 'exam' : 'exams'}
+                    <div className="flex items-start justify-between gap-1.5">
+                      <h3 className="text-xs sm:text-sm font-extrabold text-[#0F172A] leading-tight">
+                        {cat.name}
+                      </h3>
+                      <span className="text-[10px] font-mono font-bold text-[#064E3B] bg-emerald-100/70 px-1.5 py-0.5 rounded tabular-nums shrink-0">
+                        {count}
                       </span>
                     </div>
                     {cat.hindiName && (
-                      <div className="text-xs text-slate-500 mt-1">{cat.hindiName}</div>
+                      <div className="text-[10px] text-slate-500 font-medium truncate mt-0.5">
+                        {cat.hindiName}
+                      </div>
                     )}
-                    <p className="text-xs sm:text-sm text-slate-600 mt-2.5 line-clamp-2 leading-relaxed">
-                      {cat.description}
-                    </p>
                   </div>
-                  <div className="text-xs font-bold text-[#1E1B4B] inline-flex items-center gap-1">
-                    <span>{isSelected ? 'Showing exams below' : 'Filter exams'}</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#C2410C]" />
-                  </div>
+
+                  {sampleChips.length > 0 && (
+                    <div className="flex flex-wrap gap-1 pt-1 border-t border-slate-100">
+                      {sampleChips.map((chipName) => (
+                        <span
+                          key={chipName}
+                          className="px-1.5 py-0.5 rounded bg-slate-100 text-[9px] font-semibold text-slate-600 truncate max-w-full"
+                        >
+                          {chipName}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </button>
               );
             })}
           </div>
-        </section>
 
-        {/* ================================================================== */}
-        {/* 3. POPULAR EXAMS (FROM REAL CONFIGURED EXAMS)                      */}
-        {/* ================================================================== */}
-        <section className="ow-container">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-            <div>
-              <div className="ow-kicker">Configured Examinations</div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1.5">
+          {/* Popular Exams 12 compact cards (2-column mobile, 4-column desktop) */}
+          <div className="pt-2">
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <h3 className="text-sm sm:text-base font-extrabold text-[#0F172A]">
                 {selectedCategoryId === 'all'
-                  ? 'Popular Exams on OMRWallah'
+                  ? 'Popular Configured Exams'
                   : `${categoryNameById[selectedCategoryId] || 'Selected'} Exams`}
-              </h2>
-            </div>
-            <a
-              href="/omr-exams"
-              onClick={(e) => {
-                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                  e.preventDefault();
-                  navigateWithTracking('omr-exams', 'popular_exams_all_guides');
-                }
-              }}
-              className="text-xs font-bold text-[#1E1B4B] hover:text-[#C2410C] inline-flex items-center gap-1 self-start sm:self-auto cursor-pointer transition-colors"
-            >
-              <span>All Exam Pattern Guides</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </a>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {visibleExams.map((exam) => (
-              <div
-                key={exam.id}
-                className="ow-card-interactive p-5 flex flex-col justify-between gap-4"
+              </h3>
+              <a
+                href="/omr-exams"
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                    e.preventDefault();
+                    navigateWithTracking('omr-exams', 'popular_exams_all_guides');
+                  }
+                }}
+                className="text-xs font-bold text-[#064E3B] hover:text-[#047857] inline-flex items-center gap-1 cursor-pointer transition-colors"
               >
-                <div>
-                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                    {categoryNameById[exam.categoryId] || 'Exam'}
-                  </div>
-                  <h3 className="text-base font-extrabold text-slate-900 mt-1.5">{exam.name}</h3>
-                  {exam.hindiName && (
-                    <div className="text-xs text-slate-500 mt-0.5">{exam.hindiName}</div>
-                  )}
-                  <div className="text-xs text-slate-500 mt-2.5 tabular-nums">
-                    {exam.defaultDurationMinutes} min • +{exam.defaultMarkingCorrect} /{' '}
-                    {exam.defaultMarkingWrong < 0 ? exam.defaultMarkingWrong : '0'}
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-slate-100">
-                  {(exam.supportedModes.includes('pyq') || exam.supportedModes.includes('omr')) && (
-                    <a
-                      href={`/pyq/${exam.slug}`}
-                      onClick={(e) => {
-                        if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                          e.preventDefault();
-                          navigateWithTracking(`pyq/${exam.slug}`, 'popular_exam_pyq');
-                        }
-                      }}
-                      className="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[#1E1B4B] text-xs font-bold transition-colors cursor-pointer"
-                    >
-                      PYQ
-                    </a>
-                  )}
-                  {exam.supportedModes.includes('cbt') && (
-                    <a
-                      href={`/cbt/${exam.slug}`}
-                      onClick={(e) => {
-                        if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                          e.preventDefault();
-                          navigateWithTracking(`cbt/${exam.slug}`, 'popular_exam_cbt');
-                        }
-                      }}
-                      className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-800 hover:text-[#1E1B4B] text-xs font-bold transition-colors cursor-pointer"
-                    >
-                      CBT
-                    </a>
-                  )}
-                  {exam.supportedModes.includes('mock') && (
-                    <a
-                      href={`/mock-tests/${exam.slug}`}
-                      onClick={(e) => {
-                        if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                          e.preventDefault();
-                          navigateWithTracking(`mock-tests/${exam.slug}`, 'popular_exam_mock');
-                        }
-                      }}
-                      className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-800 hover:text-[#1E1B4B] text-xs font-bold transition-colors cursor-pointer"
-                    >
-                      Mocks
-                    </a>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* ================================================================== */}
-        {/* 4. PYQ LIBRARY, MOCK TESTS & CBT PRACTICE SECTIONS + TRUST LINE    */}
-        {/* ================================================================== */}
-        <section className="ow-container space-y-6">
-          {/* Truthful Official-Source Trust Line Near Previous Year Papers */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-indigo-50/70 border border-indigo-200/80">
-            <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#1E1B4B] text-white text-[11px] font-bold shrink-0">
-                <ShieldCheck className="w-3.5 h-3.5 text-orange-300" />
-                <span>Official-Source Papers</span>
-              </span>
-              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                Previous year papers are sourced from and link to official examination authorities (such as CBSE) where published.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* 4A. Previous Year Papers (PYQ) */}
-            <div className="ow-card p-6 sm:p-7 flex flex-col justify-between gap-6">
-              <div className="space-y-3.5">
-                <div className="flex items-center justify-between">
-                  <div className="w-11 h-11 rounded-xl bg-indigo-50 border border-indigo-100 text-[#1E1B4B] flex items-center justify-center">
-                    <BookOpen className="w-5 h-5" />
-                  </div>
-                  <span className="text-xs font-mono font-bold text-[#1E1B4B] tabular-nums">
-                    {pyqPapers.length} Published
-                  </span>
-                </div>
-                <h2 className="text-xl font-extrabold text-slate-900">
-                  Previous Year Papers (PYQ)
-                </h2>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Attempt OMR-mode papers in a split-view PDF + Digital OMR workspace, or open any
-                  PDF from your own device privately using Local PDF Practice.
-                </p>
-
-                {pyqPapers.slice(0, 2).map((paper) => (
-                  <a
-                    key={paper.id}
-                    href={`/pyq/${paper.examSlug}/${paper.slug}`}
-                    onClick={(e) => {
-                      if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                        e.preventDefault();
-                        navigateWithTracking(
-                          `pyq/${paper.examSlug}/${paper.slug}`,
-                          'home_pyq_featured'
-                        );
-                      }
-                    }}
-                    className="block w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 hover:border-indigo-300 hover:bg-indigo-50/40 text-left transition-colors cursor-pointer"
-                  >
-                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#1E1B4B]">
-                      <span>{paper.examName}</span>
-                      <span>•</span>
-                      <span>{paper.totalQuestions} Qs</span>
-                      {paper.isDemonstration && (
-                        <span className="text-amber-700 inline-flex items-center gap-0.5 ml-auto">
-                          <AlertTriangle className="w-3 h-3" /> Demo
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xs font-bold text-slate-900 mt-1 line-clamp-1">
-                      {paper.title}
-                    </div>
-                  </a>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap gap-2.5 pt-3 border-t border-slate-100">
-                <a
-                  href="/pyq"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      navigateWithTracking('pyq', 'section_pyq_library');
-                    }
-                  }}
-                  className="flex-1 px-4 py-2.5 text-xs ow-btn-primary"
-                >
-                  <span>PYQ Library</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </a>
-                <a
-                  href="/pyq/local-practice"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      navigateWithTracking('pyq/local-practice', 'section_pyq_local');
-                    }
-                  }}
-                  className="px-3.5 py-2.5 text-xs ow-btn-secondary"
-                >
-                  Local PDF
-                </a>
-              </div>
+                <span>All Guides</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </a>
             </div>
 
-            {/* 4B. Mock Tests */}
-            <div className="ow-card p-6 sm:p-7 flex flex-col justify-between gap-6">
-              <div className="space-y-3.5">
-                <div className="flex items-center justify-between">
-                  <div className="w-11 h-11 rounded-xl bg-indigo-50 border border-indigo-100 text-[#1E1B4B] flex items-center justify-center">
-                    <ClipboardList className="w-5 h-5" />
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-2.5">
+              {visibleExams.map((exam) => (
+                <div
+                  key={exam.id}
+                  className="p-3 rounded-xl border border-slate-200/90 bg-white hover:border-emerald-300 transition-all flex flex-col justify-between gap-2 shadow-2xs hover:shadow-xs group"
+                >
+                  <div>
+                    <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider truncate">
+                      {categoryNameById[exam.categoryId] || 'Exam'}
+                    </div>
+                    <h4 className="text-xs sm:text-sm font-extrabold text-[#0F172A] mt-0.5 line-clamp-1 leading-snug group-hover:text-[#064E3B]">
+                      {exam.name}
+                    </h4>
+                    {exam.hindiName && (
+                      <div className="text-[10px] sm:text-[11px] text-slate-500 truncate mt-0.5">
+                        {exam.hindiName}
+                      </div>
+                    )}
+                    <div className="text-[10px] sm:text-[11px] text-slate-600 font-semibold mt-1 tabular-nums">
+                      {exam.defaultDurationMinutes}m • +{exam.defaultMarkingCorrect}/{exam.defaultMarkingWrong < 0 ? exam.defaultMarkingWrong : '0'}
+                    </div>
                   </div>
-                  <span className="text-xs font-mono font-bold text-[#1E1B4B] tabular-nums">
-                    {mockTests.length} Published
-                  </span>
-                </div>
-                <h2 className="text-xl font-extrabold text-slate-900">Mock Tests &amp; Drills</h2>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Full-Length, Subject-Wise, Chapter-Wise, Topic-Wise, and Daily Practice tests —
-                  plus a private Custom Test Builder tailored to your weak topics.
-                </p>
 
-                {mockTests.slice(0, 2).map((mock) => (
-                  <a
-                    key={mock.id}
-                    href={`/mock-tests/${mock.examSlug}/${mock.slug}`}
-                    onClick={(e) => {
-                      if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                        e.preventDefault();
-                        navigateWithTracking(
-                          `mock-tests/${mock.examSlug}/${mock.slug}`,
-                          'home_mock_featured'
-                        );
-                      }
-                    }}
-                    className="block w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 hover:border-indigo-300 hover:bg-indigo-50/40 text-left transition-colors cursor-pointer"
-                  >
-                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#1E1B4B]">
-                      <span>{mock.examName}</span>
-                      <span>•</span>
-                      <span>{mock.questions.length} Qs</span>
-                      {mock.isDemonstration && (
-                        <span className="text-amber-700 inline-flex items-center gap-0.5 ml-auto">
-                          <AlertTriangle className="w-3 h-3" /> Demo
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xs font-bold text-slate-900 mt-1 line-clamp-1">
-                      {mock.title}
-                    </div>
-                  </a>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap gap-2.5 pt-3 border-t border-slate-100">
-                <a
-                  href="/mock-tests"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      navigateWithTracking('mock-tests', 'section_mock_hub');
-                    }
-                  }}
-                  className="flex-1 px-4 py-2.5 text-xs ow-btn-brand"
-                >
-                  <span>Mock Tests</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </a>
-                <a
-                  href="/mock-tests/custom"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      navigateWithTracking('mock-tests/custom', 'section_mock_custom');
-                    }
-                  }}
-                  className="px-3.5 py-2.5 text-xs ow-btn-secondary"
-                >
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-[#1E1B4B]" />
-                  <span>Custom</span>
-                </a>
-              </div>
-            </div>
-
-            {/* 4C. CBT Practice */}
-            <div className="ow-card p-6 sm:p-7 flex flex-col justify-between gap-6">
-              <div className="space-y-3.5">
-                <div className="flex items-center justify-between">
-                  <div className="w-11 h-11 rounded-xl bg-indigo-50 border border-indigo-100 text-[#1E1B4B] flex items-center justify-center">
-                    <Monitor className="w-5 h-5" />
+                  <div className="flex items-center gap-1 sm:gap-1.5 pt-1.5 border-t border-slate-100">
+                    {(exam.supportedModes.includes('pyq') || exam.supportedModes.includes('omr')) && (
+                      <a
+                        href={`/pyq/${exam.slug}`}
+                        onClick={(e) => {
+                          if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                            e.preventDefault();
+                            navigateWithTracking(`pyq/${exam.slug}`, 'popular_exam_pyq');
+                          }
+                        }}
+                        className="px-2 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 text-[#064E3B] text-[10px] sm:text-[11px] font-bold transition-colors cursor-pointer"
+                      >
+                        PYQ
+                      </a>
+                    )}
+                    {exam.supportedModes.includes('cbt') && (
+                      <a
+                        href={`/cbt/${exam.slug}`}
+                        onClick={(e) => {
+                          if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                            e.preventDefault();
+                            navigateWithTracking(`cbt/${exam.slug}`, 'popular_exam_cbt');
+                          }
+                        }}
+                        className="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] sm:text-[11px] font-bold transition-colors cursor-pointer"
+                      >
+                        CBT
+                      </a>
+                    )}
+                    {exam.supportedModes.includes('mock') && (
+                      <a
+                        href={`/mock-tests/${exam.slug}`}
+                        onClick={(e) => {
+                          if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                            e.preventDefault();
+                            navigateWithTracking(`mock-tests/${exam.slug}`, 'popular_exam_mock');
+                          }
+                        }}
+                        className="px-2 py-1 rounded-md bg-teal-50 hover:bg-teal-100 text-teal-800 text-[10px] sm:text-[11px] font-bold transition-colors cursor-pointer"
+                      >
+                        Mocks
+                      </a>
+                    )}
                   </div>
-                  <span className="text-xs font-mono font-bold text-[#1E1B4B] tabular-nums">
-                    {cbtPapers.length} Published
-                  </span>
                 </div>
-                <h2 className="text-xl font-extrabold text-slate-900">Online CBT Practice</h2>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Authentic Indian Computer-Based Test simulator with 5-state palette, bilingual
-                  English/Hindi toggle, countdown timer, auto-save, and PDF scorecard.
-                </p>
-
-                {cbtPapers.slice(0, 2).map((paper) => (
-                  <a
-                    key={paper.id}
-                    href={`/cbt/${paper.examSlug}/${paper.slug}`}
-                    onClick={(e) => {
-                      if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                        e.preventDefault();
-                        navigateWithTracking(
-                          `cbt/${paper.examSlug}/${paper.slug}`,
-                          'home_cbt_featured'
-                        );
-                      }
-                    }}
-                    className="block w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 hover:border-indigo-300 hover:bg-indigo-50/40 text-left transition-colors cursor-pointer"
-                  >
-                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#1E1B4B]">
-                      <span>{paper.examName}</span>
-                      <span>•</span>
-                      <span>{paper.totalQuestions} Qs</span>
-                      {paper.isDemonstration && (
-                        <span className="text-amber-700 inline-flex items-center gap-0.5 ml-auto">
-                          <AlertTriangle className="w-3 h-3" /> Demo
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xs font-bold text-slate-900 mt-1 line-clamp-1">
-                      {paper.title}
-                    </div>
-                  </a>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap gap-2.5 pt-3 border-t border-slate-100">
-                <a
-                  href="/cbt"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      navigateWithTracking('cbt', 'section_cbt_library');
-                    }
-                  }}
-                  className="flex-1 px-4 py-2.5 text-xs ow-btn-brand"
-                >
-                  <span>CBT Practice</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </a>
-                <a
-                  href="/mock-tests/daily"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      navigateWithTracking('mock-tests/daily', 'section_daily_test');
-                    }
-                  }}
-                  className="px-3.5 py-2.5 text-xs ow-btn-secondary"
-                >
-                  <Play className="w-3.5 h-3.5 text-[#C2410C]" />
-                  <span>Daily Test</span>
-                </a>
-              </div>
+              ))}
             </div>
           </div>
         </section>
 
         {/* ================================================================== */}
-        {/* 5. EXISTING OMR TOOLS SECTION (ALL EXISTING TOOLS PRESERVED)       */}
+        {/* 7. DAILY QUIZ / DAILY LEARNING HABIT SECTION COMPACT               */}
         {/* ================================================================== */}
         <section className="ow-container">
-          <div className="ow-card p-6 sm:p-9 space-y-7">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
+          <div className="p-4 sm:p-5 rounded-2xl border border-emerald-200 bg-emerald-50/30 space-y-3.5">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
               <div>
-                <div className="ow-kicker">OMR Creation &amp; Practice Tools</div>
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1.5">
-                  All Free OMR Sheet Tools in One Place
+                <div className="ow-kicker">Study Habit</div>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight mt-0.5">
+                  Daily Learning &amp; Short Quiz Drills
                 </h2>
-                <p className="text-sm text-slate-600 mt-1.5 max-w-2xl">
-                  Design, download, print, and practice standard A4 OMR sheets for schools, coaching
-                  batches, and self-study.
+                <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                  15-minute daily practice sets to maintain exam speed and mental sharpness.
                 </p>
               </div>
+              <a
+                href="/daily-learning"
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                    e.preventDefault();
+                    navigateWithTracking('daily-learning', 'home_daily_learning_all');
+                  }
+                }}
+                className="text-xs font-bold text-[#064E3B] hover:underline inline-flex items-center gap-1 shrink-0 cursor-pointer"
+              >
+                <span>Open Daily Learning Hub</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </a>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
               {[
                 {
-                  title: 'OMR Sheet Creator',
-                  desc: 'Design custom 5–200 question A4 OMR sheets with roll grids, institute headers & live preview.',
-                  cta: 'Open OMR Creator',
-                  route: 'creator',
-                  href: '/creator',
-                  icon: FileText,
+                  title: 'Daily Mixed Test',
+                  time: '15 Mins',
+                  desc: 'Timed exam drill with scorecard',
+                  route: 'mock-tests/daily',
+                  href: '/mock-tests/daily',
                 },
                 {
-                  title: 'Printable OMR Templates',
-                  desc: `Browse ${TEMPLATES_DATA.length} ready-to-print A4 OMR templates for NEET, CTET, SSC, UPSC, and blank drills.`,
-                  cta: 'Browse Templates',
-                  route: 'templates',
-                  href: '/templates',
-                  icon: Layers,
+                  title: 'Maths Quick Calc',
+                  time: '10 Mins',
+                  desc: 'Calculation speed & accuracy',
+                  route: 'daily-learning',
+                  href: '/daily-learning',
                 },
                 {
-                  title: 'Free OMR Sheet PDFs',
-                  desc: 'Download black-and-white print-ready A4 OMR PDFs calibrated for regular laser and inkjet printers.',
-                  cta: 'Download OMR PDF',
-                  route: 'omr-sheet-pdf',
-                  href: '/omr-sheet-pdf',
-                  icon: Download,
+                  title: 'Reasoning Drill',
+                  time: '10 Mins',
+                  desc: 'Patterns, series & logic tests',
+                  route: 'daily-learning',
+                  href: '/daily-learning',
                 },
                 {
-                  title: 'Online OMR Sheet',
-                  desc: 'Start Online OMR Practice digitally with countdown timer, custom answer key grading, and PDF scorecards.',
-                  cta: 'Open Online OMR Sheet',
-                  route: 'online-omr-sheet',
-                  href: '/online-omr-sheet',
-                  icon: PenTool,
+                  title: 'Word & Vocab Booster',
+                  time: '5 Mins',
+                  desc: 'Hindi & English exam terms',
+                  route: 'daily-learning',
+                  href: '/daily-learning',
                 },
-              ].map((tool) => {
-                const Icon = tool.icon;
-                return (
-                  <a
-                    key={tool.route}
-                    href={tool.href}
-                    onClick={(e) => {
-                      if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                        e.preventDefault();
-                        navigateWithTracking(tool.route, `omr_tools_${tool.route}`);
-                      }
-                    }}
-                    className="p-5 rounded-2xl border border-slate-200/90 bg-slate-50/70 hover:bg-indigo-50/40 hover:border-indigo-300 transition-all flex flex-col justify-between gap-4 cursor-pointer group"
-                  >
-                    <div className="space-y-2.5">
-                      <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 text-[#1E1B4B] flex items-center justify-center">
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <h3 className="text-base font-extrabold text-slate-900 group-hover:text-[#1E1B4B] transition-colors">
-                        {tool.title}
-                      </h3>
-                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{tool.desc}</p>
-                    </div>
-                    <span className="text-xs font-bold text-[#C2410C] group-hover:text-[#9A3412] inline-flex items-center gap-1">
-                      {tool.cta} <ArrowRight className="w-3.5 h-3.5" />
-                    </span>
-                  </a>
-                );
-              })}
-            </div>
-
-            {/* Strong Internal Links Strip (Exam Guides & Resources) */}
-            <div className="pt-5 border-t border-slate-200 flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-bold text-slate-500 mr-1">Exam Guides &amp; Resources:</span>
-              {[
-                { label: 'Blank OMR Sheet PDF (25–200 Qs)', route: 'blank-omr-sheet-pdf', href: '/blank-omr-sheet-pdf' },
-                { label: 'CTET OMR Sheet', route: 'ctet-omr-sheet', href: '/ctet-omr-sheet' },
-                { label: 'सीटेट ओएमआर शीट (हिंदी)', route: 'hindi/ctet-omr-sheet', href: '/hindi/ctet-omr-sheet' },
-                { label: 'NEET OMR Sheet', route: 'neet-omr-sheet', href: '/neet-omr-sheet' },
-                { label: 'JEE OMR Sheet', route: 'jee-omr-sheet', href: '/jee-omr-sheet' },
-                { label: 'SSC OMR Sheet', route: 'ssc-omr-sheet', href: '/ssc-omr-sheet' },
-                { label: 'CUET OMR Sheet', route: 'cuet-omr-sheet', href: '/cuet-omr-sheet' },
-                { label: 'Online OMR Practice', route: 'practice', href: '/practice' },
-                { label: 'OMR Knowledge Hub', route: 'blog', href: '/blog' },
-                { label: 'Help & FAQs', route: 'faq', href: '/faq' },
-              ].map((link) => (
+              ].map((d) => (
                 <a
-                  key={link.route}
-                  href={link.href}
+                  key={d.title}
+                  href={d.href}
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
-                      navigateWithTracking(link.route, `home_internal_link_${link.route}`);
+                      navigateWithTracking(d.route, `home_daily_card_${d.title}`);
                     }
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-[#1E1B4B] font-semibold transition-colors cursor-pointer"
+                  className="p-3 rounded-xl bg-white border border-slate-200/90 hover:border-emerald-300 transition-all flex flex-col justify-between gap-2 shadow-2xs group cursor-pointer"
                 >
-                  {link.label}
+                  <div>
+                    <div className="flex items-center justify-between gap-1 text-[10px] font-mono font-bold text-[#064E3B]">
+                      <span>DAILY DRILL</span>
+                      <span className="bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100">{d.time}</span>
+                    </div>
+                    <h4 className="text-xs sm:text-sm font-extrabold text-[#0F172A] mt-1 group-hover:text-[#064E3B]">
+                      {d.title}
+                    </h4>
+                    <p className="text-[11px] text-slate-600 mt-0.5 line-clamp-1">{d.desc}</p>
+                  </div>
+                  <span className="text-xs font-bold text-[#047857] group-hover:text-[#064E3B] inline-flex items-center gap-1">
+                    Start Drill <ArrowRight className="w-3 h-3" />
+                  </span>
                 </a>
               ))}
             </div>
@@ -1056,45 +1148,288 @@ export const HomePage: React.FC<HomePageProps> = ({
         </section>
 
         {/* ================================================================== */}
-        {/* 5B. EXPANDED FREE LEARNING, GAMES & PRODUCTIVITY HUBS              */}
+        {/* 8. EXAM FORM TOOLS (PHOTO, SIGNATURE, COMPRESSOR, AGE)             */}
         {/* ================================================================== */}
-        <section className="ow-container" aria-labelledby="platform-expansion-heading">
-          <div className="ow-card p-6 sm:p-8 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-              <div>
-                <div className="ow-kicker">Complete Free Educational Platform</div>
-                <h2
-                  id="platform-expansion-heading"
-                  className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1"
+        <section className="ow-container">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-3.5">
+            <div>
+              <div className="ow-kicker">Application Form Utilities</div>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight mt-0.5">
+                Exam Form Tools — Photo, Signature &amp; Age
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                Prepare your exam application documents privately in your browser with zero cloud upload.
+              </p>
+            </div>
+            <a
+              href="/image-tools"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  navigateWithTracking('image-tools', 'home_form_tools_all');
+                }
+              }}
+              className="text-xs font-bold text-[#064E3B] hover:text-[#047857] inline-flex items-center gap-1 self-start sm:self-auto cursor-pointer transition-colors"
+            >
+              <span>All Image Tools</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+            {[
+              {
+                title: 'Photo Resizer',
+                spec: '3.5 × 4.5 cm / Pixels',
+                desc: 'Resize passport photos to exact exam application specs.',
+                route: 'image-tools',
+                href: '/image-tools',
+                icon: ImageIcon,
+              },
+              {
+                title: 'Signature Resizer',
+                spec: 'Exam Sign Dimensions',
+                desc: 'Crop, enhance, and fit signatures to application guidelines.',
+                route: 'image-tools',
+                href: '/image-tools',
+                icon: FileCheck,
+              },
+              {
+                title: 'KB Compressor',
+                spec: 'Under 20KB / 50KB / 100KB',
+                desc: 'Reduce file size quickly while keeping details sharp.',
+                route: 'image-tools',
+                href: '/image-tools',
+                icon: Download,
+              },
+              {
+                title: 'Exam Age Calculator',
+                spec: 'Cut-off Date Eligibility',
+                desc: 'Find exact years, months, and days on official cut-off date.',
+                route: 'student-tools',
+                href: '/student-tools',
+                icon: Calculator,
+              },
+            ].map((tool) => {
+              const Icon = tool.icon;
+              return (
+                <a
+                  key={tool.title}
+                  href={tool.href}
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking(tool.route, `home_exam_form_tool_${tool.title}`);
+                    }
+                  }}
+                  className="p-3 sm:p-3.5 rounded-xl border border-slate-200/90 bg-white hover:border-emerald-300 hover:bg-emerald-50/20 transition-all flex flex-col justify-between gap-3 shadow-2xs group cursor-pointer"
                 >
-                  Games, Calculators, PDF &amp; Teacher Tools
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="w-8 h-8 rounded-lg bg-emerald-50 text-[#047857] flex items-center justify-center shrink-0">
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded truncate">
+                        {tool.spec}
+                      </span>
+                    </div>
+                    <h3 className="text-xs sm:text-sm font-extrabold text-[#0F172A] group-hover:text-[#064E3B] transition-colors leading-snug">
+                      {tool.title}
+                    </h3>
+                    <p className="text-[11px] text-slate-600 leading-snug line-clamp-2">
+                      {tool.desc}
+                    </p>
+                  </div>
+                  <span className="text-xs font-bold text-[#047857] group-hover:text-[#064E3B] inline-flex items-center gap-1">
+                    Open Tool <ArrowRight className="w-3 h-3" />
+                  </span>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ================================================================== */}
+        {/* 9. STUDENT & PDF TOOLS COMPACT TOOLBOXES                           */}
+        {/* ================================================================== */}
+        <section className="ow-container">
+          <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-white space-y-3.5 shadow-2xs">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+              <div>
+                <div className="ow-kicker">Free Utilities</div>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight mt-0.5">
+                  Student, PDF &amp; Teacher Toolboxes
                 </h2>
-                <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-                  64 extra browser-based tools, educational games, daily challenges, and printables
-                  — 100% free, zero uploads, and no login required.
+                <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                  Calculators, local PDF processors, classroom generators, and printables.
                 </p>
               </div>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+              {[
+                {
+                  title: 'Student Tools (14)',
+                  badge: 'Calculators & Timers',
+                  desc: 'Negative marking, CGPA to %, attendance, age & Pomodoro.',
+                  route: 'student-tools',
+                  href: '/student-tools',
+                  tint: 'hover:border-emerald-300 hover:bg-emerald-50/20',
+                  badgeTint: 'text-[#064E3B] bg-emerald-50',
+                },
+                {
+                  title: 'PDF Tools (7)',
+                  badge: '100% In-Browser',
+                  desc: 'Merge, split, rotate, delete pages & PDF to images privately.',
+                  route: 'pdf-tools',
+                  href: '/pdf-tools',
+                  tint: 'hover:border-emerald-300 hover:bg-emerald-50/20',
+                  badgeTint: 'text-teal-800 bg-teal-50',
+                },
+                {
+                  title: 'Teacher Tools (7)',
+                  badge: 'A4 Worksheets',
+                  desc: 'MCQ problem sheets, answer key tables & mark distribution.',
+                  route: 'teacher-tools',
+                  href: '/teacher-tools',
+                  tint: 'hover:border-emerald-300 hover:bg-emerald-50/20',
+                  badgeTint: 'text-emerald-900 bg-emerald-50',
+                },
+                {
+                  title: 'Free Resources',
+                  badge: 'Printables Library',
+                  desc: 'Searchable OMR PDFs, multiplication tables & study planners.',
+                  route: 'free-resources',
+                  href: '/free-resources',
+                  tint: 'hover:border-emerald-300 hover:bg-emerald-50/20',
+                  badgeTint: 'text-slate-800 bg-slate-100',
+                },
+              ].map((hub) => (
+                <a
+                  key={hub.route}
+                  href={hub.href}
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking(hub.route, `home_toolbox_${hub.route}`);
+                    }
+                  }}
+                  className={`p-3 sm:p-3.5 rounded-xl border border-slate-200/90 transition-all flex flex-col justify-between gap-2.5 cursor-pointer ${hub.tint}`}
+                >
+                  <div className="space-y-1">
+                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${hub.badgeTint}`}>
+                      {hub.badge}
+                    </span>
+                    <h3 className="text-xs sm:text-sm font-extrabold text-[#0F172A]">{hub.title}</h3>
+                    <p className="text-[11px] text-slate-600 leading-snug">{hub.desc}</p>
+                  </div>
+                  <span className="text-xs font-bold text-[#047857] inline-flex items-center gap-1">
+                    Open <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ================================================================== */}
+        {/* 10. EXAM PLANNER TEASER (AMBER #F59E0B STRICTLY FOR PAID / PLANNER)*/}
+        {/* ================================================================== */}
+        <section className="ow-container">
+          <div className="p-4 sm:p-6 rounded-2xl bg-gradient-to-br from-amber-50/40 via-white to-emerald-50/30 border border-amber-300/80 shadow-2xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">
+                  Digital Study Product
+                </div>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight mt-0.5">
+                  Exam Planner — Padhai Ka Naksha (Printable A4 PDF)
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl leading-relaxed">
+                  Roz kya padhna hai, dohrai kab karni hai, aur mock test ki galtiyan kahan likhni hain — sab ek jagah. CTET, UPTET, REET, MP Police aur baaki competitive exam aspirants ke liye.
+                </p>
+              </div>
+
               <a
-                href="/free-resources"
+                href="/exam-planner"
                 onClick={(e) => {
                   if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                     e.preventDefault();
-                    navigateWithTracking('free-resources', 'home_expansion_resources');
+                    navigateWithTracking('exam-planner', 'home_planner_teaser_cta');
                   }
                 }}
-                className="text-xs font-bold text-[#1E1B4B] hover:text-[#C2410C] inline-flex items-center gap-1 shrink-0"
+                className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#064E3B] hover:bg-[#047857] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shrink-0 transition-colors shadow-xs cursor-pointer self-start sm:self-center"
               >
-                Browse All Resources <ArrowRight className="w-3.5 h-3.5" />
+                <span>View Full Details &amp; Free Sample</span>
+                <ArrowRight className="w-4 h-4" />
               </a>
             </div>
 
-            {/* Compact Featured Kids & Brain Games Visual Row */}
-            <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <div className="rounded-2xl border border-sky-200 bg-sky-50/45 p-4">
-                <div className="mb-3 flex items-center justify-between gap-2">
+            {/* Teaser Cards with Amber highlights for pricing */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-1">
+              <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200/90 space-y-2">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-sm font-extrabold text-[#0F172A]">Basic Planner</h4>
+                  <span className="text-sm font-black text-[#0F172A] font-mono">₹79</span>
+                </div>
+                <ul className="text-xs text-slate-600 space-y-1">
+                  <li>• 30 din ka padhai plan (47 pages A4 PDF)</li>
+                  <li>• Revision tracker (1-7-30 din ki dohrai)</li>
+                  <li>• 20 mock test record + galti diary</li>
+                  <li>• Aakhiri 7 din ka revision blueprint</li>
+                </ul>
+              </div>
+
+              <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-amber-300 space-y-2 shadow-2xs">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <h4 className="text-sm font-extrabold text-[#0F172A]">Complete Bundle</h4>
+                    <span className="text-[10px] font-bold text-slate-900 bg-[#F59E0B] px-1.5 py-0.5 rounded">
+                      Best Value
+                    </span>
+                  </div>
+                  <span className="text-sm font-black text-amber-700 font-mono">₹149</span>
+                </div>
+                <ul className="text-xs text-slate-600 space-y-1">
+                  <li>• 97 page planner (30/60/90 din ke formats)</li>
+                  <li>• 30 page CDP One-Liner Sheet (100 one-liners)</li>
+                  <li>• PYQ tracker + 40 mock test record sheets</li>
+                  <li>• Exam-day checklist &amp; documents list</li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Truthful Note (No fake guarantees) */}
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
+              <strong>Saaf baat:</strong> Yeh planner padhai ko vyavasthit karne ka sadhan hai, safalta ki guarantee nahi deta. Koi fake timer ya strikethrough MRP nahi — daam wahi hai jo likha hai. Mehnat aapki, naksha hamara.
+            </div>
+          </div>
+        </section>
+
+        {/* ================================================================== */}
+        {/* 11. MORE / GAMES NEAR BOTTOM (KIDS & BRAIN GAMES COMPACT)          */}
+        {/* ================================================================== */}
+        <section className="ow-container">
+          <div className="ow-card p-4 sm:p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+              <div>
+                <div className="ow-kicker">Educational Games</div>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight mt-0.5">
+                  Kids Learning &amp; Brain Puzzle Games
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                  100% ad-free, no tracking, works completely offline in browser.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2">
+              {/* Kids Games Preview */}
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/30 p-3 sm:p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-extrabold text-slate-900">Featured Kids Games</h3>
-                    <p className="text-xs text-slate-600">Ad-free, no tracking, Hindi + English</p>
+                    <h3 className="text-xs sm:text-sm font-extrabold text-[#0F172A]">Featured Kids Games</h3>
+                    <p className="text-[11px] text-slate-600">Maths, alphabet &amp; spelling (Ages 4–10)</p>
                   </div>
                   <a
                     href="/kids-games"
@@ -1104,12 +1439,12 @@ export const HomePage: React.FC<HomePageProps> = ({
                         navigateWithTracking('kids-games', 'home_featured_kids_all');
                       }
                     }}
-                    className="whitespace-nowrap text-xs font-bold text-sky-800 hover:underline"
+                    className="text-xs font-bold text-[#047857] hover:underline cursor-pointer"
                   >
                     View All 12
                   </a>
                 </div>
-                <div className="grid grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-3 gap-2">
                   {[
                     { title: 'Addition', img: '/images/games/kids-addition.webp', route: 'kids-games/addition', href: '/kids-games/addition' },
                     { title: 'Alphabet', img: '/images/games/kids-alphabet-match.webp', route: 'kids-games/alphabet-matching', href: '/kids-games/alphabet-matching' },
@@ -1124,7 +1459,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                           navigateWithTracking(g.route, `home_kids_${g.route}`);
                         }
                       }}
-                      className="group overflow-hidden rounded-xl border border-sky-100 bg-white transition-colors hover:border-sky-400"
+                      className="group overflow-hidden rounded-lg border border-slate-200 bg-white transition-colors hover:border-emerald-400 cursor-pointer"
                     >
                       <img
                         src={g.img}
@@ -1133,7 +1468,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         className="aspect-[4/3] w-full object-cover"
                         referrerPolicy="no-referrer"
                       />
-                      <span className="block truncate px-2 py-1.5 text-center text-xs font-bold text-slate-800">
+                      <span className="block truncate px-1.5 py-1 text-center text-[11px] font-bold text-slate-800">
                         {g.title}
                       </span>
                     </a>
@@ -1141,11 +1476,12 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4">
-                <div className="mb-3 flex items-center justify-between gap-2">
+              {/* Brain Games Preview */}
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/30 p-3 sm:p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-extrabold text-slate-900">Featured Brain Games</h3>
-                    <p className="text-xs text-slate-600">Unique-solution Sudoku &amp; logic puzzles</p>
+                    <h3 className="text-xs sm:text-sm font-extrabold text-[#0F172A]">Featured Brain Games</h3>
+                    <p className="text-[11px] text-slate-600">Solvable Sudoku, memory &amp; logic puzzles</p>
                   </div>
                   <a
                     href="/brain-games"
@@ -1155,12 +1491,12 @@ export const HomePage: React.FC<HomePageProps> = ({
                         navigateWithTracking('brain-games', 'home_featured_brain_all');
                       }
                     }}
-                    className="whitespace-nowrap text-xs font-bold text-indigo-800 hover:underline"
+                    className="text-xs font-bold text-[#047857] hover:underline cursor-pointer"
                   >
                     View All 10
                   </a>
                 </div>
-                <div className="grid grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-3 gap-2">
                   {[
                     { title: 'Sudoku 9×9', img: '/images/games/brain-sudoku.webp', route: 'brain-games/sudoku', href: '/brain-games/sudoku' },
                     { title: 'Memory Cards', img: '/images/games/brain-memory.webp', route: 'brain-games/memory-card', href: '/brain-games/memory-card' },
@@ -1175,7 +1511,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                           navigateWithTracking(g.route, `home_brain_${g.route}`);
                         }
                       }}
-                      className="group overflow-hidden rounded-xl border border-indigo-100 bg-white transition-colors hover:border-indigo-400"
+                      className="group overflow-hidden rounded-lg border border-slate-200 bg-white transition-colors hover:border-emerald-400 cursor-pointer"
                     >
                       <img
                         src={g.img}
@@ -1184,7 +1520,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         className="aspect-[4/3] w-full object-cover"
                         referrerPolicy="no-referrer"
                       />
-                      <span className="block truncate px-2 py-1.5 text-center text-xs font-bold text-slate-800">
+                      <span className="block truncate px-1.5 py-1 text-center text-[11px] font-bold text-slate-800">
                         {g.title}
                       </span>
                     </a>
@@ -1192,117 +1528,17 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </div>
               </div>
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {[
-                {
-                  title: 'Kids Learning Games',
-                  badge: '12 Games • Ad-Free',
-                  desc: 'Maths, alphabets, shapes, colours, memory, counting & spelling. Safe for kids with zero tracking.',
-                  route: 'kids-games',
-                  href: '/kids-games',
-                  tint: 'bg-orange-50/80 border-orange-200 hover:border-orange-400',
-                  badgeTint: 'text-orange-800',
-                },
-                {
-                  title: 'Brain Games',
-                  badge: '10 Puzzles',
-                  desc: 'Solvable Sudoku, memory cards, number series, mental maths, logic, word scramble & sliding puzzle.',
-                  route: 'brain-games',
-                  href: '/brain-games',
-                  tint: 'bg-purple-50/70 border-purple-200 hover:border-purple-400',
-                  badgeTint: 'text-purple-800',
-                },
-                {
-                  title: 'Student Tools',
-                  badge: '14 Tools',
-                  desc: 'Negative marking, CGPA, percentage, attendance, age, Pomodoro, timetable & scientific calculator.',
-                  route: 'student-tools',
-                  href: '/student-tools',
-                  tint: 'bg-emerald-50/70 border-emerald-200 hover:border-emerald-400',
-                  badgeTint: 'text-emerald-800',
-                },
-                {
-                  title: 'PDF Tools',
-                  badge: '7 Tools • Local',
-                  desc: 'Merge, split, rotate, reorder, delete pages, image to PDF & PDF to image privately in browser.',
-                  route: 'pdf-tools',
-                  href: '/pdf-tools',
-                  tint: 'bg-rose-50/70 border-rose-200 hover:border-rose-400',
-                  badgeTint: 'text-rose-800',
-                },
-                {
-                  title: 'Image Tools',
-                  badge: '8 Tools • Local',
-                  desc: 'Exam photo & signature resizer, KB compressor, cropper, JPG/PNG/WebP converter & DPI calculator.',
-                  route: 'image-tools',
-                  href: '/image-tools',
-                  tint: 'bg-teal-50/70 border-teal-200 hover:border-teal-400',
-                  badgeTint: 'text-teal-800',
-                },
-                {
-                  title: 'Teacher Tools',
-                  badge: '7 Tools • A4 PDF',
-                  desc: 'Printable worksheets, maths problem sets, MCQ papers, answer keys, marks stats & blank sheets.',
-                  route: 'teacher-tools',
-                  href: '/teacher-tools',
-                  tint: 'bg-indigo-50/70 border-indigo-200 hover:border-indigo-400',
-                  badgeTint: 'text-indigo-900',
-                },
-                {
-                  title: 'Daily Learning Hub',
-                  badge: '6 Daily Sets',
-                  desc: 'Daily maths, reasoning quiz, word of the day, vocabulary drill, GK quiz & brain puzzle.',
-                  route: 'daily-learning',
-                  href: '/daily-learning',
-                  tint: 'bg-sky-50/70 border-sky-200 hover:border-sky-400',
-                  badgeTint: 'text-sky-800',
-                },
-                {
-                  title: 'Free Resources',
-                  badge: 'Printables Library',
-                  desc: 'Searchable OMR PDFs, multiplication tables 1–20, weekly study planners & exam prep guides.',
-                  route: 'free-resources',
-                  href: '/free-resources',
-                  tint: 'bg-amber-50/70 border-amber-200 hover:border-amber-400',
-                  badgeTint: 'text-amber-900',
-                },
-              ].map((hub) => (
-                <a
-                  key={hub.route}
-                  href={hub.href}
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      navigateWithTracking(hub.route, `home_hub_${hub.route}`);
-                    }
-                  }}
-                  className={`p-4 rounded-2xl border transition-all flex flex-col justify-between gap-3 ${hub.tint}`}
-                >
-                  <div className="space-y-1.5">
-                    <span className={`text-[11px] font-bold uppercase tracking-wider ${hub.badgeTint}`}>
-                      {hub.badge}
-                    </span>
-                    <h3 className="text-base font-extrabold text-slate-900">{hub.title}</h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">{hub.desc}</p>
-                  </div>
-                  <span className={`text-xs font-bold inline-flex items-center gap-1 ${hub.badgeTint}`}>
-                    Open <ArrowRight className="w-3.5 h-3.5" />
-                  </span>
-                </a>
-              ))}
-            </div>
           </div>
         </section>
 
         {/* ================================================================== */}
-        {/* 6. LAZY BELOW-THE-FOLD: HOW IT WORKS, FEATURES, BENEFITS, PREVIEW  */}
+        {/* LAZY BELOW-THE-FOLD: HOW IT WORKS, FEATURES, BENEFITS, PREVIEW     */}
         {/* ================================================================== */}
         <Suspense
           fallback={
             <div className="ow-container">
-              <div className="ow-card p-8 text-center text-xs font-semibold text-slate-500">
-                Loading workflow, platform features, and A4 OMR preview…
+              <div className="ow-card p-6 text-center text-xs font-semibold text-slate-500">
+                Loading platform features and A4 OMR preview…
               </div>
             </div>
           }
@@ -1323,17 +1559,17 @@ export const HomePage: React.FC<HomePageProps> = ({
         </Suspense>
 
         {/* ================================================================== */}
-        {/* 7. FAQ SECTION (MATCHES FAQPage JSON-LD VERBATIM)                  */}
+        {/* FAQ SECTION (MATCHES FAQPage JSON-LD VERBATIM)                     */}
         {/* ================================================================== */}
         <section
           aria-labelledby="home-faq-heading"
           className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8"
         >
-          <div className="text-center mb-9">
+          <div className="text-center mb-6 sm:mb-8">
             <div className="ow-kicker">Frequently Asked Questions</div>
             <h2
               id="home-faq-heading"
-              className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1.5"
+              className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight mt-1"
             >
               Everything Students Ask About OMRWallah
             </h2>
@@ -1348,19 +1584,19 @@ export const HomePage: React.FC<HomePageProps> = ({
                     type="button"
                     onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
                     aria-expanded={isOpen}
-                    className="w-full px-5 sm:px-6 py-4.5 text-left flex items-center justify-between gap-4 hover:bg-slate-50 transition-colors cursor-pointer"
+                    className="w-full px-5 sm:px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-50 transition-colors cursor-pointer"
                   >
                     <span className="text-sm sm:text-base font-bold text-slate-900">
                       {item.question}
                     </span>
                     <ChevronDown
-                      className={`w-4 h-4 text-[#1E1B4B] shrink-0 transition-transform ${
+                      className={`w-4 h-4 text-[#064E3B] shrink-0 transition-transform ${
                         isOpen ? 'rotate-180' : ''
                       }`}
                     />
                   </button>
                   <div
-                    className={`px-5 sm:px-6 pb-5 text-sm text-slate-600 leading-relaxed ${
+                    className={`px-5 sm:px-6 pb-4 sm:pb-5 text-xs sm:text-sm text-slate-600 leading-relaxed ${
                       isOpen ? 'block' : 'hidden'
                     }`}
                   >
@@ -1371,7 +1607,44 @@ export const HomePage: React.FC<HomePageProps> = ({
             })}
           </div>
         </section>
+
+        {/* Strong Internal Links Strip (Exam Guides & Resources) */}
+        <section className="ow-container">
+          <div className="p-3.5 sm:p-4 rounded-xl border border-slate-200/90 bg-white flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
+            <span className="font-bold text-slate-500 mr-1 text-[11px] sm:text-xs">Quick Exam Links:</span>
+            {[
+              { label: 'Blank OMR Sheet PDF (25–200 Qs)', route: 'blank-omr-sheet-pdf', href: '/blank-omr-sheet-pdf' },
+              { label: 'Free Exam Kit (5 PDFs)', route: 'free-kit', href: '/free-kit' },
+              { label: 'Exam Planner PDF', route: 'exam-planner', href: '/exam-planner' },
+              { label: 'CTET OMR Sheet', route: 'ctet-omr-sheet', href: '/ctet-omr-sheet' },
+              { label: 'सीटेट ओएमआर शीट (हिंदी)', route: 'hindi/ctet-omr-sheet', href: '/hindi/ctet-omr-sheet' },
+              { label: 'NEET OMR Sheet', route: 'neet-omr-sheet', href: '/neet-omr-sheet' },
+              { label: 'JEE OMR Sheet', route: 'jee-omr-sheet', href: '/jee-omr-sheet' },
+              { label: 'SSC OMR Sheet', route: 'ssc-omr-sheet', href: '/ssc-omr-sheet' },
+              { label: 'CUET OMR Sheet', route: 'cuet-omr-sheet', href: '/cuet-omr-sheet' },
+              { label: 'Online OMR Practice', route: 'practice', href: '/practice' },
+              { label: 'OMR Knowledge Hub', route: 'blog', href: '/blog' },
+              { label: 'Help & FAQs', route: 'faq', href: '/faq' },
+            ].map((link) => (
+              <a
+                key={link.route}
+                href={link.href}
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                    e.preventDefault();
+                    navigateWithTracking(link.route, `home_footer_quick_link_${link.route}`);
+                  }
+                }}
+                className="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-[#064E3B] text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer"
+              >
+                {link.label}
+              </a>
+            ))}
+          </div>
+        </section>
       </div>
     </div>
   );
 };
+
+export default HomePage;

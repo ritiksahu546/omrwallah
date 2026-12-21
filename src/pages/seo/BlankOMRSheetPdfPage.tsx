@@ -63,6 +63,7 @@ export const BlankOMRSheetPdfPage: React.FC<BlankOMRSheetPdfPageProps> = ({
 }) => {
   const { downloadingId, triggerDownload, pdfRenderHost } = useInstantOMRPdfDownload(showToast);
   const [previewItem, setPreviewItem] = useState<StaticOMRPdfItem | null>(null);
+  const [lastDownloadedItem, setLastDownloadedItem] = useState<StaticOMRPdfItem | null>(null);
 
   const featuredSheets = BLANK_STATIC_OMR_PDFS.filter((item) =>
     [25, 50, 100, 150, 200].includes(item.questions)
@@ -118,6 +119,7 @@ export const BlankOMRSheetPdfPage: React.FC<BlankOMRSheetPdfPageProps> = ({
     };
     trackOMREvent('pdf_downloaded', eventParams);
     trackOMREvent('template_downloaded', eventParams);
+    setLastDownloadedItem(item);
     showToast?.(`Downloading ${item.pdfFilename} (A4 print-ready PDF)`, 'success');
   };
 
@@ -268,6 +270,41 @@ export const BlankOMRSheetPdfPage: React.FC<BlankOMRSheetPdfPageProps> = ({
               </a>
             ))}
           </div>
+
+          {lastDownloadedItem && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="max-w-2xl mx-auto mt-3 p-3.5 sm:px-5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left shadow-xs"
+            >
+              <div className="min-w-0">
+                <div className="text-xs font-extrabold text-emerald-900">
+                  {lastDownloadedItem.questions}Q Blank PDF download started
+                </div>
+                <p className="text-xs text-emerald-800">
+                  Try the matching online OMR sheet with live timer &amp; instant scorecard — free, no signup.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleLaunchPractice(lastDownloadedItem)}
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#1E1B4B] hover:bg-[#312E81] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Play className="w-3.5 h-3.5" />
+                  <span>{`Practice ${lastDownloadedItem.questions}Q Online`}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLastDownloadedItem(null)}
+                  className="px-2 py-1.5 text-xs font-semibold text-emerald-800 hover:text-emerald-950 cursor-pointer"
+                  aria-label="Dismiss practice suggestion"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
         </header>
 
         {/* Quick Comparison Table */}

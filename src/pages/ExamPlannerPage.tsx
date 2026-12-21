@@ -1,0 +1,713 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ArrowRight,
+  BookOpen,
+  CalendarDays,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  Download,
+  FileText,
+  HelpCircle,
+  Layers,
+  ListChecks,
+  Lock,
+  Monitor,
+  NotebookPen,
+  Printer,
+  Repeat,
+  ShieldCheck,
+  Target,
+  AlertCircle,
+} from 'lucide-react';
+import { Breadcrumbs } from '../components/common/Breadcrumbs';
+import { trackOMREvent } from '../utils/analytics';
+
+interface ExamPlannerPageProps {
+  onNavigate: (route: string) => void;
+}
+
+const SAMPLE_PDF_PATH = '/exam-planner-free-sample.pdf';
+
+export const EXAM_PLANNER_FAQS = [
+  {
+    question: 'Kya yeh planner print karna zaroori hai?',
+    answer:
+      'Print karke use karna sabse asaan aur effective hota hai kyunki roz tick karne, galti diary likhne aur revision date mark karne mein pen-paper se dhyan behtar lagta hai. Aap ise standard A4 paper par 100% scale aur black-and-white mode mein print kar sakte hain.',
+  },
+  {
+    question: 'Kya yeh planner mobile ya tablet par khul jayega?',
+    answer:
+      'Haan. Yeh ek standard PDF file hai jo mobile, tablet aur laptop par aasani se open ho jaati hai. Aap ise mobile par dekh kar apni notebook mein bhi follow kar sakte hain ya print nikalwa sakte hain.',
+  },
+  {
+    question: 'Yeh Exam Planner kin exams ke liye useful hai?',
+    answer:
+      'Yeh planner khaas taur par CTET, UPTET, REET aur MP Police aspirants ke liye design kiya gaya hai. Complete Bundle mein alag se CDP One-Liner Sheet PDF bhi shamil hai jo teaching exams ke revision mein kaam aati hai.',
+  },
+  {
+    question: 'Payment kab shuru hoga aur tab tak kya karein?',
+    answer:
+      'Payment abhi live nahi hai aur checkout jald shuru kiya jayega. Buy buttons abhi disabled hain. Tab tak jab free sample PDF uplabdh ho, aap "Free Sample Download Karo (12 Page)" se layout dekh sakte hain aur site ke free OMR, PYQ aur CBT tools se practice jaari rakh sakte hain.',
+  },
+  {
+    question: 'Basic (₹79) aur Complete Bundle (₹149) mein kya antar hai?',
+    answer:
+      'Basic (₹79) mein 47 page ka printable planner milta hai — 30 din plan, Revision tracker (1-7-30 din), 20 mock record, galti diary aur last-7-day plan. Complete Bundle (₹149) mein 97 page ka planner (Basic sab + 60/90 din plan, PYQ tracker, 40 mock record, last-15-day plan aur exam-day checklist) aur 30 page ki alag CDP One-Liner Sheet PDF shamil hai.',
+  },
+];
+
+const PREVIEW_PAGES = [
+  {
+    id: 'preview-1',
+    src: '/exam-planner-preview-1.png',
+    title: 'Daily Study Plan Page',
+    caption: '30/60/90 din ka rozana target aur task tick-list',
+    alt: 'Exam Planner Padhai ka Naksha sample page 1 — daily study plan printable A4 layout',
+  },
+  {
+    id: 'preview-2',
+    src: '/exam-planner-preview-2.png',
+    title: '1-7-30 Revision Tracker',
+    caption: 'Dohraai ki dates ek hi jagah track karein',
+    alt: 'Exam Planner Padhai ka Naksha sample page 2 — 1-7-30 spaced revision tracker sheet',
+  },
+  {
+    id: 'preview-3',
+    src: '/exam-planner-preview-3.png',
+    title: 'Mock Record & Galti Diary',
+    caption: 'Har mock ka score aur repeat hone wali galtiyan note karein',
+    alt: 'Exam Planner Padhai ka Naksha sample page 3 — mock test score record and galti diary',
+  },
+  {
+    id: 'preview-4',
+    src: '/exam-planner-preview-4.png',
+    title: 'PYQ Tracker / CDP Sheet',
+    caption: 'Previous year papers aur CDP one-liner revision layout',
+    alt: 'Exam Planner Padhai ka Naksha sample page 4 — PYQ tracker and CDP revision sheet preview',
+  },
+];
+
+const PROBLEM_ITEMS = [
+  {
+    icon: CalendarDays,
+    title: 'Plan nahi banta',
+    desc: 'Roz subah yahi sochte reh jaate hain ki aaj kaunsa subject padhein aur kitna cover karein. Bina likhe hue plan ke din nikal jaata hai.',
+  },
+  {
+    icon: Repeat,
+    title: 'Dohraai bhool jaate hain',
+    desc: 'Chapter ek baar padh lene ke baad uski 1st, 7th ya 30th day revision date miss ho jaati hai, aur exam ke paas sab naya lagta hai.',
+  },
+  {
+    icon: AlertCircle,
+    title: 'Mock galti repeat hoti hai',
+    desc: 'Mock test dene ke baad sirf score dekh kar chhod dete hain. Galti diary na hone se wahi silly mistakes agle test mein phir hoti hain.',
+  },
+];
+
+const INCLUDED_ITEMS = [
+  {
+    icon: CalendarDays,
+    title: '30 / 60 / 90 Din Study Plan',
+    desc: 'Apni exam date ke hisaab se daily topics aur slots set karein. 30 din Basic mein, aur 60/90 din Complete Bundle mein.',
+    tier: 'Basic + Complete',
+  },
+  {
+    icon: Repeat,
+    title: '1-7-30 Revision Tracker',
+    desc: 'Har topic ki pehli, saathvin aur teesvin din ki dohraai mark karne ka simple tick-box table.',
+    tier: 'Basic + Complete',
+  },
+  {
+    icon: ListChecks,
+    title: 'Chapter Tick-List',
+    desc: 'Har subject ke syllabus chapters ko padhne, notes banane aur revision ke status ke saath tick karein.',
+    tier: 'Basic + Complete',
+  },
+  {
+    icon: NotebookPen,
+    title: 'Mock Record + Galti Diary',
+    desc: 'Mock score, accuracy, time management aur galat sawalon ka kaaran likhne ke liye dedicated pages.',
+    tier: 'Basic (20) / Complete (40)',
+  },
+  {
+    icon: Layers,
+    title: 'PYQ Tracker',
+    desc: 'Previous Year Question papers kis date ko solve kiye, kitne sahi hue aur kaunse topic weak rahe — sab track karein.',
+    tier: 'Complete Only',
+  },
+  {
+    icon: BookOpen,
+    title: 'CDP One-Liner Sheet (Alag PDF)',
+    desc: '30 page ki alag printable PDF: 100 one-liners, key terms glossary aur 50 practice MCQ teaching exams ke liye.',
+    tier: 'Complete Only',
+  },
+  {
+    icon: ClipboardCheck,
+    title: 'Last-15-Day Revision + Exam Day Checklist',
+    desc: 'Exam se pehle ke aakhiri 15 din ka focused revision map aur centre le jaane wali cheezon ki checklist.',
+    tier: 'Complete Only',
+  },
+];
+
+const HOW_IT_WORKS_STEPS = [
+  {
+    step: '01',
+    icon: Printer,
+    title: 'Print karo',
+    desc: 'Apni pasand ka planner PDF download karke standard A4 paper par 100% scale aur black-and-white mode mein print lein.',
+  },
+  {
+    step: '02',
+    icon: CheckCircle2,
+    title: 'Roz tick karo',
+    desc: 'Har din apna study target poora karke tick karein, 1-7-30 revision date daalein aur mock dene ke baad galti diary bharein.',
+  },
+  {
+    step: '03',
+    icon: Target,
+    title: 'Dohraao aur aage badho',
+    desc: 'Weak topics aur repeat mistakes ko dobara revise karein. Exam ke aakhiri dinon mein saara progress aapke saamne hoga.',
+  },
+];
+
+const INTERNAL_PRACTICE_LINKS = [
+  {
+    title: 'Online OMR Practice',
+    desc: 'Live timer aur instant scorecard ke saath free online OMR bubbling practice.',
+    route: 'practice',
+    href: 'https://omrwallah.in/practice',
+    tag: 'OMR Simulator',
+    icon: Target,
+  },
+  {
+    title: 'CBT Exam Practice',
+    desc: 'Computer-Based Test interface mein timed mock practice karein.',
+    route: 'cbt',
+    href: 'https://omrwallah.in/cbt',
+    tag: 'CBT Mode',
+    icon: Monitor,
+  },
+  {
+    title: 'PYQ Practice Papers',
+    desc: 'Previous Year Question papers online attempt karke apna level jaanein.',
+    route: 'pyq',
+    href: 'https://omrwallah.in/pyq',
+    tag: 'PYQ Bank',
+    icon: FileText,
+  },
+];
+
+export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) => {
+  const [sampleAvailable, setSampleAvailable] = useState<boolean>(false);
+  const [failedPreviews, setFailedPreviews] = useState<Record<string, boolean>>({});
+  const pricingSectionRef = useRef<HTMLElement | null>(null);
+  const hasTrackedViewRef = useRef(false);
+  const hasTrackedPricingRef = useRef(false);
+
+  // Check once on client mount whether the free sample PDF actually exists (avoid broken download button)
+  useEffect(() => {
+    let cancelled = false;
+
+    const checkSampleFile = async () => {
+      try {
+        const res = await fetch(SAMPLE_PDF_PATH, { method: 'HEAD' });
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
+        if (!cancelled && res.ok && contentType.includes('pdf')) {
+          setSampleAvailable(true);
+        }
+      } catch {
+        // Keep disabled fallback when sample file is not yet uploaded
+      }
+    };
+
+    void checkSampleFile();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // GA4: planner_viewed once per mount
+  useEffect(() => {
+    if (hasTrackedViewRef.current) return;
+    hasTrackedViewRef.current = true;
+    trackOMREvent('planner_viewed', {
+      source_page: 'exam-planner',
+      section_name: 'hero',
+    });
+  }, []);
+
+  // GA4: planner_pricing_viewed once when pricing section enters viewport
+  useEffect(() => {
+    const el = pricingSectionRef.current;
+    if (!el || hasTrackedPricingRef.current || typeof IntersectionObserver === 'undefined') {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting) && !hasTrackedPricingRef.current) {
+          hasTrackedPricingRef.current = true;
+          trackOMREvent('planner_pricing_viewed', {
+            source_page: 'exam-planner',
+            section_name: 'pricing',
+          });
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const handleSampleDownloadClick = () => {
+    trackOMREvent('planner_sample_downloaded', {
+      source_page: 'exam-planner',
+      action_type: 'free_sample_pdf',
+      template_id: 'exam-planner-free-sample',
+    });
+  };
+
+  const renderSampleButton = (fullWidthOnMobile = false) => {
+    const widthClass = fullWidthOnMobile ? 'w-full sm:w-auto' : '';
+    if (sampleAvailable) {
+      return (
+        <a
+          href={SAMPLE_PDF_PATH}
+          download="exam-planner-free-sample.pdf"
+          onClick={handleSampleDownloadClick}
+          className={`inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white text-sm font-bold rounded-xl shadow-xs transition cursor-pointer ${widthClass}`}
+        >
+          <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>Free Sample Download Karo (12 Page)</span>
+        </a>
+      );
+    }
+
+    return (
+      <button
+        type="button"
+        disabled
+        aria-disabled="true"
+        className={`inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 bg-slate-200 text-slate-600 border border-slate-300 text-sm font-bold rounded-xl cursor-not-allowed ${widthClass}`}
+      >
+        <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
+        <span>Sample Jald Aa Raha Hai</span>
+      </button>
+    );
+  };
+
+  const handlePreviewError = (id: string) => {
+    setFailedPreviews((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  };
+
+  const handleInternalLink = (e: React.MouseEvent<HTMLAnchorElement>, route: string) => {
+    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+      e.preventDefault();
+      onNavigate(route);
+    }
+  };
+
+  return (
+    <div className="bg-[#F8FAFC] min-h-screen py-6 sm:py-10 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto space-y-12 sm:space-y-16">
+        <Breadcrumbs
+          items={[
+            { label: 'Home', route: 'home', path: '/' },
+            { label: 'Exam Planner' },
+          ]}
+          onNavigate={onNavigate}
+        />
+
+        {/* 1. Hero Section */}
+        <header className="ow-card bg-white p-6 sm:p-10 lg:p-12 text-center space-y-5">
+          <div className="ow-kicker">
+            Printable PDF Study Planner • CTET • UPTET • REET • MP Police
+          </div>
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-[1.15]">
+            Exam Planner — Padhai ka Naksha
+          </h1>
+          <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
+            Roz kya padhna hai, dohraai kab hogi — sab ek jagah. Print karo, tick karo, aage badho.
+          </p>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            {renderSampleButton(true)}
+            <a
+              href="#pricing"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 bg-white hover:bg-indigo-50 text-[#1E1B4B] border border-indigo-200 text-sm font-bold rounded-xl transition tabular-nums"
+            >
+              <span>Basic ₹79 / Complete Bundle ₹149</span>
+              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </a>
+          </div>
+
+          <p className="text-xs sm:text-sm font-semibold text-slate-500 pt-1">
+            A4 print-friendly black &amp; white PDF • Payment abhi live nahi hai (Jald Aa Raha Hai)
+          </p>
+        </header>
+
+        {/* 2. Problem Section */}
+        <section className="space-y-5">
+          <div className="text-center max-w-2xl mx-auto space-y-2">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Taiyari ke dauran yeh 3 dikkatein roz aati hain
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600">
+              Mehnat poori hoti hai, bas sahi naksha aur tracking na hone se progress ruk jaati hai.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {PROBLEM_ITEMS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <article key={item.title} className="ow-card p-6 space-y-3">
+                  <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-[#C2410C]">
+                    <Icon className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <h3 className="text-lg font-extrabold text-slate-900">{item.title}</h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 3. Kya Milega Section */}
+        <section className="space-y-5">
+          <div className="max-w-2xl space-y-2">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Is Exam Planner mein kya milega
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600">
+              Seedha aur kaam ka printable system — koi faltu filler pages nahi.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            {INCLUDED_ITEMS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <article key={item.title} className="ow-card p-5 flex flex-col justify-between gap-3">
+                  <div className="space-y-2.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="w-9 h-9 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-[#1E1B4B] shrink-0">
+                        <Icon className="w-4.5 h-4.5" aria-hidden="true" />
+                      </div>
+                      <span className="text-[11px] font-bold text-[#1E1B4B] bg-indigo-50 border border-indigo-100 px-2.5 py-0.5 rounded-md whitespace-nowrap">
+                        {item.tier}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-extrabold text-slate-900 leading-snug">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                      {item.desc}
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 4. Pricing Section */}
+        <section id="pricing" ref={pricingSectionRef} className="space-y-6 scroll-mt-24">
+          <div className="text-center max-w-2xl mx-auto space-y-2">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Simple aur seedhi pricing
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600">
+              Ek baar PDF download, jitni baar chahein A4 print nikalein.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+            {/* Basic Plan */}
+            <article className="ow-card p-6 sm:p-7 flex flex-col justify-between gap-6">
+              <div className="space-y-5">
+                <div className="space-y-1.5">
+                  <h3 className="text-xl font-extrabold text-slate-900">Basic</h3>
+                  <p className="text-xs sm:text-sm font-semibold text-slate-500">
+                    Planner PDF • 47 Pages
+                  </p>
+                  <div className="pt-2 flex items-baseline gap-1.5 tabular-nums">
+                    <span className="text-4xl font-extrabold text-slate-900">₹79</span>
+                    <span className="text-xs font-semibold text-slate-500">one-time PDF</span>
+                  </div>
+                </div>
+
+                <ul className="space-y-2.5 text-sm text-slate-700 border-t border-slate-100 pt-4">
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#1E1B4B] shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>30 din study plan</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#1E1B4B] shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>Revision tracker (1-7-30 din)</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#1E1B4B] shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>Chapter tick-list</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#1E1B4B] shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>20 mock record pages</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#1E1B4B] shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>Galti diary</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#1E1B4B] shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>Last-7-day revision plan</span>
+                  </li>
+                </ul>
+              </div>
+
+              <button
+                type="button"
+                disabled
+                aria-disabled="true"
+                className="w-full min-h-[46px] px-5 py-3 bg-slate-200 text-slate-600 border border-slate-300 text-sm font-bold rounded-xl inline-flex items-center justify-center gap-2 cursor-not-allowed"
+              >
+                <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Jald Aa Raha Hai</span>
+              </button>
+            </article>
+
+            {/* Complete Bundle Plan */}
+            <article className="ow-card p-6 sm:p-7 border-2 border-[#1E1B4B] bg-white flex flex-col justify-between gap-6 relative">
+              <div className="space-y-5">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h3 className="text-xl font-extrabold text-slate-900">Complete Bundle</h3>
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md bg-[#1E1B4B] text-white">
+                      Zyada Faydemand
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm font-semibold text-slate-500">
+                    Planner 97 Pages + CDP Sheet 30 Pages (alag PDF)
+                  </p>
+                  <div className="pt-2 flex items-baseline gap-1.5 tabular-nums">
+                    <span className="text-4xl font-extrabold text-slate-900">₹149</span>
+                    <span className="text-xs font-semibold text-slate-500">one-time bundle (2 PDF)</span>
+                  </div>
+                </div>
+
+                <ul className="space-y-2.5 text-sm text-slate-700 border-t border-slate-100 pt-4">
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#C2410C] shrink-0 mt-0.5" aria-hidden="true" />
+                    <span><strong>Basic ki sabhi cheezein shamil</strong> (30 din plan, revision tracker, galti diary)</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#C2410C] shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>60 aur 90 din study plans</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#C2410C] shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>PYQ tracker</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#C2410C] shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>40 mock record pages</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#C2410C] shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>Last-15-day revision plan + Exam-day checklist</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#C2410C] shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>CDP One-Liner Sheet PDF (100 one-liners + glossary + 50 practice MCQ)</span>
+                  </li>
+                </ul>
+              </div>
+
+              <button
+                type="button"
+                disabled
+                aria-disabled="true"
+                className="w-full min-h-[46px] px-5 py-3 bg-slate-200 text-slate-600 border border-slate-300 text-sm font-bold rounded-xl inline-flex items-center justify-center gap-2 cursor-not-allowed"
+              >
+                <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Jald Aa Raha Hai</span>
+              </button>
+            </article>
+          </div>
+
+          <p className="text-center text-xs sm:text-sm text-slate-600 max-w-xl mx-auto">
+            Abhi payment system live nahi hai, isliye dono buy buttons disabled hain. Checkout jald shuru hoga — tab tak sample section dekhein ya free practice tools ka upyog karein.
+          </p>
+        </section>
+
+        {/* 5. Planner Preview Section */}
+        <section className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="space-y-1.5">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                Planner Preview (Sample Pages)
+              </h2>
+              <p className="text-sm text-slate-600">
+                Asli A4 printable sample pages ka jhalak — print karne se pehle layout dekhein.
+              </p>
+            </div>
+            <div>{renderSampleButton(false)}</div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {PREVIEW_PAGES.map((page) => {
+              const isMissing = Boolean(failedPreviews[page.id]);
+              return (
+                <figure key={page.id} className="ow-card overflow-hidden flex flex-col">
+                  <div className="bg-slate-100 border-b border-slate-200 p-3 flex items-center justify-center">
+                    <div className="w-full max-w-[260px] aspect-[600/848] bg-white rounded-lg border border-slate-200 overflow-hidden flex items-center justify-center">
+                      {!isMissing ? (
+                        <img
+                          src={page.src}
+                          alt={page.alt}
+                          width={600}
+                          height={848}
+                          loading="lazy"
+                          onError={() => handlePreviewError(page.id)}
+                          className="w-full h-full object-contain"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center gap-2 p-4 text-center border-2 border-dashed border-slate-300 bg-slate-50 rounded-lg">
+                          <FileText className="w-8 h-8 text-slate-400" aria-hidden="true" />
+                          <span className="text-xs font-bold text-slate-600">
+                            Sample Preview Jald
+                          </span>
+                          <span className="text-[11px] text-slate-500">
+                            Real A4 page image upload hone par yahan dikhegi
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <figcaption className="p-4 space-y-1">
+                    <div className="text-sm font-extrabold text-slate-900">{page.title}</div>
+                    <p className="text-xs text-slate-600 leading-relaxed">{page.caption}</p>
+                  </figcaption>
+                </figure>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 6. Kaise Kaam Karta Hai (3 Steps) */}
+        <section className="ow-card p-6 sm:p-8 space-y-6">
+          <div className="text-center max-w-xl mx-auto space-y-1.5">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Kaise kaam karta hai — 3 simple steps
+            </h2>
+            <p className="text-sm text-slate-600">
+              Koi app seekhne ki zaroorat nahi. Seedha print aur roz ka simple system.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {HOW_IT_WORKS_STEPS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.step}
+                  className="p-5 rounded-xl bg-[#F8FAFC] border border-slate-200/90 space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[#1E1B4B]">
+                      <Icon className="w-5 h-5" aria-hidden="true" />
+                    </div>
+                    <span className="text-xs font-extrabold tracking-widest text-[#C2410C] tabular-nums">
+                      STEP {item.step}
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-extrabold text-slate-900">{item.title}</h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 7. FAQ Section (matches seoConfig.ts verbatim) */}
+        <section className="space-y-4">
+          <div className="flex items-center gap-2">
+            <HelpCircle className="w-5 h-5 text-[#1E1B4B]" aria-hidden="true" />
+            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+              Aksar Puche Jaane Wale Sawal (FAQ)
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {EXAM_PLANNER_FAQS.map((faq) => (
+              <div key={faq.question} className="ow-card p-5 space-y-2">
+                <h3 className="font-bold text-slate-900 text-sm sm:text-base">{faq.question}</h3>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{faq.answer}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* 8. Honest Note */}
+        <section className="ow-card bg-indigo-50/70 border-indigo-200 p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-white border border-indigo-200 flex items-center justify-center text-[#1E1B4B] shrink-0">
+            <ShieldCheck className="w-6 h-6" aria-hidden="true" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#1E1B4B]">
+              Zaroori aur Imaandar Baat
+            </h2>
+            <p className="text-base sm:text-lg font-bold text-slate-900 leading-relaxed">
+              Ye planner padhai ko vyavasthit karne ka sadhan hai, safalta ki guarantee nahi. Mehnat aapki, naksha hamara.
+            </p>
+          </div>
+        </section>
+
+        {/* 9. Internal Links to Free Practice Tools */}
+        <section className="space-y-4">
+          <div className="space-y-1">
+            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+              Saath mein free online practice karein
+            </h2>
+            <p className="text-sm text-slate-600">
+              Planner ke saath OMRWallah ke free OMR, CBT aur PYQ tools se regular mock practice karein.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {INTERNAL_PRACTICE_LINKS.map((link) => {
+              const Icon = link.icon;
+              return (
+                <a
+                  key={link.route}
+                  href={link.href}
+                  onClick={(e) => handleInternalLink(e, link.route)}
+                  className="ow-card p-5 flex flex-col justify-between gap-3 hover:border-indigo-300 transition-colors group"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="w-9 h-9 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-[#1E1B4B]">
+                        <Icon className="w-4.5 h-4.5" aria-hidden="true" />
+                      </div>
+                      <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                        {link.tag}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-extrabold text-slate-900 group-hover:text-[#1E1B4B] transition-colors">
+                      {link.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{link.desc}</p>
+                  </div>
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#C2410C]">
+                    <span>Abhi Practice Karein</span>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+};

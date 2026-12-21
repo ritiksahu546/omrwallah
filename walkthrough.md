@@ -43,3 +43,16 @@ OMRWallah V27 hardens authentication, authorization, account deletion, competiti
   - Empty answer key submission: responses preserved (`attempted=5, unattempted=45, unkeyedAttempted=5, evaluationPending=true`) (**PASS**).
   - Cross-tab lock (`acquireAttemptSubmitLock` / `releaseAttemptSubmitLock`): Tab 2 blocked while Tab 1 holds lock, and all tabs blocked once attempt ID is recorded as completed (**PASS**).
   - GA4 PII stripping & deduplication: emails (`student@example.com`) and phone numbers (`+91 98765-43210`) stripped before `gtag`, `attempt_id` withheld from GA4 payloads, duplicate `practice_completed` and `result_viewed` calls suppressed (**PASS**).
+
+### 3. December 2026 Full-Platform Audit & Hardening
+- **Logo URL Validation & Print Iframe Sandboxing (`src/utils/pdfGenerator.ts`)**:
+  - **Issues Resolved (2)**:
+    1. `resolveLogoDataUrl` now restricts remote logo fetches strictly to `https:`, `http:`, `blob:`, or safe relative `/` paths, verifies `blob.type.startsWith('image/')`, and caps downloaded image blobs at 5 MB before converting to a data URL.
+    2. `printOMRSheet` now strips any `<script>` nodes from the cloned printable subtree, sanitizes `elementId` (`[^a-zA-Z0-9_-]`) before inserting into the print stylesheet selector, and sets `sandbox="allow-modals allow-same-origin"` on the temporary print iframe.
+  - **Test Scenario**: Passing a non-image URL or non-HTTP scheme (e.g., `javascript:` / oversized non-image blob) to `resolveLogoDataUrl`, or passing an `elementId` containing CSS/HTML breakout characters (`x}#a{color:red}`) to `printOMRSheet`.
+  - **Step-by-Step Outcome**: Non-allowed schemes return `null` before `fetch()` executes; non-image/oversized blobs return `null` before `FileReader`; sanitized `elementId` prevents style breakout, `<script>` tags are removed from the clone, and the iframe sandbox blocks script execution. **Fix Verified**.
+- **Dependency & Automated Verification**:
+  - `npm audit --omit=dev --json`: **0 vulnerabilities** across 682 dependencies.
+  - `npm run test:security:api` (`scripts/verifyV271Security.ts`): **23/23 PASSED**.
+  - Note: Production `firestore.rules` and `storage.rules` were **NOT** deployed — owner approval is required before any live deployment.
+

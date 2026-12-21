@@ -284,7 +284,7 @@ export function setCachedAuditLogs(logs: AuditLogEntry[]): void {
 
 const CMS_PUBLIC_SYNC_TS_KEY = 'omrwallah_cms_public_last_sync_v1';
 const CMS_QUESTIONS_SYNC_TS_KEY = 'omrwallah_cms_questions_last_sync_v1';
-const CMS_PUBLIC_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes safe client cache TTL for public published CMS metadata
+const CMS_PUBLIC_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours safe client cache TTL for public published CMS metadata (Spark Free Plan optimization)
 let inFlightPublicFetch: Promise<void> | null = null;
 let inFlightQuestionsFetch: Promise<void> | null = null;
 
