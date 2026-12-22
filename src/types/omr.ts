@@ -175,6 +175,7 @@ export interface SectionPerformance {
   startQ?: number;
   endQ?: number;
   totalQuestions: number;
+  attempted?: number;
   correct: number;
   wrong: number;
   unattempted: number;

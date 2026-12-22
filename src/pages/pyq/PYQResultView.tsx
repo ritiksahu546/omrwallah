@@ -163,7 +163,7 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
                 )}
                 {isMissingKey ? (
                   <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 normal-case">
-                    Response Summary (No Answer Key)
+                    Response Summary (Not Evaluated — answer key nahi di gayi)
                   </span>
                 ) : isPartialKey ? (
                   <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 normal-case">
@@ -281,7 +281,7 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
               <div className="mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-2.5">
                 <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                 <div>
-                  <strong className="text-amber-950">No Answer Key Provided — Score Not Calculated: </strong>
+                  <strong className="text-amber-950">Not Evaluated — answer key nahi di gayi: </strong>
                   You practiced in timed bubbling mode without an answer key. Review your recorded bubble responses and time summary below, or restart with an optional answer key to calculate positive/negative marks.
                 </div>
               </div>
@@ -451,23 +451,26 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {result.sectionPerformance.map((sec, idx) => (
-                    <tr key={`${sec.sectionName}-${idx}`}>
-                      <td className="py-2.5 px-4 font-medium text-slate-900">{sec.sectionName}</td>
-                      <td className="py-2.5 px-2 text-center font-semibold text-[#15803D] tabular-nums">
-                        {sec.correct}
-                      </td>
-                      <td className="py-2.5 px-2 text-center font-semibold text-rose-700 tabular-nums">
-                        {sec.incorrect}
-                      </td>
-                      <td className="py-2.5 px-2 text-right font-bold text-slate-900 tabular-nums">
-                        {sec.score}/{sec.maxScore}
-                      </td>
-                      <td className="py-2.5 px-4 text-right text-slate-700 tabular-nums">
-                        {sec.accuracy.toFixed(0)}%
-                      </td>
-                    </tr>
-                  ))}
+                  {result.sectionPerformance.map((sec, idx) => {
+                    const isSecUnkeyed = sec.maxScore === 0 || sec.notEvaluated === sec.totalQuestions;
+                    return (
+                      <tr key={`${sec.sectionName}-${idx}`}>
+                        <td className="py-2.5 px-4 font-medium text-slate-900">{sec.sectionName}</td>
+                        <td className="py-2.5 px-2 text-center font-semibold text-[#15803D] tabular-nums">
+                          {isSecUnkeyed ? '—' : sec.correct}
+                        </td>
+                        <td className="py-2.5 px-2 text-center font-semibold text-rose-700 tabular-nums">
+                          {isSecUnkeyed ? '—' : sec.incorrect}
+                        </td>
+                        <td className="py-2.5 px-2 text-right font-bold text-slate-900 tabular-nums">
+                          {isSecUnkeyed ? 'Not Eval' : `${sec.score}/${sec.maxScore}`}
+                        </td>
+                        <td className="py-2.5 px-4 text-right text-slate-700 tabular-nums">
+                          {isSecUnkeyed ? '—' : `${sec.accuracy.toFixed(0)}%`}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -490,23 +493,26 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {result.subjectPerformance.map((sub) => (
-                    <tr key={sub.subject}>
-                      <td className="py-2.5 px-4 font-medium text-slate-900">{sub.subject}</td>
-                      <td className="py-2.5 px-2 text-center text-slate-700 tabular-nums">
-                        {sub.attempted}/{sub.totalQuestions}
-                      </td>
-                      <td className="py-2.5 px-2 text-center font-semibold text-[#15803D] tabular-nums">
-                        {sub.correct}
-                      </td>
-                      <td className="py-2.5 px-2 text-right font-bold text-slate-900 tabular-nums">
-                        {sub.score}/{sub.maxScore}
-                      </td>
-                      <td className="py-2.5 px-4 text-right text-slate-700 tabular-nums">
-                        {sub.accuracy.toFixed(0)}%
-                      </td>
-                    </tr>
-                  ))}
+                  {result.subjectPerformance.map((sub) => {
+                    const isSubUnkeyed = sub.maxScore === 0 || sub.notEvaluated === sub.totalQuestions;
+                    return (
+                      <tr key={sub.subject}>
+                        <td className="py-2.5 px-4 font-medium text-slate-900">{sub.subject}</td>
+                        <td className="py-2.5 px-2 text-center text-slate-700 tabular-nums">
+                          {sub.attempted}/{sub.totalQuestions}
+                        </td>
+                        <td className="py-2.5 px-2 text-center font-semibold text-[#15803D] tabular-nums">
+                          {isSubUnkeyed ? '—' : sub.correct}
+                        </td>
+                        <td className="py-2.5 px-2 text-right font-bold text-slate-900 tabular-nums">
+                          {isSubUnkeyed ? 'Not Eval' : `${sub.score}/${sub.maxScore}`}
+                        </td>
+                        <td className="py-2.5 px-4 text-right text-slate-700 tabular-nums">
+                          {isSubUnkeyed ? '—' : `${sub.accuracy.toFixed(0)}%`}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

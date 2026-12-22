@@ -459,12 +459,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 <CheckCircle2 className="w-4 h-4 text-[#15803D]" />
               </div>
               <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-2">
-                {analytics.totalTests > 0 ? `${analytics.overallAccuracy}%` : '—'}
+                {analytics.scoredTestsCount > 0 ? `${analytics.overallAccuracy}%` : '—'}
               </div>
               <div className="text-[11px] text-slate-500 mt-1">
-                {analytics.totalTests > 0
+                {analytics.scoredTestsCount > 0
                   ? 'Correct out of evaluated answers'
-                  : 'Complete a test to measure accuracy'}
+                  : 'Complete an evaluated test to measure accuracy'}
               </div>
             </div>
 
@@ -474,10 +474,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 <Award className="w-4 h-4 text-[#C2410C]" />
               </div>
               <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-2">
-                {analytics.totalTests > 0 ? `${analytics.averageScorePct}%` : '—'}
+                {analytics.scoredTestsCount > 0 ? `${analytics.averageScorePct}%` : '—'}
               </div>
               <div className="text-[11px] text-slate-500 mt-1 tabular-nums">
-                {analytics.totalTests > 0
+                {analytics.scoredTestsCount > 0
                   ? `Best: ${analytics.bestScorePct}% • Latest: ${analytics.latestScorePct}%`
                   : 'No scores recorded yet'}
               </div>
@@ -775,7 +775,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                         <td className="py-3.5 px-3 font-bold text-slate-900 tabular-nums whitespace-nowrap">
                           {att.answerKeyStatus === 'missing' ? (
                             <span className="inline-block px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold">
-                              Not Evaluated (No Key)
+                              Not Evaluated — answer key nahi di gayi
                             </span>
                           ) : (
                             <div>

@@ -367,7 +367,7 @@ export async function downloadUnifiedResultPdf(
   const keyMeta = resolveAnswerKeyStatus(result);
   const scoreSummary =
     keyMeta.status === 'missing'
-      ? 'Not Evaluated (No Key)'
+      ? 'Not Evaluated — answer key nahi di gayi'
       : keyMeta.status === 'partial'
       ? `${result.finalScore}/${result.maximumMarks} (${Math.round(result.percentage)}%) • Partial ${keyMeta.evaluatedCount}/${result.totalQuestions}`
       : `${result.finalScore}/${result.maximumMarks} (${Math.round(result.percentage)}%)`;
@@ -455,7 +455,7 @@ export async function generateStandardOMRResultPdf(result: import('../types/omr'
   doc.setFontSize(13);
   doc.text(
     isMissingKey
-      ? 'Score: Not Evaluated (No Answer Key)'
+      ? 'Score: Not Evaluated — answer key nahi di gayi'
       : isPartialKey
       ? `Net Score: ${result.score} / ${maxScore} (${percentage}%) — Partial Key`
       : `Net Score: ${result.score} / ${maxScore} (${percentage}%)`,
@@ -473,7 +473,7 @@ export async function generateStandardOMRResultPdf(result: import('../types/omr'
       60
     );
     doc.text(
-      'No answer key was provided. Only recorded bubble responses and time are shown below.',
+      'Not Evaluated — answer key nahi di gayi. Only recorded bubble responses and time are shown below.',
       20,
       66
     );
@@ -507,11 +507,25 @@ export async function generateStandardOMRResultPdf(result: import('../types/omr'
         doc.addPage();
         yPos = 18;
       }
-      doc.text(
-        `- ${sec.sectionName}: ${sec.score}/${sec.maxScore} Marks (Correct: ${sec.correct}, Wrong: ${sec.wrong}, Skipped: ${sec.unattempted}, Accuracy: ${sec.accuracy}%)`,
-        18,
-        yPos
-      );
+      if (isMissingKey || sec.maxScore === 0) {
+        const secAnswered =
+          typeof sec.attempted === 'number'
+            ? sec.attempted
+            : Math.max(0, sec.totalQuestions - (sec.unattempted ?? 0));
+        doc.text(
+          `- ${sec.sectionName}: Not Evaluated — answer key nahi di gayi (Total: ${sec.totalQuestions} Qs, Answered: ${secAnswered})`,
+          18,
+          yPos
+        );
+      } else {
+        const notEvalStr =
+          sec.notEvaluated && sec.notEvaluated > 0 ? `, Not Evaluated: ${sec.notEvaluated}` : '';
+        doc.text(
+          `- ${sec.sectionName}: ${sec.score}/${sec.maxScore} Marks (Correct: ${sec.correct}, Wrong: ${sec.wrong}, Accuracy: ${sec.accuracy}%${notEvalStr})`,
+          18,
+          yPos
+        );
+      }
       yPos += 5.5;
     }
     yPos += 4;
@@ -602,7 +616,7 @@ export async function downloadStandardOMRResultPdf(
       : 0;
   const scoreSummary =
     keyMeta.status === 'missing'
-      ? 'Not Evaluated (No Key)'
+      ? 'Not Evaluated — answer key nahi di gayi'
       : keyMeta.status === 'partial'
       ? `${result.score}/${maxScore} (${pct}%) • Partial ${keyMeta.evaluatedCount}/${result.totalQuestions}`
       : `${result.score}/${maxScore} (${pct}%)`;

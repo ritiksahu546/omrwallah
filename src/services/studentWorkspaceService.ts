@@ -119,6 +119,7 @@ export interface RecentActivityItem {
 export interface StudentDashboardAnalytics {
   attempts: UnifiedDashboardAttempt[];
   totalTests: number;
+  scoredTestsCount: number;
   totalQuestionsAttempted: number;
   overallAccuracy: number;
   averageScorePct: number;
@@ -677,118 +678,118 @@ export function buildStudentDashboardAnalytics(
     totalQuestionsAttempted += att.attempted;
     totalPracticeSeconds += att.timeTakenSeconds;
 
-    // Exclude no-answer-key (missing) attempts from accuracy, avg score, and best score math
+    // Exclude no-answer-key (missing) attempts from accuracy, avg score, best score, and subject/section aggregations
     if (att.answerKeyStatus !== 'missing') {
       scoredTestsCount++;
       totalCorrect += att.correct;
       totalEvaluated += att.correct + att.wrong;
       sumPercentage += att.percentage;
       if (att.percentage > bestScorePct) bestScorePct = att.percentage;
-    }
 
-    // Aggregate real subject-wise performance
-    if (att.unifiedResult?.subjectPerformance && att.unifiedResult.subjectPerformance.length > 0) {
-      for (const sub of att.unifiedResult.subjectPerformance) {
-        const key = sub.subject.trim();
-        if (!key) continue;
-        const curr = subjectMap.get(key) || {
-          attemptsCount: 0,
-          totalScore: 0,
-          totalMaxScore: 0,
-          correct: 0,
-          evaluated: 0,
-          fallbackAccSum: 0,
-          fallbackAccCount: 0,
-        };
-        curr.attemptsCount += 1;
-        curr.totalScore += sub.score;
-        curr.totalMaxScore += sub.maxScore;
-        curr.correct += sub.correct;
-        curr.evaluated += sub.correct + sub.incorrect;
-        subjectMap.set(key, curr);
+      // Aggregate real subject-wise performance
+      if (att.unifiedResult?.subjectPerformance && att.unifiedResult.subjectPerformance.length > 0) {
+        for (const sub of att.unifiedResult.subjectPerformance) {
+          const key = sub.subject.trim();
+          if (!key) continue;
+          const curr = subjectMap.get(key) || {
+            attemptsCount: 0,
+            totalScore: 0,
+            totalMaxScore: 0,
+            correct: 0,
+            evaluated: 0,
+            fallbackAccSum: 0,
+            fallbackAccCount: 0,
+          };
+          curr.attemptsCount += 1;
+          curr.totalScore += sub.score;
+          curr.totalMaxScore += sub.maxScore;
+          curr.correct += sub.correct;
+          curr.evaluated += sub.correct + sub.incorrect;
+          subjectMap.set(key, curr);
+        }
+      } else if (att.testResult?.subjectWise && att.testResult.subjectWise.length > 0) {
+        for (const sub of att.testResult.subjectWise) {
+          const key = sub.subject.trim();
+          if (!key) continue;
+          const curr = subjectMap.get(key) || {
+            attemptsCount: 0,
+            totalScore: 0,
+            totalMaxScore: 0,
+            correct: 0,
+            evaluated: 0,
+            fallbackAccSum: 0,
+            fallbackAccCount: 0,
+          };
+          curr.attemptsCount += 1;
+          curr.totalScore += sub.score;
+          curr.totalMaxScore += sub.total;
+          curr.fallbackAccSum += sub.percentage;
+          curr.fallbackAccCount += 1;
+          subjectMap.set(key, curr);
+        }
+      } else if (
+        att.testResult?.sectionPerformance &&
+        att.testResult.sectionPerformance.length > 0
+      ) {
+        for (const sec of att.testResult.sectionPerformance) {
+          const key = sec.sectionName.trim();
+          if (!key) continue;
+          const curr = subjectMap.get(key) || {
+            attemptsCount: 0,
+            totalScore: 0,
+            totalMaxScore: 0,
+            correct: 0,
+            evaluated: 0,
+            fallbackAccSum: 0,
+            fallbackAccCount: 0,
+          };
+          curr.attemptsCount += 1;
+          curr.totalScore += sec.score;
+          curr.totalMaxScore += sec.maxScore;
+          curr.correct += sec.correct;
+          curr.evaluated += sec.correct + sec.wrong;
+          subjectMap.set(key, curr);
+        }
       }
-    } else if (att.testResult?.subjectWise && att.testResult.subjectWise.length > 0) {
-      for (const sub of att.testResult.subjectWise) {
-        const key = sub.subject.trim();
-        if (!key) continue;
-        const curr = subjectMap.get(key) || {
-          attemptsCount: 0,
-          totalScore: 0,
-          totalMaxScore: 0,
-          correct: 0,
-          evaluated: 0,
-          fallbackAccSum: 0,
-          fallbackAccCount: 0,
-        };
-        curr.attemptsCount += 1;
-        curr.totalScore += sub.score;
-        curr.totalMaxScore += sub.total;
-        curr.fallbackAccSum += sub.percentage;
-        curr.fallbackAccCount += 1;
-        subjectMap.set(key, curr);
-      }
-    } else if (
-      att.testResult?.sectionPerformance &&
-      att.testResult.sectionPerformance.length > 0
-    ) {
-      for (const sec of att.testResult.sectionPerformance) {
+
+      // Aggregate real section-wise performance
+      const secRows = att.unifiedResult?.sectionPerformance
+        ? att.unifiedResult.sectionPerformance.map((s) => ({
+            sectionName: s.sectionName,
+            totalQuestions: s.totalQuestions,
+            correct: s.correct,
+            wrong: s.incorrect,
+            score: s.score,
+            maxScore: s.maxScore,
+          }))
+        : (att.testResult?.sectionPerformance || []).map((s) => ({
+            sectionName: s.sectionName,
+            totalQuestions: s.totalQuestions,
+            correct: s.correct,
+            wrong: s.wrong,
+            score: s.score,
+            maxScore: s.maxScore,
+          }));
+
+      for (const sec of secRows) {
         const key = sec.sectionName.trim();
         if (!key) continue;
-        const curr = subjectMap.get(key) || {
+        const curr = sectionMap.get(key) || {
           attemptsCount: 0,
-          totalScore: 0,
-          totalMaxScore: 0,
+          totalQuestions: 0,
           correct: 0,
-          evaluated: 0,
-          fallbackAccSum: 0,
-          fallbackAccCount: 0,
+          wrong: 0,
+          score: 0,
+          maxScore: 0,
         };
         curr.attemptsCount += 1;
-        curr.totalScore += sec.score;
-        curr.totalMaxScore += sec.maxScore;
+        curr.totalQuestions += sec.totalQuestions;
         curr.correct += sec.correct;
-        curr.evaluated += sec.correct + sec.wrong;
-        subjectMap.set(key, curr);
+        curr.wrong += sec.wrong;
+        curr.score += sec.score;
+        curr.maxScore += sec.maxScore;
+        sectionMap.set(key, curr);
       }
-    }
-
-    // Aggregate real section-wise performance
-    const secRows = att.unifiedResult?.sectionPerformance
-      ? att.unifiedResult.sectionPerformance.map((s) => ({
-          sectionName: s.sectionName,
-          totalQuestions: s.totalQuestions,
-          correct: s.correct,
-          wrong: s.incorrect,
-          score: s.score,
-          maxScore: s.maxScore,
-        }))
-      : (att.testResult?.sectionPerformance || []).map((s) => ({
-          sectionName: s.sectionName,
-          totalQuestions: s.totalQuestions,
-          correct: s.correct,
-          wrong: s.wrong,
-          score: s.score,
-          maxScore: s.maxScore,
-        }));
-
-    for (const sec of secRows) {
-      const key = sec.sectionName.trim();
-      if (!key) continue;
-      const curr = sectionMap.get(key) || {
-        attemptsCount: 0,
-        totalQuestions: 0,
-        correct: 0,
-        wrong: 0,
-        score: 0,
-        maxScore: 0,
-      };
-      curr.attemptsCount += 1;
-      curr.totalQuestions += sec.totalQuestions;
-      curr.correct += sec.correct;
-      curr.wrong += sec.wrong;
-      curr.score += sec.score;
-      curr.maxScore += sec.maxScore;
-      sectionMap.set(key, curr);
     }
   }
 
@@ -870,6 +871,7 @@ export function buildStudentDashboardAnalytics(
   return {
     attempts,
     totalTests,
+    scoredTestsCount,
     totalQuestionsAttempted,
     overallAccuracy,
     averageScorePct,
@@ -899,7 +901,7 @@ export function buildRecentActivity(
     const badge = (att.modeLabel || att.mode).toUpperCase();
     const subtitle =
       att.answerKeyStatus === 'missing'
-        ? `${badge} • Not Evaluated (No Key) • ${att.attempted}/${att.totalQuestions} answered`
+        ? `${badge} • Not Evaluated — answer key nahi di gayi • ${att.attempted}/${att.totalQuestions} answered`
         : att.answerKeyStatus === 'partial'
         ? `${badge} • ${att.score}/${att.maxScore} (${Math.round(att.percentage)}%) • Partial ${att.evaluatedQuestionsCount}/${att.totalQuestions} • ${Math.round(att.accuracy)}% accuracy`
         : `${badge} • ${att.score}/${att.maxScore} (${Math.round(att.percentage)}%) • ${Math.round(att.accuracy)}% accuracy`;

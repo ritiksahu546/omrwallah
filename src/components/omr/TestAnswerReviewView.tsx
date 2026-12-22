@@ -536,7 +536,7 @@ export const TestAnswerReviewView: React.FC<TestAnswerReviewViewProps> = ({
                               : 'मूल्यांकित नहीं (Not Evaluated)'
                             : q.studentAnswer
                             ? 'Answered • Not Evaluated'
-                            : 'Not Evaluated (No Key)'}
+                            : 'Not Evaluated — answer key nahi di gayi'}
                         </span>
                       </span>
                     ) : (

@@ -41,7 +41,7 @@ export const MyTestsPage: React.FC<MyTestsPageProps> = ({
     const total = testResults.length;
     const scored = testResults.filter((t) => resolveAnswerKeyStatus(t).status !== 'missing');
     if (scored.length === 0) {
-      return { total, avgAccuracy: 0, bestPct: 0 };
+      return { total, avgAccuracy: null, bestPct: null };
     }
     const avgAccuracy = Math.round(
       scored.reduce((acc, t) => acc + (t.accuracy || 0), 0) / scored.length
@@ -98,7 +98,7 @@ export const MyTestsPage: React.FC<MyTestsPageProps> = ({
           <div>
             <div className="text-xs text-slate-500 font-semibold">Average Accuracy</div>
             <div className="text-2xl font-extrabold text-[#15803D] ow-tabular mt-0.5">
-              {stats.avgAccuracy}%
+              {stats.avgAccuracy !== null ? `${stats.avgAccuracy}%` : '—'}
             </div>
           </div>
           <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#15803D] flex items-center justify-center">
@@ -110,7 +110,7 @@ export const MyTestsPage: React.FC<MyTestsPageProps> = ({
           <div>
             <div className="text-xs text-slate-500 font-semibold">Highest Score %</div>
             <div className="text-2xl font-extrabold text-[#C2410C] ow-tabular mt-0.5">
-              {stats.bestPct}%
+              {stats.bestPct !== null ? `${stats.bestPct}%` : '—'}
             </div>
           </div>
           <div className="w-10 h-10 rounded-xl bg-orange-50 text-[#C2410C] flex items-center justify-center">
@@ -186,7 +186,7 @@ export const MyTestsPage: React.FC<MyTestsPageProps> = ({
                       <td className="px-5 py-4">
                         {isMissing ? (
                           <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
-                            Not Evaluated (No Key)
+                            Not Evaluated — answer key nahi di gayi
                           </span>
                         ) : (
                           <div className="space-y-1">

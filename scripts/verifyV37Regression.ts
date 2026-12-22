@@ -360,7 +360,7 @@ test('P1 OMR Practice: complete answer key preserves full maxScore=20', () => {
   assert.equal(out.evaluationPending, false);
 });
 
-test('P1 Dashboard Recent Activity: missing-key attempt does not show 0% accuracy or 0/0 (0%)', () => {
+test('P1 Dashboard Recent Activity: missing-key attempt shows "Not Evaluated — answer key nahi di gayi" and no 0% or 0/0', () => {
   const feed = buildRecentActivity(
     [
       {
@@ -394,9 +394,67 @@ test('P1 Dashboard Recent Activity: missing-key attempt does not show 0% accurac
   );
 
   assert.equal(feed.length, 1);
-  assert.match(feed[0].subtitle, /Not Evaluated/i);
+  assert.equal(
+    feed[0].subtitle,
+    'OMR • Not Evaluated — answer key nahi di gayi • 3/5 answered'
+  );
   assert.doesNotMatch(feed[0].subtitle, /0% accuracy/i);
-  assert.doesNotMatch(feed[0].subtitle, /0\/0 \(0%\)/i);
+  assert.doesNotMatch(feed[0].subtitle, /0\/0/);
+  assert.doesNotMatch(feed[0].subtitle, /0%/);
+});
+
+test('P1 Partial Key: 3 correct out of 12 evaluable gives exactly 25% score/accuracy and unkeyed stay Not Evaluated', () => {
+  // 15 total questions: 12 with answer key, 3 without answer key
+  // Student answers 14 questions:
+  // Keyed (1..12): Q1, Q2, Q3 correct (3), Q4..Q12 wrong (9). Score = 3 * 1 = 3 out of 12. Acc = 3/12 = 25%.
+  // Unkeyed (13..15): Q13, Q14 answered (Not Evaluated), Q15 blank (unattempted unkeyed = Not Evaluated).
+  const answerKey: Record<number, string> = {};
+  const studentAnswers: Record<number, string> = {};
+  for (let i = 1; i <= 12; i++) {
+    answerKey[i] = 'A';
+    studentAnswers[i] = i <= 3 ? 'A' : 'B'; // 3 correct, 9 incorrect
+  }
+  studentAnswers[13] = 'C';
+  studentAnswers[14] = 'D';
+  // Q15 is blank
+
+  const out = evaluatePracticeAttempt({
+    totalQuestions: 15,
+    markingCorrect: 1,
+    markingWrong: 0,
+    answers: studentAnswers,
+    answerKey,
+    sections: [
+      { name: 'Keyed Section', startQ: 1, endQ: 12 },
+      { name: 'Unkeyed Section', startQ: 13, endQ: 15 },
+    ],
+  });
+
+  assert.equal(out.answerKeyStatus, 'partial');
+  assert.equal(out.totalQuestions, 15);
+  assert.equal(out.attempted, 14);
+  assert.equal(out.evaluatedQuestionsCount, 12);
+  assert.equal(out.notEvaluated, 3);
+  assert.equal(out.correct, 3);
+  assert.equal(out.wrong, 9);
+  assert.equal(out.unattempted, 0); // No keyed questions were unattempted
+  assert.equal(out.score, 3);
+  assert.equal(out.maxScore, 12);
+  assert.equal(out.percentage, 25);
+  assert.equal(out.accuracy, 25); // 3 correct / 12 attempted keyed = 25%
+
+  // Check section performance
+  assert.equal(out.sectionPerformance?.[0].score, 3);
+  assert.equal(out.sectionPerformance?.[0].maxScore, 12);
+  assert.equal(out.sectionPerformance?.[0].accuracy, 25);
+  assert.equal(out.sectionPerformance?.[0].notEvaluated, 0);
+
+  // Unkeyed section has maxScore 0, notEvaluated 3, and NO fake 0%
+  assert.equal(out.sectionPerformance?.[1].score, 0);
+  assert.equal(out.sectionPerformance?.[1].maxScore, 0);
+  assert.equal(out.sectionPerformance?.[1].notEvaluated, 3);
+  assert.equal(out.sectionPerformance?.[1].correct, 0);
+  assert.equal(out.sectionPerformance?.[1].wrong, 0);
 });
 
 // ---------------------------------------------------------------------------
