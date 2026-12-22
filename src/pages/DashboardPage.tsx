@@ -773,13 +773,28 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                           </span>
                         </td>
                         <td className="py-3.5 px-3 font-bold text-slate-900 tabular-nums whitespace-nowrap">
-                          {att.score} / {att.maxScore}{' '}
-                          <span className="text-slate-500 font-semibold">
-                            ({Math.round(att.percentage)}%)
-                          </span>
+                          {att.answerKeyStatus === 'missing' ? (
+                            <span className="inline-block px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold">
+                              Not Evaluated (No Key)
+                            </span>
+                          ) : (
+                            <div>
+                              <div>
+                                {att.score} / {att.maxScore}{' '}
+                                <span className="text-slate-500 font-semibold">
+                                  ({Math.round(att.percentage)}%)
+                                </span>
+                              </div>
+                              {att.answerKeyStatus === 'partial' && (
+                                <div className="text-[10px] font-semibold text-amber-700 mt-0.5">
+                                  Partial: {att.evaluatedQuestionsCount}/{att.totalQuestions} Qs evaluated
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </td>
                         <td className="py-3.5 px-3 font-semibold text-slate-700 tabular-nums whitespace-nowrap">
-                          {Math.round(att.accuracy)}%
+                          {att.answerKeyStatus === 'missing' ? '—' : `${Math.round(att.accuracy)}%`}
                         </td>
                         <td className="py-3.5 px-3 text-xs text-slate-500 whitespace-nowrap tabular-nums">
                           {att.date}

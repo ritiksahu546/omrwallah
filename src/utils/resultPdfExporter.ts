@@ -1,5 +1,9 @@
 import { UnifiedAttemptResult } from '../types/pyq';
-import { describeDroppedPolicy, formatDurationSeconds } from './unifiedScoringEngine';
+import {
+  describeDroppedPolicy,
+  formatDurationSeconds,
+  resolveAnswerKeyStatus,
+} from './unifiedScoringEngine';
 
 /**
  * Generates a real A4 Result Scorecard PDF for any UnifiedAttemptResult
@@ -27,13 +31,30 @@ export async function generateUnifiedResultPdf(result: UnifiedAttemptResult): Pr
     }
   };
 
+  const keyMeta = resolveAnswerKeyStatus(result);
+  const isMissingKey = keyMeta.status === 'missing';
+  const isPartialKey = keyMeta.status === 'partial';
+  const hasAnswerKey = !isMissingKey;
+  const responseAnsweredCount = result.questionReviews.filter((r) =>
+    Boolean(r.studentAnswer && r.studentAnswer.trim())
+  ).length;
+  const responseBlankCount = Math.max(0, result.totalQuestions - responseAnsweredCount);
+
   // Header Banner
-  doc.setFillColor(22, 101, 52); // #166534
+  doc.setFillColor(4, 120, 87); // #047857
   doc.roundedRect(marginX, y, contentW, 24, 2, 2, 'F');
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
   doc.setTextColor(255, 255, 255);
-  doc.text('OMRWALLAH — PRACTICE RESULT SCORECARD', marginX + 5, y + 8.5);
+  doc.text(
+    isMissingKey
+      ? 'OMRWALLAH — OMR RESPONSE & TIME SUMMARY'
+      : isPartialKey
+      ? 'OMRWALLAH — PARTIAL KEY RESULT SCORECARD'
+      : 'OMRWALLAH — PRACTICE RESULT SCORECARD',
+    marginX + 5,
+    y + 8.5
+  );
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
@@ -68,12 +89,19 @@ export async function generateUnifiedResultPdf(result: UnifiedAttemptResult): Pr
 
   // Primary Summary KPIs (4 cards across)
   const kpiW = (contentW - 9) / 4;
-  const kpis = [
-    { label: 'FINAL SCORE', value: `${result.finalScore} / ${result.maximumMarks}` },
-    { label: 'PERCENTAGE', value: `${result.percentage.toFixed(2)}%` },
-    { label: 'ACCURACY', value: `${result.accuracy.toFixed(2)}%` },
-    { label: 'TIME TAKEN', value: formatDurationSeconds(result.timeTakenSeconds) },
-  ];
+  const kpis = hasAnswerKey
+    ? [
+        { label: 'FINAL SCORE', value: `${result.finalScore} / ${result.maximumMarks}` },
+        { label: 'PERCENTAGE', value: `${result.percentage.toFixed(2)}%` },
+        { label: 'ACCURACY', value: `${result.accuracy.toFixed(2)}%` },
+        { label: 'TIME TAKEN', value: formatDurationSeconds(result.timeTakenSeconds) },
+      ]
+    : [
+        { label: 'TOTAL QUESTIONS', value: String(result.totalQuestions) },
+        { label: 'ANSWERED', value: String(responseAnsweredCount) },
+        { label: 'BLANK', value: String(responseBlankCount) },
+        { label: 'TIME TAKEN', value: formatDurationSeconds(result.timeTakenSeconds) },
+      ];
 
   kpis.forEach((k, idx) => {
     const x = marginX + idx * (kpiW + 3);
@@ -93,83 +121,117 @@ export async function generateUnifiedResultPdf(result: UnifiedAttemptResult): Pr
   });
   y += 21.5;
 
-  // Attempt & Marking Breakdown Strip
-  doc.setFillColor(240, 253, 244);
-  doc.setDrawColor(187, 247, 208);
-  doc.roundedRect(marginX, y, contentW, 16, 1.5, 1.5, 'FD');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(20, 83, 45);
-  doc.text(
-    `Total: ${result.totalQuestions}   |   Attempted: ${result.attempted}   |   Correct: ${result.correct}   |   Incorrect: ${result.incorrect}   |   Unattempted: ${result.unattempted}   |   Dropped: ${result.dropped}`,
-    marginX + 3,
-    y + 6.2
-  );
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.8);
-  doc.setTextColor(51, 65, 85);
-  doc.text(
-    `Positive Marks: +${result.positiveMarks}   |   Negative Marks: -${result.negativeMarks}   |   Bonus Marks: +${result.bonusMarks}   |   Final Score: ${result.finalScore}`,
-    marginX + 3,
-    y + 12.2
-  );
-  y += 20;
-
-  // Dropped Policy Note
-  if (result.dropped > 0 || result.droppedPolicy) {
-    const policyLines = doc.splitTextToSize(
-      `Dropped Question Policy: ${describeDroppedPolicy(result.droppedPolicy)}`,
-      contentW - 4
-    ) as string[];
-    ensureSpace(policyLines.length * 4 + 4);
-    doc.setFont('helvetica', 'italic');
-    doc.setFontSize(7.5);
-    doc.setTextColor(71, 85, 105);
-    doc.text(policyLines, marginX, y);
-    y += policyLines.length * 4 + 3.5;
-  }
-
-  // Section-Wise Performance Table
-  if (result.sectionPerformance.length > 0) {
-    ensureSpace(22);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10);
-    doc.setTextColor(15, 23, 42);
-    doc.text('Section-Wise Performance', marginX, y);
-    y += 4.5;
-
-    doc.setFillColor(241, 245, 249);
-    doc.rect(marginX, y, contentW, 7, 'F');
-    doc.setFontSize(7.6);
-    doc.setTextColor(71, 85, 105);
-    doc.text('Section', marginX + 2, y + 4.8);
-    doc.text('Qs', marginX + 88, y + 4.8);
-    doc.text('Att', marginX + 100, y + 4.8);
-    doc.text('Cor', marginX + 114, y + 4.8);
-    doc.text('Inc', marginX + 128, y + 4.8);
-    doc.text('Score', marginX + 142, y + 4.8);
-    doc.text('Acc%', marginX + 165, y + 4.8);
-    y += 7;
-
+  if (!hasAnswerKey) {
+    doc.setFillColor(254, 243, 199);
+    doc.setDrawColor(245, 158, 11);
+    doc.roundedRect(marginX, y, contentW, 12, 1.5, 1.5, 'FD');
     doc.setFont('helvetica', 'normal');
-    for (const sec of result.sectionPerformance) {
-      ensureSpace(7);
-      doc.setTextColor(15, 23, 42);
-      const secName = sec.sectionName.length > 44 ? `${sec.sectionName.slice(0, 42)}…` : sec.sectionName;
-      doc.text(secName, marginX + 2, y + 4.8);
-      doc.text(String(sec.totalQuestions), marginX + 88, y + 4.8);
-      doc.text(String(sec.attempted), marginX + 100, y + 4.8);
-      doc.text(String(sec.correct), marginX + 114, y + 4.8);
-      doc.text(String(sec.incorrect), marginX + 128, y + 4.8);
-      doc.text(`${sec.score}/${sec.maxScore}`, marginX + 142, y + 4.8);
-      doc.text(`${sec.accuracy.toFixed(0)}%`, marginX + 165, y + 4.8);
-
-      doc.setDrawColor(226, 232, 240);
-      doc.setLineWidth(0.15);
-      doc.line(marginX, y + 6.5, marginX + contentW, y + 6.5);
-      y += 6.8;
+    doc.setFontSize(7.8);
+    doc.setTextColor(120, 53, 15);
+    doc.text(
+      'No answer key was provided for this practice sheet. Score was not calculated — only your recorded OMR bubble responses and time are shown below.',
+      marginX + 3,
+      y + 7.2,
+      { maxWidth: contentW - 6 }
+    );
+    y += 16;
+  } else {
+    if (isPartialKey) {
+      doc.setFillColor(254, 243, 199);
+      doc.setDrawColor(245, 158, 11);
+      doc.roundedRect(marginX, y, contentW, 12, 1.5, 1.5, 'FD');
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.8);
+      doc.setTextColor(120, 53, 15);
+      doc.text(
+        `Partial Answer Key: ${keyMeta.evaluatedCount} of ${result.totalQuestions} questions evaluated. Remaining ${keyMeta.notEvaluatedCount} questions are marked NOT EVALUATED and excluded from maximum marks.`,
+        marginX + 3,
+        y + 7.2,
+        { maxWidth: contentW - 6 }
+      );
+      y += 15.5;
     }
-    y += 5;
+
+    // Attempt & Marking Breakdown Strip
+    doc.setFillColor(240, 253, 244);
+    doc.setDrawColor(187, 247, 208);
+    doc.roundedRect(marginX, y, contentW, 16, 1.5, 1.5, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.6);
+    doc.setTextColor(20, 83, 45);
+    const notEvalSegment =
+      keyMeta.notEvaluatedCount > 0 ? `   |   Not Eval: ${keyMeta.notEvaluatedCount}` : '';
+    doc.text(
+      `Total: ${result.totalQuestions}   |   Attempted: ${result.attempted}   |   Correct: ${result.correct}   |   Incorrect: ${result.incorrect}   |   Unattempted: ${result.unattempted}${notEvalSegment}   |   Dropped: ${result.dropped}`,
+      marginX + 3,
+      y + 6.2
+    );
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.8);
+    doc.setTextColor(51, 65, 85);
+    doc.text(
+      `Positive Marks: +${result.positiveMarks}   |   Negative Marks: -${result.negativeMarks}   |   Bonus Marks: +${result.bonusMarks}   |   Final Score: ${result.finalScore}`,
+      marginX + 3,
+      y + 12.2
+    );
+    y += 20;
+
+    // Dropped Policy Note
+    if (result.dropped > 0 || result.droppedPolicy) {
+      const policyLines = doc.splitTextToSize(
+        `Dropped Question Policy: ${describeDroppedPolicy(result.droppedPolicy)}`,
+        contentW - 4
+      ) as string[];
+      ensureSpace(policyLines.length * 4 + 4);
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(7.5);
+      doc.setTextColor(71, 85, 105);
+      doc.text(policyLines, marginX, y);
+      y += policyLines.length * 4 + 3.5;
+    }
+
+    // Section-Wise Performance Table
+    if (result.sectionPerformance.length > 0) {
+      ensureSpace(22);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.setTextColor(15, 23, 42);
+      doc.text('Section-Wise Performance', marginX, y);
+      y += 4.5;
+
+      doc.setFillColor(241, 245, 249);
+      doc.rect(marginX, y, contentW, 7, 'F');
+      doc.setFontSize(7.6);
+      doc.setTextColor(71, 85, 105);
+      doc.text('Section', marginX + 2, y + 4.8);
+      doc.text('Qs', marginX + 88, y + 4.8);
+      doc.text('Att', marginX + 100, y + 4.8);
+      doc.text('Cor', marginX + 114, y + 4.8);
+      doc.text('Inc', marginX + 128, y + 4.8);
+      doc.text('Score', marginX + 142, y + 4.8);
+      doc.text('Acc%', marginX + 165, y + 4.8);
+      y += 7;
+
+      doc.setFont('helvetica', 'normal');
+      for (const sec of result.sectionPerformance) {
+        ensureSpace(7);
+        doc.setTextColor(15, 23, 42);
+        const secName = sec.sectionName.length > 44 ? `${sec.sectionName.slice(0, 42)}…` : sec.sectionName;
+        doc.text(secName, marginX + 2, y + 4.8);
+        doc.text(String(sec.totalQuestions), marginX + 88, y + 4.8);
+        doc.text(String(sec.attempted), marginX + 100, y + 4.8);
+        doc.text(String(sec.correct), marginX + 114, y + 4.8);
+        doc.text(String(sec.incorrect), marginX + 128, y + 4.8);
+        doc.text(`${sec.score}/${sec.maxScore}`, marginX + 142, y + 4.8);
+        doc.text(`${sec.accuracy.toFixed(0)}%`, marginX + 165, y + 4.8);
+
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.15);
+        doc.line(marginX, y + 6.5, marginX + contentW, y + 6.5);
+        y += 6.8;
+      }
+      y += 5;
+    }
   }
 
   // Question-Wise Review
@@ -177,7 +239,7 @@ export async function generateUnifiedResultPdf(result: UnifiedAttemptResult): Pr
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
   doc.setTextColor(15, 23, 42);
-  doc.text('Question-Wise Review', marginX, y);
+  doc.text(hasAnswerKey ? 'Question-Wise Review' : 'Recorded OMR Responses', marginX, y);
   y += 4.5;
 
   const drawReviewHeader = () => {
@@ -209,19 +271,37 @@ export async function generateUnifiedResultPdf(result: UnifiedAttemptResult): Pr
     doc.text(`Q${row.questionNo}`, marginX + 2, y + 4.3);
     doc.text(row.studentAnswer || '—', marginX + 16, y + 4.3);
     doc.text(
-      row.isDropped ? 'DROPPED' : row.acceptedAnswers.join(' / ') || 'N/A',
+      !hasAnswerKey || row.status === 'not_evaluated'
+        ? '—'
+        : row.isDropped
+        ? 'DROPPED'
+        : row.acceptedAnswers.join(' / ') || 'N/A',
       marginX + 38,
       y + 4.3
     );
 
-    if (row.status === 'correct') doc.setTextColor(22, 101, 52);
-    else if (row.status === 'incorrect') doc.setTextColor(185, 28, 28);
-    else if (row.status === 'dropped') doc.setTextColor(180, 83, 9);
-    else doc.setTextColor(100, 116, 139);
-    doc.text(row.status.toUpperCase(), marginX + 68, y + 4.3);
+    if (!hasAnswerKey) {
+      if (row.studentAnswer) doc.setTextColor(4, 120, 87);
+      else doc.setTextColor(100, 116, 139);
+      doc.text(row.studentAnswer ? 'ANS / NOT EVAL' : 'NOT EVALUATED', marginX + 68, y + 4.3);
+    } else if (row.status === 'not_evaluated') {
+      doc.setTextColor(180, 83, 9);
+      doc.text(row.studentAnswer ? 'ANS / NOT EVAL' : 'NOT EVALUATED', marginX + 68, y + 4.3);
+    } else {
+      if (row.status === 'correct') doc.setTextColor(22, 101, 52);
+      else if (row.status === 'incorrect') doc.setTextColor(185, 28, 28);
+      else if (row.status === 'dropped') doc.setTextColor(180, 83, 9);
+      else doc.setTextColor(100, 116, 139);
+      doc.text(row.status.toUpperCase(), marginX + 68, y + 4.3);
+    }
 
     doc.setTextColor(15, 23, 42);
-    const marksLabel = row.marksAwarded > 0 ? `+${row.marksAwarded}` : String(row.marksAwarded);
+    const marksLabel =
+      !hasAnswerKey || row.status === 'not_evaluated'
+        ? '—'
+        : row.marksAwarded > 0
+        ? `+${row.marksAwarded}`
+        : String(row.marksAwarded);
     doc.text(marksLabel, marginX + 94, y + 4.3);
 
     const note = row.subject || row.sectionName || '';
@@ -284,6 +364,14 @@ export async function downloadUnifiedResultPdf(
   const { inferUnifiedAttemptMode, recordStudentPdfDownload } = await import(
     '../services/studentWorkspaceService'
   );
+  const keyMeta = resolveAnswerKeyStatus(result);
+  const scoreSummary =
+    keyMeta.status === 'missing'
+      ? 'Not Evaluated (No Key)'
+      : keyMeta.status === 'partial'
+      ? `${result.finalScore}/${result.maximumMarks} (${Math.round(result.percentage)}%) • Partial ${keyMeta.evaluatedCount}/${result.totalQuestions}`
+      : `${result.finalScore}/${result.maximumMarks} (${Math.round(result.percentage)}%)`;
+
   recordStudentPdfDownload(
     {
       resultId: result.id,
@@ -292,7 +380,7 @@ export async function downloadUnifiedResultPdf(
       examName: result.examName,
       mode: inferUnifiedAttemptMode(result),
       fileName,
-      scoreSummary: `${result.finalScore}/${result.maximumMarks} (${Math.round(result.percentage)}%)`,
+      scoreSummary,
     },
     ownerScope
   );
@@ -311,11 +399,16 @@ export async function generateStandardOMRResultPdf(result: import('../types/omr'
   const { jsPDF } = await import('jspdf');
   const { formatMarksLabel, roundMarks } = await import('./practiceEngine');
 
+  const keyMeta = resolveAnswerKeyStatus(result);
+  const isMissingKey = keyMeta.status === 'missing';
+  const isPartialKey = keyMeta.status === 'partial';
   const markingCorrect = result.markingCorrect ?? 4;
   const markingWrong = result.markingWrong ?? -1;
-  const maxScore = result.maxScore || roundMarks(result.totalQuestions * markingCorrect);
+  const maxScore = isMissingKey
+    ? 0
+    : result.maxScore || roundMarks(keyMeta.evaluatedCount * markingCorrect);
   const percentage =
-    maxScore > 0 ? Math.max(0, Math.round((result.score / maxScore) * 100)) : 0;
+    !isMissingKey && maxScore > 0 ? Math.max(0, Math.round((result.score / maxScore) * 100)) : 0;
   const positiveMarks = roundMarks(result.correct * markingCorrect);
   const negativeMarks = roundMarks(Math.abs(result.wrong * markingWrong));
 
@@ -328,8 +421,16 @@ export async function generateStandardOMRResultPdf(result: import('../types/omr'
   doc.rect(0, 0, pageW, 36, 'F');
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(17);
-  doc.text('OMRWALLAH EVALUATION SCORECARD', 14, 15);
+  doc.setFontSize(16);
+  doc.text(
+    isMissingKey
+      ? 'OMRWALLAH RESPONSE & TIME SUMMARY'
+      : isPartialKey
+      ? 'OMRWALLAH PARTIAL KEY SCORECARD'
+      : 'OMRWALLAH EVALUATION SCORECARD',
+    14,
+    15
+  );
 
   doc.setFontSize(10);
   doc.setFont('helvetica', 'normal');
@@ -352,20 +453,44 @@ export async function generateStandardOMRResultPdf(result: import('../types/omr'
   doc.setTextColor(15, 23, 42);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
-  doc.text(`Net Score: ${result.score} / ${maxScore} (${percentage}%)`, 20, 52);
+  doc.text(
+    isMissingKey
+      ? 'Score: Not Evaluated (No Answer Key)'
+      : isPartialKey
+      ? `Net Score: ${result.score} / ${maxScore} (${percentage}%) — Partial Key`
+      : `Net Score: ${result.score} / ${maxScore} (${percentage}%)`,
+    20,
+    52
+  );
 
-  doc.setFontSize(10);
+  doc.setFontSize(9.5);
   doc.setFont('helvetica', 'normal');
-  doc.text(
-    `Total Questions: ${result.totalQuestions}   |   Attempted: ${result.attempted}   |   Accuracy: ${result.accuracy}%`,
-    20,
-    60
-  );
-  doc.text(
-    `Correct: ${result.correct} (+${positiveMarks})   |   Incorrect: ${result.wrong} (${negativeMarks === 0 ? '0' : `-${negativeMarks}`})   |   Skipped: ${result.unattempted}`,
-    20,
-    66
-  );
+  if (isMissingKey) {
+    const blankCount = Math.max(0, result.totalQuestions - result.attempted);
+    doc.text(
+      `Total Questions: ${result.totalQuestions}   |   Answered: ${result.attempted}   |   Blank: ${blankCount}`,
+      20,
+      60
+    );
+    doc.text(
+      'No answer key was provided. Only recorded bubble responses and time are shown below.',
+      20,
+      66
+    );
+  } else {
+    doc.text(
+      `Total Qs: ${result.totalQuestions}   |   Evaluated: ${keyMeta.evaluatedCount}   |   Attempted: ${result.attempted}   |   Accuracy: ${result.accuracy}%`,
+      20,
+      60
+    );
+    const notEvalLabel =
+      keyMeta.notEvaluatedCount > 0 ? `   |   Not Eval: ${keyMeta.notEvaluatedCount}` : '';
+    doc.text(
+      `Correct: ${result.correct} (+${positiveMarks})   |   Incorrect: ${result.wrong} (${negativeMarks === 0 ? '0' : `-${negativeMarks}`})   |   Skipped: ${result.unattempted}${notEvalLabel}`,
+      20,
+      66
+    );
+  }
 
   let yPos = 78;
 
@@ -413,10 +538,10 @@ export async function generateStandardOMRResultPdf(result: import('../types/omr'
 
       const sAns = result.answers[qNum] || '-';
       const kAns = result.answerKey[qNum] || '-';
-      const status = !result.answers[qNum]
-        ? 'SKIP'
-        : !result.answerKey[qNum]
-          ? 'NO-KEY'
+      const status = !result.answerKey[qNum]
+        ? 'NOT-EVAL'
+        : !result.answers[qNum]
+          ? 'SKIP'
           : sAns === kAns
             ? 'OK'
             : 'ERR';
@@ -466,8 +591,21 @@ export async function downloadStandardOMRResultPdf(
   const { inferTestResultMode, recordStudentPdfDownload } = await import(
     '../services/studentWorkspaceService'
   );
-  const maxScore = result.maxScore || result.totalQuestions * (result.markingCorrect || 4) || 100;
-  const pct = maxScore > 0 ? Math.max(0, Math.round((result.score / maxScore) * 100)) : 0;
+  const keyMeta = resolveAnswerKeyStatus(result);
+  const maxScore =
+    keyMeta.status === 'missing'
+      ? 0
+      : result.maxScore || result.totalQuestions * (result.markingCorrect || 4) || 100;
+  const pct =
+    keyMeta.status !== 'missing' && maxScore > 0
+      ? Math.max(0, Math.round((result.score / maxScore) * 100))
+      : 0;
+  const scoreSummary =
+    keyMeta.status === 'missing'
+      ? 'Not Evaluated (No Key)'
+      : keyMeta.status === 'partial'
+      ? `${result.score}/${maxScore} (${pct}%) • Partial ${keyMeta.evaluatedCount}/${result.totalQuestions}`
+      : `${result.score}/${maxScore} (${pct}%)`;
 
   recordStudentPdfDownload(
     {
@@ -477,7 +615,7 @@ export async function downloadStandardOMRResultPdf(
       examName: 'OMR Practice',
       mode: inferTestResultMode(result),
       fileName,
-      scoreSummary: `${result.score}/${maxScore} (${pct}%)`,
+      scoreSummary,
     },
     ownerScope
   );

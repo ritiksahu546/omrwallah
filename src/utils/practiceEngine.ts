@@ -61,7 +61,9 @@ export interface PracticeEvaluationOutput {
   markingCorrect: number;
   markingWrong: number;
   evaluatedQuestionsCount: number;
+  notEvaluated: number;
   unkeyedAttempted: number;
+  answerKeyStatus: 'complete' | 'partial' | 'missing';
   evaluationPending: boolean;
   sectionPerformance?: SectionPerformance[];
 }
@@ -108,6 +110,7 @@ export function evaluatePracticeAttempt(input: PracticeEvaluationInput): Practic
   let unattempted = 0;
   let attempted = 0;
   let evaluatedQuestionsCount = 0;
+  let notEvaluated = 0;
   let unkeyedAttempted = 0;
 
   for (let q = 1; q <= totalQuestions; q++) {
@@ -115,29 +118,46 @@ export function evaluatePracticeAttempt(input: PracticeEvaluationInput): Practic
     const keyAns = input.answerKey[q]?.trim().toUpperCase();
     const hasValidKey = Boolean(keyAns && ['A', 'B', 'C', 'D', 'E'].includes(keyAns));
 
-    if (hasValidKey) {
-      evaluatedQuestionsCount++;
+    if (studentAns) {
+      attempted++;
     }
 
+    if (!hasValidKey) {
+      notEvaluated++;
+      if (studentAns) {
+        unkeyedAttempted++;
+      }
+      continue;
+    }
+
+    evaluatedQuestionsCount++;
     if (!studentAns) {
       unattempted++;
+    } else if (studentAns === keyAns) {
+      correct++;
     } else {
-      attempted++;
-      if (!hasValidKey) {
-        unkeyedAttempted++;
-      } else if (studentAns === keyAns) {
-        correct++;
-      } else {
-        wrong++;
-      }
+      wrong++;
     }
   }
 
-  const evaluationPending = evaluatedQuestionsCount < totalQuestions;
-  const score = roundMarks(correct * markingCorrect + wrong * markingWrong);
-  const maxScore = roundMarks(totalQuestions * markingCorrect);
+  const answerKeyStatus: 'complete' | 'partial' | 'missing' =
+    evaluatedQuestionsCount === 0
+      ? 'missing'
+      : evaluatedQuestionsCount < totalQuestions
+      ? 'partial'
+      : 'complete';
+  const evaluationPending = answerKeyStatus !== 'complete';
+  const maxScore =
+    evaluatedQuestionsCount === 0 ? 0 : roundMarks(evaluatedQuestionsCount * markingCorrect);
+  const score =
+    evaluatedQuestionsCount === 0
+      ? 0
+      : roundMarks(correct * markingCorrect + wrong * markingWrong);
   const evaluatedAttempted = correct + wrong;
-  const accuracy = evaluatedAttempted > 0 ? Math.round((correct / evaluatedAttempted) * 100) : 0;
+  const accuracy =
+    evaluatedQuestionsCount > 0 && evaluatedAttempted > 0
+      ? Math.round((correct / evaluatedAttempted) * 100)
+      : 0;
   const percentage = maxScore > 0 ? Math.max(0, Math.round((score / maxScore) * 100)) : 0;
 
   let sectionPerformance: SectionPerformance[] | undefined;
@@ -150,27 +170,33 @@ export function evaluatePracticeAttempt(input: PracticeEvaluationInput): Practic
         let sCorrect = 0;
         let sWrong = 0;
         let sUnattempted = 0;
+        let sEvaluated = 0;
+        let sNotEvaluated = 0;
 
         for (let q = startQ; q <= endQ; q++) {
           const sAns = input.answers[q]?.trim().toUpperCase();
           const kAns = input.answerKey[q]?.trim().toUpperCase();
           const hasKey = Boolean(kAns && ['A', 'B', 'C', 'D', 'E'].includes(kAns));
+          if (!hasKey) {
+            sNotEvaluated++;
+            continue;
+          }
+          sEvaluated++;
           if (!sAns) {
             sUnattempted++;
-          } else if (hasKey) {
-            if (sAns === kAns) {
-              sCorrect++;
-            } else {
-              sWrong++;
-            }
+          } else if (sAns === kAns) {
+            sCorrect++;
+          } else {
+            sWrong++;
           }
         }
 
         const sTotalQ = Math.max(1, endQ - startQ + 1);
-        const sScore = roundMarks(sCorrect * markingCorrect + sWrong * markingWrong);
-        const sMax = roundMarks(sTotalQ * markingCorrect);
+        const sScore =
+          sEvaluated === 0 ? 0 : roundMarks(sCorrect * markingCorrect + sWrong * markingWrong);
+        const sMax = sEvaluated === 0 ? 0 : roundMarks(sEvaluated * markingCorrect);
         const sEval = sCorrect + sWrong;
-        const sAcc = sEval > 0 ? Math.round((sCorrect / sEval) * 100) : 0;
+        const sAcc = sEvaluated > 0 && sEval > 0 ? Math.round((sCorrect / sEval) * 100) : 0;
 
         return {
           sectionName: sec.name,
@@ -180,6 +206,7 @@ export function evaluatePracticeAttempt(input: PracticeEvaluationInput): Practic
           correct: sCorrect,
           wrong: sWrong,
           unattempted: sUnattempted,
+          notEvaluated: sNotEvaluated,
           score: sScore,
           maxScore: sMax,
           accuracy: sAcc,
@@ -200,7 +227,9 @@ export function evaluatePracticeAttempt(input: PracticeEvaluationInput): Practic
     markingCorrect,
     markingWrong,
     evaluatedQuestionsCount,
+    notEvaluated,
     unkeyedAttempted,
+    answerKeyStatus,
     evaluationPending,
     sectionPerformance,
   };

@@ -64,7 +64,11 @@
         "examMode": { "type": "string", "description": "Exam mode (cbt or omr)" },
         "evaluationPending": { "type": "boolean", "description": "True when student submitted without a full answer key to evaluate later" },
         "evaluatedQuestionsCount": { "type": "number", "description": "Number of questions with valid answer key entries" },
-        "createdAt": { "type": "string", "description": "ISO timestamp" }
+        "notEvaluated": { "type": "number", "description": "Number of questions without an answer key entry (never counted as unattempted)" },
+        "answerKeyStatus": { "type": "string", "description": "complete | partial | missing" },
+        "optionsCount": { "type": "number", "description": "4 or 5 answer bubble options" },
+        "createdAt": { "type": "string", "description": "ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp" }
       }
     },
     "AdminUser": {

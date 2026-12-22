@@ -10,6 +10,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { TestResult } from '../types/omr';
+import { resolveAnswerKeyStatus } from '../utils/unifiedScoringEngine';
 
 interface AnalyticsPageProps {
   onNavigate?: (route: string) => void;
@@ -42,8 +43,13 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
       };
     }
 
+    const scoredResults = testResults.filter(
+      (tr) => resolveAnswerKeyStatus(tr).status !== 'missing'
+    );
+
     let totalSeconds = 0;
     let totalAttempted = 0;
+    let totalEvaluatedAttempted = 0;
     let totalCorrect = 0;
     let totalWrong = 0;
     let totalSkipped = 0;
@@ -51,9 +57,6 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
     for (const tr of testResults) {
       totalAttempted += tr.attempted || 0;
-      totalCorrect += tr.correct || 0;
-      totalWrong += tr.wrong || 0;
-      totalSkipped += tr.unattempted || 0;
       totalQuestionsAll += tr.totalQuestions || 0;
 
       if (tr.timeTaken && tr.timeTaken.includes(':')) {
@@ -64,23 +67,28 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
       }
     }
 
+    for (const tr of scoredResults) {
+      totalCorrect += tr.correct || 0;
+      totalWrong += tr.wrong || 0;
+      totalEvaluatedAttempted += (tr.correct || 0) + (tr.wrong || 0);
+      totalSkipped += tr.unattempted || 0;
+    }
+
     const avgSecPerQ =
       totalAttempted > 0 ? Number((totalSeconds / totalAttempted).toFixed(1)) : 0;
     const overallAccuracy =
-      totalAttempted > 0 ? Math.round((totalCorrect / totalAttempted) * 100) : 0;
+      totalEvaluatedAttempted > 0
+        ? Math.round((totalCorrect / totalEvaluatedAttempted) * 100)
+        : 0;
 
-    const pcts = testResults.map((tr) =>
-      Math.max(
-        0,
-        Math.min(
-          100,
-          Math.round((tr.score / (tr.maxScore || tr.totalQuestions * 4)) * 100)
-        )
-      )
-    );
-    const avgScorePct = Math.round(
-      pcts.reduce((a, b) => a + b, 0) / testResults.length
-    );
+    const pcts = scoredResults.map((tr) => {
+      const denom = tr.maxScore || tr.totalQuestions * (tr.markingCorrect || 4);
+      return denom > 0 ? Math.max(0, Math.min(100, Math.round((tr.score / denom) * 100))) : 0;
+    });
+    const avgScorePct =
+      scoredResults.length > 0
+        ? Math.round(pcts.reduce((a, b) => a + b, 0) / scoredResults.length)
+        : 0;
 
     // Subject aggregation
     const subjAcc: Record<string, { sum: number; count: number }> = {
@@ -90,7 +98,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
       Mathematics: { sum: 0, count: 0 },
     };
 
-    for (const tr of testResults) {
+    for (const tr of scoredResults) {
       if (tr.sectionPerformance && tr.sectionPerformance.length > 0) {
         for (const sec of tr.sectionPerformance) {
           const n = sec.sectionName.toLowerCase();
@@ -141,20 +149,18 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
       };
     });
 
-    const recentTrend = testResults
+    const recentTrend = scoredResults
       .slice(0, 7)
       .reverse()
-      .map((tr, i) => ({
-        label: `T${i + 1}`,
-        score: Math.max(
-          0,
-          Math.min(
-            100,
-            Math.round((tr.score / (tr.maxScore || tr.totalQuestions * 4)) * 100)
-          )
-        ),
-        testName: tr.testName,
-      }));
+      .map((tr, i) => {
+        const denom = tr.maxScore || tr.totalQuestions * (tr.markingCorrect || 4);
+        return {
+          label: `T${i + 1}`,
+          score:
+            denom > 0 ? Math.max(0, Math.min(100, Math.round((tr.score / denom) * 100))) : 0,
+          testName: tr.testName,
+        };
+      });
 
     return {
       avgSecPerQ,

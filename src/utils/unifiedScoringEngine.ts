@@ -125,6 +125,8 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
   let incorrect = 0;
   let unattempted = 0;
   let dropped = 0;
+  let notEvaluated = 0;
+  let evaluatedQuestionsCount = 0;
 
   let maximumMarks = 0;
   let positiveMarks = 0;
@@ -175,6 +177,7 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
     }
 
     if (isBonusQuestion) {
+      evaluatedQuestionsCount++;
       const configuredBonus =
         typeof entry?.bonusMarks === 'number' && Number.isFinite(entry.bonusMarks) && entry.bonusMarks >= 0
           ? entry.bonusMarks
@@ -230,6 +233,7 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
     }
 
     if (isDropped) {
+      evaluatedQuestionsCount++;
       dropped++;
       const configuredBonus =
         typeof entry?.bonusMarks === 'number' && Number.isFinite(entry.bonusMarks) && entry.bonusMarks >= 0
@@ -276,6 +280,32 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
       continue;
     }
 
+    // Questions without an answer key entry are NEVER counted as unattempted or added to maximumMarks
+    if (acceptedAnswers.length === 0) {
+      notEvaluated++;
+      questionReviews.push({
+        questionNo: qNo,
+        sectionName: secName,
+        subject,
+        studentAnswer: studentAns,
+        acceptedAnswers: [],
+        answerType: resolvedAnswerType,
+        isBonus: false,
+        isDropped: false,
+        status: 'not_evaluated',
+        marksAwarded: 0,
+        maxQuestionMarks: 0,
+        explanation: entry?.explanation,
+        explanationHi: entry?.explanationHi,
+        questionText: entry?.questionText,
+        questionTextHi: entry?.questionTextHi,
+        options: entry?.options,
+        questionType: entry?.questionType || (isExactSetMultipleCorrect ? 'multiple_correct' : 'single_correct'),
+      });
+      continue;
+    }
+
+    evaluatedQuestionsCount++;
     maximumMarks += qMarksCorrect;
 
     const isAnswerCorrect = (() => {
@@ -289,7 +319,7 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
       return uniqueStudentTokens.length === 1 && acceptedAnswers.includes(uniqueStudentTokens[0]);
     })();
 
-    if (!studentAns || acceptedAnswers.length === 0) {
+    if (!studentAns) {
       unattempted++;
       questionReviews.push({
         questionNo: qNo,
@@ -385,6 +415,7 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
       let sIncorrect = 0;
       let sUnattempted = 0;
       let sDropped = 0;
+      let sNotEvaluated = 0;
       let sPos = 0;
       let sNeg = 0;
       let sBonus = 0;
@@ -402,6 +433,8 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
         } else if (r.status === 'dropped' || r.status === 'bonus') {
           sDropped++;
           sBonus += r.marksAwarded;
+        } else if (r.status === 'not_evaluated') {
+          sNotEvaluated++;
         } else {
           sUnattempted++;
         }
@@ -424,6 +457,7 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
         incorrect: sIncorrect,
         unattempted: sUnattempted,
         dropped: sDropped,
+        ...(sNotEvaluated > 0 ? { notEvaluated: sNotEvaluated } : {}),
         positiveMarks: roundMarks(sPos),
         negativeMarks: roundMarks(sNeg),
         bonusMarks: roundMarks(sBonus),
@@ -450,6 +484,7 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
       let subIncorrect = 0;
       let subUnattempted = 0;
       let subDropped = 0;
+      let subNotEvaluated = 0;
       let subScore = 0;
       let subMax = 0;
 
@@ -460,6 +495,7 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
         if (r.status === 'correct') subCorrect++;
         else if (r.status === 'incorrect') subIncorrect++;
         else if (r.status === 'dropped' || r.status === 'bonus') subDropped++;
+        else if (r.status === 'not_evaluated') subNotEvaluated++;
         else subUnattempted++;
       }
 
@@ -477,6 +513,7 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
         incorrect: subIncorrect,
         unattempted: subUnattempted,
         dropped: subDropped,
+        ...(subNotEvaluated > 0 ? { notEvaluated: subNotEvaluated } : {}),
         score: subScoreRounded,
         maxScore: subMaxRounded,
         accuracy: subAcc,
@@ -517,6 +554,14 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
     incorrect,
     unattempted,
     dropped,
+    notEvaluated,
+    evaluatedQuestionsCount,
+    answerKeyStatus:
+      evaluatedQuestionsCount === 0
+        ? 'missing'
+        : evaluatedQuestionsCount < totalQuestions
+        ? 'partial'
+        : 'complete',
 
     maximumMarks,
     positiveMarks,
@@ -677,9 +722,103 @@ export function evaluateCBTAttempt(params: {
  * Converts a UnifiedAttemptResult to the shared TestResult format used by
  * DashboardPage, MyTestsPage, AnalyticsPage, ResultsPage, and Firestore sync.
  */
+/**
+ * Infers canonical answerKeyStatus for both new and legacy saved results.
+ */
+export function resolveAnswerKeyStatus(res: {
+  totalQuestions: number;
+  answerKeyStatus?: 'complete' | 'partial' | 'missing';
+  evaluatedQuestionsCount?: number;
+  notEvaluated?: number;
+  verifiedByServer?: boolean;
+  scoringSource?: 'server_verified' | 'client_practice';
+  evaluationPending?: boolean;
+  answerKey?: Record<number, string>;
+  questionReviews?: Array<{
+    acceptedAnswers?: string[];
+    isDropped?: boolean;
+    isBonus?: boolean;
+    answerType?: string;
+    status?: string;
+  }>;
+}): {
+  status: 'complete' | 'partial' | 'missing';
+  evaluatedCount: number;
+  notEvaluatedCount: number;
+} {
+  const total = Math.max(0, res.totalQuestions || 0);
+  const isVerifiedServer =
+    res.verifiedByServer === true && res.scoringSource !== 'client_practice';
+
+  if (Array.isArray(res.questionReviews) && res.questionReviews.length > 0) {
+    let evaluatedCount = 0;
+    let notEvaluatedCount = 0;
+    for (const r of res.questionReviews) {
+      const hasKey =
+        r.status !== 'not_evaluated' &&
+        ((Array.isArray(r.acceptedAnswers) && r.acceptedAnswers.length > 0) ||
+          Boolean(r.isDropped) ||
+          Boolean(r.isBonus) ||
+          r.answerType === 'bonus' ||
+          r.status === 'bonus' ||
+          r.status === 'dropped');
+      if (hasKey) evaluatedCount++;
+      else notEvaluatedCount++;
+    }
+    if (isVerifiedServer && evaluatedCount === 0) {
+      return { status: 'complete', evaluatedCount: total, notEvaluatedCount: 0 };
+    }
+    const finalNotEvaluated = Math.max(notEvaluatedCount, Math.max(0, total - evaluatedCount));
+    const status =
+      evaluatedCount === 0 ? 'missing' : evaluatedCount < total ? 'partial' : 'complete';
+    return { status, evaluatedCount, notEvaluatedCount: finalNotEvaluated };
+  }
+
+  if (isVerifiedServer) {
+    return { status: 'complete', evaluatedCount: total, notEvaluatedCount: 0 };
+  }
+
+  if (res.answerKeyStatus) {
+    const evalC =
+      typeof res.evaluatedQuestionsCount === 'number'
+        ? Math.max(0, Math.min(total, res.evaluatedQuestionsCount))
+        : res.answerKeyStatus === 'missing'
+        ? 0
+        : total;
+    const notEvalC =
+      typeof res.notEvaluated === 'number'
+        ? Math.max(0, Math.min(total, res.notEvaluated))
+        : Math.max(0, total - evalC);
+    return { status: res.answerKeyStatus, evaluatedCount: evalC, notEvaluatedCount: notEvalC };
+  }
+
+  if (typeof res.evaluatedQuestionsCount === 'number') {
+    const evalC = Math.max(0, Math.min(total, res.evaluatedQuestionsCount));
+    const notEvalC =
+      typeof res.notEvaluated === 'number'
+        ? Math.max(0, Math.min(total, res.notEvaluated))
+        : Math.max(0, total - evalC);
+    const status = evalC === 0 ? 'missing' : evalC < total ? 'partial' : 'complete';
+    return { status, evaluatedCount: evalC, notEvaluatedCount: notEvalC };
+  }
+
+  if (res.evaluationPending === true) {
+    const keyEntries = res.answerKey
+      ? Object.values(res.answerKey).filter((v) => Boolean(v && String(v).trim())).length
+      : 0;
+    const evalC = Math.max(0, Math.min(total, keyEntries));
+    const status = evalC === 0 ? 'missing' : evalC < total ? 'partial' : 'complete';
+    return { status, evaluatedCount: evalC, notEvaluatedCount: Math.max(0, total - evalC) };
+  }
+
+  return { status: 'complete', evaluatedCount: total, notEvaluatedCount: 0 };
+}
+
 export function unifiedResultToTestResult(res: UnifiedAttemptResult): TestResult {
+  const keyMeta = resolveAnswerKeyStatus(res);
   const flatKey: Record<number, string> = {};
   for (const rev of res.questionReviews) {
+    if (rev.status === 'not_evaluated') continue;
     flatKey[rev.questionNo] =
       rev.isBonus || rev.answerType === 'bonus' || rev.status === 'bonus'
         ? 'ALL'
@@ -701,6 +840,10 @@ export function unifiedResultToTestResult(res: UnifiedAttemptResult): TestResult
     correct: res.correct,
     wrong: res.incorrect,
     unattempted: res.unattempted,
+    notEvaluated: keyMeta.notEvaluatedCount,
+    evaluatedQuestionsCount: keyMeta.evaluatedCount,
+    answerKeyStatus: keyMeta.status,
+    evaluationPending: keyMeta.status === 'missing',
     score: res.finalScore,
     maxScore: res.maximumMarks,
     markingCorrect: res.marksPerCorrect,
@@ -1022,7 +1165,13 @@ export function parseBulkAnswerKeyText(
 
   // Check compact single-line string like "ABCDABCD..."
   const compact = trimmed.replace(/\s+/g, '').toUpperCase();
-  if (/^[A-E]+$/.test(compact) && compact.length >= 1 && compact.length <= totalQuestions) {
+  if (/^[A-E]+$/.test(compact)) {
+    if (compact.length > totalQuestions) {
+      errors.push(
+        `Compact answer key has ${compact.length} answers, which exceeds total questions (${totalQuestions}).`
+      );
+      return { entries, errors };
+    }
     for (let i = 0; i < compact.length; i++) {
       const opt = compact[i];
       if (validOptions.includes(opt)) {
@@ -1045,6 +1194,10 @@ export function parseBulkAnswerKeyText(
     const qNo = parseInt(match[1], 10);
     if (!Number.isInteger(qNo) || qNo < 1 || qNo > totalQuestions) {
       errors.push(`Row ${rowNo}: Question number ${qNo} is out of range (1–${totalQuestions}).`);
+      return;
+    }
+    if (entries[qNo]) {
+      errors.push(`Row ${rowNo}: Duplicate entry for Q.${qNo}. Keep only one answer per question.`);
       return;
     }
     const rawVal = match[2].trim().toUpperCase();

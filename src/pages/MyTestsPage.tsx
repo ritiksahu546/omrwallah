@@ -9,6 +9,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { TestResult } from '../types/omr';
+import { resolveAnswerKeyStatus } from '../utils/unifiedScoringEngine';
 
 interface MyTestsPageProps {
   onViewResult: (testId: string) => void;
@@ -38,19 +39,18 @@ export const MyTestsPage: React.FC<MyTestsPageProps> = ({
 
   const stats = useMemo(() => {
     const total = testResults.length;
-    if (total === 0) {
-      return { total: 0, avgAccuracy: 0, bestPct: 0 };
+    const scored = testResults.filter((t) => resolveAnswerKeyStatus(t).status !== 'missing');
+    if (scored.length === 0) {
+      return { total, avgAccuracy: 0, bestPct: 0 };
     }
     const avgAccuracy = Math.round(
-      testResults.reduce((acc, t) => acc + (t.accuracy || 0), 0) / total
+      scored.reduce((acc, t) => acc + (t.accuracy || 0), 0) / scored.length
     );
     const bestPct = Math.max(
-      ...testResults.map((t) =>
-        Math.max(
-          0,
-          Math.round((t.score / (t.maxScore || t.totalQuestions * 4)) * 100)
-        )
-      )
+      ...scored.map((t) => {
+        const denom = t.maxScore || t.totalQuestions * (t.markingCorrect || 4);
+        return denom > 0 ? Math.max(0, Math.round((t.score / denom) * 100)) : 0;
+      })
     );
     return { total, avgAccuracy, bestPct };
   }, [testResults]);
@@ -163,10 +163,12 @@ export const MyTestsPage: React.FC<MyTestsPageProps> = ({
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {filteredTests.map((t) => {
-                  const pct = Math.max(
-                    0,
-                    Math.round((t.score / (t.maxScore || t.totalQuestions * 4)) * 100)
-                  );
+                  const keyMeta = resolveAnswerKeyStatus(t);
+                  const isMissing = keyMeta.status === 'missing';
+                  const isPartial = keyMeta.status === 'partial';
+                  const denom = isMissing ? 0 : t.maxScore || t.totalQuestions * (t.markingCorrect || 4);
+                  const pct =
+                    !isMissing && denom > 0 ? Math.max(0, Math.round((t.score / denom) * 100)) : 0;
                   return (
                     <tr key={t.id} className="hover:bg-slate-50 transition-colors">
                       <td className="px-5 py-4 font-bold text-slate-900">
@@ -176,21 +178,36 @@ export const MyTestsPage: React.FC<MyTestsPageProps> = ({
                         {t.totalQuestions} Questions
                       </td>
                       <td className="px-5 py-4 text-slate-600">
-                        {t.attempted}/{t.totalQuestions} ({t.accuracy}% Acc.)
+                        {isMissing
+                          ? `${t.attempted}/${t.totalQuestions} Answered`
+                          : `${t.attempted}/${t.totalQuestions} (${t.accuracy}% Acc.)`}
                       </td>
                       <td className="px-5 py-4 text-slate-500 text-xs">{t.date}</td>
                       <td className="px-5 py-4">
-                        <span
-                          className={`text-xs font-extrabold ow-tabular px-2.5 py-1 rounded-full ${
-                            pct >= 80
-                              ? 'bg-emerald-50 text-[#15803D] border border-emerald-200'
-                              : pct >= 60
-                              ? 'bg-indigo-50 text-[#1E1B4B] border border-indigo-200'
-                              : 'bg-orange-50 text-[#C2410C] border border-orange-200'
-                          }`}
-                        >
-                          {t.score}/{t.maxScore} ({pct}%)
-                        </span>
+                        {isMissing ? (
+                          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+                            Not Evaluated (No Key)
+                          </span>
+                        ) : (
+                          <div className="space-y-1">
+                            <span
+                              className={`text-xs font-extrabold ow-tabular px-2.5 py-1 rounded-full ${
+                                pct >= 80
+                                  ? 'bg-emerald-50 text-[#15803D] border border-emerald-200'
+                                  : pct >= 60
+                                  ? 'bg-indigo-50 text-[#1E1B4B] border border-indigo-200'
+                                  : 'bg-orange-50 text-[#C2410C] border border-orange-200'
+                              }`}
+                            >
+                              {t.score}/{t.maxScore} ({pct}%)
+                            </span>
+                            {isPartial && (
+                              <div className="text-[10px] font-semibold text-amber-700">
+                                Partial ({keyMeta.evaluatedCount}/{t.totalQuestions})
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </td>
                       <td className="px-5 py-4 text-right">
                         <div className="inline-flex items-center gap-2">

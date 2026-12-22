@@ -328,17 +328,100 @@ export const subscribeToPublicOMRSheets = (
   });
 };
 
-const buildTestResultPayload = (result: TestResult, id: string, activeUid: string): TestResult => {
+export const buildTestResultPayload = (
+  result: TestResult,
+  id: string,
+  activeUid: string
+): TestResult & { createdAt: string; updatedAt: string } => {
+  const now = new Date().toISOString();
   const rawName = typeof result.testName === 'string' ? result.testName.trim() : '';
   const safeName = (rawName || 'Practice Test').slice(0, 200);
+  const existingCreatedAt = (result as TestResult & { createdAt?: string }).createdAt;
 
-  return sanitizeForFirestore<TestResult & { createdAt: string }>({
-    ...result,
+  // Explicit allowlist matching firestore.rules hasAllowedTestResultKeys().
+  // Intentionally EXCLUDES verifiedByServer, serverEvaluationId, scoringSource, and
+  // any unknown/privileged keys so clients can never write server-verification claims.
+  const payload: Partial<TestResult> & { createdAt: string; updatedAt: string } = {
     id,
     userId: activeUid,
     testName: safeName,
-    createdAt: new Date().toISOString(),
-  });
+    date: typeof result.date === 'string' && result.date ? result.date : now,
+    totalQuestions: Math.max(1, Math.min(300, Math.round(result.totalQuestions || 1))),
+    attempted: Math.max(0, Math.round(result.attempted || 0)),
+    correct: Math.max(0, Math.round(result.correct || 0)),
+    wrong: Math.max(0, Math.round(result.wrong || 0)),
+    unattempted: Math.max(0, Math.round(result.unattempted || 0)),
+    score: typeof result.score === 'number' && Number.isFinite(result.score) ? result.score : 0,
+    maxScore:
+      typeof result.maxScore === 'number' && Number.isFinite(result.maxScore) ? result.maxScore : 0,
+    accuracy:
+      typeof result.accuracy === 'number' && Number.isFinite(result.accuracy) ? result.accuracy : 0,
+    timeTaken: typeof result.timeTaken === 'string' ? result.timeTaken : '00:00',
+    answers: result.answers && typeof result.answers === 'object' ? result.answers : {},
+    answerKey: result.answerKey && typeof result.answerKey === 'object' ? result.answerKey : {},
+    createdAt: typeof existingCreatedAt === 'string' && existingCreatedAt ? existingCreatedAt : now,
+    updatedAt: now,
+  };
+
+  if (typeof result.attemptId === 'string' && result.attemptId) {
+    payload.attemptId = result.attemptId;
+  }
+  if (typeof result.sheetId === 'string' && result.sheetId) {
+    payload.sheetId = result.sheetId;
+  }
+  if (typeof result.paperId === 'string' && result.paperId) {
+    payload.paperId = result.paperId;
+  }
+  if (result.examMode === 'cbt' || result.examMode === 'omr') {
+    payload.examMode = result.examMode;
+  }
+  if (typeof result.markingCorrect === 'number' && Number.isFinite(result.markingCorrect)) {
+    payload.markingCorrect = result.markingCorrect;
+  }
+  if (typeof result.markingWrong === 'number' && Number.isFinite(result.markingWrong)) {
+    payload.markingWrong = result.markingWrong;
+  }
+  if (typeof result.percentage === 'number' && Number.isFinite(result.percentage)) {
+    payload.percentage = result.percentage;
+  }
+  if (typeof result.evaluationPending === 'boolean') {
+    payload.evaluationPending = result.evaluationPending;
+  }
+  if (
+    typeof result.evaluatedQuestionsCount === 'number' &&
+    Number.isFinite(result.evaluatedQuestionsCount)
+  ) {
+    payload.evaluatedQuestionsCount = Math.max(
+      0,
+      Math.min(300, Math.round(result.evaluatedQuestionsCount))
+    );
+  }
+  if (typeof result.notEvaluated === 'number' && Number.isFinite(result.notEvaluated)) {
+    payload.notEvaluated = Math.max(0, Math.min(300, Math.round(result.notEvaluated)));
+  }
+  if (
+    result.answerKeyStatus === 'complete' ||
+    result.answerKeyStatus === 'partial' ||
+    result.answerKeyStatus === 'missing'
+  ) {
+    payload.answerKeyStatus = result.answerKeyStatus;
+  }
+  if (result.optionsCount === 4 || result.optionsCount === 5) {
+    payload.optionsCount = result.optionsCount;
+  }
+  if (Array.isArray(result.sectionPerformance)) {
+    payload.sectionPerformance = result.sectionPerformance;
+  }
+  if (Array.isArray(result.subjectWise)) {
+    payload.subjectWise = result.subjectWise;
+  }
+  if (Array.isArray(result.questionReviews)) {
+    payload.questionReviews = result.questionReviews;
+  }
+
+  return sanitizeForFirestore<TestResult & { createdAt: string; updatedAt: string }>(
+    payload as TestResult & { createdAt: string; updatedAt: string }
+  );
 };
 
 // Save Test Result to Firestore (enforces authenticated user ownership & rules compatibility)
@@ -356,6 +439,20 @@ export const saveTestResultToFirestore = async (result: TestResult, userId: stri
   const payload = buildTestResultPayload(result, targetId, activeUid);
   const path = `test_results/${targetId}`;
 
+  const withLocalVerification = (saved: TestResult): TestResult => ({
+    ...saved,
+    ...(result.verifiedByServer === true && result.serverEvaluationId
+      ? {
+          verifiedByServer: true,
+          serverEvaluationId: result.serverEvaluationId,
+          scoringSource: 'server_verified' as const,
+        }
+      : {
+          verifiedByServer: false,
+          scoringSource: 'client_practice' as const,
+        }),
+  });
+
   try {
     const resultDocRef = doc(db, 'test_results', targetId);
     if (needsNewId) {
@@ -363,7 +460,7 @@ export const saveTestResultToFirestore = async (result: TestResult, userId: stri
     } else {
       await setDoc(resultDocRef, payload, { merge: true });
     }
-    return payload;
+    return withLocalVerification(payload);
   } catch (error) {
     if (!needsNewId && isPermissionDeniedError(error)) {
       const fallbackId = generateUniqueResultId(activeUid);
@@ -371,7 +468,7 @@ export const saveTestResultToFirestore = async (result: TestResult, userId: stri
       const fallbackPath = `test_results/${fallbackId}`;
       try {
         await setDoc(doc(db, 'test_results', fallbackId), fallbackPayload);
-        return fallbackPayload;
+        return withLocalVerification(fallbackPayload);
       } catch (retryError) {
         handleFirestoreError(retryError, OperationType.WRITE, fallbackPath);
         throw retryError;
@@ -762,15 +859,22 @@ export const applyServerEvaluationToUnifiedResult = (
   serverRes: ServerScoringResponse | null | undefined
 ): UnifiedAttemptResult => {
   if (!serverRes || !serverRes.ok || serverRes.verifiedByServer !== true || !serverRes.evaluationId) {
+    const { serverEvaluationId: _ignored, ...rest } = base;
     return {
-      ...base,
+      ...rest,
       verifiedByServer: false,
       scoringSource: 'client_practice',
     };
   }
 
+  const evaluatedTotal =
+    typeof serverRes.totalQuestions === 'number' && serverRes.totalQuestions > 0
+      ? serverRes.totalQuestions
+      : base.totalQuestions;
+
   return {
     ...base,
+    totalQuestions: evaluatedTotal,
     finalScore: typeof serverRes.score === 'number' ? serverRes.score : base.finalScore,
     maximumMarks: typeof serverRes.maxScore === 'number' ? serverRes.maxScore : base.maximumMarks,
     percentage: typeof serverRes.percentage === 'number' ? serverRes.percentage : base.percentage,
@@ -781,6 +885,10 @@ export const applyServerEvaluationToUnifiedResult = (
       typeof serverRes.unattempted === 'number' ? serverRes.unattempted : base.unattempted,
     dropped: typeof serverRes.dropped === 'number' ? serverRes.dropped : base.dropped,
     attempted: typeof serverRes.attempted === 'number' ? serverRes.attempted : base.attempted,
+    // Trusted server evaluation scored all questions server-side without exposing answer keys
+    evaluatedQuestionsCount: evaluatedTotal,
+    notEvaluated: 0,
+    answerKeyStatus: 'complete',
     verifiedByServer: true,
     serverEvaluationId: serverRes.evaluationId,
     scoringSource: 'server_verified',

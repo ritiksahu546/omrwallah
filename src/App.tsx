@@ -417,13 +417,54 @@ function normalizeTestResult(raw: any): TestResult {
     typeof raw.markingWrong === 'number' && raw.markingWrong <= 0
       ? raw.markingWrong
       : -1;
-  const maxScore = Number(raw.maxScore || raw.totalMarks || totalQ * markingCorrect);
-  const score = Number(raw.score) || 0;
+  const answerKeyStatus: 'complete' | 'partial' | 'missing' | undefined =
+    raw.answerKeyStatus === 'complete' ||
+    raw.answerKeyStatus === 'partial' ||
+    raw.answerKeyStatus === 'missing'
+      ? raw.answerKeyStatus
+      : undefined;
+  const evaluatedQuestionsCount =
+    typeof raw.evaluatedQuestionsCount === 'number' && Number.isFinite(raw.evaluatedQuestionsCount)
+      ? Math.max(0, Math.min(totalQ, Math.round(raw.evaluatedQuestionsCount)))
+      : undefined;
+  const notEvaluated =
+    typeof raw.notEvaluated === 'number' && Number.isFinite(raw.notEvaluated)
+      ? Math.max(0, Math.min(totalQ, Math.round(raw.notEvaluated)))
+      : undefined;
+  const isMissingKey =
+    answerKeyStatus === 'missing' ||
+    (answerKeyStatus === undefined &&
+      evaluatedQuestionsCount === 0 &&
+      raw.verifiedByServer !== true);
+  const rawMax =
+    typeof raw.maxScore === 'number' && Number.isFinite(raw.maxScore)
+      ? raw.maxScore
+      : typeof raw.totalMarks === 'number' && Number.isFinite(raw.totalMarks)
+      ? raw.totalMarks
+      : undefined;
+  const maxScore = isMissingKey
+    ? 0
+    : rawMax !== undefined
+    ? rawMax
+    : answerKeyStatus === 'partial' && evaluatedQuestionsCount !== undefined
+    ? evaluatedQuestionsCount * markingCorrect
+    : totalQ * markingCorrect;
+  const score = isMissingKey ? 0 : Number(raw.score) || 0;
+  const percentage =
+    isMissingKey
+      ? 0
+      : typeof raw.percentage === 'number' && Number.isFinite(raw.percentage)
+      ? raw.percentage
+      : maxScore > 0
+      ? Math.max(0, Math.round((score / maxScore) * 100))
+      : 0;
   const accuracy =
-    raw.accuracy !== undefined
+    isMissingKey
+      ? 0
+      : raw.accuracy !== undefined
       ? Number(raw.accuracy)
-      : attempted > 0
-      ? Math.round((correct / attempted) * 100)
+      : correct + wrong > 0
+      ? Math.round((correct / (correct + wrong)) * 100)
       : 0;
 
   return {
@@ -437,15 +478,27 @@ function normalizeTestResult(raw: any): TestResult {
     correct,
     wrong,
     unattempted,
+    ...(notEvaluated !== undefined ? { notEvaluated } : {}),
+    ...(evaluatedQuestionsCount !== undefined ? { evaluatedQuestionsCount } : {}),
+    ...(answerKeyStatus ? { answerKeyStatus } : {}),
+    ...(typeof raw.evaluationPending === 'boolean'
+      ? { evaluationPending: raw.evaluationPending }
+      : {}),
     score,
     maxScore,
     markingCorrect,
     markingWrong,
     accuracy,
+    percentage,
+    ...(raw.optionsCount === 4 || raw.optionsCount === 5
+      ? { optionsCount: raw.optionsCount }
+      : {}),
     timeTaken: raw.timeTaken || '00:00',
     answers: raw.answers || {},
     answerKey: raw.answerKey || {},
     sectionPerformance: raw.sectionPerformance,
+    ...(Array.isArray(raw.subjectWise) ? { subjectWise: raw.subjectWise } : {}),
+    ...(Array.isArray(raw.questionReviews) ? { questionReviews: raw.questionReviews } : {}),
     verifiedByServer: raw.verifiedByServer === true,
     ...(typeof raw.serverEvaluationId === 'string' && raw.serverEvaluationId
       ? { serverEvaluationId: raw.serverEvaluationId }
@@ -966,6 +1019,12 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
             ...savedResult,
             attemptId: savedResult.attemptId || stampedResult.attemptId,
             userId: user.uid,
+            verifiedByServer: stampedResult.verifiedByServer === true,
+            ...(stampedResult.serverEvaluationId
+              ? { serverEvaluationId: stampedResult.serverEvaluationId }
+              : {}),
+            scoringSource:
+              stampedResult.verifiedByServer === true ? 'server_verified' : 'client_practice',
           };
           if (normalizedSaved.id !== stampedResult.id) {
             setActiveResult((curr) =>
@@ -1125,8 +1184,10 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       answers: { ...marked },
       answerKey: finalAnswerKey,
       sectionPerformance: evaluated.sectionPerformance,
-      evaluationPending: configuredCount < totalQuestions,
-      evaluatedQuestionsCount: configuredCount,
+      notEvaluated: evaluated.notEvaluated,
+      answerKeyStatus: evaluated.answerKeyStatus,
+      evaluationPending: evaluated.evaluationPending,
+      evaluatedQuestionsCount: evaluated.evaluatedQuestionsCount,
     };
 
     try {

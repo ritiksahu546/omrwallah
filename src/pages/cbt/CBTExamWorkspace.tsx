@@ -376,10 +376,56 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
                   'Server-verified scoring is temporarily unavailable. Your answers were recorded as an unverified practice copy.',
                 'info'
               );
+              persistAndFinish({
+                ...evaluated,
+                correct: 0,
+                incorrect: 0,
+                unattempted: 0,
+                dropped: 0,
+                notEvaluated: evaluated.totalQuestions,
+                evaluatedQuestionsCount: 0,
+                answerKeyStatus: 'missing',
+                positiveMarks: 0,
+                negativeMarks: 0,
+                bonusMarks: 0,
+                finalScore: 0,
+                maximumMarks: 0,
+                percentage: 0,
+                accuracy: 0,
+                sectionPerformance: [],
+                subjectPerformance: [],
+                questionReviews: [],
+                verifiedByServer: false,
+                serverEvaluationId: undefined,
+                scoringSource: 'client_practice',
+              });
+              return;
             }
             persistAndFinish(merged);
           } catch {
-            persistAndFinish({ ...evaluated, questionReviews: [], verifiedByServer: false, scoringSource: 'client_practice' });
+            persistAndFinish({
+              ...evaluated,
+              correct: 0,
+              incorrect: 0,
+              unattempted: 0,
+              dropped: 0,
+              notEvaluated: evaluated.totalQuestions,
+              evaluatedQuestionsCount: 0,
+              answerKeyStatus: 'missing',
+              positiveMarks: 0,
+              negativeMarks: 0,
+              bonusMarks: 0,
+              finalScore: 0,
+              maximumMarks: 0,
+              percentage: 0,
+              accuracy: 0,
+              sectionPerformance: [],
+              subjectPerformance: [],
+              questionReviews: [],
+              verifiedByServer: false,
+              serverEvaluationId: undefined,
+              scoringSource: 'client_practice',
+            });
           }
         })();
         return;

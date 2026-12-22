@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { RelatedToolsSection } from '../../components/common/RelatedToolsSection';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
+import { OMR_PREVIEW_IMAGE_HEIGHT, OMR_PREVIEW_IMAGE_WIDTH } from '../../data/staticPdfs';
 
 interface ExamPageProps {
   onNavigate: (route: string) => void;
@@ -228,6 +229,54 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
             <strong>Informational Notice:</strong> OMRWallah is an independent educational practice platform. This guide and our downloadable templates are unofficial mock materials intended solely for student exam readiness and coaching test series. OMRWallah is not affiliated with, endorsed by, or authorized by the National Testing Agency (NTA).
           </p>
         </div>
+
+        {/* Crawlable 180Q Practice OMR Sheet Preview */}
+        <section className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 shadow-xs">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            <figure className="md:col-span-5 flex flex-col items-center">
+              <div className="w-full max-w-[290px] bg-slate-50 border border-slate-200 rounded-xl p-2 shadow-2xs">
+                <img
+                  src="/images/omr/omr-sheet-180-questions-preview.png"
+                  alt="Printable A4 180-question NEET practice OMR answer sheet preview with A-D bubbles and roll number grid"
+                  width={OMR_PREVIEW_IMAGE_WIDTH}
+                  height={OMR_PREVIEW_IMAGE_HEIGHT}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-auto rounded-lg border border-slate-200 bg-white"
+                />
+              </div>
+              <figcaption className="mt-2 text-[11px] sm:text-xs text-slate-600 text-center max-w-[290px]">
+                Unofficial 180-question A4 practice OMR sheet preview (100% scale print-ready, +4/-1 mock layout — not affiliated with NTA).
+              </figcaption>
+            </figure>
+            <div className="md:col-span-7 space-y-4">
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
+                Preview: 180-Question Practice OMR Sheet (A4 Printable PDF)
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Inspect the exact bubble spacing, 4-option A–D rows, roll number grid, and corner alignment marks before printing at home. Print on standard white A4 paper (75–80 GSM) at <strong>Actual Size (100% scale)</strong> with a monochrome black-and-white laser or inkjet setting.
+              </p>
+              <div className="flex flex-wrap gap-2.5">
+                <a
+                  href="/pdfs/omr-sheet-180-questions.pdf"
+                  download="omr-sheet-180-questions.pdf"
+                  className="px-4 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white font-bold text-xs sm:text-sm rounded-xl inline-flex items-center gap-2 transition-colors"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Download 180Q A4 PDF</span>
+                </a>
+                <a
+                  href="/pdfs/omr-sheet-200-questions.pdf"
+                  download="omr-sheet-200-questions.pdf"
+                  className="px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs sm:text-sm rounded-xl border border-slate-300 inline-flex items-center gap-2 transition-colors"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>Legacy 200Q PDF (2021–24)</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
 
         {/* Complete NEET UG Exam Pattern Table */}
         <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">

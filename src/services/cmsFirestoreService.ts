@@ -364,7 +364,7 @@ export async function fetchPublishedQuestionsFromFirestore(options?: {
 /**
  * Fetches published public CMS records from Firestore for public visitors.
  * Strictly caches ONLY published public metadata (never private student data).
- * Uses a 30-minute browser TTL cache, bounded queries (limit), lazy question-bank loading,
+ * Uses a 6-hour browser TTL cache, bounded queries (limit), lazy question-bank loading,
  * in-flight deduplication, and immediate quota-exceeded short-circuiting.
  */
 export async function fetchPublishedCMSFromFirestore(options?: {

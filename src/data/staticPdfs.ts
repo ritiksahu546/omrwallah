@@ -29,8 +29,8 @@ export interface StaticOMRPdfItem {
   config: OMRConfig;
 }
 
-export const OMR_PREVIEW_IMAGE_WIDTH = 600;
-export const OMR_PREVIEW_IMAGE_HEIGHT = 848;
+export const OMR_PREVIEW_IMAGE_WIDTH = 840;
+export const OMR_PREVIEW_IMAGE_HEIGHT = 1188;
 
 function buildBlankMonochromeConfig(
   id: string,

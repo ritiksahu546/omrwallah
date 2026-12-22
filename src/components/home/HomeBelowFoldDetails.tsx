@@ -5,10 +5,8 @@ import {
   Download,
   Layers,
   Monitor,
-  PenTool,
   Printer,
   ShieldCheck,
-  SlidersHorizontal,
 } from 'lucide-react';
 import { OMRSheetRenderer } from '../omr/OMRSheetRenderer';
 import { DEFAULT_OMR_CONFIG, TEMPLATES_DATA } from '../../data/templates';
@@ -45,40 +43,28 @@ const HOW_IT_WORKS_STEPS = [
 
 const WHY_CHOOSE_ITEMS = [
   {
-    title: 'Split-View PDF + Digital OMR',
-    tag: 'Official PYQs & Device Privacy',
-    desc: 'Solve authentic question papers alongside synchronized digital bubbles, or open your own PDF locally with zero cloud upload.',
-    icon: PenTool,
+    title: 'Browser-Local Privacy',
+    tag: 'Zero Cloud Upload',
+    desc: 'Uploaded question paper PDFs stay strictly inside your browser memory — never sent to external servers or storage.',
+    icon: ShieldCheck,
   },
   {
-    title: 'Authentic Bilingual CBT Simulator',
-    tag: 'English & Hindi • 5-State Palette',
-    desc: 'Practice real Indian CBT interface with countdown timer, Mark for Review, instant recovery, and transparent section-wise scoring.',
+    title: 'Bilingual Exam Pattern Engine',
+    tag: 'English & Hindi • Real Marking',
+    desc: 'Supports custom +/− marking, 4- or 5-option OMR bubbles, and real countdown timers with recovery.',
     icon: Monitor,
   },
   {
-    title: 'Custom Mock Tests & Daily Drills',
-    tag: 'Target Weak Subjects Daily',
-    desc: 'Generate customized practice sets by subject, topic, and difficulty mix — or take a quick Daily Practice drill in 15 minutes.',
-    icon: SlidersHorizontal,
-  },
-  {
-    title: 'Calibrated A4 OMR Sheet Creator',
-    tag: '5 to 200 Questions • Standard A4',
-    desc: 'Configure roll number grids, institute headers, and custom negative marking. Prints razor-sharp on any standard printer.',
+    title: 'Print-Calibrated A4 Sheets',
+    tag: '5 to 200 Questions • 100% Scale',
+    desc: 'Vector A4 OMR layouts with roll number grids and clean bubbles designed to print sharp on monochrome printers.',
     icon: Printer,
   },
   {
-    title: 'Instant Verified Scorecard PDFs',
-    tag: 'Transparent Marks • Printable Report',
-    desc: 'Zero fake ranks or inflated percentiles. Every attempt produces a verified breakdown saved straight to your Dashboard Downloads.',
+    title: 'Honest Verified Scorecards',
+    tag: 'No Fake Ranks • PDF Export',
+    desc: 'Download transparent attempt summaries with section breakdowns — zero fabricated AIRs, percentiles, or paywalls.',
     icon: Download,
-  },
-  {
-    title: '100% Free • Private Guest Mode',
-    tag: 'No Paywalls • Offline PWA Ready',
-    desc: 'Start practicing instantly without login. Data stays private in your browser, with optional free account sync whenever you choose.',
-    icon: ShieldCheck,
   },
 ];
 
@@ -148,7 +134,7 @@ export const HomeBelowFoldDetails: React.FC<HomeBelowFoldDetailsProps> = ({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {WHY_CHOOSE_ITEMS.map((item) => {
               const Icon = item.icon;
               return (

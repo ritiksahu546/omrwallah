@@ -2,6 +2,7 @@ import { TestResult } from '../types/omr';
 import { UnifiedAttemptResult } from '../types/pyq';
 import { listUnifiedPYQResults } from './pyqDataService';
 import { listUnifiedCBTResults } from './cbtDataService';
+import { resolveAnswerKeyStatus } from '../utils/unifiedScoringEngine';
 
 export type BookmarkItemType = 'pyq' | 'cbt' | 'mock';
 export type AttemptSourceMode = 'omr' | 'pyq' | 'cbt' | 'mock';
@@ -51,6 +52,9 @@ export interface UnifiedDashboardAttempt {
   wrong: number;
   unattempted: number;
   dropped: number;
+  notEvaluated?: number;
+  evaluatedQuestionsCount?: number;
+  answerKeyStatus?: 'complete' | 'partial' | 'missing';
   score: number;
   maxScore: number;
   percentage: number;
@@ -473,10 +477,14 @@ export function buildStudentDashboardAnalytics(
       );
     }
 
-    const maxScore = matchedUnified
-      ? matchedUnified.maximumMarks
-      : tr.maxScore || tr.totalQuestions * (tr.markingCorrect || 4) || 100;
-    const score = matchedUnified ? matchedUnified.finalScore : tr.score;
+    const keyMeta = resolveAnswerKeyStatus(matchedUnified || tr);
+    const maxScore =
+      keyMeta.status === 'missing'
+        ? 0
+        : matchedUnified
+        ? matchedUnified.maximumMarks
+        : tr.maxScore || tr.totalQuestions * (tr.markingCorrect || 4) || 100;
+    const score = keyMeta.status === 'missing' ? 0 : matchedUnified ? matchedUnified.finalScore : tr.score;
     const resolvedTitle = matchedUnified?.paperTitle || tr.testName;
     const resolvedDate = matchedUnified?.date || tr.date;
     const resolvedCorrect = matchedUnified?.correct ?? tr.correct;
@@ -509,17 +517,22 @@ export function buildStudentDashboardAnalytics(
     seenFingerprints.add(`${fp}|${matchedUnified?.timeTakenFormatted || tr.timeTaken || ''}`);
 
     const rawPct =
-      matchedUnified !== undefined
+      keyMeta.status === 'missing'
+        ? 0
+        : matchedUnified !== undefined
         ? matchedUnified.percentage
         : typeof tr.percentage === 'number'
-          ? tr.percentage
-          : maxScore > 0
-            ? (score / maxScore) * 100
-            : 0;
+        ? tr.percentage
+        : maxScore > 0
+        ? (score / maxScore) * 100
+        : 0;
     const pct = Math.max(0, Math.min(100, Math.round(rawPct * 10) / 10));
-    const accuracy = matchedUnified
-      ? Math.round(matchedUnified.accuracy * 10) / 10
-      : Math.round((tr.accuracy || 0) * 10) / 10;
+    const accuracy =
+      keyMeta.status === 'missing'
+        ? 0
+        : matchedUnified
+        ? Math.round(matchedUnified.accuracy * 10) / 10
+        : Math.round((tr.accuracy || 0) * 10) / 10;
 
     const mode = matchedUnified
       ? inferUnifiedAttemptMode(matchedUnified)
@@ -545,6 +558,9 @@ export function buildStudentDashboardAnalytics(
       wrong: resolvedWrong,
       unattempted: matchedUnified?.unattempted ?? tr.unattempted,
       dropped: matchedUnified?.dropped ?? 0,
+      notEvaluated: keyMeta.notEvaluatedCount,
+      evaluatedQuestionsCount: keyMeta.evaluatedCount,
+      answerKeyStatus: keyMeta.status,
       score,
       maxScore,
       percentage: pct,
@@ -577,6 +593,7 @@ export function buildStudentDashboardAnalytics(
     seenKeys.add(u.id);
     seenFingerprints.add(`${fp}|${u.timeTakenFormatted}`);
 
+    const keyMeta = resolveAnswerKeyStatus(u);
     const mode = inferUnifiedAttemptMode(u);
     const modeLabel = inferAttemptModeLabel(mode, u.paperId, u.paperTitle);
     attempts.push({
@@ -594,10 +611,16 @@ export function buildStudentDashboardAnalytics(
       wrong: u.incorrect,
       unattempted: u.unattempted,
       dropped: u.dropped,
-      score: u.finalScore,
-      maxScore: u.maximumMarks,
-      percentage: Math.max(0, Math.min(100, Math.round(u.percentage * 10) / 10)),
-      accuracy: Math.round(u.accuracy * 10) / 10,
+      notEvaluated: keyMeta.notEvaluatedCount,
+      evaluatedQuestionsCount: keyMeta.evaluatedCount,
+      answerKeyStatus: keyMeta.status,
+      score: keyMeta.status === 'missing' ? 0 : u.finalScore,
+      maxScore: keyMeta.status === 'missing' ? 0 : u.maximumMarks,
+      percentage:
+        keyMeta.status === 'missing'
+          ? 0
+          : Math.max(0, Math.min(100, Math.round(u.percentage * 10) / 10)),
+      accuracy: keyMeta.status === 'missing' ? 0 : Math.round(u.accuracy * 10) / 10,
       timeTaken: u.timeTakenFormatted,
       timeTakenSeconds: u.timeTakenSeconds,
       isDemonstration: u.isDemonstration,
@@ -618,6 +641,7 @@ export function buildStudentDashboardAnalytics(
   let totalQuestionsAttempted = 0;
   let totalCorrect = 0;
   let totalEvaluated = 0;
+  let scoredTestsCount = 0;
   let sumPercentage = 0;
   let bestScorePct = 0;
   let totalPracticeSeconds = 0;
@@ -651,11 +675,16 @@ export function buildStudentDashboardAnalytics(
   for (const att of attempts) {
     modeCounts[att.mode]++;
     totalQuestionsAttempted += att.attempted;
-    totalCorrect += att.correct;
-    totalEvaluated += att.correct + att.wrong;
-    sumPercentage += att.percentage;
-    if (att.percentage > bestScorePct) bestScorePct = att.percentage;
     totalPracticeSeconds += att.timeTakenSeconds;
+
+    // Exclude no-answer-key (missing) attempts from accuracy, avg score, and best score math
+    if (att.answerKeyStatus !== 'missing') {
+      scoredTestsCount++;
+      totalCorrect += att.correct;
+      totalEvaluated += att.correct + att.wrong;
+      sumPercentage += att.percentage;
+      if (att.percentage > bestScorePct) bestScorePct = att.percentage;
+    }
 
     // Aggregate real subject-wise performance
     if (att.unifiedResult?.subjectPerformance && att.unifiedResult.subjectPerformance.length > 0) {
@@ -764,17 +793,18 @@ export function buildStudentDashboardAnalytics(
   }
 
   const totalTests = attempts.length;
+  const scoredAttempts = attempts.filter((a) => a.answerKeyStatus !== 'missing');
   const overallAccuracy =
     totalEvaluated > 0
       ? Math.round((totalCorrect / totalEvaluated) * 100)
-      : totalTests > 0
-        ? Math.round(attempts.reduce((s, a) => s + a.accuracy, 0) / totalTests)
+      : scoredTestsCount > 0
+        ? Math.round(scoredAttempts.reduce((s, a) => s + a.accuracy, 0) / scoredTestsCount)
         : 0;
-  const averageScorePct = totalTests > 0 ? Math.round(sumPercentage / totalTests) : 0;
-  const latestScorePct = totalTests > 0 ? Math.round(attempts[0].percentage) : 0;
+  const averageScorePct = scoredTestsCount > 0 ? Math.round(sumPercentage / scoredTestsCount) : 0;
+  const latestScorePct = scoredAttempts.length > 0 ? Math.round(scoredAttempts[0].percentage) : 0;
 
-  // Chronological trend (up to last 10 tests, oldest -> newest)
-  const trendSeries: DashboardTrendPoint[] = [...attempts]
+  // Chronological trend (up to last 10 scored tests, oldest -> newest)
+  const trendSeries: DashboardTrendPoint[] = [...scoredAttempts]
     .slice(0, 10)
     .reverse()
     .map((att, idx) => ({
@@ -867,11 +897,17 @@ export function buildRecentActivity(
 
   for (const att of attempts.slice(0, limit)) {
     const badge = (att.modeLabel || att.mode).toUpperCase();
+    const subtitle =
+      att.answerKeyStatus === 'missing'
+        ? `${badge} • Not Evaluated (No Key) • ${att.attempted}/${att.totalQuestions} answered`
+        : att.answerKeyStatus === 'partial'
+        ? `${badge} • ${att.score}/${att.maxScore} (${Math.round(att.percentage)}%) • Partial ${att.evaluatedQuestionsCount}/${att.totalQuestions} • ${Math.round(att.accuracy)}% accuracy`
+        : `${badge} • ${att.score}/${att.maxScore} (${Math.round(att.percentage)}%) • ${Math.round(att.accuracy)}% accuracy`;
     items.push({
       id: `act_att_${att.id}`,
       kind: 'attempt',
       title: att.title,
-      subtitle: `${badge} • ${att.score}/${att.maxScore} (${Math.round(att.percentage)}%) • ${Math.round(att.accuracy)}% accuracy`,
+      subtitle,
       timestamp: att.timestamp,
       dateLabel: att.date,
       mode: att.mode,

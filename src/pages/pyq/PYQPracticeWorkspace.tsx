@@ -108,6 +108,32 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
   const [localBulkKeyText, setLocalBulkKeyText] = useState<string>('');
   const [localPaperRecord, setLocalPaperRecord] = useState<PYQPaperRecord | null>(null);
 
+  const localKeyValidation = useMemo(() => {
+    const qCount = Math.max(5, Math.min(200, Math.floor(localTotalQ || 50)));
+    const optLabels = localOptionsCount === 5 ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
+    if (!localBulkKeyText.trim()) {
+      return {
+        status: 'missing' as const,
+        keyedCount: 0,
+        totalQ: qCount,
+        remainingCount: qCount,
+        errors: [] as string[],
+      };
+    }
+    const parsed = parseBulkAnswerKeyText(localBulkKeyText, qCount, optLabels);
+    const keyedCount = Object.keys(parsed.entries).length;
+    const remainingCount = Math.max(0, qCount - keyedCount);
+    const status =
+      parsed.errors.length > 0
+        ? ('invalid' as const)
+        : keyedCount === 0
+        ? ('missing' as const)
+        : keyedCount < qCount
+        ? ('partial' as const)
+        : ('complete' as const);
+    return { status, keyedCount, totalQ: qCount, remainingCount, errors: parsed.errors };
+  }, [localBulkKeyText, localTotalQ, localOptionsCount]);
+
   const activePaper: PYQPaperRecord | null = mode === 'published' ? publishedPaper : localPaperRecord;
 
   // Exam session state
@@ -128,6 +154,7 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
   const [mobileTab, setMobileTab] = useState<'pdf' | 'omr'>('pdf');
   const [pdfPage, setPdfPage] = useState<number>(1);
   const [pdfZoom, setPdfZoom] = useState<number>(1);
+  const [autoNext, setAutoNext] = useState<boolean>(false);
 
   // Modals
   const [showInstructionsModal, setShowInstructionsModal] = useState(false);
@@ -361,13 +388,54 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
                   'Server-verified scoring is temporarily unavailable. Saved as unverified practice copy.',
                 'info'
               );
+              persistAndFinish({
+                ...evaluated,
+                correct: 0,
+                incorrect: 0,
+                unattempted: 0,
+                dropped: 0,
+                notEvaluated: evaluated.totalQuestions,
+                evaluatedQuestionsCount: 0,
+                answerKeyStatus: 'missing',
+                positiveMarks: 0,
+                negativeMarks: 0,
+                bonusMarks: 0,
+                finalScore: 0,
+                maximumMarks: 0,
+                percentage: 0,
+                accuracy: 0,
+                sectionPerformance: [],
+                subjectPerformance: [],
+                questionReviews: [],
+                verifiedByServer: false,
+                serverEvaluationId: undefined,
+                scoringSource: 'client_practice',
+              });
+              return;
             }
             persistAndFinish(merged);
           } catch {
             persistAndFinish({
               ...evaluated,
+              correct: 0,
+              incorrect: 0,
+              unattempted: 0,
+              dropped: 0,
+              notEvaluated: evaluated.totalQuestions,
+              evaluatedQuestionsCount: 0,
+              answerKeyStatus: 'missing',
+              positiveMarks: 0,
+              negativeMarks: 0,
+              bonusMarks: 0,
+              finalScore: 0,
+              maximumMarks: 0,
+              percentage: 0,
+              accuracy: 0,
+              sectionPerformance: [],
+              subjectPerformance: [],
               questionReviews: [],
               verifiedByServer: false,
+              serverEvaluationId: undefined,
               scoringSource: 'client_practice',
             });
           }
@@ -556,15 +624,44 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
 
   // Handle Student-Owned Local PDF selection (100% browser memory — NEVER uploaded)
   const handleSelectLocalPdf = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const inputEl = e.target;
+    const file = inputEl.files?.[0];
     if (!file) return;
+
+    const MAX_LOCAL_PDF_BYTES = 50 * 1024 * 1024; // 50 MB hard cap for browser stability
+    const WARN_LOCAL_PDF_BYTES = 25 * 1024 * 1024; // 25 MB warning threshold
+
     if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
       showToast('Please select a valid .pdf file.', 'error');
+      inputEl.value = '';
       return;
     }
+    if (file.size === 0) {
+      showToast('This PDF file is empty (0 bytes). Please select a valid PDF.', 'error');
+      inputEl.value = '';
+      return;
+    }
+    if (file.size > MAX_LOCAL_PDF_BYTES) {
+      showToast('PDF exceeds the 50 MB browser-local limit. Please compress it and try again.', 'error');
+      inputEl.value = '';
+      return;
+    }
+
     try {
       const arrayBuf = await file.arrayBuffer();
-      setLocalPdfBytes(new Uint8Array(arrayBuf));
+      const bytes = new Uint8Array(arrayBuf);
+      // Verify PDF magic signature ("%PDF-") within first 1024 bytes (per PDF spec)
+      const headerLen = Math.min(1024, bytes.length);
+      let headerStr = '';
+      for (let i = 0; i < headerLen; i++) {
+        headerStr += String.fromCharCode(bytes[i]);
+      }
+      if (!headerStr.includes('%PDF-')) {
+        showToast('Invalid or corrupted PDF file (missing %PDF- signature).', 'error');
+        return;
+      }
+
+      setLocalPdfBytes(bytes);
       setLocalPdfName(file.name);
       if (localTitle === 'My Local PDF Practice Paper') {
         setLocalTitle(file.name.replace(/\.pdf$/i, ''));
@@ -572,9 +669,19 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
       trackOMREvent('local_pdf_uploaded', {
         file_size_kb: Math.round(file.size / 1024),
       });
-      showToast(`Loaded "${file.name}" privately in browser memory.`, 'success');
+      if (file.size > WARN_LOCAL_PDF_BYTES) {
+        showToast(
+          `Loaded large PDF (${Math.round(file.size / (1024 * 1024))} MB) locally — rendering may take a moment.`,
+          'info'
+        );
+      } else {
+        showToast(`Loaded "${file.name}" privately in browser memory.`, 'success');
+      }
     } catch {
       showToast('Could not read the selected PDF file.', 'error');
+    } finally {
+      // Reset input value so re-selecting the same file always triggers onChange
+      inputEl.value = '';
     }
   };
 
@@ -590,6 +697,13 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
     let parsedKey: Record<number, AnswerKeyEntry> = {};
     if (localBulkKeyText.trim()) {
       const parsed = parseBulkAnswerKeyText(localBulkKeyText, qCount, optLabels);
+      if (parsed.errors.length > 0) {
+        showToast(
+          `Fix ${parsed.errors.length} answer key error${parsed.errors.length === 1 ? '' : 's'} before starting: ${parsed.errors[0]}`,
+          'error'
+        );
+        return;
+      }
       parsedKey = parsed.entries;
     }
 
@@ -677,15 +791,31 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
 
   // Mark / Toggle Bubble
   const handleSelectOption = (qNo: number, option: string) => {
-    setCurrentQuestion(qNo);
+    let wasSelected = false;
     setAnswers((prev) => {
       if (prev[qNo] === option) {
+        wasSelected = true;
         const next = { ...prev };
         delete next[qNo];
         return next;
       }
       return { ...prev, [qNo]: option };
     });
+
+    if (autoNext && !wasSelected && activePaper && qNo < activePaper.totalQuestions) {
+      const nextQ = qNo + 1;
+      setCurrentQuestion(nextQ);
+      if (typeof document !== 'undefined') {
+        window.requestAnimationFrame(() => {
+          const rowEl = document.querySelector(`[data-omr-qno="${nextQ}"]`);
+          if (rowEl && typeof rowEl.scrollIntoView === 'function') {
+            rowEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        });
+      }
+    } else {
+      setCurrentQuestion(qNo);
+    }
   };
 
   const handleClearSingleResponse = (qNo: number) => {
@@ -1001,16 +1131,60 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
                   rows={3}
                   value={localBulkKeyText}
                   onChange={(e) => setLocalBulkKeyText(e.target.value)}
+                  aria-invalid={localKeyValidation.errors.length > 0}
                   placeholder="Optional — paste answer key pairs to get instant score calculation, or leave blank to practice timed bubbling only."
-                  className="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg"
+                  className={`w-full px-3 py-2 text-xs font-mono border rounded-lg ${
+                    localKeyValidation.errors.length > 0
+                      ? 'border-rose-400 bg-rose-50/40 focus:outline-none focus:ring-2 focus:ring-rose-200'
+                      : 'border-slate-300'
+                  }`}
                 />
+                {localKeyValidation.errors.length > 0 ? (
+                  <div
+                    role="alert"
+                    className="mt-2 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-[11px] text-rose-800 space-y-1"
+                  >
+                    <div className="font-bold flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                      <span>
+                        Invalid answer key ({localKeyValidation.errors.length}{' '}
+                        {localKeyValidation.errors.length === 1 ? 'error' : 'errors'}) — fix before starting:
+                      </span>
+                    </div>
+                    <ul className="list-disc list-inside space-y-0.5 pl-0.5">
+                      {localKeyValidation.errors.slice(0, 6).map((err, idx) => (
+                        <li key={idx}>{err}</li>
+                      ))}
+                    </ul>
+                    {localKeyValidation.errors.length > 6 && (
+                      <div className="text-[10px] font-semibold text-rose-700">
+                        +{localKeyValidation.errors.length - 6} more error(s)
+                      </div>
+                    )}
+                  </div>
+                ) : localKeyValidation.status === 'complete' ? (
+                  <p className="mt-1.5 text-[11px] font-semibold text-emerald-700 flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    Complete Answer Key: All {localKeyValidation.totalQ} questions evaluable.
+                  </p>
+                ) : localKeyValidation.status === 'partial' ? (
+                  <p className="mt-1.5 text-[11px] font-semibold text-amber-800 flex items-center gap-1">
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                    Partial Answer Key: {localKeyValidation.keyedCount} of {localKeyValidation.totalQ} evaluable — remaining{' '}
+                    {localKeyValidation.remainingCount} will be marked <strong>Not Evaluated</strong> (excluded from max score).
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[11px] text-slate-600">
+                    No answer key — submission generates a <strong>Response &amp; Time Summary</strong> (answered count, blank count, marked options, and time taken) — no score is calculated.
+                  </p>
+                )}
               </div>
             </div>
 
             <div className="pt-2 flex justify-end">
               <button
                 type="button"
-                disabled={!localPdfBytes}
+                disabled={!localPdfBytes || localKeyValidation.errors.length > 0}
                 onClick={handleStartLocalPractice}
                 className="ow-btn-primary px-6 py-3 text-sm disabled:opacity-40 disabled:cursor-not-allowed"
               >
@@ -1050,9 +1224,24 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
       {/* OMR Header Counters */}
       <div className="px-3.5 py-2.5 border-b border-slate-200 bg-slate-50 shrink-0 space-y-2">
         <div className="flex items-center justify-between gap-2 text-xs">
-          <div className="font-bold text-slate-900">Digital OMR Sheet</div>
-          <div className="flex items-center gap-3 tabular-nums">
-            <span className="text-[#1E1B4B] font-semibold">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-bold text-slate-900 truncate">Digital OMR Sheet</span>
+            <button
+              type="button"
+              onClick={() => setAutoNext((prev) => !prev)}
+              aria-pressed={autoNext}
+              title="Automatically jump to the next question after marking a bubble"
+              className={`px-2 py-0.5 rounded-md text-[10px] font-bold border transition-colors cursor-pointer shrink-0 ${
+                autoNext
+                  ? 'bg-[#047857] text-white border-[#047857]'
+                  : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+              }`}
+            >
+              Auto-Next: {autoNext ? 'ON' : 'OFF'}
+            </button>
+          </div>
+          <div className="flex items-center gap-3 tabular-nums shrink-0">
+            <span className="text-[#047857] font-semibold">
               Answered: <strong>{answeredCount}</strong>
             </span>
             <span className="text-slate-600">
@@ -1108,9 +1297,10 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
           return (
             <div
               key={qNo}
+              data-omr-qno={qNo}
               onClick={() => setCurrentQuestion(qNo)}
               className={`py-2 px-2 rounded-lg flex items-center justify-between gap-2 transition-colors ${
-                isActiveRow ? 'bg-indigo-50/70' : 'hover:bg-slate-50'
+                isActiveRow ? 'bg-emerald-50/80 ring-1 ring-emerald-200/80' : 'hover:bg-slate-50'
               }`}
             >
               <div className="flex items-center gap-2 min-w-[44px]">

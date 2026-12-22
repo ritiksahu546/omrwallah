@@ -155,6 +155,9 @@ service cloud.firestore {
       ]);
     }
 
+    // NOTE: verifiedByServer, serverEvaluationId, and scoringSource are intentionally
+    // EXCLUDED from client-writable test_results keys. Trusted server verification
+    // lives strictly in /serverEvaluations/{evaluationId} (client create/update denied).
     function hasAllowedTestResultKeys() {
       return incoming().keys().hasOnly([
         'id',
@@ -170,6 +173,9 @@ service cloud.firestore {
         'correct',
         'wrong',
         'unattempted',
+        'notEvaluated',
+        'evaluatedQuestionsCount',
+        'answerKeyStatus',
         'score',
         'maxScore',
         'markingCorrect',
@@ -178,6 +184,7 @@ service cloud.firestore {
         'percentage',
         'timeTaken',
         'evaluationPending',
+        'optionsCount',
         'answers',
         'answerKey',
         'sectionPerformance',
@@ -186,6 +193,18 @@ service cloud.firestore {
         'createdAt',
         'updatedAt'
       ]);
+    }
+
+    function isValidTestResult() {
+      return incoming().testName is string
+          && incoming().testName.size() <= 200
+          && (!('totalQuestions' in incoming()) || (incoming().totalQuestions is number && incoming().totalQuestions >= 1 && incoming().totalQuestions <= 300))
+          && (!('evaluatedQuestionsCount' in incoming()) || (incoming().evaluatedQuestionsCount is number && incoming().evaluatedQuestionsCount >= 0 && incoming().evaluatedQuestionsCount <= 300))
+          && (!('notEvaluated' in incoming()) || (incoming().notEvaluated is number && incoming().notEvaluated >= 0 && incoming().notEvaluated <= 300))
+          && (!('answerKeyStatus' in incoming()) || incoming().answerKeyStatus in ['complete', 'partial', 'missing'])
+          && (!('evaluationPending' in incoming()) || incoming().evaluationPending is bool)
+          && (!('optionsCount' in incoming()) || incoming().optionsCount in [4, 5])
+          && (!('examMode' in incoming()) || incoming().examMode in ['cbt', 'omr']);
     }
 
     function hasAllowedAttemptKeys() {
@@ -309,15 +328,13 @@ service cloud.firestore {
                     && isValidId(resultId)
                     && hasAllowedTestResultKeys()
                     && incoming().userId == request.auth.uid
-                    && incoming().testName is string
-                    && incoming().testName.size() <= 200;
+                    && isValidTestResult();
 
       allow update: if isAuthenticated()
                     && existing().userId == request.auth.uid
                     && hasAllowedTestResultKeys()
                     && incoming().userId == existing().userId
-                    && incoming().testName is string
-                    && incoming().testName.size() <= 200;
+                    && isValidTestResult();
 
       allow delete: if (isAuthenticated() && existing().userId == request.auth.uid) || isSuperAdmin();
     }

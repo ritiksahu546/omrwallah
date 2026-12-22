@@ -178,6 +178,7 @@ export interface SectionPerformance {
   correct: number;
   wrong: number;
   unattempted: number;
+  notEvaluated?: number;
   score: number;
   maxScore: number;
   accuracy: number;
@@ -227,6 +228,8 @@ export interface TestResult {
   optionsCount?: 4 | 5;
   evaluationPending?: boolean;
   evaluatedQuestionsCount?: number;
+  notEvaluated?: number;
+  answerKeyStatus?: 'complete' | 'partial' | 'missing';
   /** Strictly true ONLY when verified by /api/scoring/evaluate; client-generated practice results are false */
   verifiedByServer?: boolean;
   serverEvaluationId?: string;

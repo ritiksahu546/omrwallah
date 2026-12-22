@@ -64,7 +64,7 @@ export default defineConfig(() => {
           name: 'OMRWallah — Free OMR Sheet Maker, PYQ & CBT Exam Practice',
           short_name: 'OMRWallah',
           description: 'Create printable A4 OMR sheets, practice NEET/CTET/SSC/JEE PYQs and CBT mock tests online for free.',
-          theme_color: '#1E1B4B',
+          theme_color: '#047857',
           background_color: '#ffffff',
           display: 'standalone',
           orientation: 'portrait',
@@ -110,13 +110,27 @@ export default defineConfig(() => {
             /^\/api\//,
             /^\/pdfs\//,
             /^\/free-kit\//,
-            /\.pdf$/,
+            /^\/pyq-pdfs\//,
+            /\.pdf$/i,
             /^\/images\//,
             /^\/404\.html$/,
           ],
           runtimeCaching: [
             {
-              urlPattern: ({ request }) => request.mode === 'navigate',
+              urlPattern: ({ request, url }) => {
+                if (request.mode !== 'navigate') return false;
+                const p = url.pathname.toLowerCase();
+                if (
+                  p.endsWith('.pdf') ||
+                  p.startsWith('/free-kit/') ||
+                  p.startsWith('/pdfs/') ||
+                  p.startsWith('/pyq-pdfs/') ||
+                  p.startsWith('/api/')
+                ) {
+                  return false;
+                }
+                return true;
+              },
               handler: 'NetworkFirst',
               options: {
                 cacheName: 'omrwallah-pages-v27',

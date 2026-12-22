@@ -4,6 +4,8 @@ export type PaperType = 'pyq' | 'demonstration' | 'mock' | 'practice';
 
 export type AnswerType = 'single' | 'multi' | 'bonus';
 
+export type AnswerKeyStatus = 'complete' | 'partial' | 'missing';
+
 export type PaperLanguage = 'English' | 'Hindi' | 'Bilingual';
 
 export type PdfSourceType = 'hosted' | 'external' | 'none';
@@ -219,7 +221,7 @@ export interface UnifiedQuestionReview {
   answerType?: AnswerType;
   isBonus?: boolean;
   isDropped: boolean;
-  status: 'correct' | 'incorrect' | 'unattempted' | 'dropped' | 'bonus';
+  status: 'correct' | 'incorrect' | 'unattempted' | 'dropped' | 'bonus' | 'not_evaluated';
   marksAwarded: number;
   maxQuestionMarks: number;
   explanation?: string;
@@ -241,6 +243,7 @@ export interface UnifiedSectionScore {
   incorrect: number;
   unattempted: number;
   dropped: number;
+  notEvaluated?: number;
   positiveMarks: number;
   negativeMarks: number;
   bonusMarks: number;
@@ -258,6 +261,7 @@ export interface UnifiedSubjectScore {
   incorrect: number;
   unattempted: number;
   dropped: number;
+  notEvaluated?: number;
   score: number;
   maxScore: number;
   accuracy: number;
@@ -289,6 +293,9 @@ export interface UnifiedAttemptResult {
   incorrect: number;
   unattempted: number;
   dropped: number;
+  notEvaluated?: number;
+  evaluatedQuestionsCount?: number;
+  answerKeyStatus?: AnswerKeyStatus;
 
   maximumMarks: number;
   positiveMarks: number;

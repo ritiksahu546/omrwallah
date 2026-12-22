@@ -36,7 +36,7 @@ export interface ResolvedQuestionReview {
   options: ResolvedQuestionOption[];
   studentAnswer: string | null;
   acceptedAnswers: string[];
-  status: 'correct' | 'incorrect' | 'unattempted' | 'dropped' | 'bonus';
+  status: 'correct' | 'incorrect' | 'unattempted' | 'dropped' | 'bonus' | 'not_evaluated';
   isDropped?: boolean;
   marksAwarded?: number;
   maxQuestionMarks?: number;
@@ -319,12 +319,14 @@ export function resolveAttemptQuestionReviews(
       const isExactSetMulti =
         !isBonus && entry?.questionType === 'multiple_correct' && entry?.answerType !== 'multi';
 
-      let status: 'correct' | 'incorrect' | 'unattempted' | 'dropped' | 'bonus' = 'unattempted';
+      let status: 'correct' | 'incorrect' | 'unattempted' | 'dropped' | 'bonus' | 'not_evaluated' = 'unattempted';
       if (isBonus) {
         status = studentAnswer ? 'correct' : 'bonus';
       } else if (isDropped) {
         status = 'dropped';
-      } else if (!studentAnswer || acceptedAnswers.length === 0) {
+      } else if (acceptedAnswers.length === 0) {
+        status = 'not_evaluated';
+      } else if (!studentAnswer) {
         status = 'unattempted';
       } else if (isExactSetMulti) {
         const uniqueStudent = Array.from(new Set(studentTokens)).sort();
@@ -415,12 +417,14 @@ export function resolveAttemptQuestionReviews(
         ? 'multi'
         : 'single';
 
-    let status: 'correct' | 'incorrect' | 'unattempted' | 'dropped' | 'bonus' = 'unattempted';
+    let status: 'correct' | 'incorrect' | 'unattempted' | 'dropped' | 'bonus' | 'not_evaluated' = 'unattempted';
     if (isBonus) {
       status = studentAnswer ? 'correct' : 'bonus';
     } else if (isDropped) {
       status = 'dropped';
-    } else if (!studentAnswer || acceptedAnswers.length === 0) {
+    } else if (acceptedAnswers.length === 0) {
+      status = 'not_evaluated';
+    } else if (!studentAnswer) {
       status = 'unattempted';
     } else if (
       studentTokens.length === 1 &&

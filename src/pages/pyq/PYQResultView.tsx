@@ -19,6 +19,7 @@ import { UnifiedAttemptResult } from '../../types/pyq';
 import {
   describeDroppedPolicy,
   formatDurationSeconds,
+  resolveAnswerKeyStatus,
   unifiedResultToTestResult,
 } from '../../utils/unifiedScoringEngine';
 import { downloadUnifiedResultPdf } from '../../utils/resultPdfExporter';
@@ -44,10 +45,31 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
   const auth = useOptionalAuth();
   const ownerScope = resolveOwnerScope(auth?.user?.uid);
   const [reviewFilter, setReviewFilter] = useState<
-    'all' | 'correct' | 'incorrect' | 'unattempted' | 'dropped' | 'bonus'
+    | 'all'
+    | 'answered'
+    | 'blank'
+    | 'correct'
+    | 'incorrect'
+    | 'unattempted'
+    | 'not_evaluated'
+    | 'dropped'
+    | 'bonus'
   >('all');
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [showAnswerReview, setShowAnswerReview] = useState(false);
+
+  const keyMeta = useMemo(() => resolveAnswerKeyStatus(result), [result]);
+  const isMissingKey = keyMeta.status === 'missing';
+  const isPartialKey = keyMeta.status === 'partial';
+  const hasAnswerKey = !isMissingKey;
+  const isServerVerifiedHiddenKeys =
+    result.verifiedByServer === true && result.questionReviews.length === 0;
+
+  const responseAnsweredCount = useMemo(
+    () => result.questionReviews.filter((r) => Boolean(r.studentAnswer && r.studentAnswer.trim())).length,
+    [result.questionReviews]
+  );
+  const responseBlankCount = Math.max(0, result.totalQuestions - responseAnsweredCount);
 
   const bonusCount = useMemo(
     () =>
@@ -67,6 +89,12 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
 
   const filteredReviews = useMemo(() => {
     if (reviewFilter === 'all') return result.questionReviews;
+    if (reviewFilter === 'answered') {
+      return result.questionReviews.filter((r) => Boolean(r.studentAnswer && r.studentAnswer.trim()));
+    }
+    if (reviewFilter === 'blank') {
+      return result.questionReviews.filter((r) => !r.studentAnswer || !r.studentAnswer.trim());
+    }
     if (reviewFilter === 'bonus') {
       return result.questionReviews.filter(
         (r) => Boolean(r.isBonus || r.answerType === 'bonus' || r.status === 'bonus')
@@ -133,7 +161,15 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
                     Auto-Submitted on Timer Expiry
                   </span>
                 )}
-                {result.verifiedByServer === true ? (
+                {isMissingKey ? (
+                  <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 normal-case">
+                    Response Summary (No Answer Key)
+                  </span>
+                ) : isPartialKey ? (
+                  <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 normal-case">
+                    Partial Key ({keyMeta.evaluatedCount}/{result.totalQuestions} Evaluated)
+                  </span>
+                ) : result.verifiedByServer === true ? (
                   <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 normal-case">
                     Server-Verified Score
                   </span>
@@ -154,19 +190,21 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
 
             {/* Action Buttons */}
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAnswerReview(true);
-                  if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
-                    window.scrollTo({ top: 0, behavior: 'auto' });
-                  }
-                }}
-                className="ow-btn-primary px-4 py-2.5 text-xs sm:text-sm"
-              >
-                <BookOpen className="w-4 h-4" />
-                Review Answers / Solutions
-              </button>
+              {hasAnswerKey && !isServerVerifiedHiddenKeys && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAnswerReview(true);
+                    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+                      window.scrollTo({ top: 0, behavior: 'auto' });
+                    }
+                  }}
+                  className="ow-btn-primary px-4 py-2.5 text-xs sm:text-sm"
+                >
+                  <BookOpen className="w-4 h-4" />
+                  Review Answers / Solutions
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleDownloadPdf}
@@ -178,7 +216,7 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
                 ) : (
                   <Download className="w-4 h-4" />
                 )}
-                Download Result PDF
+                {hasAnswerKey ? 'Download Result PDF' : 'Download Response Summary PDF'}
               </button>
               <button
                 type="button"
@@ -192,91 +230,176 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
           </div>
 
           {/* Primary KPI Cards */}
-          <div className="mt-7 grid grid-cols-2 lg:grid-cols-4 gap-4 ow-tabular">
-            <div className="ow-card border-t-4 border-t-[#15803D] p-4 sm:p-5">
-              <div className="text-xs font-semibold text-slate-500">Final Score</div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#15803D] tabular-nums mt-1">
-                {result.finalScore}{' '}
-                <span className="text-sm font-semibold text-slate-500">
-                  / {result.maximumMarks}
-                </span>
-              </div>
-              <div className="text-[11px] text-slate-600 mt-1 tabular-nums">
-                ({result.correct} Correct, {result.incorrect} Wrong
-                {bonusCount > 0 ? `, ${bonusCount} Bonus` : ''} • +{result.positiveMarks} /{' '}
-                {result.negativeMarks === 0 ? '0' : `-${Math.abs(result.negativeMarks)}`} marks
-                {result.bonusMarks > 0 ? `, +${result.bonusMarks} Bonus` : ''})
-              </div>
-            </div>
+          {!hasAnswerKey ? (
+            <>
+              <div className="mt-7 grid grid-cols-2 lg:grid-cols-4 gap-4 ow-tabular">
+                <div className="ow-card border-t-4 border-t-[#047857] p-4 sm:p-5">
+                  <div className="text-xs font-semibold text-slate-500">Total Questions</div>
+                  <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-1">
+                    {result.totalQuestions}
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-1">
+                    Recorded on digital OMR sheet
+                  </div>
+                </div>
 
-            <div className="ow-card p-4 sm:p-5">
-              <div className="text-xs font-semibold text-slate-500">Percentage</div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#1E1B4B] tabular-nums mt-1">
-                {result.percentage.toFixed(2)}%
-              </div>
-              <div className="text-[11px] text-slate-500 mt-1">
-                Score relative to effective max marks
-              </div>
-            </div>
+                <div className="ow-card p-4 sm:p-5">
+                  <div className="text-xs font-semibold text-slate-500">Answered</div>
+                  <div className="text-2xl sm:text-3xl font-extrabold text-[#047857] tabular-nums mt-1">
+                    {responseAnsweredCount}
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-1 tabular-nums">
+                    {result.totalQuestions > 0
+                      ? `${((responseAnsweredCount / result.totalQuestions) * 100).toFixed(1)}% of sheet filled`
+                      : '—'}
+                  </div>
+                </div>
 
-            <div className="ow-card p-4 sm:p-5">
-              <div className="text-xs font-semibold text-slate-500">Accuracy</div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#15803D] tabular-nums mt-1">
-                {result.accuracy.toFixed(2)}%
-              </div>
-              <div className="text-[11px] text-slate-500 mt-1 tabular-nums">
-                {result.correct} correct out of {result.correct + result.incorrect} evaluated
-              </div>
-            </div>
+                <div className="ow-card p-4 sm:p-5">
+                  <div className="text-xs font-semibold text-slate-500">Blank / Unanswered</div>
+                  <div className="text-2xl sm:text-3xl font-extrabold text-slate-700 tabular-nums mt-1">
+                    {responseBlankCount}
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-1">
+                    Left unmarked before submit
+                  </div>
+                </div>
 
-            <div className="ow-card p-4 sm:p-5">
-              <div className="text-xs font-semibold text-slate-500 flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 text-[#1E1B4B]" /> Time Taken
-              </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-1">
-                {formatDurationSeconds(result.timeTakenSeconds)}
-              </div>
-              <div className="text-[11px] text-slate-500 mt-1 tabular-nums">
-                Out of {result.durationMinutes} min allocated
-              </div>
-            </div>
-          </div>
-
-          {/* Count Breakdown Strip */}
-          <div className="mt-4 grid grid-cols-3 sm:grid-cols-6 gap-2.5 text-xs ow-tabular">
-            {[
-              { label: 'Total Qs', value: result.totalQuestions, cls: 'text-slate-900' },
-              { label: 'Attempted', value: result.attempted, cls: 'text-[#1E1B4B]' },
-              { label: 'Correct', value: result.correct, cls: 'text-[#15803D]' },
-              { label: 'Incorrect', value: result.incorrect, cls: 'text-rose-700' },
-              { label: 'Unattempted', value: result.unattempted, cls: 'text-slate-600' },
-              {
-                label: bonusCount > 0 ? 'Bonus / Dropped' : 'Dropped',
-                value: bonusCount > 0 ? Math.max(bonusCount, result.dropped) : result.dropped,
-                cls: 'text-amber-700',
-              },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="bg-slate-50 border border-slate-200/90 rounded-xl px-3 py-2.5 text-center"
-              >
-                <div className="text-[11px] text-slate-500">{item.label}</div>
-                <div className={`text-lg font-bold tabular-nums mt-0.5 ${item.cls}`}>
-                  {item.value}
+                <div className="ow-card p-4 sm:p-5">
+                  <div className="text-xs font-semibold text-slate-500 flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5 text-[#047857]" /> Time Taken
+                  </div>
+                  <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-1">
+                    {formatDurationSeconds(result.timeTakenSeconds)}
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-1 tabular-nums">
+                    Out of {result.durationMinutes} min allocated
+                  </div>
                 </div>
               </div>
-            ))}
-          </div>
 
-          {/* Dropped Policy Transparency */}
-          <div className="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 text-xs text-slate-700 flex items-start gap-2.5">
-            <Info className="w-4 h-4 text-[#1E1B4B] shrink-0 mt-0.5" />
-            <div>
-              <strong className="text-slate-900">Scoring &amp; Dropped Question Policy: </strong>
-              {describeDroppedPolicy(result.droppedPolicy)} Note: OMRWallah reports only your genuine
-              scorecard metrics and never displays fabricated All-India Ranks or percentiles.
-            </div>
-          </div>
+              <div className="mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-2.5">
+                <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                <div>
+                  <strong className="text-amber-950">No Answer Key Provided — Score Not Calculated: </strong>
+                  You practiced in timed bubbling mode without an answer key. Review your recorded bubble responses and time summary below, or restart with an optional answer key to calculate positive/negative marks.
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="mt-7 grid grid-cols-2 lg:grid-cols-4 gap-4 ow-tabular">
+                <div className="ow-card border-t-4 border-t-[#15803D] p-4 sm:p-5">
+                  <div className="text-xs font-semibold text-slate-500">Final Score</div>
+                  <div className="text-2xl sm:text-3xl font-extrabold text-[#15803D] tabular-nums mt-1">
+                    {result.finalScore}{' '}
+                    <span className="text-sm font-semibold text-slate-500">
+                      / {result.maximumMarks}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-600 mt-1 tabular-nums">
+                    ({result.correct} Correct, {result.incorrect} Wrong
+                    {bonusCount > 0 ? `, ${bonusCount} Bonus` : ''} • +{result.positiveMarks} /{' '}
+                    {result.negativeMarks === 0 ? '0' : `-${Math.abs(result.negativeMarks)}`} marks
+                    {result.bonusMarks > 0 ? `, +${result.bonusMarks} Bonus` : ''})
+                  </div>
+                </div>
+
+                <div className="ow-card p-4 sm:p-5">
+                  <div className="text-xs font-semibold text-slate-500">Percentage</div>
+                  <div className="text-2xl sm:text-3xl font-extrabold text-[#1E1B4B] tabular-nums mt-1">
+                    {result.percentage.toFixed(2)}%
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-1">
+                    Score relative to effective max marks
+                  </div>
+                </div>
+
+                <div className="ow-card p-4 sm:p-5">
+                  <div className="text-xs font-semibold text-slate-500">Accuracy</div>
+                  <div className="text-2xl sm:text-3xl font-extrabold text-[#15803D] tabular-nums mt-1">
+                    {result.accuracy.toFixed(2)}%
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-1 tabular-nums">
+                    {result.correct} correct out of {result.correct + result.incorrect} evaluated
+                  </div>
+                </div>
+
+                <div className="ow-card p-4 sm:p-5">
+                  <div className="text-xs font-semibold text-slate-500 flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5 text-[#1E1B4B]" /> Time Taken
+                  </div>
+                  <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-1">
+                    {formatDurationSeconds(result.timeTakenSeconds)}
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-1 tabular-nums">
+                    Out of {result.durationMinutes} min allocated
+                  </div>
+                </div>
+              </div>
+
+              {isPartialKey && (
+                <div className="mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                  <div>
+                    <strong className="text-amber-950">
+                      Partial Answer Key ({keyMeta.evaluatedCount} of {result.totalQuestions} Evaluated):{' '}
+                    </strong>
+                    Score, max marks ({result.maximumMarks}), percentage, and accuracy are calculated strictly over the {keyMeta.evaluatedCount} questions with an answer key. The remaining {keyMeta.notEvaluatedCount} questions are marked <strong>Not Evaluated</strong> (never Unattempted) and excluded from max score.
+                  </div>
+                </div>
+              )}
+
+              {/* Count Breakdown Strip */}
+              <div
+                className={`mt-4 grid grid-cols-3 ${
+                  keyMeta.notEvaluatedCount > 0 ? 'sm:grid-cols-7' : 'sm:grid-cols-6'
+                } gap-2.5 text-xs ow-tabular`}
+              >
+                {[
+                  { label: 'Total Qs', value: result.totalQuestions, cls: 'text-slate-900' },
+                  { label: 'Attempted', value: result.attempted, cls: 'text-[#1E1B4B]' },
+                  { label: 'Correct', value: result.correct, cls: 'text-[#15803D]' },
+                  { label: 'Incorrect', value: result.incorrect, cls: 'text-rose-700' },
+                  { label: 'Unattempted', value: result.unattempted, cls: 'text-slate-600' },
+                  ...(keyMeta.notEvaluatedCount > 0
+                    ? [
+                        {
+                          label: 'Not Evaluated',
+                          value: keyMeta.notEvaluatedCount,
+                          cls: 'text-amber-700',
+                        },
+                      ]
+                    : []),
+                  {
+                    label: bonusCount > 0 ? 'Bonus / Dropped' : 'Dropped',
+                    value: bonusCount > 0 ? Math.max(bonusCount, result.dropped) : result.dropped,
+                    cls: 'text-amber-700',
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className="bg-slate-50 border border-slate-200/90 rounded-xl px-3 py-2.5 text-center"
+                  >
+                    <div className="text-[11px] text-slate-500">{item.label}</div>
+                    <div className={`text-lg font-bold tabular-nums mt-0.5 ${item.cls}`}>
+                      {item.value}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Dropped Policy Transparency */}
+              <div className="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 text-xs text-slate-700 flex items-start gap-2.5">
+                <Info className="w-4 h-4 text-[#1E1B4B] shrink-0 mt-0.5" />
+                <div>
+                  <strong className="text-slate-900">Scoring &amp; Dropped Question Policy: </strong>
+                  {describeDroppedPolicy(result.droppedPolicy)} Note: OMRWallah reports only your genuine
+                  scorecard metrics and never displays fabricated All-India Ranks or percentiles.
+                </div>
+              </div>
+            </>
+          )}
 
           {/* Feedback Card */}
           <div className="mt-4 rounded-xl border border-indigo-200/80 bg-indigo-50/40 px-4 py-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -308,7 +431,8 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
 
       {/* Main Analytics & Review Sections */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-7 space-y-6">
-        {/* Section-Wise & Subject-Wise Tables */}
+        {/* Section-Wise & Subject-Wise Tables (shown only when answer key enables scoring) */}
+        {hasAnswerKey && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Section-wise Performance */}
           <section className="ow-card overflow-hidden">
@@ -388,31 +512,49 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
             </div>
           </section>
         </div>
+        )}
 
         {/* Question-Wise Review */}
         <section className="ow-card overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200/90 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-slate-900">Question-Wise Answer Review</h2>
+              <h2 className="text-base font-bold text-slate-900">
+                {hasAnswerKey ? 'Question-Wise Answer Review' : 'Recorded OMR Responses'}
+              </h2>
               <p className="text-xs text-slate-500">
-                Compare your {result.examMode.toUpperCase()} responses against the verified answer
-                key and explanations.
+                {hasAnswerKey
+                  ? `Compare your ${result.examMode.toUpperCase()} responses against the verified answer key and explanations.`
+                  : 'Bubbles recorded during your practice session (no answer key supplied, so no marks were calculated).'}
               </p>
             </div>
+            {!isServerVerifiedHiddenKeys && (
             <div className="flex flex-wrap gap-1.5 text-xs">
-              {(
-                [
-                  { id: 'all', label: `All (${result.totalQuestions})` },
-                  { id: 'correct', label: `Correct (${result.correct})` },
-                  { id: 'incorrect', label: `Incorrect (${result.incorrect})` },
-                  { id: 'unattempted', label: `Unattempted (${result.unattempted})` },
-                  ...(bonusCount > 0
-                    ? [{ id: 'bonus' as const, label: `Bonus (${bonusCount})` }]
-                    : []),
-                  ...(nonBonusDroppedCount > 0
-                    ? [{ id: 'dropped' as const, label: `Dropped (${nonBonusDroppedCount})` }]
-                    : []),
-                ] as const
+              {(hasAnswerKey
+                ? ([
+                    { id: 'all', label: `All (${result.totalQuestions})` },
+                    { id: 'correct', label: `Correct (${result.correct})` },
+                    { id: 'incorrect', label: `Incorrect (${result.incorrect})` },
+                    { id: 'unattempted', label: `Unattempted (${result.unattempted})` },
+                    ...(keyMeta.notEvaluatedCount > 0
+                      ? [
+                          {
+                            id: 'not_evaluated' as const,
+                            label: `Not Evaluated (${keyMeta.notEvaluatedCount})`,
+                          },
+                        ]
+                      : []),
+                    ...(bonusCount > 0
+                      ? [{ id: 'bonus' as const, label: `Bonus (${bonusCount})` }]
+                      : []),
+                    ...(nonBonusDroppedCount > 0
+                      ? [{ id: 'dropped' as const, label: `Dropped (${nonBonusDroppedCount})` }]
+                      : []),
+                  ] as const)
+                : ([
+                    { id: 'all', label: `All (${result.totalQuestions})` },
+                    { id: 'answered', label: `Answered (${responseAnsweredCount})` },
+                    { id: 'blank', label: `Blank (${responseBlankCount})` },
+                  ] as const)
               ).map((f) => (
                 <button
                   key={f.id}
@@ -428,8 +570,20 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
                 </button>
               ))}
             </div>
+            )}
           </div>
 
+          {isServerVerifiedHiddenKeys ? (
+            <div className="p-6 text-center bg-emerald-50/50 border-t border-emerald-100">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-xs font-bold mb-2">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Server-Verified Scorecard
+              </div>
+              <p className="text-sm font-medium text-slate-700 max-w-xl mx-auto">
+                Server-verified scorecard — official question-level answer keys remain protected server-side.
+              </p>
+            </div>
+          ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs sm:text-sm">
               <thead>
@@ -482,7 +636,22 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
                         )}
                       </td>
                       <td className="py-3 px-3 whitespace-nowrap">
-                        {rowIsBonus ? (
+                        {!hasAnswerKey ? (
+                          row.studentAnswer ? (
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#047857]">
+                              <CheckCircle2 className="w-4 h-4 text-[#047857]" /> Answered • Not Evaluated
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
+                              <MinusCircle className="w-4 h-4 text-slate-400" /> Blank • Not Evaluated
+                            </span>
+                          )
+                        ) : row.status === 'not_evaluated' ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800">
+                            <Info className="w-4 h-4 text-amber-600" />
+                            {row.studentAnswer ? 'Answered • Not Evaluated' : 'Not Evaluated'}
+                          </span>
+                        ) : rowIsBonus ? (
                           <span className="inline-flex flex-col text-xs font-semibold text-amber-800">
                             <span className="inline-flex items-center gap-1">
                               <Sparkles className="w-4 h-4 text-amber-600" /> Bonus — marks to all
@@ -511,14 +680,20 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
                       </td>
                     <td
                       className={`py-3 px-3 text-right font-bold tabular-nums ${
-                        row.marksAwarded > 0
+                        !hasAnswerKey || row.status === 'not_evaluated'
+                          ? 'text-slate-400'
+                          : row.marksAwarded > 0
                           ? 'text-[#15803D]'
                           : row.marksAwarded < 0
                           ? 'text-rose-700'
                           : 'text-slate-500'
                       }`}
                     >
-                      {row.marksAwarded > 0 ? `+${row.marksAwarded}` : row.marksAwarded}
+                      {!hasAnswerKey || row.status === 'not_evaluated'
+                        ? '—'
+                        : row.marksAwarded > 0
+                        ? `+${row.marksAwarded}`
+                        : row.marksAwarded}
                     </td>
                     <td className="py-3 px-4 text-xs text-slate-600 max-w-md">
                       <div className="font-semibold text-slate-800">{row.subject}</div>
@@ -540,6 +715,7 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
               </tbody>
             </table>
           </div>
+          )}
         </section>
 
         {/* Bottom Navigation Bar */}

@@ -255,6 +255,20 @@ async function main() {
     })...`
   );
 
+  const sweepStaleTempFiles = () => {
+    if (!fs.existsSync(IMG_OUT_DIR)) return;
+    for (const entry of fs.readdirSync(IMG_OUT_DIR)) {
+      if (entry.startsWith('.tmp-')) {
+        try {
+          fs.unlinkSync(path.join(IMG_OUT_DIR, entry));
+        } catch {
+          // ignore cleanup failure
+        }
+      }
+    }
+  };
+  sweepStaleTempFiles();
+
   for (const item of targets) {
     // 1. Validate layout geometry via shared engine
     const layout = computeOMRLayout(item.config);
@@ -275,63 +289,67 @@ async function main() {
     if (useGs) {
       // 3a. Render Page 1 of the actual PDF using Ghostscript (200 DPI crisp raster)
       const rawPngPath = path.join(IMG_OUT_DIR, `.tmp-${item.previewFilename}`);
-      const gsArgs = [
-        '-dSAFER',
-        '-dBATCH',
-        '-dNOPAUSE',
-        ...(fontmapDir ? [`-I${fontmapDir}`] : []),
-        '-sDEVICE=png16m',
-        '-r200',
-        '-dTextAlphaBits=4',
-        '-dGraphicsAlphaBits=4',
-        '-dFirstPage=1',
-        '-dLastPage=1',
-        `-sOutputFile=${rawPngPath}`,
-        pdfPath,
-      ];
+      try {
+        const gsArgs = [
+          '-dSAFER',
+          '-dBATCH',
+          '-dNOPAUSE',
+          ...(fontmapDir ? [`-I${fontmapDir}`] : []),
+          '-sDEVICE=png16m',
+          '-r200',
+          '-dTextAlphaBits=4',
+          '-dGraphicsAlphaBits=4',
+          '-dFirstPage=1',
+          '-dLastPage=1',
+          `-sOutputFile=${rawPngPath}`,
+          pdfPath,
+        ];
 
-      const gsOut = execFileSync('gs', gsArgs, {
-        encoding: 'utf-8',
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
-      if (
-        /Error reading a content stream|Unable to substitute for font|File did not complete/i.test(
-          gsOut
-        )
-      ) {
-        throw new Error(`[${item.pdfFilename}] Ghostscript reported font/stream error:\n${gsOut}`);
+        const gsOut = execFileSync('gs', gsArgs, {
+          encoding: 'utf-8',
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
+        if (
+          /Error reading a content stream|Unable to substitute for font|File did not complete/i.test(
+            gsOut
+          )
+        ) {
+          throw new Error(`[${item.pdfFilename}] Ghostscript reported font/stream error:\n${gsOut}`);
+        }
+
+        // 4a. Resize to exact A4 preview dimensions (600x848), flatten white background, strip metadata, optimize monochrome PNG
+        execFileSync(
+          'convert',
+          [
+            rawPngPath,
+            '-background',
+            'white',
+            '-alpha',
+            'remove',
+            '-alpha',
+            'off',
+            '-filter',
+            'Lanczos',
+            '-resize',
+            `${OMR_PREVIEW_IMAGE_WIDTH}x${OMR_PREVIEW_IMAGE_HEIGHT}!`,
+            '-colorspace',
+            'Gray',
+            '-colors',
+            '64',
+            '-strip',
+            '-define',
+            'png:compression-level=9',
+            '-define',
+            'png:compression-strategy=1',
+            finalPngPath,
+          ],
+          { stdio: 'pipe' }
+        );
+      } finally {
+        if (fs.existsSync(rawPngPath)) {
+          fs.unlinkSync(rawPngPath);
+        }
       }
-
-      // 4a. Resize to exact A4 preview dimensions (600x848), flatten white background, strip metadata, optimize monochrome PNG
-      execFileSync(
-        'convert',
-        [
-          rawPngPath,
-          '-background',
-          'white',
-          '-alpha',
-          'remove',
-          '-alpha',
-          'off',
-          '-filter',
-          'Lanczos',
-          '-resize',
-          `${OMR_PREVIEW_IMAGE_WIDTH}x${OMR_PREVIEW_IMAGE_HEIGHT}!`,
-          '-colorspace',
-          'Gray',
-          '-colors',
-          '64',
-          '-strip',
-          '-define',
-          'png:compression-level=9',
-          '-define',
-          'png:compression-strategy=1',
-          finalPngPath,
-        ],
-        { stdio: 'pipe' }
-      );
-
-      fs.unlinkSync(rawPngPath);
     } else {
       // 3b. Pure Node.js fallback using sharp (zero Ghostscript / ImageMagick dependency)
       await renderOmrPreviewPngWithSharp(item.config, layout, finalPngPath);

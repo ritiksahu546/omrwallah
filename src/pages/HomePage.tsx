@@ -248,7 +248,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   className="min-h-[44px] px-4 sm:px-5 py-2.5 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 shadow-sm transition-all cursor-pointer"
                 >
                   <FileUp className="w-4 h-4 shrink-0" />
-                  <span>Upload PDF &amp; Start Practice</span>
+                  <span>Upload Question Paper &amp; Practice</span>
                 </a>
 
                 <a
@@ -1047,6 +1047,92 @@ export const HomePage: React.FC<HomePageProps> = ({
         </section>
 
         {/* ================================================================== */}
+        {/* 5b. EXAM PLANNER PRICING TEASER (AMBER #F59E0B FOR PAID / PLANNER) */}
+        {/* ================================================================== */}
+        <section className="ow-container">
+          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-amber-50/45 via-white to-emerald-50/25 border border-amber-300/85 shadow-2xs space-y-3.5">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider">
+                  <span className="text-amber-800">Upcoming Paid PDF • Payment Coming Soon</span>
+                  <span className="text-slate-400">•</span>
+                  <span className="text-[#047857]">Free 12-Page Sample Live</span>
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold text-[#0F172A] tracking-tight">
+                  Exam Planner — Padhai Ka Naksha (Printable A4 PDF)
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
+                  Roz kya padhna hai, dohrai kab karni hai, aur mock test ki galtiyan kahan likhni hain — sab ek jagah. All OMR, PYQ &amp; CBT tools on this site stay 100% free.
+                </p>
+              </div>
+
+              <a
+                href="/exam-planner"
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                    e.preventDefault();
+                    navigateWithTracking('exam-planner', 'home_planner_teaser_cta');
+                  }
+                }}
+                className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shrink-0 transition-colors shadow-xs cursor-pointer self-start sm:self-center"
+              >
+                <span>View Details &amp; Free Sample</span>
+                <ArrowRight className="w-4 h-4" />
+              </a>
+            </div>
+
+            {/* Teaser Cards with Amber highlights for upcoming paid pricing */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200/90 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-[#0F172A]">Basic Planner</h3>
+                    <span className="text-[10px] font-semibold text-amber-800">
+                      Upcoming Paid PDF • Checkout Disabled
+                    </span>
+                  </div>
+                  <span className="text-base font-black text-[#0F172A] font-mono">₹79</span>
+                </div>
+                <ul className="text-xs text-slate-600 space-y-1">
+                  <li>• 30 din ka padhai plan (47 pages A4 PDF)</li>
+                  <li>• Revision tracker (1-7-30 din ki dohrai)</li>
+                  <li>• 20 mock test record + galti diary</li>
+                  <li>• Aakhiri 7 din ka revision blueprint</li>
+                </ul>
+              </div>
+
+              <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-amber-300 space-y-2 shadow-2xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="text-sm font-extrabold text-[#0F172A]">Complete Bundle</h3>
+                      <span className="text-[10px] font-bold text-slate-900 bg-[#F59E0B] px-1.5 py-0.5 rounded">
+                        Best Value
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-semibold text-amber-800">
+                      Upcoming Paid PDF • Checkout Disabled
+                    </span>
+                  </div>
+                  <span className="text-base font-black text-amber-700 font-mono">₹149</span>
+                </div>
+                <ul className="text-xs text-slate-600 space-y-1">
+                  <li>• 97 page planner (30/60/90 din ke formats)</li>
+                  <li>• 30 page CDP One-Liner Sheet (100 one-liners)</li>
+                  <li>• PYQ tracker + 40 mock test record sheets</li>
+                  <li>• Exam-day checklist &amp; documents list</li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Truthful Note (No fake guarantees) */}
+            <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
+              <strong>Saaf baat:</strong> Yeh planner padhai ko vyavasthit karne ka sadhan hai, safalta ki guarantee nahi deta. Checkout abhi live nahi hai (Jald Aa Raha Hai) — tab tak 12-page free sample download karke layout dekhein.
+            </div>
+          </div>
+        </section>
+
+        {/* ================================================================== */}
         {/* 6. BROWSE BY EXAM CHIPS & POPULAR EXAMS CARDS                      */}
         {/* ================================================================== */}
         <section className="ow-container space-y-4">
@@ -1496,79 +1582,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </section>
 
-        {/* ================================================================== */}
-        {/* 10. EXAM PLANNER TEASER (AMBER #F59E0B STRICTLY FOR PAID / PLANNER)*/}
-        {/* ================================================================== */}
-        <section className="ow-container">
-          <div className="p-4 sm:p-6 rounded-2xl bg-gradient-to-br from-amber-50/40 via-white to-emerald-50/30 border border-amber-300/80 shadow-2xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-              <div>
-                <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">
-                  Digital Study Product
-                </div>
-                <h2 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight mt-0.5">
-                  Exam Planner — Padhai Ka Naksha (Printable A4 PDF)
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl leading-relaxed">
-                  Roz kya padhna hai, dohrai kab karni hai, aur mock test ki galtiyan kahan likhni hain — sab ek jagah. CTET, UPTET, REET, MP Police aur baaki competitive exam aspirants ke liye.
-                </p>
-              </div>
 
-              <a
-                href="/exam-planner"
-                onClick={(e) => {
-                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                    e.preventDefault();
-                    navigateWithTracking('exam-planner', 'home_planner_teaser_cta');
-                  }
-                }}
-                className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shrink-0 transition-colors shadow-xs cursor-pointer self-start sm:self-center"
-              >
-                <span>View Full Details &amp; Free Sample</span>
-                <ArrowRight className="w-4 h-4" />
-              </a>
-            </div>
-
-            {/* Teaser Cards with Amber highlights for pricing */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-1">
-              <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200/90 space-y-2">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-extrabold text-[#0F172A]">Basic Planner</h4>
-                  <span className="text-sm font-black text-[#0F172A] font-mono">₹79</span>
-                </div>
-                <ul className="text-xs text-slate-600 space-y-1">
-                  <li>• 30 din ka padhai plan (47 pages A4 PDF)</li>
-                  <li>• Revision tracker (1-7-30 din ki dohrai)</li>
-                  <li>• 20 mock test record + galti diary</li>
-                  <li>• Aakhiri 7 din ka revision blueprint</li>
-                </ul>
-              </div>
-
-              <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-amber-300 space-y-2 shadow-2xs">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <h4 className="text-sm font-extrabold text-[#0F172A]">Complete Bundle</h4>
-                    <span className="text-[10px] font-bold text-slate-900 bg-[#F59E0B] px-1.5 py-0.5 rounded">
-                      Best Value
-                    </span>
-                  </div>
-                  <span className="text-sm font-black text-amber-700 font-mono">₹149</span>
-                </div>
-                <ul className="text-xs text-slate-600 space-y-1">
-                  <li>• 97 page planner (30/60/90 din ke formats)</li>
-                  <li>• 30 page CDP One-Liner Sheet (100 one-liners)</li>
-                  <li>• PYQ tracker + 40 mock test record sheets</li>
-                  <li>• Exam-day checklist &amp; documents list</li>
-                </ul>
-              </div>
-            </div>
-
-            {/* Truthful Note (No fake guarantees) */}
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
-              <strong>Saaf baat:</strong> Yeh planner padhai ko vyavasthit karne ka sadhan hai, safalta ki guarantee nahi deta. Koi fake timer ya strikethrough MRP nahi — daam wahi hai jo likha hai. Mehnat aapki, naksha hamara.
-            </div>
-          </div>
-        </section>
 
         {/* ================================================================== */}
         {/* 11. MORE / GAMES NEAR BOTTOM (KIDS & BRAIN GAMES COMPACT)          */}

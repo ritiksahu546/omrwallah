@@ -32,7 +32,7 @@ import {
   buildStudentDashboardAnalytics,
   resolveOwnerScope,
 } from '../services/studentWorkspaceService';
-import { unifiedResultToTestResult } from '../utils/unifiedScoringEngine';
+import { resolveAnswerKeyStatus, unifiedResultToTestResult } from '../utils/unifiedScoringEngine';
 import { downloadAnyResultPdf } from '../utils/resultPdfExporter';
 
 interface ResultsPageProps {
@@ -170,8 +170,10 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
       percentage: evaluated.percentage,
       answerKey: cleanKey,
       sectionPerformance: evaluated.sectionPerformance,
-      evaluationPending: isStillPending,
-      evaluatedQuestionsCount: configuredCount,
+      notEvaluated: evaluated.notEvaluated,
+      answerKeyStatus: evaluated.answerKeyStatus,
+      evaluationPending: evaluated.evaluationPending,
+      evaluatedQuestionsCount: evaluated.evaluatedQuestionsCount,
     };
 
     setLocalResult(updatedResult);
@@ -207,8 +209,8 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
       const studentAns = localResult.answers[qNum];
       const correctAns = localResult.answerKey[qNum];
       const isDropped = Boolean(review?.isDropped || correctAns?.toUpperCase() === 'DROP');
-      const isSkipped = !studentAns && !isDropped;
-      const isPendingKey = Boolean(studentAns) && !correctAns && !isDropped;
+      const isPendingKey = !correctAns && !isDropped;
+      const isSkipped = !studentAns && !isDropped && !isPendingKey;
       const isCorrect = review
         ? review.status === 'correct' || review.status === 'dropped'
         : isDropped
@@ -279,11 +281,21 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
     );
   }
 
+  const keyMeta = resolveAnswerKeyStatus(localResult);
+  const isMissingKey = keyMeta.status === 'missing';
+  const isPartialKey = keyMeta.status === 'partial';
+  const isServerVerifiedHiddenKeys =
+    localResult.verifiedByServer === true &&
+    (!localResult.questionReviews || localResult.questionReviews.length === 0);
   const markingCorrect = localResult.markingCorrect ?? 4;
   const markingWrong = localResult.markingWrong ?? -1;
-  const maxScore = localResult.maxScore || roundMarks(localResult.totalQuestions * markingCorrect);
+  const maxScore = isMissingKey
+    ? 0
+    : localResult.maxScore || roundMarks(keyMeta.evaluatedCount * markingCorrect);
   const percentage =
-    maxScore > 0 ? Math.max(0, Math.round((localResult.score / maxScore) * 100)) : 0;
+    !isMissingKey && maxScore > 0
+      ? Math.max(0, Math.round((localResult.score / maxScore) * 100))
+      : 0;
   const positiveMarks = roundMarks(localResult.correct * markingCorrect);
   const negativeMarks = roundMarks(Math.abs(localResult.wrong * markingWrong));
 
@@ -337,9 +349,16 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
             >
               {allHistoryResults.map((tr) => {
                 const optKey = tr.attemptId || tr.id;
+                const trKey = resolveAnswerKeyStatus(tr);
+                const scoreLabel =
+                  trKey.status === 'missing'
+                    ? 'Not Evaluated (No Key)'
+                    : trKey.status === 'partial'
+                    ? `${tr.score}/${tr.maxScore} • Partial ${trKey.evaluatedCount}/${tr.totalQuestions}`
+                    : `${tr.score}/${tr.maxScore}`;
                 return (
                   <option key={optKey} value={optKey}>
-                    {tr.testName} — {tr.score}/{tr.maxScore} ({tr.date})
+                    {tr.testName} — {scoreLabel} ({tr.date})
                   </option>
                 );
               })}
@@ -381,21 +400,22 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
         </div>
       )}
 
-      {/* Pending Answer Key Evaluation Banner (when student practiced without full answer key) */}
-      {(localResult.evaluationPending ||
-        Object.keys(localResult.answerKey || {}).length < localResult.totalQuestions) && (
+      {/* Pending / Partial Answer Key Banner */}
+      {(isMissingKey || isPartialKey) && (
         <div className="ow-card border-amber-300 bg-amber-50/90 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1 min-w-0">
             <div className="inline-flex items-center gap-1.5 text-amber-800 text-xs font-extrabold uppercase tracking-wide">
               <Key className="w-4 h-4 shrink-0" />
               <span>
-                Answer Key Pending ({Object.keys(localResult.answerKey || {}).length}/
-                {localResult.totalQuestions} Keyed)
+                {isMissingKey
+                  ? `No Answer Key (0/${localResult.totalQuestions} Keyed)`
+                  : `Partial Answer Key (${keyMeta.evaluatedCount}/${localResult.totalQuestions} Evaluated • ${keyMeta.notEvaluatedCount} Not Evaluated)`}
               </span>
             </div>
             <p className="text-xs sm:text-sm text-amber-950 leading-relaxed">
-              Your {localResult.attempted} marked OMR responses are safely saved. Enter the official
-              answer key whenever you are ready to calculate your final score and accuracy.
+              {isMissingKey
+                ? `Your ${localResult.attempted} marked OMR responses are safely saved. Score is not calculated until you enter an answer key.`
+                : `Score and max marks (${maxScore}) are calculated only over the ${keyMeta.evaluatedCount} keyed questions. The remaining ${keyMeta.notEvaluatedCount} questions are marked Not Evaluated and excluded from max score.`}
             </p>
           </div>
           <button
@@ -416,9 +436,10 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
             <div className="inline-flex items-center gap-1.5 text-[#C2410C] text-[11px] sm:text-xs font-bold uppercase tracking-wider">
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
               <span>
-                {localResult.evaluationPending ||
-                Object.keys(localResult.answerKey || {}).length < localResult.totalQuestions
-                  ? 'Responses Saved • Ready for Answer Key Evaluation'
+                {isMissingKey
+                  ? 'Responses Saved • Not Evaluated (No Key)'
+                  : isPartialKey
+                  ? `Partial Key Evaluated (${keyMeta.evaluatedCount}/${localResult.totalQuestions} Qs)`
                   : 'Evaluation Report Ready'}
               </span>
             </div>
@@ -453,28 +474,43 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
           <div className="w-full md:w-auto md:min-w-[280px] grid grid-cols-2 divide-x divide-indigo-200/80 bg-indigo-50/70 border border-indigo-200/90 rounded-2xl shrink-0">
             <div className="p-3.5 sm:p-4 text-center min-w-0">
               <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Total Score
+                {isMissingKey ? 'Status' : 'Total Score'}
               </div>
-              <div className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#1E1B4B] mt-0.5 tabular-nums leading-tight break-words">
-                {localResult.score}{' '}
-                <span className="text-sm sm:text-lg font-semibold text-slate-500">
-                  / {maxScore}
-                </span>
-              </div>
-              <div className="text-[10px] text-slate-600 font-semibold mt-1 break-words tabular-nums">
-                ({localResult.correct} Correct, {localResult.wrong} Wrong)
-              </div>
+              {isMissingKey ? (
+                <>
+                  <div className="text-lg sm:text-xl font-extrabold text-amber-800 mt-1.5 leading-tight">
+                    Not Evaluated
+                  </div>
+                  <div className="text-[10px] text-amber-700 font-semibold mt-1">
+                    No answer key provided
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#1E1B4B] mt-0.5 tabular-nums leading-tight break-words">
+                    {localResult.score}{' '}
+                    <span className="text-sm sm:text-lg font-semibold text-slate-500">
+                      / {maxScore}
+                    </span>
+                  </div>
+                  <div className="text-[10px] text-slate-600 font-semibold mt-1 break-words tabular-nums">
+                    ({localResult.correct} Correct, {localResult.wrong} Wrong
+                    {isPartialKey ? `, ${keyMeta.notEvaluatedCount} Not Eval` : ''})
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="p-3.5 sm:p-4 text-center min-w-0">
               <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Accuracy
+                {isMissingKey ? 'Answered' : 'Accuracy'}
               </div>
               <div className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#15803D] mt-0.5 tabular-nums leading-tight">
-                {localResult.accuracy}%
+                {isMissingKey ? localResult.attempted : `${localResult.accuracy}%`}
               </div>
               <div className="text-[10px] text-slate-600 font-semibold mt-1 tabular-nums">
-                {localResult.attempted}/{localResult.totalQuestions} Attempted
+                {localResult.attempted}/{localResult.totalQuestions}{' '}
+                {isMissingKey ? 'Marked' : 'Attempted'}
               </div>
             </div>
           </div>
@@ -512,8 +548,12 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
             <MinusCircle className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
           <div className="min-w-0">
-            <div className="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">{localResult.unattempted}</div>
-            <div className="text-[11px] sm:text-xs font-semibold text-slate-600 truncate">Skipped (0)</div>
+            <div className="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">
+              {isMissingKey || isPartialKey ? keyMeta.notEvaluatedCount : localResult.unattempted}
+            </div>
+            <div className="text-[11px] sm:text-xs font-semibold text-slate-600 truncate">
+              {isMissingKey || isPartialKey ? 'Not Evaluated' : 'Skipped (0)'}
+            </div>
           </div>
         </div>
 
@@ -522,8 +562,12 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
             <Award className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
           <div className="min-w-0">
-            <div className="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">{percentage}%</div>
-            <div className="text-[11px] sm:text-xs font-semibold text-slate-600 truncate">Overall Score %</div>
+            <div className="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">
+              {isMissingKey ? '—' : `${percentage}%`}
+            </div>
+            <div className="text-[11px] sm:text-xs font-semibold text-slate-600 truncate">
+              {isMissingKey ? 'Not Evaluated' : isPartialKey ? 'Evaluated Score %' : 'Overall Score %'}
+            </div>
           </div>
         </div>
       </div>
@@ -624,6 +668,7 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
       {/* Action Buttons Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 ow-card p-4">
         <div className="flex flex-wrap items-center gap-2.5">
+          {!isServerVerifiedHiddenKeys && (
           <button
             type="button"
             onClick={() => {
@@ -637,6 +682,7 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
             <BookOpen className="w-4 h-4" />
             <span>Review Answers / Solutions</span>
           </button>
+          )}
 
           <button
             type="button"
@@ -690,6 +736,7 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 min-w-0">
+            {!isServerVerifiedHiddenKeys && (
             <button
               type="button"
               onClick={() => {
@@ -703,6 +750,7 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
               <BookOpen className="w-3.5 h-3.5" />
               <span>Review Answers / Solutions</span>
             </button>
+            )}
             {/* Filter Buttons */}
             <div className="flex flex-wrap items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold max-w-full">
               <Filter className="w-3.5 h-3.5 text-slate-400 ml-1.5 mr-1 shrink-0" />
@@ -742,7 +790,7 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
                 <span className="font-mono font-bold text-xs">Q.{qNum}</span>
                 {isPendingKey ? (
                   <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-200 text-amber-900">
-                    Pending Key
+                    Not Evaluated
                   </span>
                 ) : isSkipped ? (
                   <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">

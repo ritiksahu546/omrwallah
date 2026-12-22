@@ -61,6 +61,8 @@ const PREVIEW_PAGES = [
   {
     id: 'preview-1',
     src: '/exam-planner-preview-1.png',
+    width: 662,
+    height: 936,
     title: 'Daily Study Plan Page',
     caption: '30/60/90 din ka rozana target aur task tick-list',
     alt: 'Exam Planner Padhai ka Naksha sample page 1 — daily study plan printable A4 layout',
@@ -68,6 +70,8 @@ const PREVIEW_PAGES = [
   {
     id: 'preview-2',
     src: '/exam-planner-preview-2.png',
+    width: 662,
+    height: 936,
     title: '1-7-30 Revision Tracker',
     caption: 'Dohraai ki dates ek hi jagah track karein',
     alt: 'Exam Planner Padhai ka Naksha sample page 2 — 1-7-30 spaced revision tracker sheet',
@@ -75,6 +79,8 @@ const PREVIEW_PAGES = [
   {
     id: 'preview-3',
     src: '/exam-planner-preview-3.png',
+    width: 662,
+    height: 936,
     title: 'Mock Record & Galti Diary',
     caption: 'Har mock ka score aur repeat hone wali galtiyan note karein',
     alt: 'Exam Planner Padhai ka Naksha sample page 3 — mock test score record and galti diary',
@@ -82,6 +88,8 @@ const PREVIEW_PAGES = [
   {
     id: 'preview-4',
     src: '/exam-planner-preview-4.png',
+    width: 909,
+    height: 1287,
     title: 'PYQ Tracker / CDP Sheet',
     caption: 'Previous year papers aur CDP one-liner revision layout',
     alt: 'Exam Planner Padhai ka Naksha sample page 4 — PYQ tracker and CDP revision sheet preview',
@@ -563,13 +571,13 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
               return (
                 <figure key={page.id} className="ow-card overflow-hidden flex flex-col">
                   <div className="bg-slate-100 border-b border-slate-200 p-3 flex items-center justify-center">
-                    <div className="w-full max-w-[260px] aspect-[600/848] bg-white rounded-lg border border-slate-200 overflow-hidden flex items-center justify-center">
+                    <div className="w-full max-w-[260px] aspect-[662/936] bg-white rounded-lg border border-slate-200 overflow-hidden flex items-center justify-center">
                       {!isMissing ? (
                         <img
                           src={page.src}
                           alt={page.alt}
-                          width={600}
-                          height={848}
+                          width={page.width}
+                          height={page.height}
                           loading="lazy"
                           onError={() => handlePreviewError(page.id)}
                           className="w-full h-full object-contain"

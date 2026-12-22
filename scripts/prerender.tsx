@@ -171,11 +171,38 @@ async function renderElementToHtml(element: React.ReactElement): Promise<string>
 export function generateSitemapXml(): string {
   const today = new Date().toISOString().split('T')[0];
 
-  const routeImagesMap: Record<string, StaticOMRPdfItem[]> = {
+  const neet180Preview = STATIC_OMR_PDFS.filter((item) => item.questions === 180);
+  const routeImagesMap: Record<
+    string,
+    Array<{ previewImage: string; imageTitle: string; imageCaption: string }>
+  > = {
     '/omr-sheet-pdf': STATIC_OMR_PDFS,
     '/blank-omr-sheet-pdf': BLANK_STATIC_OMR_PDFS,
     '/ctet-omr-sheet': CTET_STATIC_OMR_PDFS,
     '/hindi/ctet-omr-sheet': CTET_STATIC_OMR_PDFS,
+    '/neet-omr-sheet': neet180Preview,
+    '/exam-planner': [
+      {
+        previewImage: '/exam-planner-preview-1.png',
+        imageTitle: 'OMRWallah Exam Planner Daily Study Plan Sample Page',
+        imageCaption: 'Printable A4 daily study plan sample page from Exam Planner — Padhai ka Naksha.',
+      },
+      {
+        previewImage: '/exam-planner-preview-2.png',
+        imageTitle: 'OMRWallah 1-7-30 Spaced Revision Tracker Sample Page',
+        imageCaption: 'Printable A4 1-7-30 day spaced revision tracker layout for competitive exams.',
+      },
+      {
+        previewImage: '/exam-planner-preview-3.png',
+        imageTitle: 'OMRWallah Mock Test Record & Galti Diary Sample Page',
+        imageCaption: 'Printable A4 mock test score record and mistake diary page.',
+      },
+      {
+        previewImage: '/exam-planner-preview-4.png',
+        imageTitle: 'OMRWallah PYQ Tracker & CDP One-Liner Sheet Preview',
+        imageCaption: 'Printable A4 PYQ tracker and CDP revision sheet preview from the Exam Planner.',
+      },
+    ],
   };
 
   const sitemapRoutes = getAllPublishedSitemapRoutes();
@@ -226,7 +253,9 @@ function injectSeoAndHtml(templateHtml: string, routeKey: string, appHtml: strin
   const safeTitle = escapeHtmlAttr(seo.title);
   const safeDesc = escapeHtmlAttr(seo.description);
   const ogImage = escapeHtmlAttr(seo.image || DEFAULT_OG_IMAGE);
-  const robotsContent = seo.noindex ? 'noindex, nofollow' : 'index, follow';
+  const robotsContent = seo.noindex
+    ? 'noindex, nofollow'
+    : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
   const structuredDataJson = buildStructuredDataJson(seo, canonicalUrl);
 
   let html = templateHtml;

@@ -69,6 +69,8 @@ export const TestAnswerReviewView: React.FC<TestAnswerReviewViewProps> = ({
         correct++;
       } else if (r.status === 'incorrect') {
         incorrect++;
+      } else if (r.status === 'not_evaluated') {
+        // Not evaluated — do not count as skipped
       } else {
         skipped++;
       }
@@ -329,6 +331,7 @@ export const TestAnswerReviewView: React.FC<TestAnswerReviewViewProps> = ({
               const rIsBonus = isReviewBonus(r);
               const isCorr = r.status === 'correct';
               const isInc = r.status === 'incorrect';
+              const isNotEval = !rIsBonus && r.status === 'not_evaluated';
               return (
                 <button
                   key={r.questionNo}
@@ -337,6 +340,8 @@ export const TestAnswerReviewView: React.FC<TestAnswerReviewViewProps> = ({
                   title={`Q.${r.questionNo} — ${
                     rIsBonus
                       ? 'Bonus — marks to all'
+                      : isNotEval
+                      ? 'Not Evaluated'
                       : isCorr
                       ? 'Correct'
                       : isInc
@@ -344,7 +349,7 @@ export const TestAnswerReviewView: React.FC<TestAnswerReviewViewProps> = ({
                       : 'Skipped'
                   }`}
                   className={`w-7 h-7 rounded-lg text-[11px] font-bold flex items-center justify-center transition-all cursor-pointer border ${
-                    rIsBonus
+                    rIsBonus || isNotEval
                       ? 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100'
                       : isCorr
                       ? 'bg-green-50 border-green-300 text-[#15803D] hover:bg-green-100'
@@ -393,6 +398,7 @@ export const TestAnswerReviewView: React.FC<TestAnswerReviewViewProps> = ({
             const isCorrect = !isBonus && q.status === 'correct';
             const isIncorrect = !isBonus && q.status === 'incorrect';
             const isDropped = !isBonus && (q.status === 'dropped' || Boolean(q.isDropped));
+            const isNotEvaluated = !isBonus && q.status === 'not_evaluated';
 
             const showEn = languageMode === 'both' || languageMode === 'en' || !q.questionTextHi;
             const showHi = (languageMode === 'both' || languageMode === 'hi') && Boolean(q.questionTextHi);
@@ -518,6 +524,19 @@ export const TestAnswerReviewView: React.FC<TestAnswerReviewViewProps> = ({
                           {isUiHi
                             ? `हटाया गया प्रश्न (${q.marksAwarded ? `+${q.marksAwarded}` : '0'} अंक)`
                             : `Dropped (${q.marksAwarded ? `+${q.marksAwarded}` : '0'} marks)`}
+                        </span>
+                      </span>
+                    ) : isNotEvaluated ? (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-extrabold text-xs">
+                        <MinusCircle className="w-4 h-4 text-amber-600" />
+                        <span>
+                          {isUiHi
+                            ? q.studentAnswer
+                              ? 'उत्तरित • मूल्यांकित नहीं (Not Evaluated)'
+                              : 'मूल्यांकित नहीं (Not Evaluated)'
+                            : q.studentAnswer
+                            ? 'Answered • Not Evaluated'
+                            : 'Not Evaluated (No Key)'}
                         </span>
                       </span>
                     ) : (
