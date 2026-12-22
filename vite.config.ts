@@ -109,6 +109,8 @@ export default defineConfig(() => {
             /^\/llms\.txt$/,
             /^\/api\//,
             /^\/pdfs\//,
+            /^\/free-kit\//,
+            /\.pdf$/,
             /^\/images\//,
             /^\/404\.html$/,
           ],

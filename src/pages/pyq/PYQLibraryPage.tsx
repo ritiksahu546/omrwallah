@@ -19,6 +19,7 @@ import { listExams } from '../../services/adminDataService';
 import { listPublishedPYQPapers } from '../../services/pyqDataService';
 import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
 import { PYQPaperRecord } from '../../types/pyq';
+import { trackOMREvent } from '../../utils/analytics';
 
 interface PYQLibraryPageProps {
   examSlug?: string;
@@ -363,28 +364,30 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
         )}
 
         {/* Own Local PDF CTA (Moved below paper list so first paper card stays above fold on mobile) */}
-        <section className="bg-indigo-50/80 border border-indigo-200/90 rounded-2xl p-4 sm:p-5">
+        <section className="bg-emerald-50/75 border border-emerald-200/90 rounded-2xl p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[#1E1B4B] text-white flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-[#047857] text-white flex items-center justify-center shrink-0 shadow-xs">
                 <FolderUp className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <div className="text-sm font-bold text-slate-900">
-                  Have Your Own Question Paper PDF?
+                  Apna Question Paper PDF Hai? Upload Karo, Online Exam Do
                 </div>
                 <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
-                  Open any local PDF directly in your browser alongside a timed Digital OMR sheet.
-                  Never uploaded to any server.
+                  Apne device se koi bhi question PDF screen par khol kar digital OMR bharo. 100% browser-local (koi upload nahi). Answer key optional hai — key dalne par score calculate hoga, bina key ke marked response aur time report save hogi.
                 </p>
               </div>
             </div>
             <button
               type="button"
-              onClick={() => onNavigate('pyq/local-practice')}
-              className="px-4 py-2.5 min-h-[44px] ow-btn-brand text-xs shrink-0"
+              onClick={() => {
+                trackOMREvent('local_practice_cta_clicked', { source: 'pyq_library' });
+                onNavigate('pyq/local-practice');
+              }}
+              className="px-4 py-2.5 min-h-[44px] ow-btn-primary text-xs shrink-0 inline-flex items-center gap-1.5"
             >
-              Open Local PDF Practice
+              <span>Upload PDF &amp; Start Practice</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>

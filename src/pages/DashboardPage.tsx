@@ -13,6 +13,7 @@ import {
   ExternalLink,
   FileText,
   FolderOpen,
+  FolderUp,
   HardDrive,
   Layers,
   Loader2,
@@ -27,6 +28,7 @@ import {
   Trash2,
   TrendingUp,
 } from 'lucide-react';
+import { trackOMREvent } from '../utils/analytics';
 import { useAuth } from '../context/AuthContext';
 import { OMRConfig, TestResult } from '../types/omr';
 import {
@@ -301,10 +303,22 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => onNavigate('pyq')}
+            onClick={() => {
+              trackOMREvent('local_practice_cta_clicked', { source: 'dashboard_header' });
+              onNavigate('pyq/local-practice');
+            }}
             className="px-3.5 py-2 ow-btn-primary text-xs"
+            title="Practice with any question paper PDF from your device"
           >
-            <BookOpen className="w-3.5 h-3.5" />
+            <FolderUp className="w-3.5 h-3.5" />
+            <span>Upload Own PDF</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('pyq')}
+            className="px-3.5 py-2 ow-btn-secondary text-xs"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-[#047857]" />
             <span>PYQ Papers</span>
           </button>
           <button
@@ -312,7 +326,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             onClick={() => onNavigate('cbt')}
             className="px-3.5 py-2 ow-btn-secondary text-xs"
           >
-            <Monitor className="w-3.5 h-3.5 text-[#1E1B4B]" />
+            <Monitor className="w-3.5 h-3.5 text-[#047857]" />
             <span>CBT Practice</span>
           </button>
           <button
@@ -320,7 +334,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             onClick={() => onNavigate('mock-tests')}
             className="px-3.5 py-2 ow-btn-secondary text-xs"
           >
-            <ClipboardList className="w-3.5 h-3.5 text-[#1E1B4B]" />
+            <ClipboardList className="w-3.5 h-3.5 text-[#047857]" />
             <span>Mock Tests</span>
           </button>
         </div>

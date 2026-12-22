@@ -89,8 +89,9 @@ export const Navbar: React.FC<NavbarProps> = ({
     {
       id: 'exam',
       label: 'Exams & Kits',
-      routes: ['free-kit', 'exam-planner', 'pyq', 'cbt', 'mock-tests', 'omr-exams', 'ctet-omr-sheet', 'neet-omr-sheet', 'hindi/ctet-omr-sheet'],
+      routes: ['free-kit', 'exam-planner', 'pyq', 'pyq/local-practice', 'cbt', 'mock-tests', 'omr-exams', 'ctet-omr-sheet', 'neet-omr-sheet', 'hindi/ctet-omr-sheet'],
       items: [
+        { label: 'Upload PDF & Start Practice', route: 'pyq/local-practice', href: '/pyq/local-practice', desc: 'Apna question paper PDF + digital OMR' },
         { label: 'Free Exam Kit (5 PDFs)', route: 'free-kit', href: '/free-kit', desc: 'Planner, CDP sheet & topics' },
         { label: 'Exam Planner PDF', route: 'exam-planner', href: '/exam-planner', desc: '30/60/90 din padhai ka naksha' },
         { label: 'PYQ Library', route: 'pyq', href: '/pyq', desc: 'Previous year question papers' },
@@ -129,6 +130,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   // Full responsive drawer list preserving every primary & expansion link
   const mobileDrawerLinks = [
     { label: 'Home', route: 'home', href: '/' },
+    { label: 'Upload PDF & Start Practice', route: 'pyq/local-practice', href: '/pyq/local-practice' },
     { label: 'Free Exam Kit (5 PDFs)', route: 'free-kit', href: '/free-kit' },
     { label: 'Exam Planner PDF', route: 'exam-planner', href: '/exam-planner' },
     { label: 'PYQ Library', route: 'pyq', href: '/pyq' },

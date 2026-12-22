@@ -24,6 +24,8 @@ import {
   ChevronRight,
   MoreVertical,
   ArrowLeft,
+  ArrowRight,
+  FolderUp,
   AlertTriangle,
   FastForward,
 } from 'lucide-react';
@@ -1576,6 +1578,26 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
                     .
                   </p>
                 </div>
+                <div className="p-3.5 bg-emerald-50/70 border border-emerald-200/90 rounded-xl space-y-1">
+                  <h3 className="font-bold text-slate-900">Have Your Own Question Paper PDF?</h3>
+                  <p className="text-slate-600 text-xs leading-relaxed">
+                    Open any question paper PDF in your browser alongside a live digital OMR sheet with{' '}
+                    <a
+                      href="https://omrwallah.in/pyq/local-practice"
+                      onClick={(e) => {
+                        if (!e.ctrlKey && !e.metaKey && e.button === 0 && onNavigate) {
+                          e.preventDefault();
+                          trackOMREvent('local_practice_cta_clicked', { source: 'practice_omr_bottom' });
+                          onNavigate('pyq/local-practice');
+                        }
+                      }}
+                      className="text-[#047857] font-bold hover:underline"
+                    >
+                      Upload PDF &amp; Start Practice
+                    </a>
+                    . 100% browser-local. Answer key optional (bina answer key score nahi banta, par timer aur answers save hote hain).
+                  </p>
+                </div>
               </div>
 
               <div className="pt-3 border-t border-slate-200 space-y-2">
@@ -1929,6 +1951,37 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
                     </button>
                   );
                 })}
+              </div>
+
+              {/* Have Your Own Question Paper PDF Callout */}
+              <div className="mt-3 p-3.5 bg-emerald-50/80 border border-emerald-200/90 rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-[#047857] text-white flex items-center justify-center shrink-0">
+                    <FolderUp className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-900">
+                      Apna Question Paper PDF Upload Karna Hai?
+                    </div>
+                    <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
+                      Device se PDF khol kar barabar me digital OMR sheet bharo. 100% browser-local. Answer key optional (bina key score nahi banta, par answer sheet aur timer save hota hai).
+                    </p>
+                  </div>
+                </div>
+                {onNavigate && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowExamSelectorModal(false);
+                      trackOMREvent('local_practice_cta_clicked', { source: 'practice_omr_modal' });
+                      onNavigate('pyq/local-practice');
+                    }}
+                    className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer shadow-xs"
+                  >
+                    <span>Upload PDF &amp; Start Practice</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
 
               {/* Custom Questions Card */}

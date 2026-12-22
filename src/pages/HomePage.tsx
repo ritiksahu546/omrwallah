@@ -24,6 +24,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Upload,
+  FileUp,
   X,
 } from 'lucide-react';
 import { listCategories, listExams } from '../services/adminDataService';
@@ -246,8 +247,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                   }}
                   className="min-h-[44px] px-4 sm:px-5 py-2.5 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 shadow-sm transition-all cursor-pointer"
                 >
-                  <Upload className="w-4 h-4 shrink-0" />
-                  <span>Practice Your Own Paper</span>
+                  <FileUp className="w-4 h-4 shrink-0" />
+                  <span>Upload PDF &amp; Start Practice</span>
                 </a>
 
                 <a
@@ -676,6 +677,19 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <Play className="w-3 h-3" />
                   <span>{`Start ${lastDownloadedQ}Q Online`}</span>
                 </button>
+                <a
+                  href="/pyq/local-practice"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking('pyq/local-practice', 'post_download_upload_pdf');
+                    }
+                  }}
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-[#047857] hover:bg-emerald-100/60 font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <FileUp className="w-3 h-3" />
+                  <span>Upload Question PDF</span>
+                </a>
                 <button
                   type="button"
                   onClick={() => setLastDownloadedQ(null)}
@@ -827,6 +841,156 @@ export const HomePage: React.FC<HomePageProps> = ({
               <span>Build Custom Mock</span>
               <ArrowRight className="w-4 h-4 text-white" />
             </a>
+          </div>
+        </section>
+
+        {/* ================================================================== */}
+        {/* LOCAL PDF OMR PRACTICE SECTION (PROMINENT MOBILE-FIRST)            */}
+        {/* ================================================================== */}
+        <section className="ow-container scroll-mt-20" id="local-pdf-practice">
+          <div className="p-5 sm:p-7 rounded-2xl bg-white border-2 border-emerald-300/80 shadow-xs space-y-6">
+            {/* Header & Primary CTA */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-5">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 text-[#047857] text-[11px] font-extrabold uppercase tracking-wider border border-emerald-200/90">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#047857]" />
+                  <span>100% Free • Browser-Local • Zero Upload Privacy</span>
+                </div>
+                <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#0F172A] tracking-tight">
+                  Apna Question Paper Upload Karo, Online Exam Do.
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
+                  Coaching test series, Telegram PDF ya school mock paper — koi bhi question paper apne phone ya laptop se chunein aur digital OMR bubble sheet ke saath timed practice karein.
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+                <a
+                  href="/pyq/local-practice"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking('pyq/local-practice', 'home_local_pdf_section_primary');
+                    }
+                  }}
+                  className="min-h-[46px] px-5 py-2.5 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer"
+                >
+                  <FileUp className="w-4 h-4 shrink-0" />
+                  <span>Upload PDF &amp; Start Practice</span>
+                  <ArrowRight className="w-4 h-4" />
+                </a>
+              </div>
+            </div>
+
+            {/* Workflow Visual: Upload PDF → Fill Digital OMR → Check Result */}
+            <div>
+              <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
+                <span>Kaise Kaam Karta Hai — 3 Simple Steps</span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                {/* Step 1 */}
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/90 space-y-2 relative">
+                  <div className="flex items-center justify-between">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-100/80 text-[#047857] flex items-center justify-center font-bold">
+                      <FileUp className="w-4.5 h-4.5" />
+                    </div>
+                    <span className="text-[11px] font-black text-[#047857] bg-white px-2 py-0.5 rounded-md border border-emerald-200">
+                      STEP 1
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-bold text-slate-900">Upload PDF</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Device se koi bhi question paper PDF select karein. PDF.js se seedha aapke browser memory mein khulta hai — server ya database par kabhi upload nahi hota.
+                  </p>
+                </div>
+
+                {/* Step 2 */}
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/90 space-y-2 relative">
+                  <div className="flex items-center justify-between">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-100/80 text-[#047857] flex items-center justify-center font-bold">
+                      <PenTool className="w-4.5 h-4.5" />
+                    </div>
+                    <span className="text-[11px] font-black text-[#047857] bg-white px-2 py-0.5 rounded-md border border-emerald-200">
+                      STEP 2
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-bold text-slate-900">Fill Digital OMR</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Split-view screen par ek taraf PDF question paper dekhein aur doosri taraf 4 ya 5 option OMR bubbles bharein. Live countdown timer aur question palette ke saath.
+                  </p>
+                </div>
+
+                {/* Step 3 */}
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/90 space-y-2 relative">
+                  <div className="flex items-center justify-between">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-100/80 text-[#047857] flex items-center justify-center font-bold">
+                      <CheckCircle2 className="w-4.5 h-4.5" />
+                    </div>
+                    <span className="text-[11px] font-black text-[#047857] bg-white px-2 py-0.5 rounded-md border border-emerald-200">
+                      STEP 3
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-bold text-slate-900">Check Result</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Submit karte hi attempt count, accurate time analysis aur response summary milti hai. Galti diary ke liye marked response sheet turant access karein.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Answer Key Explanation (True Existing Behaviour - No False Promise) */}
+            <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 flex flex-col sm:flex-row items-start gap-3.5">
+              <div className="w-8 h-8 rounded-lg bg-white border border-emerald-300 text-[#047857] flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+                <FileCheck className="w-4 h-4" />
+              </div>
+              <div className="space-y-1 text-xs">
+                <div className="font-extrabold text-[#0F172A] text-xs sm:text-sm">
+                  Answer Key Zaroori Hai Kya? (Sach aur Imaandar Niyam)
+                </div>
+                <p className="text-slate-700 leading-relaxed">
+                  <strong>Answer key 100% optional hai:</strong> Agar aapke paas question paper ki answer key hai aur aap use setup mein paste karte hain (jaise <code>1:A, 2:B, 3:C...</code>), toh system instant positive marks, negative marks aur verified score calculate karega.
+                </p>
+                <p className="text-slate-700 leading-relaxed">
+                  <strong>Bina answer key ke score nahi banta:</strong> Kyunki aapka PDF private hai, system ko sahi uttar nahi pata hota. Bina key ke bhi aapka poora timed bubbling test, question-wise response aur time taken record hoga taaki aap baad mein answer sheet se khud milan kar sakein. Hum koi jhootha score estimate nahi banate.
+                </p>
+              </div>
+            </div>
+
+            {/* Privacy & Feature Footer Chips */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-[11px] text-slate-500 font-semibold border-t border-slate-100">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                <span className="flex items-center gap-1 text-slate-600">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" />
+                  Zero server upload
+                </span>
+                <span className="flex items-center gap-1 text-slate-600">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" />
+                  4 &amp; 5 Options (A–D / A–E)
+                </span>
+                <span className="flex items-center gap-1 text-slate-600">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" />
+                  Custom Negative Marking (+1/-0.25, +1/-0.33, +2/-0.5)
+                </span>
+                <span className="flex items-center gap-1 text-slate-600">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" />
+                  No login required
+                </span>
+              </div>
+
+              <a
+                href="/pyq/local-practice"
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                    e.preventDefault();
+                    navigateWithTracking('pyq/local-practice', 'home_local_pdf_section_text_link');
+                  }
+                }}
+                className="text-[#047857] hover:text-[#065F46] font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <span>Open Practice Studio</span>
+                <ArrowRight className="w-3 h-3" />
+              </a>
+            </div>
           </div>
         </section>
 

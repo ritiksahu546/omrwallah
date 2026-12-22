@@ -302,6 +302,15 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
           attempt_id: targetAttemptId,
         });
 
+        if (targetPaper.id.startsWith('local-pdf-')) {
+          trackOMREvent('local_practice_completed', {
+            question_count: targetPaper.totalQuestions,
+            duration_seconds: elapsedSec,
+            has_score: Object.keys(targetPaper.answerKey || {}).length > 0,
+            attempt_id: targetAttemptId,
+          });
+        }
+
         setPendingResumeSession(null);
         setAttemptId('');
         setFinalResult(finalAttempt);
@@ -560,6 +569,9 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
       if (localTitle === 'My Local PDF Practice Paper') {
         setLocalTitle(file.name.replace(/\.pdf$/i, ''));
       }
+      trackOMREvent('local_pdf_uploaded', {
+        file_size_kb: Math.round(file.size / 1024),
+      });
       showToast(`Loaded "${file.name}" privately in browser memory.`, 'success');
     } catch {
       showToast('Could not read the selected PDF file.', 'error');
@@ -580,6 +592,12 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
       const parsed = parseBulkAnswerKeyText(localBulkKeyText, qCount, optLabels);
       parsedKey = parsed.entries;
     }
+
+    trackOMREvent('local_practice_started', {
+      question_count: qCount,
+      duration_minutes: dur,
+      has_answer_key: Object.keys(parsedKey).length > 0,
+    });
 
     const negSigned = localNegativeMarks > 0 ? -Math.abs(localNegativeMarks) : 0;
     const nowIso = new Date().toISOString();

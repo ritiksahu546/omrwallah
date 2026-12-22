@@ -49,7 +49,11 @@ export type OMRAnalyticsEvent =
   | 'planner_sample_downloaded'
   | 'planner_pricing_viewed'
   | 'free_kit_viewed'
-  | 'free_kit_downloaded';
+  | 'free_kit_downloaded'
+  | 'local_practice_cta_clicked'
+  | 'local_pdf_uploaded'
+  | 'local_practice_started'
+  | 'local_practice_completed';
 
 export interface OMRAnalyticsParams {
   exam_type?: string;
@@ -58,6 +62,7 @@ export interface OMRAnalyticsParams {
   options_count?: number;
   attempted_count?: number;
   accuracy_pct?: number;
+  source?: string;
   source_page?: string;
   action_type?: string;
   // Phase 2, 3 & 4 PYQ / CBT / Mock privacy-safe whitelisted parameters
@@ -73,6 +78,10 @@ export interface OMRAnalyticsParams {
   score_percentage?: number;
   score_pct?: number;
   duration_seconds?: number;
+  duration_minutes?: number;
+  file_size_kb?: number;
+  has_answer_key?: boolean | string;
+  has_score?: boolean | string;
   is_demo?: string;
   resumed?: string;
   reason?: string;
@@ -416,6 +425,10 @@ export function trackOMREvent(
     const val = sanitizeSafeLabel(params.source_page, 60);
     if (val) safeParams.source_page = val;
   }
+  if (params.source) {
+    const val = sanitizeSafeLabel(params.source, 60);
+    if (val) safeParams.source = val;
+  }
   if (params.action_type) {
     const val = sanitizeSafeLabel(params.action_type, 40);
     if (val) safeParams.action_type = val;
@@ -500,6 +513,18 @@ export function trackOMREvent(
     const val = sanitizeSafeLabel(params.file_name, 80);
     if (val) safeParams.file_name = val;
   }
+  if (typeof params.file_size_kb === 'number' && Number.isFinite(params.file_size_kb)) {
+    safeParams.file_size_kb = Math.max(0, Math.round(params.file_size_kb));
+  }
+  if (typeof params.duration_minutes === 'number' && Number.isFinite(params.duration_minutes)) {
+    safeParams.duration_minutes = Math.max(0, Math.round(params.duration_minutes));
+  }
+  if (params.has_answer_key !== undefined) {
+    safeParams.has_answer_key = params.has_answer_key ? 'yes' : 'no';
+  }
+  if (params.has_score !== undefined) {
+    safeParams.has_score = params.has_score ? 'yes' : 'no';
+  }
   safeParams.device_type =
     params.device_type === 'mobile' ||
     params.device_type === 'tablet' ||
@@ -514,7 +539,8 @@ export function trackOMREvent(
       eventName === 'result_viewed' ||
       eventName === 'pyq_completed' ||
       eventName === 'cbt_completed' ||
-      eventName === 'mock_completed') &&
+      eventName === 'mock_completed' ||
+      eventName === 'local_practice_completed') &&
     params.attempt_id
   ) {
     const completionKey = `${eventName}:${params.attempt_id}`;

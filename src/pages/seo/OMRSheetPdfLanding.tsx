@@ -6,6 +6,7 @@ import {
   ArrowRight,
   HelpCircle,
   Eye,
+  FolderUp,
   Play,
   Sliders,
   ShieldCheck,
@@ -221,24 +222,35 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
             <div
               role="status"
               aria-live="polite"
-              className="max-w-2xl mx-auto mt-3 p-3.5 sm:px-5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left shadow-xs"
+              className="max-w-3xl mx-auto mt-3 p-3.5 sm:px-5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left shadow-xs"
             >
               <div className="min-w-0">
                 <div className="text-xs font-extrabold text-emerald-900">
                   {lastDownloadedItem.questions}Q PDF download started
                 </div>
                 <p className="text-xs text-emerald-800">
-                  Want to test yourself with a timer &amp; instant scorecard? No login required.
+                  Online practice karni hai? Standard blank sheet chalao ya apna question paper PDF upload karo.
                 </p>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => handleLaunchPractice(lastDownloadedItem)}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#1E1B4B] hover:bg-[#312E81] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
                 >
                   <Play className="w-3.5 h-3.5" />
                   <span>{`Practice ${lastDownloadedItem.questions}Q Online`}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    trackOMREvent('local_practice_cta_clicked', { source: 'post_download_omr_pdf' });
+                    onNavigate('pyq/local-practice');
+                  }}
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                >
+                  <FolderUp className="w-3.5 h-3.5" />
+                  <span>Upload Own PDF</span>
                 </button>
                 <button
                   type="button"
