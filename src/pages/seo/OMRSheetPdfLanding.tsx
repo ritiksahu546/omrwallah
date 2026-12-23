@@ -126,7 +126,18 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
     showToast?.(`Downloading ${item.pdfFilename} (A4 print-ready PDF)`, 'success');
   };
 
-  const handleLaunchPractice = (item: StaticOMRPdfItem) => {
+  const handleLaunchPractice = (item: StaticOMRPdfItem, fromPostDownload = false) => {
+    if (fromPostDownload) {
+      trackOMREvent('post_download_practice_clicked', {
+        template_id: item.templateId,
+        exam_type: item.examType,
+        question_count: item.questions,
+        options_count: item.options,
+        duration_minutes: item.durationMinutes,
+        source_page: 'omr-sheet-pdf-post-download',
+        target_route: 'practice',
+      });
+    }
     if (onStartPractice) {
       onStartPractice({
         id: item.id,
@@ -235,11 +246,11 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={() => handleLaunchPractice(lastDownloadedItem)}
+                  onClick={() => handleLaunchPractice(lastDownloadedItem, true)}
                   className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
                 >
                   <Play className="w-3.5 h-3.5" />
-                  <span>{`Practice ${lastDownloadedItem.questions}Q Online`}</span>
+                  <span>{`Practice Online Now (${lastDownloadedItem.questions}Q)`}</span>
                 </button>
                 <button
                   type="button"
@@ -250,7 +261,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                   className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
                 >
                   <FolderUp className="w-3.5 h-3.5" />
-                  <span>Upload Own PDF</span>
+                  <span>Upload Your Own Question Paper</span>
                 </button>
                 <button
                   type="button"

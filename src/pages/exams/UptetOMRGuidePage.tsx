@@ -21,6 +21,7 @@ import { BLANK_STATIC_OMR_PDFS } from '../../data/staticPdfs';
 import { UPTET_GUIDE_FAQS } from '../../data/creatorSeoData';
 import { OMRTemplate, PracticeLaunchConfig } from '../../types/omr';
 import { trackOMREvent } from '../../utils/analytics';
+import { notifyPdfDownloaded } from '../../utils/postDownloadBanner';
 
 interface UptetOMRGuidePageProps {
   onNavigate: (route: string) => void;
@@ -173,6 +174,16 @@ export const UptetOMRGuidePage: React.FC<UptetOMRGuidePageProps> = ({
                   source_page: 'uptet-omr-sheet-hero',
                   action_type: 'static_pdf',
                 });
+                notifyPdfDownloaded({
+                  id: 'uptet-150q-practice',
+                  name: 'UPTET 150Q OMR Practice',
+                  questionsCount: blank150Static.questions,
+                  optionsCount: blank150Static.options,
+                  durationMinutes: 150,
+                  examType: 'UPTET',
+                  sourcePage: 'uptet-omr-sheet-hero',
+                  filename: blank150Static.pdfFilename,
+                });
                 showToast?.(`Downloading ${blank150Static.pdfFilename}`, 'success');
               }}
               className="min-h-[44px] px-5 py-3 bg-[#047857] hover:bg-[#065F46] text-white font-extrabold text-sm rounded-xl shadow-xs transition inline-flex items-center gap-2"
@@ -242,6 +253,16 @@ export const UptetOMRGuidePage: React.FC<UptetOMRGuidePageProps> = ({
                       options_count: blank150Static.options,
                       source_page: 'uptet-omr-sheet-card',
                       action_type: 'static_pdf',
+                    });
+                    notifyPdfDownloaded({
+                      id: 'uptet-150q-practice',
+                      name: 'UPTET 150Q OMR Practice',
+                      questionsCount: blank150Static.questions,
+                      optionsCount: blank150Static.options,
+                      durationMinutes: 150,
+                      examType: 'UPTET',
+                      sourcePage: 'uptet-omr-sheet-card',
+                      filename: blank150Static.pdfFilename,
                     });
                     showToast?.(`Downloading ${blank150Static.pdfFilename}`, 'success');
                   }}

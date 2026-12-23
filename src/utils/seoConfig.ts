@@ -112,6 +112,14 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       'Practice Today. Perform Better Tomorrow. Free A4 OMR sheet creator, printable PDF templates, online OMR simulator, PYQ papers, CBT & mock tests on OMRWallah.',
     canonicalPath: '/',
     type: 'website',
+    primaryImage: {
+      url: 'https://omrwallah.in/images/omr/omrwallah-omr-sheet-preview.webp',
+      width: 600,
+      height: 849,
+      name: 'OMRWallah 100 Questions Printable A4 Blank OMR Sheet Preview',
+      caption:
+        'Official OMRWallah printable A4 blank OMR answer sheet preview with 100 A-D bubbles, roll number grid, and corner alignment marks.',
+    },
     breadcrumbs: [{ name: 'Home', path: '/' }],
     faqs: HOME_FAQS,
   },

@@ -23,6 +23,7 @@ import { MobileBottomNav } from './components/common/MobileBottomNav';
 import { Footer } from './components/common/Footer';
 import { AuthModal } from './components/common/AuthModal';
 import { Toast, ToastMessage } from './components/common/Toast';
+import { PostDownloadPracticeBar } from './components/common/PostDownloadPracticeBar';
 import { PWAInstallButton } from './components/common/PWAInstallButton';
 import { OfflineIndicator } from './components/common/OfflineIndicator';
 
@@ -1973,6 +1974,13 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       />
 
       <Toast toast={toast} onClose={() => setToast(null)} />
+
+      {/* Non-intrusive post-download online practice recommendation */}
+      <PostDownloadPracticeBar
+        currentRoute={currentRoute}
+        onStartPractice={handleStartPracticePreset}
+        onNavigate={handleNavigate}
+      />
 
       {/* Offline Connectivity Status */}
       <OfflineIndicator />

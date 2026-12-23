@@ -57,6 +57,51 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
               <span>Apni OMR, Apne Rules.</span>
             </div>
+            <div className="pt-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300/90 mb-2">
+                Follow OMRWallah
+              </p>
+              <nav aria-label="Official OMRWallah social media links" className="flex items-center gap-2.5">
+                <a
+                  href="https://www.instagram.com/omrwallah/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Follow OMRWallah on Instagram"
+                  title="OMRWallah on Instagram"
+                  className="w-10 h-10 rounded-xl bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-700/80 text-emerald-100 hover:text-white inline-flex items-center justify-center transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-300"
+                >
+                  <svg className="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                  </svg>
+                </a>
+                <a
+                  href="https://www.youtube.com/@omrwallah"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Subscribe to OMRWallah on YouTube"
+                  title="OMRWallah on YouTube"
+                  className="w-10 h-10 rounded-xl bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-700/80 text-emerald-100 hover:text-white inline-flex items-center justify-center transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-300"
+                >
+                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.5A3.02 3.02 0 0 0 .5 6.19C0 8.07 0 12 0 12s0 3.93.5 5.81a3.02 3.02 0 0 0 2.12 2.14c1.88.5 9.38.5 9.38.5s7.5 0 9.38-.5a3.02 3.02 0 0 0 2.12-2.14C24 15.93 24 12 24 12s0-3.93-.5-5.81ZM9.55 15.57V8.43L15.82 12l-6.27 3.57Z" />
+                  </svg>
+                </a>
+                <a
+                  href="https://in.pinterest.com/omrwallah/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Follow OMRWallah on Pinterest"
+                  title="OMRWallah on Pinterest"
+                  className="w-10 h-10 rounded-xl bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-700/80 text-emerald-100 hover:text-white inline-flex items-center justify-center transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-300"
+                >
+                  <svg className="w-4.5 h-4.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2C6.48 2 2 6.48 2 12c0 4.24 2.65 7.86 6.39 9.29-.09-.78-.17-1.98.04-2.83.18-.77 1.18-5.01 1.18-5.01s-.3-.6-.3-1.49c0-1.4.81-2.44 1.82-2.44.86 0 1.27.64 1.27 1.41 0 .86-.55 2.15-.83 3.34-.24 1 .5 1.81 1.48 1.81 1.78 0 3.14-1.87 3.14-4.58 0-2.39-1.72-4.07-4.18-4.07-2.85 0-4.52 2.14-4.52 4.35 0 .86.33 1.78.75 2.28.08.1.09.19.07.29-.08.31-.25 1-.28 1.14-.04.18-.15.22-.34.13-1.25-.58-2.03-2.41-2.03-3.87 0-3.15 2.29-6.05 6.6-6.05 3.47 0 6.16 2.47 6.16 5.77 0 3.44-2.17 6.21-5.18 6.21-1.01 0-1.96-.53-2.29-1.15l-.62 2.38c-.23.87-.83 1.96-1.24 2.63.93.29 1.92.44 2.95.44 5.52 0 10-4.48 10-10S17.52 2 12 2Z" />
+                  </svg>
+                </a>
+              </nav>
+            </div>
           </div>
 
           {/* OMR Tools (Canonical primary URLs with consistent sitelink anchor text) */}

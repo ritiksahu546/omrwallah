@@ -53,7 +53,8 @@ export type OMRAnalyticsEvent =
   | 'local_practice_cta_clicked'
   | 'local_pdf_uploaded'
   | 'local_practice_started'
-  | 'local_practice_completed';
+  | 'local_practice_completed'
+  | 'post_download_practice_clicked';
 
 export interface OMRAnalyticsParams {
   exam_type?: string;

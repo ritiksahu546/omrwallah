@@ -645,9 +645,9 @@ export const HomePage: React.FC<HomePageProps> = ({
               className="mt-3 p-3 rounded-xl bg-emerald-50 border border-emerald-300/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-emerald-950"
             >
               <span className="leading-snug">
-                <strong>{`${lastDownloadedQ}Q Blank OMR PDF`}</strong> download started. Practice online with digital timer?
+                <strong>{`${lastDownloadedQ}Q Blank OMR PDF`}</strong> download started. Practice online with a matching {lastDownloadedQ}Q digital timer?
               </span>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => {
@@ -659,6 +659,15 @@ export const HomePage: React.FC<HomePageProps> = ({
                         : lastDownloadedQ === 150
                         ? 150
                         : 180;
+                    trackOMREvent('post_download_practice_clicked', {
+                      template_id: `blank-${lastDownloadedQ}q`,
+                      exam_type: 'blank',
+                      question_count: lastDownloadedQ,
+                      options_count: 4,
+                      duration_minutes: durationMinutes,
+                      source_page: 'home_quick_pdf_card',
+                      target_route: 'practice',
+                    });
                     if (onStartPractice) {
                       onStartPractice({
                         id: `blank-${lastDownloadedQ}q-practice`,
@@ -675,20 +684,26 @@ export const HomePage: React.FC<HomePageProps> = ({
                   className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Play className="w-3 h-3" />
-                  <span>{`Start ${lastDownloadedQ}Q Online`}</span>
+                  <span>{`Practice Online Now (${lastDownloadedQ}Q)`}</span>
                 </button>
                 <a
                   href="/pyq/local-practice"
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
-                      navigateWithTracking('pyq/local-practice', 'post_download_upload_pdf');
+                      trackOMREvent('local_practice_cta_clicked', {
+                        source: 'post_download_home',
+                        source_page: 'home_quick_pdf_card',
+                        question_count: lastDownloadedQ,
+                        target_route: 'pyq/local-practice',
+                      });
+                      onNavigate('pyq/local-practice');
                     }
                   }}
                   className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-[#047857] hover:bg-emerald-100/60 font-bold inline-flex items-center gap-1 cursor-pointer"
                 >
                   <FileUp className="w-3 h-3" />
-                  <span>Upload Question PDF</span>
+                  <span>Upload Your Own Question Paper</span>
                 </a>
                 <button
                   type="button"
@@ -701,6 +716,91 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             </div>
           )}
+
+          {/* Branded A4 OMR Sheet Visual Preview (uses real optimized WebP asset) */}
+          <figure className="mt-4 p-3.5 sm:p-5 rounded-2xl bg-white border border-emerald-200/80 shadow-2xs flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
+            <a
+              href="/pdfs/omr-sheet-100-questions.pdf"
+              download="omr-sheet-100-questions.pdf"
+              onClick={() => {
+                trackOMREvent('pdf_downloaded', {
+                  template_id: 'blank-100q',
+                  exam_type: 'blank',
+                  question_count: 100,
+                  options_count: 4,
+                  source_page: 'home_branded_preview',
+                  action_type: 'static_pdf',
+                });
+                setLastDownloadedQ(100);
+              }}
+              aria-label="Download OMRWallah 100 questions blank A4 OMR sheet PDF"
+              className="shrink-0 w-[132px] sm:w-[144px] bg-slate-50 p-1.5 rounded-xl border border-slate-200 hover:border-[#047857] shadow-xs transition-colors"
+            >
+              <img
+                src="/images/omr/omrwallah-omr-sheet-preview.webp"
+                alt="OMRWallah 100 questions printable A4 blank OMR answer sheet preview with A-D bubbles, roll number grid, and corner timing marks"
+                width={600}
+                height={849}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-auto rounded-lg block bg-white"
+              />
+            </a>
+            <figcaption className="min-w-0 text-center sm:text-left space-y-2 flex-1">
+              <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#047857]">
+                <img
+                  src="/images/omrwallah-logo.png"
+                  alt=""
+                  aria-hidden="true"
+                  width={18}
+                  height={18}
+                  loading="lazy"
+                  className="w-4.5 h-4.5 rounded-full object-contain shrink-0"
+                />
+                <span>Official OMRWallah A4 Print Preview</span>
+              </div>
+              <h3 className="text-base sm:text-lg font-extrabold text-[#0F172A] leading-snug">
+                Crisp, Watermark-Free 100-Question A4 OMR Sheet
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl">
+                True black-and-white 210 × 297 mm vector layout with roll number grid, clear A–D bubbles, marking instructions, and timing marks — ready to print at 100% scale or practice digitally right in your browser.
+              </p>
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+                <a
+                  href="/pdfs/omr-sheet-100-questions.pdf"
+                  download="omr-sheet-100-questions.pdf"
+                  onClick={() => {
+                    trackOMREvent('pdf_downloaded', {
+                      template_id: 'blank-100q',
+                      exam_type: 'blank',
+                      question_count: 100,
+                      options_count: 4,
+                      source_page: 'home_branded_preview',
+                      action_type: 'static_pdf',
+                    });
+                    setLastDownloadedQ(100);
+                  }}
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 shrink-0" />
+                  <span>Download 100Q A4 PDF</span>
+                </a>
+                <a
+                  href="/creator"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking('creator', 'home_branded_preview_creator');
+                    }
+                  }}
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#047857] text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <span>Customize in Creator</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                </a>
+              </div>
+            </figcaption>
+          </figure>
         </section>
 
         {/* ================================================================== */}

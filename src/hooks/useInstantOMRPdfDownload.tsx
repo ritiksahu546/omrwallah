@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { OMRConfig } from '../types/omr';
 import { downloadOMRVectorPdf } from '../utils/pdfGenerator';
 import { trackOMREvent } from '../utils/analytics';
+import { notifyPdfDownloaded } from '../utils/postDownloadBanner';
 
 /**
  * Provides one-click true-vector A4 PDF downloads for any OMRConfig directly on
@@ -43,6 +44,16 @@ export function useInstantOMRPdfDownload(
           if (meta?.isTemplate !== false) {
             trackOMREvent('template_downloaded', eventParams);
           }
+          notifyPdfDownloaded({
+            id: `${id}-practice`,
+            name: `${config.header?.examName || meta?.examType || 'Custom'} ${config.questionsCount}Q Practice Sheet`,
+            questionsCount: config.questionsCount,
+            optionsCount: config.optionsCount,
+            sections: config.sections,
+            examType: meta?.examType || 'blank',
+            sourcePage: meta?.sourcePage || 'template_download',
+            filename: safeName,
+          });
           showToast?.(`Downloaded ${safeName} (A4 vector print-ready)`, 'success');
         } else {
           showToast?.('Could not generate PDF. Please try opening the sheet in Creator.', 'error');

@@ -19,6 +19,7 @@ import { TEMPLATES_DATA } from '../../data/templates';
 import { CTET_STATIC_OMR_PDFS } from '../../data/staticPdfs';
 import { OMRTemplate, PracticeLaunchConfig } from '../../types/omr';
 import { trackOMREvent } from '../../utils/analytics';
+import { notifyPdfDownloaded } from '../../utils/postDownloadBanner';
 
 interface CtetOMRGuidePageProps {
   onNavigate: (route: string) => void;
@@ -256,6 +257,17 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
                 };
                 trackOMREvent('pdf_downloaded', eventParams);
                 trackOMREvent('template_downloaded', eventParams);
+                notifyPdfDownloaded({
+                  id: `${paper1Template.id}-practice`,
+                  name: 'CTET Paper 1 (150Q) Practice',
+                  questionsCount: paper1Static.questions,
+                  optionsCount: paper1Static.options,
+                  durationMinutes: paper1Static.durationMinutes,
+                  sections: paper1Static.config.sections,
+                  examType: 'CTET',
+                  sourcePage: 'ctet-omr-sheet-hero',
+                  filename: paper1Static.pdfFilename,
+                });
                 showToast?.(
                   `Downloading ${paper1Static.pdfFilename} (Unofficial Practice PDF)`,
                   'success'
@@ -371,6 +383,17 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
                             };
                             trackOMREvent('pdf_downloaded', eventParams);
                             trackOMREvent('template_downloaded', eventParams);
+                            notifyPdfDownloaded({
+                              id: `${template.id}-practice`,
+                              name: `${template.name} Practice`,
+                              questionsCount: staticPdf.questions,
+                              optionsCount: staticPdf.options,
+                              durationMinutes: staticPdf.durationMinutes,
+                              sections: staticPdf.config.sections,
+                              examType: 'CTET',
+                              sourcePage: 'ctet-omr-sheet',
+                              filename: staticPdf.pdfFilename,
+                            });
                             showToast?.(
                               `Downloading ${staticPdf.pdfFilename} (Unofficial Practice PDF)`,
                               'success'

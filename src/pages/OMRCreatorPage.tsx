@@ -32,6 +32,7 @@ import { OMREditorPageTab } from '../components/omr/OMREditorPageTab';
 import { OMREditorInstructionsTab } from '../components/omr/OMREditorInstructionsTab';
 import { OMREditorAdvancedTab } from '../components/omr/OMREditorAdvancedTab';
 import { checkUnsupportedOptionLabels, downloadOMRVectorPdf, printOMRSheet } from '../utils/pdfGenerator';
+import { notifyPdfDownloaded } from '../utils/postDownloadBanner';
 import { computeOMRLayout } from '../utils/omrLayoutEngine';
 import { trackOMREvent } from '../utils/analytics';
 import { generateUniqueSheetId, isSharedStaticSheetId } from '../services/omrFirebaseService';
@@ -181,6 +182,15 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
           question_count: config.questionsCount,
           options_count: config.optionsCount,
           source_page: 'creator',
+        });
+        notifyPdfDownloaded({
+          id: `creator-${config.questionsCount}q-practice`,
+          name: `${config.header?.examName || config.header?.schoolName || 'Custom'} ${config.questionsCount}Q Practice`,
+          questionsCount: config.questionsCount,
+          optionsCount: config.optionsCount,
+          sections: config.sections,
+          examType: 'custom',
+          sourcePage: 'creator',
         });
         showToast(
           layoutSummary.totalPages > 1

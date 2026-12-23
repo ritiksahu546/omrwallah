@@ -21,6 +21,7 @@ import { BLANK_STATIC_OMR_PDFS } from '../../data/staticPdfs';
 import { REET_GUIDE_FAQS } from '../../data/creatorSeoData';
 import { OMRTemplate, PracticeLaunchConfig } from '../../types/omr';
 import { trackOMREvent } from '../../utils/analytics';
+import { notifyPdfDownloaded } from '../../utils/postDownloadBanner';
 
 interface ReetOMRGuidePageProps {
   onNavigate: (route: string) => void;
@@ -185,6 +186,16 @@ export const ReetOMRGuidePage: React.FC<ReetOMRGuidePageProps> = ({
                   source_page: 'reet-omr-sheet-hero',
                   action_type: 'static_pdf',
                 });
+                notifyPdfDownloaded({
+                  id: 'reet-150q-practice',
+                  name: 'REET 150Q OMR Practice',
+                  questionsCount: blank150Static.questions,
+                  optionsCount: blank150Static.options,
+                  durationMinutes: 150,
+                  examType: 'REET',
+                  sourcePage: 'reet-omr-sheet-hero',
+                  filename: blank150Static.pdfFilename,
+                });
                 showToast?.(`Downloading ${blank150Static.pdfFilename}`, 'success');
               }}
               className="min-h-[44px] px-5 py-3 bg-[#047857] hover:bg-[#065F46] text-white font-extrabold text-sm rounded-xl shadow-xs transition inline-flex items-center gap-2"
@@ -254,6 +265,16 @@ export const ReetOMRGuidePage: React.FC<ReetOMRGuidePageProps> = ({
                       options_count: blank150Static.options,
                       source_page: 'reet-omr-sheet-card',
                       action_type: 'static_pdf',
+                    });
+                    notifyPdfDownloaded({
+                      id: 'reet-150q-practice',
+                      name: 'REET 150Q OMR Practice',
+                      questionsCount: blank150Static.questions,
+                      optionsCount: blank150Static.options,
+                      durationMinutes: 150,
+                      examType: 'REET',
+                      sourcePage: 'reet-omr-sheet-card',
+                      filename: blank150Static.pdfFilename,
                     });
                     showToast?.(`Downloading ${blank150Static.pdfFilename}`, 'success');
                   }}

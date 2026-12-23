@@ -20,6 +20,7 @@ import { TEMPLATES_DATA } from '../../data/templates';
 import { CTET_STATIC_OMR_PDFS } from '../../data/staticPdfs';
 import { OMRTemplate, PracticeLaunchConfig } from '../../types/omr';
 import { trackOMREvent } from '../../utils/analytics';
+import { notifyPdfDownloaded } from '../../utils/postDownloadBanner';
 
 interface HindiCtetOMRPageProps {
   onNavigate: (route: string) => void;
@@ -130,6 +131,16 @@ export const HindiCtetOMRPage: React.FC<HindiCtetOMRPageProps> = ({
       options_count: 4,
       source_page: source,
       action_type: 'static_pdf',
+    });
+    notifyPdfDownloaded({
+      id: `${templateId}-practice`,
+      name: 'CTET 150Q Online OMR Practice',
+      questionsCount: 150,
+      optionsCount: 4,
+      durationMinutes: 150,
+      examType: 'CTET',
+      sourcePage: source,
+      filename,
     });
     showToast?.(`${filename} डाउनलोड हो रहा है (A4 प्रिंट-रेडी PDF)`, 'success');
   };

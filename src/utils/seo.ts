@@ -12,6 +12,13 @@ export interface SEOProps {
   canonicalPath?: string;
   type?: 'website' | 'article';
   image?: string;
+  primaryImage?: {
+    url: string;
+    width?: number;
+    height?: number;
+    name?: string;
+    caption?: string;
+  };
   noindex?: boolean;
   lang?: string;
   alternates?: { hreflang: string; href: string }[];
@@ -340,6 +347,13 @@ export function getAllPrerenderRoutes(): SitemapRouteEntry[] {
 
 export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): string {
   const hasValidBreadcrumbs = Boolean(seo.breadcrumbs && seo.breadcrumbs.length >= 2);
+  const primaryImageUrl = seo.primaryImage?.url
+    ? seo.primaryImage.url.startsWith('http')
+      ? seo.primaryImage.url
+      : `${BASE_URL}${seo.primaryImage.url}`
+    : null;
+  const primaryImageId = primaryImageUrl ? `${currentUrl}#primaryimage` : null;
+
   const graphs: Record<string, unknown>[] = [
     // Organization schema
     {
@@ -392,6 +406,13 @@ export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): stri
       about: {
         '@id': `${BASE_URL}/#organization`,
       },
+      ...(primaryImageId
+        ? {
+            primaryImageOfPage: {
+              '@id': primaryImageId,
+            },
+          }
+        : {}),
       ...(hasValidBreadcrumbs
         ? {
             breadcrumb: {
@@ -400,6 +421,21 @@ export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): stri
           }
         : {}),
     },
+    ...(primaryImageUrl && primaryImageId && seo.primaryImage
+      ? [
+          {
+            '@type': 'ImageObject',
+            '@id': primaryImageId,
+            url: primaryImageUrl,
+            contentUrl: primaryImageUrl,
+            ...(seo.primaryImage.width ? { width: seo.primaryImage.width } : {}),
+            ...(seo.primaryImage.height ? { height: seo.primaryImage.height } : {}),
+            ...(seo.primaryImage.name ? { name: seo.primaryImage.name } : {}),
+            ...(seo.primaryImage.caption ? { caption: seo.primaryImage.caption } : {}),
+            inLanguage: seo.lang === 'hi' ? 'hi-IN' : 'en-IN',
+          },
+        ]
+      : []),
     // WebApplication schema
     {
       '@type': 'WebApplication',

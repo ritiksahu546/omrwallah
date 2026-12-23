@@ -177,6 +177,14 @@ export function generateSitemapXml(): string {
     string,
     Array<{ previewImage: string; imageTitle: string; imageCaption: string }>
   > = {
+    '/': [
+      {
+        previewImage: '/images/omr/omrwallah-omr-sheet-preview.webp',
+        imageTitle: 'OMRWallah 100 Questions Printable A4 Blank OMR Sheet Preview',
+        imageCaption:
+          'Official OMRWallah printable A4 blank OMR answer sheet preview featuring 100 A-D bubbles, roll number grid, and timing marks.',
+      },
+    ],
     '/omr-sheet-pdf': STATIC_OMR_PDFS,
     '/blank-omr-sheet-pdf': BLANK_STATIC_OMR_PDFS,
     '/ctet-omr-sheet': CTET_STATIC_OMR_PDFS,
