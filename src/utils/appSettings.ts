@@ -12,7 +12,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   defaultPaperSize: 'A4',
   defaultMarkingCorrect: 4,
   defaultMarkingWrong: -1,
-  autoAdvance: false,
+  autoAdvance: true,
   autoSaveCreator: true,
   emailReports: true,
   instantAlerts: true,

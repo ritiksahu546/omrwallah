@@ -277,6 +277,20 @@ export function computeRemainingSecondsFromDeadline(
   return remaining;
 }
 
+export function getDefaultPracticeDurationMinutes(questionsCount: number): number {
+  const q = Number.isFinite(questionsCount) ? Math.max(1, Math.round(questionsCount)) : 25;
+  if (q <= 10) return q;
+  if (q <= 20) return 15;
+  if (q <= 25) return 25;
+  if (q <= 30) return 30;
+  if (q <= 50) return 45;
+  if (q <= 75) return 75;
+  if (q <= 100) return 90;
+  if (q <= 120) return 120;
+  if (q <= 150) return 150;
+  return 180;
+}
+
 export interface PracticeSessionResumeCheck {
   attemptId?: string;
   status?: 'in_progress' | 'completed';

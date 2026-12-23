@@ -1,4 +1,5 @@
 import { OMRSectionConfig } from '../types/omr';
+import { getDefaultPracticeDurationMinutes } from './practiceEngine';
 
 export interface PostDownloadRecommendation {
   id: string;
@@ -19,12 +20,7 @@ export const PDF_DOWNLOADED_EVENT = 'omrwallah:pdf-downloaded';
  * downloaded sheet does not specify an explicit duration.
  */
 export function inferPracticeDurationMinutes(questionsCount: number): number {
-  if (questionsCount <= 25) return 20;
-  if (questionsCount <= 50) return 45;
-  if (questionsCount <= 100) return 90;
-  if (questionsCount <= 120) return 120;
-  if (questionsCount <= 150) return 150;
-  return 180;
+  return getDefaultPracticeDurationMinutes(questionsCount);
 }
 
 /**

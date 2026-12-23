@@ -41,6 +41,7 @@ import {
   acquireAttemptSubmitLock,
   computeRemainingSecondsFromDeadline,
   createAttemptId,
+  getDefaultPracticeDurationMinutes,
   isAttemptCompletedAnywhere,
   isSessionResumable,
   releaseAttemptSubmitLock,
@@ -60,35 +61,61 @@ export interface ExamPreset {
 
 export const EXAM_PRESETS: ExamPreset[] = [
   {
-    id: 'neet-180',
-    name: 'NEET UG Full Mock',
-    badge: '180 Qs • 180 Mins',
-    questionsCount: 180,
+    id: 'quick-10',
+    name: 'Quick 10 Questions Practice',
+    badge: '10 Qs • 10 Mins',
+    questionsCount: 10,
+    durationMinutes: 10,
+    description: 'Chhota warmup set — 10 sawal, 10 minute, turant practice shuru karein',
+  },
+  {
+    id: 'quick-25',
+    name: 'Quick 25 Questions Practice',
+    badge: 'Recommended • 25 Qs • 25 Mins',
+    questionsCount: 25,
+    durationMinutes: 25,
+    description: 'Naye student ke liye best starter set — 25 sawal, 25 minute',
+  },
+  {
+    id: 'speed-20',
+    name: 'Rapid Fire Sprint',
+    badge: '20 Qs • 15 Mins',
+    questionsCount: 20,
+    durationMinutes: 15,
+    description: 'Quick 20 questions accuracy & reflex test',
+  },
+  {
+    id: 'standard-50',
+    name: 'Standard Practice Mock Drill',
+    badge: '50 Qs • 45 Mins',
+    questionsCount: 50,
+    durationMinutes: 45,
+    description: 'Standard 50 questions speed drill for daily evaluation',
+  },
+  {
+    id: 'jee-75',
+    name: 'JEE Main Paper 1 Pattern (75 Qs)',
+    badge: '75 Qs • 3 Hrs',
+    questionsCount: 75,
     durationMinutes: 180,
-    markingCorrect: 4,
-    markingWrong: -1,
-    description: '180 compulsory questions: Physics (45), Chemistry (45), Botany (45), Zoology (45) • 720 Marks',
+    description: 'Physics (1-25), Chemistry (26-50), Mathematics (51-75) • 300 Marks (2025+ pattern)',
     sections: [
-      { id: 'phy', name: 'Physics', startQ: 1, endQ: 45, startQuestion: 1, endQuestion: 45 },
-      { id: 'chem', name: 'Chemistry', startQ: 46, endQ: 90, startQuestion: 46, endQuestion: 90 },
-      { id: 'bot', name: 'Botany', startQ: 91, endQ: 135, startQuestion: 91, endQuestion: 135 },
-      { id: 'zoo', name: 'Zoology', startQ: 136, endQ: 180, startQuestion: 136, endQuestion: 180 },
+      { id: 'phy', name: 'Physics', startQ: 1, endQ: 25, startQuestion: 1, endQuestion: 25 },
+      { id: 'chem', name: 'Chemistry', startQ: 26, endQ: 50, startQuestion: 26, endQuestion: 50 },
+      { id: 'math', name: 'Mathematics', startQ: 51, endQ: 75, startQuestion: 51, endQuestion: 75 },
     ],
   },
   {
-    id: 'neet-200',
-    name: 'NEET UG 200 Questions — Legacy (pre-2025 pattern)',
-    badge: 'Legacy (pre-2025 pattern) • 200 Qs',
-    questionsCount: 200,
-    durationMinutes: 200,
-    markingCorrect: 4,
-    markingWrong: -1,
-    description: 'Legacy (pre-2025 pattern) Section A+B: Physics (1–50), Chemistry (51–100), Botany (101–150), Zoology (151–200)',
+    id: 'jee-90',
+    name: 'JEE Main Legacy Coaching Mock (90 Qs)',
+    badge: 'Legacy 90Q • 3 Hrs',
+    questionsCount: 90,
+    durationMinutes: 180,
+    description: 'Legacy coaching format: Physics (1-30), Chemistry (31-60), Mathematics (61-90)',
     sections: [
-      { id: 'phy', name: 'Physics', startQ: 1, endQ: 50, startQuestion: 1, endQuestion: 50 },
-      { id: 'chem', name: 'Chemistry', startQ: 51, endQ: 100, startQuestion: 51, endQuestion: 100 },
-      { id: 'bot', name: 'Botany', startQ: 101, endQ: 150, startQuestion: 101, endQuestion: 150 },
-      { id: 'zoo', name: 'Zoology', startQ: 151, endQ: 200, startQuestion: 151, endQuestion: 200 },
+      { id: 'phy', name: 'Physics', startQ: 1, endQ: 30, startQuestion: 1, endQuestion: 30 },
+      { id: 'chem', name: 'Chemistry', startQ: 31, endQ: 60, startQuestion: 31, endQuestion: 60 },
+      { id: 'math', name: 'Mathematics', startQ: 61, endQ: 90, startQuestion: 61, endQuestion: 90 },
     ],
   },
   {
@@ -132,48 +159,40 @@ export const EXAM_PRESETS: ExamPreset[] = [
     description: 'Standard 150 questions competitive examination layout',
   },
   {
-    id: 'jee-75',
-    name: 'JEE Main Paper 1 Pattern (75 Qs)',
-    badge: '75 Qs • 3 Hrs',
-    questionsCount: 75,
+    id: 'neet-180',
+    name: 'NEET UG Full Mock',
+    badge: '180 Qs • 180 Mins',
+    questionsCount: 180,
     durationMinutes: 180,
-    description: 'Physics (1-25), Chemistry (26-50), Mathematics (51-75) • 300 Marks (2025+ pattern)',
+    markingCorrect: 4,
+    markingWrong: -1,
+    description: '180 compulsory questions: Physics (45), Chemistry (45), Botany (45), Zoology (45) • 720 Marks',
     sections: [
-      { id: 'phy', name: 'Physics', startQ: 1, endQ: 25, startQuestion: 1, endQuestion: 25 },
-      { id: 'chem', name: 'Chemistry', startQ: 26, endQ: 50, startQuestion: 26, endQuestion: 50 },
-      { id: 'math', name: 'Mathematics', startQ: 51, endQ: 75, startQuestion: 51, endQuestion: 75 },
+      { id: 'phy', name: 'Physics', startQ: 1, endQ: 45, startQuestion: 1, endQuestion: 45 },
+      { id: 'chem', name: 'Chemistry', startQ: 46, endQ: 90, startQuestion: 46, endQuestion: 90 },
+      { id: 'bot', name: 'Botany', startQ: 91, endQ: 135, startQuestion: 91, endQuestion: 135 },
+      { id: 'zoo', name: 'Zoology', startQ: 136, endQ: 180, startQuestion: 136, endQuestion: 180 },
     ],
   },
   {
-    id: 'jee-90',
-    name: 'JEE Main Legacy Coaching Mock (90 Qs)',
-    badge: 'Legacy 90Q • 3 Hrs',
-    questionsCount: 90,
-    durationMinutes: 180,
-    description: 'Legacy coaching format: Physics (1-30), Chemistry (31-60), Mathematics (61-90)',
+    id: 'neet-200',
+    name: 'NEET UG 200 Questions — Legacy (pre-2025 pattern)',
+    badge: 'Legacy (pre-2025 pattern) • 200 Qs',
+    questionsCount: 200,
+    durationMinutes: 200,
+    markingCorrect: 4,
+    markingWrong: -1,
+    description: 'Legacy (pre-2025 pattern) Section A+B: Physics (1–50), Chemistry (51–100), Botany (101–150), Zoology (151–200)',
     sections: [
-      { id: 'phy', name: 'Physics', startQ: 1, endQ: 30, startQuestion: 1, endQuestion: 30 },
-      { id: 'chem', name: 'Chemistry', startQ: 31, endQ: 60, startQuestion: 31, endQuestion: 60 },
-      { id: 'math', name: 'Mathematics', startQ: 61, endQ: 90, startQuestion: 61, endQuestion: 90 },
+      { id: 'phy', name: 'Physics', startQ: 1, endQ: 50, startQuestion: 1, endQuestion: 50 },
+      { id: 'chem', name: 'Chemistry', startQ: 51, endQ: 100, startQuestion: 51, endQuestion: 100 },
+      { id: 'bot', name: 'Botany', startQ: 101, endQ: 150, startQuestion: 101, endQuestion: 150 },
+      { id: 'zoo', name: 'Zoology', startQ: 151, endQ: 200, startQuestion: 151, endQuestion: 200 },
     ],
-  },
-  {
-    id: 'standard-50',
-    name: 'Standard Practice Mock Drill',
-    badge: '50 Qs • 45 Mins',
-    questionsCount: 50,
-    durationMinutes: 45,
-    description: 'Standard 50 questions speed drill for daily evaluation',
-  },
-  {
-    id: 'speed-20',
-    name: 'Rapid Fire Sprint',
-    badge: '20 Qs • 15 Mins',
-    questionsCount: 20,
-    durationMinutes: 15,
-    description: 'Quick 20 questions accuracy & reflex test',
   },
 ];
+
+const QUICK_START_PRESET_IDS = new Set(['quick-10', 'quick-25', 'speed-20', 'standard-50']);
 
 interface PracticeOMRPageProps {
   onCompleteTest: (
@@ -260,12 +279,12 @@ function loadPersistedPracticeSession(): PersistedPracticeSession | null {
     const questionsCount =
       typeof parsed.questionsCount === 'number' && parsed.questionsCount >= 5 && parsed.questionsCount <= 200
         ? Math.round(parsed.questionsCount)
-        : 50;
+        : 25;
     const totalDurationSeconds =
       typeof parsed.totalDurationSeconds === 'number' && parsed.totalDurationSeconds >= 60
         ? Math.round(parsed.totalDurationSeconds)
-        : 45 * 60;
-    const timerRunning = typeof parsed.timerRunning === 'boolean' ? parsed.timerRunning : true;
+        : getDefaultPracticeDurationMinutes(questionsCount) * 60;
+    const timerRunning = typeof parsed.timerRunning === 'boolean' ? parsed.timerRunning : false;
     const fallbackSecondsLeft =
       typeof parsed.secondsLeft === 'number' && Number.isFinite(parsed.secondsLeft)
         ? Math.max(0, Math.min(totalDurationSeconds, Math.round(parsed.secondsLeft)))
@@ -309,8 +328,8 @@ function loadPersistedPracticeSession(): PersistedPracticeSession | null {
     return {
       attemptId: typeof parsed.attemptId === 'string' && parsed.attemptId ? parsed.attemptId : createAttemptId(),
       status: 'in_progress',
-      activePresetId: typeof parsed.activePresetId === 'string' && parsed.activePresetId ? parsed.activePresetId : 'standard-50',
-      examName: typeof parsed.examName === 'string' && parsed.examName ? parsed.examName : 'Standard Practice Mock Drill',
+      activePresetId: typeof parsed.activePresetId === 'string' && parsed.activePresetId ? parsed.activePresetId : 'quick-25',
+      examName: typeof parsed.examName === 'string' && parsed.examName ? parsed.examName : 'Quick 25 Questions Practice',
       questionsCount,
       optionsCount: parsed.optionsCount === 5 ? 5 : 4,
       totalDurationSeconds,
@@ -360,15 +379,15 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     []
   );
 
-  // Question count & Exam preset state
+  // Question count & Exam preset state (new students default to Recommended 25Q quick practice)
   const [questionsCount, setQuestionsCount] = useState<number>(() => {
     if (initialPracticeConfig?.questionsCount) return initialPracticeConfig.questionsCount;
     if (initialSavedSession?.questionsCount) return initialSavedSession.questionsCount;
     try {
       const saved = localStorage.getItem('omrwallah_practice_q_count');
-      return saved ? parseInt(saved, 10) || 50 : 50;
+      return saved ? parseInt(saved, 10) || 25 : 25;
     } catch {
-      return 50;
+      return 25;
     }
   });
 
@@ -377,9 +396,9 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     if (initialSavedSession?.activePresetId) return initialSavedSession.activePresetId;
     try {
       const saved = localStorage.getItem('omrwallah_practice_preset_id');
-      return saved || 'standard-50';
+      return saved || 'quick-25';
     } catch {
-      return 'standard-50';
+      return 'quick-25';
     }
   });
 
@@ -387,13 +406,15 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     if (initialPracticeConfig?.name) return initialPracticeConfig.name;
     if (initialSavedSession?.examName) return initialSavedSession.examName;
     const preset = EXAM_PRESETS.find((p) => p.id === activePresetId);
-    return preset?.name || 'Standard Practice Mock Drill';
+    return preset?.name || 'Quick 25 Questions Practice';
   });
   const [totalDurationSeconds, setTotalDurationSeconds] = useState<number>(() => {
-    if (initialPracticeConfig?.durationMinutes) return initialPracticeConfig.durationMinutes * 60;
+    if (initialPracticeConfig?.durationMinutes && initialPracticeConfig.durationMinutes > 0) {
+      return initialPracticeConfig.durationMinutes * 60;
+    }
     if (initialSavedSession?.totalDurationSeconds) return initialSavedSession.totalDurationSeconds;
     const preset = EXAM_PRESETS.find((p) => p.id === activePresetId);
-    return (preset?.durationMinutes || 45) * 60;
+    return (preset?.durationMinutes || getDefaultPracticeDurationMinutes(questionsCount)) * 60;
   });
   const [optionsCount, setOptionsCount] = useState<number>(() => {
     if (initialPracticeConfig) return initialPracticeConfig.optionsCount === 5 ? 5 : 4;
@@ -466,8 +487,12 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
   });
   const [autoAdvance, setAutoAdvance] = useState<boolean>(() => loadAppSettings().autoAdvance);
   const [showZeroAnswerConfirm, setShowZeroAnswerConfirm] = useState<boolean>(false);
+  const [showIncompleteSubmitConfirm, setShowIncompleteSubmitConfirm] = useState<boolean>(false);
   const [showClearConfirm, setShowClearConfirm] = useState<boolean>(false);
   const [showMissingKeySubmitModal, setShowMissingKeySubmitModal] = useState<boolean>(false);
+  const [pendingExpiredSession, setPendingExpiredSession] = useState<PersistedPracticeSession | null>(() =>
+    initialSavedSession && initialSavedSession.secondsLeft <= 0 ? initialSavedSession : null
+  );
 
   const [showAnswerKeyModal, setShowAnswerKeyModal] = useState(false);
   const [showExamSelectorModal, setShowExamSelectorModal] = useState(false);
@@ -475,33 +500,40 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     () => initialSavedSession?.currentActiveQ || 1
   );
   const [secondsLeft, setSecondsLeft] = useState<number>(() => {
-    if (initialPracticeConfig?.durationMinutes) return initialPracticeConfig.durationMinutes * 60;
+    if (initialPracticeConfig?.durationMinutes && initialPracticeConfig.durationMinutes > 0) {
+      return initialPracticeConfig.durationMinutes * 60;
+    }
     if (initialSavedSession && typeof initialSavedSession.secondsLeft === 'number') {
       return initialSavedSession.secondsLeft;
     }
     const preset = EXAM_PRESETS.find((p) => p.id === activePresetId);
-    return (preset?.durationMinutes || 45) * 60;
+    return (preset?.durationMinutes || getDefaultPracticeDurationMinutes(questionsCount)) * 60;
   });
   const [deadlineAt, setDeadlineAt] = useState<number>(() => {
-    if (initialPracticeConfig?.durationMinutes) {
+    if (initialPracticeConfig?.durationMinutes && initialPracticeConfig.durationMinutes > 0) {
       return Date.now() + initialPracticeConfig.durationMinutes * 60 * 1000;
     }
     if (initialSavedSession && typeof initialSavedSession.deadlineAt === 'number') {
       return initialSavedSession.deadlineAt;
     }
     const preset = EXAM_PRESETS.find((p) => p.id === activePresetId);
-    return Date.now() + (preset?.durationMinutes || 45) * 60 * 1000;
+    return Date.now() + (preset?.durationMinutes || getDefaultPracticeDurationMinutes(questionsCount)) * 60 * 1000;
   });
-  const [timerRunning, setTimerRunning] = useState<boolean>(
-    () => (initialSavedSession ? initialSavedSession.timerRunning : true)
-  );
+  // Timer starts PAUSED until the student clicks Start or marks their first bubble
+  const [timerRunning, setTimerRunning] = useState<boolean>(() => {
+    if (initialSavedSession && initialSavedSession.secondsLeft > 0) {
+      return initialSavedSession.timerRunning;
+    }
+    return false;
+  });
   const [showPalette, setShowPalette] = useState<boolean>(false);
   const [showShortcutsModal, setShowShortcutsModal] = useState<boolean>(false);
   const [showMoreMenu, setShowMoreMenu] = useState<boolean>(false);
   const [paperTheme] = useState<'paper' | 'dark'>('paper');
   const [paletteFilter, setPaletteFilter] = useState<'all' | 'answered' | 'flagged' | 'unanswered'>('all');
-  const [customQInput, setCustomQInput] = useState<string>('100');
-  const [customMinInput, setCustomMinInput] = useState<string>('90');
+  const [customQInput, setCustomQInput] = useState<string>('25');
+  const [customMinInput, setCustomMinInput] = useState<string>('25');
+  const customMinTouchedRef = useRef<boolean>(false);
   const sessionSubmittedRef = useRef<boolean>(false);
   const isSubmittingRef = useRef<boolean>(false);
   const markedAnswersRef = useRef<Record<number, string>>(markedAnswers);
@@ -541,9 +573,9 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     });
   };
 
-  // Persist in-progress practice state (answers, review flags, active question, wall-clock deadline, marking scheme)
+  // Persist in-progress practice state (never overwrite a pending expired session before user decides)
   useEffect(() => {
-    if (sessionSubmittedRef.current) return;
+    if (sessionSubmittedRef.current || pendingExpiredSession) return;
     if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
     const payload: PersistedPracticeSession = {
       attemptId,
@@ -587,6 +619,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     markedAnswers,
     markedForReview,
     customSections,
+    pendingExpiredSession,
   ]);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -637,7 +670,13 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     if (!initialPracticeConfig) return;
     sessionSubmittedRef.current = false;
     isSubmittingRef.current = false;
-    const newSecs = Math.max(5, initialPracticeConfig.durationMinutes) * 60;
+    setPendingExpiredSession(null);
+    const resolvedDurationMinutes =
+      typeof initialPracticeConfig.durationMinutes === 'number' &&
+      initialPracticeConfig.durationMinutes > 0
+        ? initialPracticeConfig.durationMinutes
+        : getDefaultPracticeDurationMinutes(initialPracticeConfig.questionsCount);
+    const newSecs = Math.max(60, Math.round(resolvedDurationMinutes * 60));
     const defaults = loadAppSettings();
     const isCtetLike = /ctet|tet|reet/i.test(initialPracticeConfig.name || initialPracticeConfig.examType || '');
     setAttemptId(createAttemptId());
@@ -670,15 +709,8 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     setMarkedAnswers({});
     setMarkedForReview({});
     setCurrentActiveQ(1);
-    setTimerRunning(true);
-    sessionTrackedRef.current = true;
-    trackOMREvent('practice_started', {
-      template_id: initialPracticeConfig.id,
-      exam_type: initialPracticeConfig.examType || 'General',
-      question_count: initialPracticeConfig.questionsCount,
-      options_count: initialPracticeConfig.optionsCount === 5 ? 5 : 4,
-      source_page: 'template_launch',
-    });
+    setTimerRunning(false);
+    sessionTrackedRef.current = false;
     onConsumePracticeConfig?.();
   }, [initialPracticeConfig, onConsumePracticeConfig]);
 
@@ -756,10 +788,11 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     };
   }, [questionsCount, activePresetId, examName, totalDurationSeconds, optionsCount, activeOptionLabels, customSections]);
 
-  // Apply exam preset
+  // Apply exam preset (timer waits for Start or first bubble)
   const handleSelectPreset = (preset: ExamPreset) => {
     sessionSubmittedRef.current = false;
     isSubmittingRef.current = false;
+    setPendingExpiredSession(null);
     const defaults = loadAppSettings();
     setAttemptId(createAttemptId());
     setQuestionsCount(preset.questionsCount);
@@ -773,18 +806,12 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     setDeadlineAt(Date.now() + newSecs * 1000);
     setMarkingCorrect(preset.markingCorrect ?? defaults.defaultMarkingCorrect);
     setMarkingWrong(preset.markingWrong ?? defaults.defaultMarkingWrong);
-    setTimerRunning(true);
+    setTimerRunning(false);
     setMarkedAnswers({});
     setMarkedForReview({});
     setCurrentActiveQ(1);
     setShowExamSelectorModal(false);
-    sessionTrackedRef.current = true;
-    trackOMREvent('practice_started', {
-      template_id: preset.id,
-      question_count: preset.questionsCount,
-      options_count: 4,
-      source_page: 'practice_preset_selector',
-    });
+    sessionTrackedRef.current = false;
 
     try {
       localStorage.setItem('omrwallah_practice_q_count', String(preset.questionsCount));
@@ -793,21 +820,26 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
       console.warn(e);
     }
 
-    showToast(`${preset.name} (${preset.questionsCount} Questions) configured!`, 'success');
+    showToast(`${preset.name} (${preset.questionsCount} Qs • ${preset.durationMinutes}m) ready — Start ya pehla jawab bharne par timer chalega.`, 'success');
   };
 
-  // Apply custom question count
+  // Apply custom question count with proportional duration fallback
   const handleApplyCustomQuestions = () => {
     const qNum = parseInt(customQInput, 10);
-    const mNum = parseInt(customMinInput, 10) || 60;
-
     if (isNaN(qNum) || qNum < 5 || qNum > 200) {
       showToast('Kripya 5 se 200 ke beech question count dalein.', 'error');
       return;
     }
 
+    const parsedMins = parseInt(customMinInput, 10);
+    const mNum =
+      Number.isFinite(parsedMins) && parsedMins >= 1 && parsedMins <= 300
+        ? parsedMins
+        : getDefaultPracticeDurationMinutes(qNum);
+
     sessionSubmittedRef.current = false;
     isSubmittingRef.current = false;
+    setPendingExpiredSession(null);
     setAttemptId(createAttemptId());
     setQuestionsCount(qNum);
     setActivePresetId('custom');
@@ -818,18 +850,13 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     setTotalDurationSeconds(newSecs);
     setSecondsLeft(newSecs);
     setDeadlineAt(Date.now() + newSecs * 1000);
-    setTimerRunning(true);
+    setTimerRunning(false);
     setMarkedAnswers({});
     setMarkedForReview({});
     setCurrentActiveQ(1);
     setShowExamSelectorModal(false);
-    sessionTrackedRef.current = true;
-    trackOMREvent('practice_started', {
-      template_id: 'custom',
-      question_count: qNum,
-      options_count: 4,
-      source_page: 'practice_custom',
-    });
+    sessionTrackedRef.current = false;
+    customMinTouchedRef.current = false;
 
     try {
       localStorage.setItem('omrwallah_practice_q_count', String(qNum));
@@ -838,7 +865,58 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
       console.warn(e);
     }
 
-    showToast(`${qNum} Questions test configured (${mNum} Mins)!`, 'success');
+    showToast(`${qNum} Qs • ${mNum} Mins ready — Start ya pehla jawab bharne par timer chalega.`, 'success');
+  };
+
+  // Resume an expired incomplete practice session with a fresh timer & preserved answers
+  const handleResumeExpiredSession = () => {
+    if (!pendingExpiredSession) return;
+    const restoredDuration =
+      pendingExpiredSession.totalDurationSeconds >= 60
+        ? pendingExpiredSession.totalDurationSeconds
+        : getDefaultPracticeDurationMinutes(pendingExpiredSession.questionsCount) * 60;
+    sessionSubmittedRef.current = false;
+    isSubmittingRef.current = false;
+    setTotalDurationSeconds(restoredDuration);
+    setSecondsLeft(restoredDuration);
+    setDeadlineAt(Date.now() + restoredDuration * 1000);
+    setTimerRunning(false);
+    setPendingExpiredSession(null);
+    showToast('Aapke bhare hue jawab surakshit hain. Start dabakar ya agla bubble bharkar jaari rakhein.', 'success');
+  };
+
+  // Discard expired incomplete session and start a clean 25Q practice sheet
+  const handleStartFreshFromExpired = () => {
+    clearPersistedPracticeSession();
+    const defaultPreset = EXAM_PRESETS.find((p) => p.id === 'quick-25') || EXAM_PRESETS[0];
+    const defaults = loadAppSettings();
+    const newSecs = defaultPreset.durationMinutes * 60;
+    sessionSubmittedRef.current = false;
+    isSubmittingRef.current = false;
+    setPendingExpiredSession(null);
+    setAttemptId(createAttemptId());
+    setQuestionsCount(defaultPreset.questionsCount);
+    setActivePresetId(defaultPreset.id);
+    setExamName(defaultPreset.name);
+    setOptionsCount(4);
+    setCustomSections(defaultPreset.sections);
+    setTotalDurationSeconds(newSecs);
+    setSecondsLeft(newSecs);
+    setDeadlineAt(Date.now() + newSecs * 1000);
+    setMarkingCorrect(defaultPreset.markingCorrect ?? defaults.defaultMarkingCorrect);
+    setMarkingWrong(defaultPreset.markingWrong ?? defaults.defaultMarkingWrong);
+    setMarkedAnswers({});
+    setMarkedForReview({});
+    setCurrentActiveQ(1);
+    setTimerRunning(false);
+    sessionTrackedRef.current = false;
+    try {
+      localStorage.setItem('omrwallah_practice_q_count', String(defaultPreset.questionsCount));
+      localStorage.setItem('omrwallah_practice_preset_id', defaultPreset.id);
+    } catch {
+      // ignore storage errors
+    }
+    showToast('Nayi 25 Questions practice taiyaar hai!', 'info');
   };
 
   // Count valid answer key entries for the active question range (1..questionsCount)
@@ -890,6 +968,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
 
       isSubmittingRef.current = true;
       setShowZeroAnswerConfirm(false);
+      setShowIncompleteSubmitConfirm(false);
       setShowMissingKeySubmitModal(false);
 
       const timeSpentSecs =
@@ -963,9 +1042,11 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     ]
   );
 
-  // Wall-clock deadline timer countdown (accurate across reloads and background tabs)
+  // Wall-clock deadline timer countdown (pauses while pattern picker or expired-resume dialog is open)
   useEffect(() => {
-    if (!timerRunning || sessionSubmittedRef.current) return;
+    if (!timerRunning || showExamSelectorModal || pendingExpiredSession || sessionSubmittedRef.current) {
+      return;
+    }
 
     const tick = () => {
       const remaining = computeRemainingSecondsFromDeadline(
@@ -982,7 +1063,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     tick();
     const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
-  }, [timerRunning, deadlineAt, totalDurationSeconds, finalizeSubmission]);
+  }, [timerRunning, showExamSelectorModal, pendingExpiredSession, deadlineAt, totalDurationSeconds, finalizeSubmission]);
 
   // Bubble click handler (uses synchronous ref so Auto-Next ON/OFF is 100% deterministic under React 19 batching)
   const handleBubbleClick = useCallback(
@@ -995,6 +1076,18 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
           options_count: optionsCount,
           source_page: 'practice',
         });
+      }
+
+      // Auto-start timer on first bubble fill if it was paused & pattern picker is closed
+      if (
+        !timerRunning &&
+        !showExamSelectorModal &&
+        !pendingExpiredSession &&
+        !sessionSubmittedRef.current &&
+        secondsLeft > 0
+      ) {
+        setDeadlineAt(Date.now() + secondsLeft * 1000);
+        setTimerRunning(true);
       }
 
       const prevMarked = markedAnswersRef.current;
@@ -1015,7 +1108,16 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
         setCurrentActiveQ(qNum);
       }
     },
-    [activePresetId, autoAdvance, optionsCount, questionsCount]
+    [
+      activePresetId,
+      autoAdvance,
+      optionsCount,
+      pendingExpiredSession,
+      questionsCount,
+      secondsLeft,
+      showExamSelectorModal,
+      timerRunning,
+    ]
   );
 
   // Toggle mark for review
@@ -1085,6 +1187,12 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
       return;
     }
 
+    // Confirm before submitting when unanswered questions remain
+    if (unattemptedCount > 0) {
+      setShowIncompleteSubmitConfirm(true);
+      return;
+    }
+
     void finalizeSubmission('manual');
   };
 
@@ -1134,10 +1242,15 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
               </button>
             )}
 
-            {/* Question Count & Exam Preset Trigger Button */}
+            {/* Question Count & Exam Preset Trigger Button (pauses timer while picker is open) */}
             <button
               type="button"
-              onClick={() => setShowExamSelectorModal(true)}
+              onClick={() => {
+                if (timerRunning) {
+                  setTimerRunning(false);
+                }
+                setShowExamSelectorModal(true);
+              }}
               className="flex items-center gap-1 text-xs font-black px-2 sm:px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-[#1E1B4B] border border-indigo-200/80 transition-colors cursor-pointer shrink-0"
               title="Change Exam Pattern & Question Count"
             >
@@ -1153,19 +1266,19 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
             </h1>
           </div>
 
-          {/* Center: Live Timer with Pulse */}
+          {/* Center: Live Timer (paused until Start or first bubble) */}
           <div className="flex items-center gap-1.5 shrink-0">
             <div
               className={`flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1 rounded-xl font-mono text-xs sm:text-sm font-black shadow-xs transition-colors ${
-                secondsLeft < 300
+                secondsLeft < 300 && timerRunning
                   ? 'bg-rose-600 text-white animate-pulse'
-                  : secondsLeft < 600
+                  : secondsLeft < 600 && timerRunning
                   ? 'bg-amber-500 text-white'
                   : 'bg-[#1E1B4B] text-white'
               }`}
-              title="Exam Time Remaining"
+              title={timerRunning ? 'Exam Time Remaining' : 'Timer ruka hua hai — Start dabayein ya pehla jawab bharein'}
             >
-              <Clock className="w-3.5 h-3.5 text-indigo-200" />
+              <Clock className="w-3.5 h-3.5 text-indigo-200 shrink-0" />
               <span>{formatTimer(secondsLeft)}</span>
               <button
                 type="button"
@@ -1173,28 +1286,46 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
                   const nextRunning = !timerRunning;
                   if (nextRunning) {
                     setDeadlineAt(Date.now() + secondsLeft * 1000);
+                    if (!sessionTrackedRef.current) {
+                      sessionTrackedRef.current = true;
+                      trackOMREvent('practice_started', {
+                        template_id: activePresetId,
+                        question_count: questionsCount,
+                        options_count: optionsCount,
+                        source_page: 'practice_start_button',
+                      });
+                    } else if (
+                      secondsLeft > 0 &&
+                      (secondsLeft < totalDurationSeconds || attemptedCount > 0)
+                    ) {
+                      trackOMREvent('practice_resumed', {
+                        template_id: activePresetId,
+                        question_count: questionsCount,
+                        options_count: optionsCount,
+                        attempted_count: attemptedCount,
+                        source_page: 'practice',
+                        action_type: 'timer_resume',
+                      });
+                    }
                   }
                   setTimerRunning(nextRunning);
-                  if (
-                    nextRunning &&
-                    secondsLeft > 0 &&
-                    (secondsLeft < totalDurationSeconds || attemptedCount > 0)
-                  ) {
-                    trackOMREvent('practice_resumed', {
-                      template_id: activePresetId,
-                      question_count: questionsCount,
-                      options_count: optionsCount,
-                      attempted_count: attemptedCount,
-                      source_page: 'practice',
-                      action_type: 'timer_resume',
-                    });
-                  }
                 }}
-                className="min-w-[32px] min-h-[32px] inline-flex items-center justify-center hover:bg-white/20 rounded-lg cursor-pointer ml-0.5"
-                title={timerRunning ? 'Pause Timer' : 'Resume Timer'}
-                aria-label={timerRunning ? 'Pause Timer' : 'Resume Timer'}
+                className={`min-h-[30px] inline-flex items-center justify-center gap-1 rounded-lg cursor-pointer ml-0.5 transition-colors font-sans text-[11px] font-extrabold ${
+                  timerRunning
+                    ? 'min-w-[30px] hover:bg-white/20 text-white'
+                    : 'px-2.5 bg-[#047857] hover:bg-[#059669] text-white shadow-xs'
+                }`}
+                title={timerRunning ? 'Pause Timer' : 'Start Timer'}
+                aria-label={timerRunning ? 'Pause Timer' : 'Start Timer'}
               >
-                {timerRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 text-amber-300" />}
+                {timerRunning ? (
+                  <Pause className="w-3.5 h-3.5" />
+                ) : (
+                  <>
+                    <Play className="w-3 h-3 fill-current" />
+                    <span>Start</span>
+                  </>
+                )}
               </button>
             </div>
           </div>
@@ -1337,10 +1468,11 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
                 onClick={handleToggleAutoAdvance}
                 className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
                   autoAdvance
-                    ? 'bg-indigo-50 text-[#1E1B4B] border-indigo-200/80'
+                    ? 'bg-emerald-50 text-[#047857] border-emerald-300'
                     : 'bg-slate-100 text-slate-600 border-slate-200'
                 }`}
                 title="Toggle optional Auto-Advance to next question after marking a bubble"
+                aria-pressed={autoAdvance}
               >
                 <FastForward className="w-3 h-3 shrink-0" />
                 <span className="whitespace-nowrap">{`Auto-Next: ${autoAdvance ? 'ON' : 'OFF'}`}</span>
@@ -1399,6 +1531,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
                     type="button"
                     onClick={() => {
                       setShowMoreMenu(false);
+                      if (timerRunning) setTimerRunning(false);
                       setShowExamSelectorModal(true);
                     }}
                     className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 flex items-center gap-2 cursor-pointer"
@@ -1833,13 +1966,15 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
                   <button
                     key={opt}
                     type="button"
+                    aria-pressed={isSelected}
+                    data-selected={isSelected ? 'true' : 'false'}
                     onClick={() => {
                       handleBubbleClick(currentActiveQ, opt);
                     }}
                     className={`w-9 h-11 min-[360px]:w-11 min-[360px]:h-11 rounded-full font-black text-xs sm:text-sm flex items-center justify-center transition-all cursor-pointer shrink-0 select-none ${
                       isSelected
-                        ? 'bg-[#1E1B4B] text-white border-2 border-[#C2410C] shadow-sm'
-                        : 'bg-white text-slate-800 border-2 border-slate-300 hover:border-[#1E1B4B] hover:text-[#1E1B4B] active:scale-95'
+                        ? 'bg-[#047857] text-white border-2 border-[#064E3B] ring-2 ring-emerald-300 shadow-md scale-[1.03]'
+                        : 'bg-white text-slate-900 border-2 border-slate-400 hover:border-[#047857] hover:text-[#047857] active:scale-95'
                     }`}
                     title={`Mark Option ${opt} for Question ${currentActiveQ}`}
                   >
@@ -1897,7 +2032,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
                     Select Exam Pattern & Questions
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Choose standard exam format (20 to 200 Questions) or set custom count
+                    Quick 10/25 sawal sets upar hain — ya neeche se bada exam pattern chunein
                   </p>
                 </div>
               </div>
@@ -1911,46 +2046,98 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
             </div>
 
             {/* Presets List */}
-            <div className="flex-1 overflow-y-auto py-3 space-y-2.5">
-              <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-1">
-                Standard Indian Exam Formats
+            <div className="flex-1 overflow-y-auto py-3 space-y-3">
+              <div className="space-y-2">
+                <div className="text-[11px] font-bold text-[#047857] uppercase tracking-wider px-1">
+                  Quick Start (Chhote Practice Sets)
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {EXAM_PRESETS.filter((p) => QUICK_START_PRESET_IDS.has(p.id)).map((preset) => {
+                    const isSelected = activePresetId === preset.id && questionsCount === preset.questionsCount;
+                    const isRecommended = preset.id === 'quick-25';
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => handleSelectPreset(preset)}
+                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                          isSelected
+                            ? 'border-[#047857] bg-emerald-50 ring-2 ring-emerald-500/20 shadow-xs'
+                            : isRecommended
+                            ? 'border-emerald-300 bg-emerald-50/40 hover:border-[#047857]'
+                            : 'border-slate-200 hover:border-emerald-300 hover:bg-slate-50'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-1 mb-1">
+                          <span className="font-extrabold text-xs sm:text-sm text-slate-900 leading-tight">
+                            {preset.name}
+                          </span>
+                          {isSelected && (
+                            <span className="w-4 h-4 rounded-full bg-[#047857] text-white flex items-center justify-center shrink-0">
+                              <Check className="w-3 h-3" />
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-600 line-clamp-2 mb-2">
+                          {preset.description}
+                        </p>
+                        <div className="flex items-center gap-1.5 mt-auto">
+                          <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${
+                            isRecommended
+                              ? 'bg-[#047857] text-white border-[#047857]'
+                              : 'bg-emerald-50 text-[#047857] border-emerald-200'
+                          }`}>
+                            {preset.badge}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {EXAM_PRESETS.map((preset) => {
-                  const isSelected = activePresetId === preset.id && questionsCount === preset.questionsCount;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => handleSelectPreset(preset)}
-                      className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                        isSelected
-                          ? 'border-[#1E1B4B] bg-indigo-50/70 ring-2 ring-[#1E1B4B]/20 shadow-xs'
-                          : 'border-slate-200 hover:border-indigo-300 hover:bg-slate-50'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-1 mb-1">
-                        <span className="font-extrabold text-xs sm:text-sm text-slate-900 leading-tight">
-                          {preset.name}
-                        </span>
-                        {isSelected && (
-                          <span className="w-4 h-4 rounded-full bg-[#1E1B4B] text-white flex items-center justify-center shrink-0">
-                            <Check className="w-3 h-3" />
+              <div className="space-y-2 pt-1">
+                <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">
+                  Full Exam Patterns (Bade Competitive Exams)
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {EXAM_PRESETS.filter((p) => !QUICK_START_PRESET_IDS.has(p.id)).map((preset) => {
+                    const isSelected = activePresetId === preset.id && questionsCount === preset.questionsCount;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => handleSelectPreset(preset)}
+                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                          isSelected
+                            ? 'border-[#1E1B4B] bg-indigo-50/70 ring-2 ring-[#1E1B4B]/20 shadow-xs'
+                            : 'border-slate-200 hover:border-indigo-300 hover:bg-slate-50'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-1 mb-1">
+                          <span className="font-extrabold text-xs sm:text-sm text-slate-900 leading-tight">
+                            {preset.name}
                           </span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-slate-500 line-clamp-2 mb-2">
-                        {preset.description}
-                      </p>
-                      <div className="flex items-center gap-1.5 mt-auto">
-                        <span className="text-[10px] font-extrabold bg-indigo-50 text-[#1E1B4B] border border-indigo-200/80 px-2 py-0.5 rounded-md">
-                          {preset.badge}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
+                          {isSelected && (
+                            <span className="w-4 h-4 rounded-full bg-[#1E1B4B] text-white flex items-center justify-center shrink-0">
+                              <Check className="w-3 h-3" />
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-500 line-clamp-2 mb-2">
+                          {preset.description}
+                        </p>
+                        <div className="flex items-center gap-1.5 mt-auto">
+                          <span className="text-[10px] font-extrabold bg-indigo-50 text-[#1E1B4B] border border-indigo-200/80 px-2 py-0.5 rounded-md">
+                            {preset.badge}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Have Your Own Question Paper PDF Callout */}
@@ -2001,9 +2188,16 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
                       min={5}
                       max={200}
                       value={customQInput}
-                      onChange={(e) => setCustomQInput(e.target.value)}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        setCustomQInput(raw);
+                        const parsedQ = parseInt(raw, 10);
+                        if (!customMinTouchedRef.current && Number.isFinite(parsedQ) && parsedQ >= 5 && parsedQ <= 200) {
+                          setCustomMinInput(String(getDefaultPracticeDurationMinutes(parsedQ)));
+                        }
+                      }}
                       className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B] bg-white"
-                      placeholder="e.g. 100 or 180"
+                      placeholder="e.g. 10 or 25"
                     />
                   </div>
 
@@ -2013,12 +2207,15 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
                     </label>
                     <input
                       type="number"
-                      min={5}
+                      min={1}
                       max={300}
                       value={customMinInput}
-                      onChange={(e) => setCustomMinInput(e.target.value)}
+                      onChange={(e) => {
+                        customMinTouchedRef.current = true;
+                        setCustomMinInput(e.target.value);
+                      }}
                       className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B] bg-white"
-                      placeholder="e.g. 120"
+                      placeholder="e.g. 25"
                     />
                   </div>
                 </div>
@@ -2026,15 +2223,16 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
                 {/* Quick Number Selector Chips */}
                 <div className="flex flex-wrap items-center gap-1.5 pt-1">
                   <span className="text-[10px] font-semibold text-slate-500">Quick values:</span>
-                  {[25, 40, 60, 75, 100, 120, 150, 180, 200].map((num) => (
+                  {[5, 10, 25, 40, 60, 75, 100, 120, 150, 180, 200].map((num) => (
                     <button
                       key={num}
                       type="button"
                       onClick={() => {
+                        customMinTouchedRef.current = false;
                         setCustomQInput(String(num));
-                        setCustomMinInput(String(num >= 100 ? Math.round(num * 1.1) : num));
+                        setCustomMinInput(String(getDefaultPracticeDurationMinutes(num)));
                       }}
-                      className="px-2 py-0.5 bg-white border border-slate-300 hover:border-[#1E1B4B] text-slate-700 hover:text-[#1E1B4B] text-[10px] font-bold rounded-md cursor-pointer transition-colors"
+                      className="px-2 py-0.5 bg-white border border-slate-300 hover:border-[#047857] text-slate-700 hover:text-[#047857] text-[10px] font-bold rounded-md cursor-pointer transition-colors"
                     >
                       {num} Qs
                     </button>
@@ -2212,6 +2410,100 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
             >
               Got It, Continue Test
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Incomplete Submit Confirmation Modal (when unanswered questions remain) */}
+      {showIncompleteSubmitConfirm && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="incomplete-submit-confirm-title"
+        >
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h3
+                  id="incomplete-submit-confirm-title"
+                  className="font-extrabold text-base text-slate-900"
+                >
+                  {unattemptedCount} sawal bache hain. Pakka submit karein?
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Aapne <strong>{attemptedCount}/{questionsCount}</strong> sawal bhare hain. Submit karne ke baad result dikh jayega.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowIncompleteSubmitConfirm(false)}
+                className="min-h-[44px] px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl cursor-pointer"
+              >
+                Nahi
+              </button>
+              <button
+                type="button"
+                onClick={() => void finalizeSubmission('manual')}
+                className="min-h-[44px] px-4 py-2 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-xs rounded-xl cursor-pointer"
+              >
+                Haan, Submit Karein
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Expired Incomplete Session Resume Modal (prevents silent auto-submit to 0 score) */}
+      {pendingExpiredSession && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="expired-resume-title"
+        >
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#047857] flex items-center justify-center shrink-0">
+                <Clock className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h3
+                  id="expired-resume-title"
+                  className="font-extrabold text-base text-slate-900"
+                >
+                  Adhoori practice mili
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  <strong>{pendingExpiredSession.examName}</strong> me aapke{' '}
+                  <strong>
+                    {Object.keys(pendingExpiredSession.markedAnswers).length}/{pendingExpiredSession.questionsCount}
+                  </strong>{' '}
+                  sawal save hain. Pichhli practice ka timer khatm ho chuka tha — humne use auto-submit nahi kiya.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-col gap-2 pt-2">
+              <button
+                type="button"
+                onClick={handleResumeExpiredSession}
+                className="min-h-[44px] w-full px-4 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white font-bold text-xs rounded-xl cursor-pointer"
+              >
+                Adhoori practice wahi se jaari rakhein
+              </button>
+              <button
+                type="button"
+                onClick={handleStartFreshFromExpired}
+                className="min-h-[44px] w-full px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl cursor-pointer"
+              >
+                Nayi practice shuru karein
+              </button>
+            </div>
           </div>
         </div>
       )}

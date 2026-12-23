@@ -1131,18 +1131,24 @@ export const OMRSheetRenderer: React.FC<OMRSheetRendererProps> = ({
                 const centerX = page.optionCentersOffsetMm[oIdx];
 
                 let bg = '#ffffff';
-                let fg = primaryColor;
-                let bColor = primaryColor;
+                let fg = interactive ? '#0f172a' : primaryColor;
+                let bColor = interactive ? '#334155' : primaryColor;
+                let bubbleShadow: string | undefined;
 
                 if (isSelected) {
                   if (qHighlight === 'correct') {
                     bg = '#059669';
                     fg = '#ffffff';
-                    bColor = '#059669';
+                    bColor = '#047857';
                   } else if (qHighlight === 'wrong') {
                     bg = '#e11d48';
                     fg = '#ffffff';
-                    bColor = '#e11d48';
+                    bColor = '#be123c';
+                  } else if (interactive) {
+                    bg = '#047857';
+                    fg = '#ffffff';
+                    bColor = '#064E3B';
+                    bubbleShadow = '0 0 0 1.4px #064E3B, 0 0 0 2.8px rgba(16, 185, 129, 0.35)';
                   } else {
                     bg = '#000000';
                     fg = '#ffffff';
@@ -1156,6 +1162,9 @@ export const OMRSheetRenderer: React.FC<OMRSheetRendererProps> = ({
                     type="button"
                     disabled={!interactive}
                     aria-label={interactive ? `Question ${qNum} Option ${optLabel}` : undefined}
+                    aria-pressed={interactive ? isSelected : undefined}
+                    data-selected={isSelected ? 'true' : 'false'}
+                    className={isSelected && !qHighlight ? 'omr-bubble-selected' : undefined}
                     onClick={(e) => {
                       if (!interactive) return;
                       e.stopPropagation();
@@ -1171,6 +1180,7 @@ export const OMRSheetRenderer: React.FC<OMRSheetRendererProps> = ({
                       border: `${borderPx} solid ${bColor}`,
                       backgroundColor: bg,
                       color: fg,
+                      boxShadow: bubbleShadow,
                       fontSize: `${page.bubbleFontPt}pt`,
                       fontWeight: 800,
                       lineHeight: 1,
@@ -1182,6 +1192,9 @@ export const OMRSheetRenderer: React.FC<OMRSheetRendererProps> = ({
                       boxSizing: 'border-box',
                       cursor: interactive ? 'pointer' : 'default',
                       outline: 'none',
+                      forcedColorAdjust: 'none',
+                      WebkitPrintColorAdjust: 'exact',
+                      printColorAdjust: 'exact',
                     }}
                   >
                     {optLabel}
@@ -1460,6 +1473,7 @@ export const OMRSheetRenderer: React.FC<OMRSheetRendererProps> = ({
             height: mm(A4_HEIGHT_MM),
             backgroundColor: '#ffffff',
             color: primaryColor,
+            colorScheme: 'light',
             boxShadow: '0 4px 16px rgba(15, 23, 42, 0.12)',
             boxSizing: 'border-box',
             overflow: 'hidden',

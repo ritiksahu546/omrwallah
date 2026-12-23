@@ -252,6 +252,13 @@
   .no-print {
     display: none !important;
   }
+
+  .omr-bubble-selected {
+    background-color: #000000 !important;
+    border-color: #000000 !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+  }
 }
 
 /* Custom scrollbar */
