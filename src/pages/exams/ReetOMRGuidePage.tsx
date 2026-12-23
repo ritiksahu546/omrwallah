@@ -334,7 +334,11 @@ export const ReetOMRGuidePage: React.FC<ReetOMRGuidePageProps> = ({
                     reetTemplate.id,
                     reetTemplate.config,
                     `OMRWallah-${reetTemplate.id}.pdf`,
-                    { examType: 'REET', sourcePage: 'reet-omr-sheet-template' }
+                    {
+                      examType: 'REET',
+                      sourcePage: 'reet-omr-sheet-template',
+                      durationMinutes: reetTemplate.durationMinutes,
+                    }
                   )
                 }
                 className="min-h-[44px] px-3 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white font-bold text-xs rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 transition"
@@ -539,7 +543,11 @@ export const ReetOMRGuidePage: React.FC<ReetOMRGuidePageProps> = ({
                   previewTemplate.id,
                   previewTemplate.config,
                   `OMRWallah-${previewTemplate.id}.pdf`,
-                  { examType: 'REET', sourcePage: 'reet-omr-sheet-modal' }
+                  {
+                    examType: 'REET',
+                    sourcePage: 'reet-omr-sheet-modal',
+                    durationMinutes: previewTemplate.durationMinutes,
+                  }
                 )
             : undefined
         }

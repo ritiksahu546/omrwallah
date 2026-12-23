@@ -42,8 +42,10 @@ import {
   computeRemainingSecondsFromDeadline,
   createAttemptId,
   getDefaultPracticeDurationMinutes,
+  getOptionLabelsForCount,
   isAttemptCompletedAnywhere,
   isSessionResumable,
+  normalizeOptionsCount,
   releaseAttemptSubmitLock,
 } from '../utils/practiceEngine';
 
@@ -205,6 +207,7 @@ interface PracticeOMRPageProps {
       markingCorrect?: number;
       markingWrong?: number;
       attemptId?: string;
+      optionsCount?: number;
       allowEvaluateLater?: boolean;
       sections?: { name: string; startQ: number; endQ: number }[];
     }
@@ -331,7 +334,7 @@ function loadPersistedPracticeSession(): PersistedPracticeSession | null {
       activePresetId: typeof parsed.activePresetId === 'string' && parsed.activePresetId ? parsed.activePresetId : 'quick-25',
       examName: typeof parsed.examName === 'string' && parsed.examName ? parsed.examName : 'Quick 25 Questions Practice',
       questionsCount,
-      optionsCount: parsed.optionsCount === 5 ? 5 : 4,
+      optionsCount: normalizeOptionsCount(parsed.optionsCount),
       totalDurationSeconds,
       secondsLeft: restoredSecondsLeft,
       deadlineAt: timerRunning ? deadlineAt : nowMs + restoredSecondsLeft * 1000,
@@ -417,8 +420,8 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     return (preset?.durationMinutes || getDefaultPracticeDurationMinutes(questionsCount)) * 60;
   });
   const [optionsCount, setOptionsCount] = useState<number>(() => {
-    if (initialPracticeConfig) return initialPracticeConfig.optionsCount === 5 ? 5 : 4;
-    if (initialSavedSession) return initialSavedSession.optionsCount === 5 ? 5 : 4;
+    if (initialPracticeConfig) return normalizeOptionsCount(initialPracticeConfig.optionsCount);
+    if (initialSavedSession) return normalizeOptionsCount(initialSavedSession.optionsCount);
     return 4;
   });
   const [customSections, setCustomSections] = useState<OMRSectionConfig[] | undefined>(() => {
@@ -453,14 +456,14 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     } catch {
       // fall through to varied default practice key
     }
-    const initialLabels = optionsCount === 5 ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
+    const initialLabels = getOptionLabelsForCount(optionsCount);
     return generateVariedAnswerKey(questionsCount, initialLabels);
   });
 
   // Keep the default practice answer key aligned with question count / option labels until user saves a custom key
   useEffect(() => {
     if (hasCustomSavedKey) return;
-    const labels = optionsCount === 5 ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
+    const labels = getOptionLabelsForCount(optionsCount);
     setCustomAnswerKey(generateVariedAnswerKey(questionsCount, labels));
   }, [hasCustomSavedKey, questionsCount, optionsCount]);
 
@@ -700,7 +703,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
         ? 0
         : defaults.defaultMarkingWrong
     );
-    setOptionsCount(initialPracticeConfig.optionsCount === 5 ? 5 : 4);
+    setOptionsCount(normalizeOptionsCount(initialPracticeConfig.optionsCount));
     setCustomSections(
       initialPracticeConfig.id === 'ctet-paper1-150' || initialPracticeConfig.id === 'ctet-paper2-150'
         ? undefined
@@ -715,7 +718,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
   }, [initialPracticeConfig, onConsumePracticeConfig]);
 
   const activeOptionLabels = useMemo(
-    () => (optionsCount === 5 ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D']),
+    () => getOptionLabelsForCount(optionsCount),
     [optionsCount]
   );
 
@@ -924,12 +927,12 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     let count = 0;
     for (let q = 1; q <= questionsCount; q++) {
       const val = customAnswerKey[q]?.trim().toUpperCase();
-      if (val && ['A', 'B', 'C', 'D', 'E'].includes(val)) {
+      if (val && activeOptionLabels.includes(val)) {
         count++;
       }
     }
     return count;
-  }, [customAnswerKey, questionsCount]);
+  }, [customAnswerKey, questionsCount, activeOptionLabels]);
 
   const formatTimer = useCallback((secs: number) => {
     const safe = Math.max(0, Math.round(secs));
@@ -986,6 +989,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
             markingCorrect,
             markingWrong,
             attemptId,
+            optionsCount,
             allowEvaluateLater: hasIncompleteKey,
             sections: practiceConfig.sections?.map((s) => ({
               name: s.name,
@@ -1136,17 +1140,12 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
       }
 
       const key = e.key.toUpperCase();
-      const optionMap: Record<string, string> = {
-        A: 'A',
-        '1': 'A',
-        B: 'B',
-        '2': 'B',
-        C: 'C',
-        '3': 'C',
-        D: 'D',
-        '4': 'D',
-        ...(optionsCount === 5 ? { E: 'E', '5': 'E' } : {}),
-      };
+      const optionMap: Record<string, string> = {};
+      activeOptionLabels.forEach((lbl, idx) => {
+        const upperLbl = lbl.toUpperCase();
+        optionMap[upperLbl] = upperLbl;
+        optionMap[String(idx + 1)] = upperLbl;
+      });
 
       if (e.key === 'Escape') {
         setShowMoreMenu(false);
@@ -1172,7 +1171,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentActiveQ, handleBubbleClick, toggleReviewFlag, questionsCount, optionsCount]);
+  }, [currentActiveQ, handleBubbleClick, toggleReviewFlag, questionsCount, activeOptionLabels]);
 
   const attemptedCount = Object.keys(markedAnswers).length;
   const reviewCount = Object.values(markedForReview).filter(Boolean).length;
@@ -1962,6 +1961,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
             <div className="flex items-center gap-1 sm:gap-2 shrink-0">
               {activeOptionLabels.map((opt) => {
                 const isSelected = markedAnswers[currentActiveQ] === opt;
+                const compactForSix = activeOptionLabels.length >= 6;
                 return (
                   <button
                     key={opt}
@@ -1971,7 +1971,11 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
                     onClick={() => {
                       handleBubbleClick(currentActiveQ, opt);
                     }}
-                    className={`w-9 h-11 min-[360px]:w-11 min-[360px]:h-11 rounded-full font-black text-xs sm:text-sm flex items-center justify-center transition-all cursor-pointer shrink-0 select-none ${
+                    className={`${
+                      compactForSix
+                        ? 'w-7 h-10 min-[360px]:w-8 min-[360px]:h-10 sm:w-10 sm:h-10'
+                        : 'w-9 h-11 min-[360px]:w-11 min-[360px]:h-11'
+                    } rounded-full font-black text-xs sm:text-sm flex items-center justify-center transition-all cursor-pointer shrink-0 select-none ${
                       isSelected
                         ? 'bg-[#047857] text-white border-2 border-[#064E3B] ring-2 ring-emerald-300 shadow-md scale-[1.03]'
                         : 'bg-white text-slate-900 border-2 border-slate-400 hover:border-[#047857] hover:text-[#047857] active:scale-95'

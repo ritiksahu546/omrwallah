@@ -654,7 +654,11 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
                   previewTemplate.id,
                   previewTemplate.config,
                   `OMRWallah-${previewTemplate.id}.pdf`,
-                  { examType: 'CTET', sourcePage: 'ctet-omr-sheet-modal' }
+                  {
+                    examType: 'CTET',
+                    sourcePage: 'ctet-omr-sheet-modal',
+                    durationMinutes: previewTemplate.durationMinutes,
+                  }
                 )
             : undefined
         }

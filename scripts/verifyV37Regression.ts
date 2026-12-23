@@ -120,6 +120,29 @@ const baseTestResult = (overrides: Partial<TestResult> & Record<string, unknown>
     ...overrides,
   }) as TestResult;
 
+test('P0 Rules & Sync: optionsCount accepts integers 2..6 and omits invalid values', () => {
+  assert.match(
+    rulesText,
+    /!\('optionsCount' in incoming\(\)\)\s*\|\|\s*incoming\(\)\.optionsCount in \[2,\s*3,\s*4,\s*5,\s*6\]/
+  );
+  for (const valid of [2, 3, 4, 5, 6] as const) {
+    const payload = buildTestResultPayload(
+      baseTestResult({ optionsCount: valid }),
+      'res_opt_valid',
+      'uid_owner_1'
+    ) as unknown as Record<string, unknown>;
+    assert.equal(payload.optionsCount, valid, `optionsCount=${valid} must be preserved`);
+  }
+  for (const invalid of [0, 1, 7, 4.5, undefined]) {
+    const payload = buildTestResultPayload(
+      baseTestResult({ optionsCount: invalid as unknown as TestResult['optionsCount'] }),
+      'res_opt_invalid',
+      'uid_owner_1'
+    ) as unknown as Record<string, unknown>;
+    assert.equal('optionsCount' in payload, false, `optionsCount=${String(invalid)} must be omitted`);
+  }
+});
+
 test('P0 Sync: buildTestResultPayload strictly matches firestore.rules allowlist across complete/partial/missing/legacy/spoofed inputs', () => {
   const cases: Array<TestResult> = [
     baseTestResult({ answerKeyStatus: 'complete', notEvaluated: 0, evaluatedQuestionsCount: 5, evaluationPending: false }),

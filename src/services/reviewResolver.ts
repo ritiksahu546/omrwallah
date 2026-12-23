@@ -15,9 +15,10 @@ import { getPYQPaperById, listAllPYQPapers } from './pyqDataService';
 import { DEMO_SSC_CBT_PAPER_RECORD } from '../data/demoCbtPaper';
 import { DEMO_FULL_LENGTH_MOCK_RECORD } from '../data/demoMockTest';
 import { DEMO_CTET_PAPER_RECORD, DEMO_CTET_SAMPLE_QUESTIONS } from '../data/demoPyqPaper';
+import { getOptionLabelsForCount } from '../utils/practiceEngine';
 
 export interface ResolvedQuestionOption {
-  label: string; // 'A', 'B', 'C', 'D', 'E'
+  label: string; // 'A'..'F'
   textEn?: string;
   textHi?: string;
 }
@@ -58,23 +59,44 @@ function cleanExplanationText(text: string | undefined | null): string | undefin
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
+function hasExplicitOptionsCount(value: unknown): value is 2 | 3 | 4 | 5 | 6 {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 2 && value <= 6;
+}
+
 function buildDefaultOptionLabels(
   accepted: string[],
   studentAns: string | null,
-  defaultLabels?: string[]
+  defaultLabels?: string[],
+  strictAllowedLabels?: string[]
 ): ResolvedQuestionOption[] {
   const baseLabels =
-    defaultLabels && defaultLabels.length >= 4
+    defaultLabels && defaultLabels.length >= 2
       ? defaultLabels.map((l) => l.trim().toUpperCase()).filter(Boolean)
       : ['A', 'B', 'C', 'D'];
+  const strictSet =
+    strictAllowedLabels && strictAllowedLabels.length >= 2
+      ? new Set(strictAllowedLabels.map((l) => l.trim().toUpperCase()).filter(Boolean))
+      : null;
   const labels = new Set(baseLabels);
   accepted.forEach((a) => {
     const clean = a.trim().toUpperCase();
-    if (clean && clean !== 'DROP' && clean !== 'BONUS' && clean !== 'DELETED' && clean !== 'ALL' && clean !== 'ALL_CORRECT') {
+    if (
+      clean &&
+      clean !== 'DROP' &&
+      clean !== 'BONUS' &&
+      clean !== 'DELETED' &&
+      clean !== 'ALL' &&
+      clean !== 'ALL_CORRECT' &&
+      (!strictSet || strictSet.has(clean))
+    ) {
       labels.add(clean);
     }
   });
-  splitAnswerTokens(studentAns).forEach((tok) => labels.add(tok));
+  splitAnswerTokens(studentAns).forEach((tok) => {
+    if (!strictSet || strictSet.has(tok)) {
+      labels.add(tok);
+    }
+  });
 
   const sorted = Array.from(labels).sort();
   return sorted.map((label) => ({ label }));
@@ -84,10 +106,13 @@ function getExpectedOptionLabels(
   optionsCount?: number,
   explicitLabels?: string[]
 ): string[] {
-  if (explicitLabels && explicitLabels.length >= 4) {
+  if (explicitLabels && explicitLabels.length >= 2) {
     return explicitLabels.map((l) => l.trim().toUpperCase()).filter(Boolean);
   }
-  return optionsCount === 5 ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
+  if (hasExplicitOptionsCount(optionsCount)) {
+    return getOptionLabelsForCount(optionsCount);
+  }
+  return ['A', 'B', 'C', 'D'];
 }
 
 function mapUnifiedReviews(
@@ -398,6 +423,10 @@ export function resolveAttemptQuestionReviews(
   const rows: ResolvedQuestionReview[] = [];
   const markingCorrect = result.markingCorrect ?? 4;
   const markingWrong = result.markingWrong ?? -1;
+  const savedOptionsCount = unifiedResult?.optionsCount ?? result.optionsCount;
+  const allowedOptionSet = hasExplicitOptionsCount(savedOptionsCount)
+    ? new Set(unifiedOptionLabels)
+    : null;
 
   for (let qNum = 1; qNum <= result.totalQuestions; qNum++) {
     const studentTokens = splitAnswerTokens(answersMap[qNum]);
@@ -406,11 +435,14 @@ export function resolveAttemptQuestionReviews(
     const keyString = rawKey ? String(rawKey).trim().toUpperCase() : '';
     const isDropped = keyString === 'DROP' || keyString === 'DROPPED' || keyString === 'DELETED';
     const isBonus = !isDropped && (keyString === 'ALL' || keyString === 'ALL_CORRECT' || keyString === 'BONUS');
+    const rawAccepted = splitAnswerTokens(keyString);
     const acceptedAnswers = isDropped
       ? []
       : isBonus
         ? unifiedOptionLabels
-        : splitAnswerTokens(keyString);
+        : allowedOptionSet
+          ? rawAccepted.filter((tok) => allowedOptionSet.has(tok))
+          : rawAccepted;
     const answerType: AnswerType = isBonus
       ? 'bonus'
       : acceptedAnswers.length > 1
@@ -464,7 +496,12 @@ export function resolveAttemptQuestionReviews(
       isDropped,
       marksAwarded,
       maxQuestionMarks: markingCorrect,
-      options: buildDefaultOptionLabels(acceptedAnswers, studentAnswer, unifiedOptionLabels),
+      options: buildDefaultOptionLabels(
+        acceptedAnswers,
+        studentAnswer,
+        unifiedOptionLabels,
+        allowedOptionSet ? unifiedOptionLabels : undefined
+      ),
       questionText: `Question ${qNum}`,
       explanation: undefined,
       explanationHi: undefined,

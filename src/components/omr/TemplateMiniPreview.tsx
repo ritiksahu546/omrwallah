@@ -35,7 +35,7 @@ export const TemplateMiniPreview: React.FC<TemplateMiniPreviewProps> = ({
         : 4
       : parseInt(config.layoutColumns, 10) || 2);
 
-  const labels = (config.optionLabels || ['A', 'B', 'C', 'D', 'E']).slice(0, optCount);
+  const labels = (config.optionLabels || ['A', 'B', 'C', 'D', 'E', 'F']).slice(0, optCount);
   const previewCols = Math.min(Math.max(resolvedCols, 1), 4);
   const previewRows = previewCols === 1 ? 7 : previewCols === 2 ? 7 : 6;
   const isTwoUp = config.sheetsPerPage === 2;

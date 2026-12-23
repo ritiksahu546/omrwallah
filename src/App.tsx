@@ -499,8 +499,11 @@ function normalizeTestResult(raw: any): TestResult {
     markingWrong,
     accuracy,
     percentage,
-    ...(raw.optionsCount === 4 || raw.optionsCount === 5
-      ? { optionsCount: raw.optionsCount }
+    ...(typeof raw.optionsCount === 'number' &&
+    Number.isInteger(raw.optionsCount) &&
+    raw.optionsCount >= 2 &&
+    raw.optionsCount <= 6
+      ? { optionsCount: raw.optionsCount as 2 | 3 | 4 | 5 | 6 }
       : {}),
     timeTaken: raw.timeTaken || '00:00',
     answers: raw.answers || {},
@@ -1127,6 +1130,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       markingCorrect?: number;
       markingWrong?: number;
       attemptId?: string;
+      optionsCount?: number;
       allowEvaluateLater?: boolean;
       sections?: { name: string; startQ: number; endQ: number }[];
     }
@@ -1143,10 +1147,16 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     }
 
     const totalQuestions = testMeta?.totalQuestions || 50;
+    const effectiveValidOptions =
+      typeof testMeta?.optionsCount === 'number' &&
+      testMeta.optionsCount >= 2 &&
+      testMeta.optionsCount <= 6
+        ? ['A', 'B', 'C', 'D', 'E', 'F'].slice(0, Math.round(testMeta.optionsCount))
+        : ['A', 'B', 'C', 'D', 'E'];
     const {
       validKey: finalAnswerKey,
       configuredCount,
-    } = validateAnswerKeyCompleteness(activeKey, totalQuestions);
+    } = validateAnswerKeyCompleteness(activeKey, totalQuestions, effectiveValidOptions);
 
     const defaults = loadAppSettings();
     const markingCorrect =
@@ -1165,6 +1175,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       markingCorrect,
       markingWrong,
       sections: testMeta?.sections,
+      validOptions: effectiveValidOptions,
     });
 
     const newResult: TestResult = {
@@ -1193,6 +1204,12 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       answers: { ...marked },
       answerKey: finalAnswerKey,
       sectionPerformance: evaluated.sectionPerformance,
+      ...(typeof testMeta?.optionsCount === 'number' &&
+      Number.isInteger(testMeta.optionsCount) &&
+      testMeta.optionsCount >= 2 &&
+      testMeta.optionsCount <= 6
+        ? { optionsCount: testMeta.optionsCount as 2 | 3 | 4 | 5 | 6 }
+        : {}),
       notEvaluated: evaluated.notEvaluated,
       answerKeyStatus: evaluated.answerKeyStatus,
       evaluationPending: evaluated.evaluationPending,

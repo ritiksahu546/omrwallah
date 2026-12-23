@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { OMRConfig } from '../types/omr';
+import { TEMPLATES_DATA } from '../data/templates';
 import { downloadOMRVectorPdf } from '../utils/pdfGenerator';
 import { trackOMREvent } from '../utils/analytics';
 import { notifyPdfDownloaded } from '../utils/postDownloadBanner';
@@ -18,7 +19,12 @@ export function useInstantOMRPdfDownload(
       id: string,
       config: OMRConfig,
       filename: string,
-      meta?: { examType?: string; sourcePage?: string; isTemplate?: boolean }
+      meta?: {
+        examType?: string;
+        sourcePage?: string;
+        isTemplate?: boolean;
+        durationMinutes?: number;
+      }
     ) => {
       if (downloadingId) return;
       setDownloadingId(id);
@@ -33,6 +39,11 @@ export function useInstantOMRPdfDownload(
         };
         const ok = await downloadOMRVectorPdf(monoConfig, safeName);
         if (ok) {
+          const matchedTemplate = TEMPLATES_DATA.find((t) => t.id === id);
+          const resolvedDurationMinutes =
+            typeof meta?.durationMinutes === 'number' && meta.durationMinutes > 0
+              ? meta.durationMinutes
+              : matchedTemplate?.durationMinutes;
           const eventParams = {
             template_id: id,
             exam_type: meta?.examType,
@@ -49,6 +60,7 @@ export function useInstantOMRPdfDownload(
             name: `${config.header?.examName || meta?.examType || 'Custom'} ${config.questionsCount}Q Practice Sheet`,
             questionsCount: config.questionsCount,
             optionsCount: config.optionsCount,
+            durationMinutes: resolvedDurationMinutes,
             sections: config.sections,
             examType: meta?.examType || 'blank',
             sourcePage: meta?.sourcePage || 'template_download',

@@ -226,7 +226,7 @@ export interface TestResult {
   questionReviews?: UnifiedQuestionReview[];
   paperId?: string;
   examMode?: 'cbt' | 'omr';
-  optionsCount?: 4 | 5;
+  optionsCount?: 2 | 3 | 4 | 5 | 6;
   evaluationPending?: boolean;
   evaluatedQuestionsCount?: number;
   notEvaluated?: number;

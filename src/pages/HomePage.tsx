@@ -73,6 +73,9 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [cmsVersion, setCmsVersion] = useState<number>(0);
   const [lastDownloadedQ, setLastDownloadedQ] = useState<number | null>(null);
+  const [lastDownloadSource, setLastDownloadSource] = useState<
+    'home_quick_pdf_card' | 'home_branded_preview'
+  >('home_quick_pdf_card');
 
   useEffect(() => {
     return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
@@ -600,6 +603,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         source_page: 'home_quick_pdf_card',
                         action_type: 'static_pdf',
                       });
+                      setLastDownloadSource('home_quick_pdf_card');
                       setLastDownloadedQ(s.q);
                     }}
                     className="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
@@ -665,7 +669,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       question_count: lastDownloadedQ,
                       options_count: 4,
                       duration_minutes: durationMinutes,
-                      source_page: 'home_quick_pdf_card',
+                      source_page: lastDownloadSource,
                       target_route: 'practice',
                     });
                     if (onStartPractice) {
@@ -692,8 +696,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
                       trackOMREvent('local_practice_cta_clicked', {
-                        source: 'post_download_home',
-                        source_page: 'home_quick_pdf_card',
+                        source:
+                          lastDownloadSource === 'home_branded_preview'
+                            ? 'post_download_home_branded_preview'
+                            : 'post_download_home',
+                        source_page: lastDownloadSource,
                         question_count: lastDownloadedQ,
                         target_route: 'pyq/local-practice',
                       });
@@ -731,6 +738,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   source_page: 'home_branded_preview',
                   action_type: 'static_pdf',
                 });
+                setLastDownloadSource('home_branded_preview');
                 setLastDownloadedQ(100);
               }}
               aria-label="Download OMRWallah 100 questions blank A4 OMR sheet PDF"
@@ -778,6 +786,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       source_page: 'home_branded_preview',
                       action_type: 'static_pdf',
                     });
+                    setLastDownloadSource('home_branded_preview');
                     setLastDownloadedQ(100);
                   }}
                   className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"

@@ -24,6 +24,7 @@ import { AnswerKeyModal } from '../components/omr/AnswerKeyModal';
 import { TestAnswerReviewView } from '../components/omr/TestAnswerReviewView';
 import {
   evaluatePracticeAttempt,
+  getOptionLabelsForCount,
   inferSectionRanges,
   roundMarks,
 } from '../utils/practiceEngine';
@@ -120,11 +121,23 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
   const handleUpdateAnswerKey = (newKey: Record<number, string>) => {
     if (!localResult) return;
 
+    const hasSavedOptionsCount =
+      typeof localResult.optionsCount === 'number' &&
+      Number.isInteger(localResult.optionsCount) &&
+      localResult.optionsCount >= 2 &&
+      localResult.optionsCount <= 6;
+    const validKeyOptions = hasSavedOptionsCount
+      ? getOptionLabelsForCount(localResult.optionsCount)
+      : Object.values(newKey || {}).some((v) => String(v || '').trim().toUpperCase() === 'F') ||
+        Object.values(localResult.answers || {}).some((v) => String(v || '').trim().toUpperCase() === 'F')
+      ? ['A', 'B', 'C', 'D', 'E', 'F']
+      : ['A', 'B', 'C', 'D', 'E'];
+
     const cleanKey: Record<number, string> = {};
     let configuredCount = 0;
     for (let q = 1; q <= localResult.totalQuestions; q++) {
       const val = newKey[q]?.trim().toUpperCase();
-      if (val && ['A', 'B', 'C', 'D', 'E'].includes(val)) {
+      if (val && validKeyOptions.includes(val)) {
         cleanKey[q] = val;
         configuredCount++;
       }
@@ -152,6 +165,7 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
       markingCorrect,
       markingWrong,
       sections: sectionRanges,
+      validOptions: validKeyOptions,
     });
 
     const isStillPending = configuredCount < localResult.totalQuestions;
@@ -953,6 +967,14 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
         isOpen={showKeyModal}
         onClose={() => setShowKeyModal(false)}
         totalQuestions={localResult.totalQuestions}
+        optionsList={
+          typeof localResult.optionsCount === 'number' &&
+          Number.isInteger(localResult.optionsCount) &&
+          localResult.optionsCount >= 2 &&
+          localResult.optionsCount <= 6
+            ? getOptionLabelsForCount(localResult.optionsCount)
+            : undefined
+        }
         currentKey={localResult.answerKey}
         onSaveKey={handleUpdateAnswerKey}
         showToast={showToast}

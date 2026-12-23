@@ -547,6 +547,7 @@ export const HindiCtetOMRPage: React.FC<HindiCtetOMRPageProps> = ({
                   {
                     examType: 'CTET',
                     sourcePage: 'hindi-ctet-omr-modal',
+                    durationMinutes: previewTemplate.durationMinutes,
                   }
                 )
             : undefined

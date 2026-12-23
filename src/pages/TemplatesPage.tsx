@@ -125,7 +125,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
             : tmpl.questions <= 150
             ? 150
             : 180),
-        optionsCount: tmpl.options === 5 ? 5 : 4,
+        optionsCount: Math.max(2, Math.min(6, Math.round(tmpl.options || 4))),
         sections: tmpl.config.sections,
         examType: tmpl.examTag || tmpl.category,
       });
@@ -359,6 +359,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                           triggerDownload(tmpl.id, tmpl.config, filename, {
                             examType: tmpl.examTag || tmpl.category,
                             sourcePage: 'templates',
+                            durationMinutes: tmpl.durationMinutes,
                           })
                         }
                         className="py-2.5 px-3 bg-[#C2410C] hover:bg-[#9A3412] disabled:opacity-60 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
@@ -728,6 +729,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
                   {
                     examType: previewTemplate.examTag || previewTemplate.category,
                     sourcePage: 'templates-modal',
+                    durationMinutes: previewTemplate.durationMinutes,
                   }
                 )
             : undefined

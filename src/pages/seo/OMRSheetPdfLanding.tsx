@@ -684,6 +684,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                 triggerDownload(previewItem.id, previewItem.config, previewItem.pdfFilename, {
                   examType: previewItem.examType,
                   sourcePage: 'omr-sheet-pdf-modal',
+                  durationMinutes: previewItem.durationMinutes,
                 })
             : undefined
         }

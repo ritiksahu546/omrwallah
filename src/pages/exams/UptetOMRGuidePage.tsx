@@ -322,7 +322,11 @@ export const UptetOMRGuidePage: React.FC<UptetOMRGuidePageProps> = ({
                     uptetTemplate.id,
                     uptetTemplate.config,
                     `OMRWallah-${uptetTemplate.id}.pdf`,
-                    { examType: 'UPTET', sourcePage: 'uptet-omr-sheet-template' }
+                    {
+                      examType: 'UPTET',
+                      sourcePage: 'uptet-omr-sheet-template',
+                      durationMinutes: uptetTemplate.durationMinutes,
+                    }
                   )
                 }
                 className="min-h-[44px] px-3 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white font-bold text-xs rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 transition"
@@ -527,7 +531,11 @@ export const UptetOMRGuidePage: React.FC<UptetOMRGuidePageProps> = ({
                   previewTemplate.id,
                   previewTemplate.config,
                   `OMRWallah-${previewTemplate.id}.pdf`,
-                  { examType: 'UPTET', sourcePage: 'uptet-omr-sheet-modal' }
+                  {
+                    examType: 'UPTET',
+                    sourcePage: 'uptet-omr-sheet-modal',
+                    durationMinutes: previewTemplate.durationMinutes,
+                  }
                 )
             : undefined
         }

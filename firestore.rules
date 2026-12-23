@@ -203,7 +203,7 @@ service cloud.firestore {
           && (!('notEvaluated' in incoming()) || (incoming().notEvaluated is number && incoming().notEvaluated >= 0 && incoming().notEvaluated <= 300))
           && (!('answerKeyStatus' in incoming()) || incoming().answerKeyStatus in ['complete', 'partial', 'missing'])
           && (!('evaluationPending' in incoming()) || incoming().evaluationPending is bool)
-          && (!('optionsCount' in incoming()) || incoming().optionsCount in [4, 5])
+          && (!('optionsCount' in incoming()) || incoming().optionsCount in [2, 3, 4, 5, 6])
           && (!('examMode' in incoming()) || incoming().examMode in ['cbt', 'omr']);
     }
 

@@ -46,6 +46,8 @@ export interface PracticeEvaluationInput {
   /** Optional fractional penalty of question marks per wrong answer (e.g. 1/3 for UPSC Prelims) */
   wrongPenaltyFraction?: number;
   sections?: SectionRangeInput[];
+  /** Optional allowed option labels (defaults to ['A','B','C','D','E'] to preserve existing scoring) */
+  validOptions?: string[];
 }
 
 export interface PracticeEvaluationOutput {
@@ -113,10 +115,17 @@ export function evaluatePracticeAttempt(input: PracticeEvaluationInput): Practic
   let notEvaluated = 0;
   let unkeyedAttempted = 0;
 
+  const allowedOptionsSet = new Set(
+    (input.validOptions && input.validOptions.length >= 2
+      ? input.validOptions
+      : ['A', 'B', 'C', 'D', 'E']
+    ).map((opt) => opt.trim().toUpperCase())
+  );
+
   for (let q = 1; q <= totalQuestions; q++) {
     const studentAns = input.answers[q]?.trim().toUpperCase();
     const keyAns = input.answerKey[q]?.trim().toUpperCase();
-    const hasValidKey = Boolean(keyAns && ['A', 'B', 'C', 'D', 'E'].includes(keyAns));
+    const hasValidKey = Boolean(keyAns && allowedOptionsSet.has(keyAns));
 
     if (studentAns) {
       attempted++;
@@ -176,7 +185,7 @@ export function evaluatePracticeAttempt(input: PracticeEvaluationInput): Practic
         for (let q = startQ; q <= endQ; q++) {
           const sAns = input.answers[q]?.trim().toUpperCase();
           const kAns = input.answerKey[q]?.trim().toUpperCase();
-          const hasKey = Boolean(kAns && ['A', 'B', 'C', 'D', 'E'].includes(kAns));
+          const hasKey = Boolean(kAns && allowedOptionsSet.has(kAns));
           if (!hasKey) {
             sNotEvaluated++;
             continue;
@@ -289,6 +298,18 @@ export function getDefaultPracticeDurationMinutes(questionsCount: number): numbe
   if (q <= 120) return 120;
   if (q <= 150) return 150;
   return 180;
+}
+
+export const ALL_ALPHA_OPTION_LABELS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
+
+export function normalizeOptionsCount(count?: number): 2 | 3 | 4 | 5 | 6 {
+  if (typeof count !== 'number' || !Number.isFinite(count)) return 4;
+  const clamped = Math.max(2, Math.min(6, Math.round(count)));
+  return clamped as 2 | 3 | 4 | 5 | 6;
+}
+
+export function getOptionLabelsForCount(count?: number): string[] {
+  return ALL_ALPHA_OPTION_LABELS.slice(0, normalizeOptionsCount(count));
 }
 
 export interface PracticeSessionResumeCheck {

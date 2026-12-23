@@ -12,6 +12,7 @@ import {
   AlertCircle,
   HelpCircle,
 } from 'lucide-react';
+import { getOptionLabelsForCount, normalizeOptionsCount } from '../../utils/practiceEngine';
 
 export interface AnswerKeyModalProps {
   isOpen: boolean;
@@ -64,11 +65,13 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [pasteText, setPasteText] = useState('');
   const [qCount, setQCount] = useState<number>(totalQuestions || 100);
-  const [optionsCount, setOptionsCount] = useState<number>(initialOptionsList.length === 5 ? 5 : 4);
+  const [optionsCount, setOptionsCount] = useState<number>(() =>
+    normalizeOptionsCount(initialOptionsList.length)
+  );
   const [gridRange, setGridRange] = useState<string>('all');
   const [searchQ, setSearchQ] = useState<string>('');
 
-  const currentOptionsList = optionsCount === 5 ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
+  const currentOptionsList = getOptionLabelsForCount(optionsCount);
 
   useEffect(() => {
     if (isOpen) {
@@ -78,10 +81,19 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
       const hasOptionEInKey = Object.values(currentKey || {}).some(
         (v) => String(v || '').trim().toUpperCase() === 'E'
       );
+      const hasOptionFInKey = Object.values(currentKey || {}).some(
+        (v) => String(v || '').trim().toUpperCase() === 'F'
+      );
+      const baseCount = normalizeOptionsCount(initialOptionsList.length);
+      const resolvedCount = hasOptionFInKey
+        ? Math.max(baseCount, 6)
+        : hasOptionEInKey
+        ? Math.max(baseCount, 5)
+        : baseCount;
 
       setAnswers(currentKey ? { ...currentKey } : {});
       setQCount(initialTotal);
-      setOptionsCount(initialOptionsList.length === 5 || hasOptionEInKey ? 5 : 4);
+      setOptionsCount(normalizeOptionsCount(resolvedCount));
       setPasteText('');
       setGridRange('all');
       setSearchQ('');
@@ -148,7 +160,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
     const errors: string[] = [];
 
     // Format 1: Global scan for numbered pairs: "1-A, 2-B", "1. A\n2. B", "1: A; 2: B", "1 A", "Q1: A", "1A"
-    const numberedRegex = /(?:Q\s*)?(\d+)\s*[:.\-=)\s]*\s*([A-E])(?![A-Za-z0-9])/gi;
+    const numberedRegex = /(?:Q\s*)?(\d+)\s*[:.\-=)\s]*\s*([A-F])(?![A-Za-z0-9])/gi;
     const numberedMatches = [...text.matchAll(numberedRegex)];
 
     if (numberedMatches.length > 0) {
@@ -183,7 +195,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
 
     // Format 3: Continuous stream of characters: "ABCDABCD..."
     if (Object.keys(newKey).length === 0) {
-      const pureLetters = text.replace(/[^A-E]/gi, '');
+      const pureLetters = text.replace(/[^A-F]/gi, '');
       if (pureLetters.length > 0) {
         for (let i = 0; i < Math.min(pureLetters.length, 300); i++) {
           const char = pureLetters[i].toUpperCase();
@@ -248,7 +260,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
           const parts = line.split(/[,\t;|]+/);
           if (parts.length >= 2) {
             const qStr = parts[0].replace(/[^0-9]/g, '');
-            const ansStr = parts[1].trim().toUpperCase().replace(/[^A-E]/g, '');
+            const ansStr = parts[1].trim().toUpperCase().replace(/[^A-F]/g, '');
             if (qStr && ansStr && currentOptionsList.includes(ansStr)) {
               const q = parseInt(qStr, 10);
               if (q >= 1 && q <= 300) {
@@ -418,31 +430,26 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                 </span>
               </div>
 
-              {/* 4 or 5 options toggle */}
-              <div className="flex items-center gap-1 text-xs">
+              {/* 2–6 options toggle */}
+              <div className="flex flex-wrap items-center gap-1 text-xs">
                 <span className="text-slate-500 font-semibold mr-1">Options:</span>
-                <button
-                  type="button"
-                  onClick={() => setOptionsCount(4)}
-                  className={`px-2 py-0.5 rounded-md font-bold text-[11px] border cursor-pointer ${
-                    optionsCount === 4
-                      ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
-                      : 'bg-white text-slate-600 border-slate-300'
-                  }`}
-                >
-                  4 (A-D)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOptionsCount(5)}
-                  className={`px-2 py-0.5 rounded-md font-bold text-[11px] border cursor-pointer ${
-                    optionsCount === 5
-                      ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
-                      : 'bg-white text-slate-600 border-slate-300'
-                  }`}
-                >
-                  5 (A-E)
-                </button>
+                {([2, 3, 4, 5, 6] as const).map((cnt) => {
+                  const endLetter = ['A', 'B', 'C', 'D', 'E', 'F'][cnt - 1];
+                  return (
+                    <button
+                      key={cnt}
+                      type="button"
+                      onClick={() => setOptionsCount(cnt)}
+                      className={`px-2 py-0.5 rounded-md font-bold text-[11px] border cursor-pointer ${
+                        optionsCount === cnt
+                          ? 'bg-[#1E1B4B] text-white border-[#1E1B4B]'
+                          : 'bg-white text-slate-600 border-slate-300'
+                      }`}
+                    >
+                      {`${cnt} (A-${endLetter})`}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -612,7 +619,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                         )}
                       </span>
 
-                      <div className="flex items-center gap-1.5 sm:gap-2">
+                      <div className="flex flex-wrap items-center justify-end gap-1 sm:gap-1.5">
                         {currentOptionsList.map((opt) => {
                           const isSelected = currentAns === opt;
                           return (
@@ -620,7 +627,11 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                               key={opt}
                               type="button"
                               onClick={() => handleSelectAnswer(qNum, opt)}
-                              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full text-xs font-black transition-all cursor-pointer flex items-center justify-center ${
+                              className={`${
+                                currentOptionsList.length >= 6
+                                  ? 'w-6.5 h-6.5 sm:w-7 sm:h-7'
+                                  : 'w-7 h-7 sm:w-8 sm:h-8'
+                              } rounded-full text-xs font-black transition-all cursor-pointer flex items-center justify-center ${
                                 isSelected
                                   ? 'bg-[#1E1B4B] text-white shadow-sm ring-2 ring-[#1E1B4B]/40 ring-offset-1 scale-105'
                                   : 'bg-white text-slate-700 border border-slate-300 hover:border-[#1E1B4B] hover:text-[#1E1B4B]'

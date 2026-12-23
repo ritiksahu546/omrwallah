@@ -142,7 +142,7 @@ export const BlankOMRSheetPdfPage: React.FC<BlankOMRSheetPdfPageProps> = ({
         name: `Blank ${item.questions}Q Practice Sheet`,
         questionsCount: item.questions,
         durationMinutes: item.durationMinutes,
-        optionsCount: item.options === 5 ? 5 : 4,
+        optionsCount: Math.max(2, Math.min(6, Math.round(item.options || 4))),
         examType: item.examType,
       });
     } else {
@@ -534,6 +534,7 @@ export const BlankOMRSheetPdfPage: React.FC<BlankOMRSheetPdfPageProps> = ({
                 triggerDownload(previewItem.id, previewItem.config, previewItem.pdfFilename, {
                   examType: previewItem.examType,
                   sourcePage: 'blank-omr-sheet-pdf-modal',
+                  durationMinutes: previewItem.durationMinutes,
                 })
             : undefined
         }

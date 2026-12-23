@@ -406,7 +406,12 @@ export const buildTestResultPayload = (
   ) {
     payload.answerKeyStatus = result.answerKeyStatus;
   }
-  if (result.optionsCount === 4 || result.optionsCount === 5) {
+  if (
+    typeof result.optionsCount === 'number' &&
+    Number.isInteger(result.optionsCount) &&
+    result.optionsCount >= 2 &&
+    result.optionsCount <= 6
+  ) {
     payload.optionsCount = result.optionsCount;
   }
   if (Array.isArray(result.sectionPerformance)) {
