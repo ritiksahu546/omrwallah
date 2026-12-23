@@ -71,6 +71,12 @@ export function listAllPYQPapers(): PYQPaperRecord[] {
  */
 export function resolveImmutablePublishedPaper(paper: PYQPaperRecord): PYQPaperRecord | null {
   if (paper.status !== 'published') return null;
+  if (
+    (paper as PYQPaperRecord & { __catalogSummary?: boolean }).__catalogSummary === true &&
+    paper.publishedVersionNumber
+  ) {
+    return paper;
+  }
   if (!paper.publishedVersionNumber || !Array.isArray(paper.versions) || paper.versions.length === 0) {
     return null;
   }

@@ -14,7 +14,11 @@ import {
   Info,
 } from 'lucide-react';
 import { getPublishedCBTPaperBySlug } from '../../services/cbtDataService';
-import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
+import {
+  fetchPublishedPaperDetailFromCacheOrServer,
+  isPublicCatalogQuotaDegraded,
+  subscribeToCMSUpdates,
+} from '../../services/cmsFirestoreService';
 import { describeDroppedPolicy } from '../../utils/unifiedScoringEngine';
 import { trackEvent } from '../../utils/analytics';
 import { BookmarkButton } from '../../components/common/BookmarkButton';
@@ -31,6 +35,8 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
   onNavigate,
 }) => {
   const [cmsVersion, setCmsVersion] = useState<number>(0);
+  const [isHydratingPaper, setIsHydratingPaper] = useState<boolean>(false);
+  const [retryNonce, setRetryNonce] = useState<number>(0);
 
   useEffect(() => {
     return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
@@ -40,6 +46,25 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
     () => getPublishedCBTPaperBySlug(examSlug, paperSlug),
     [examSlug, paperSlug, cmsVersion]
   );
+
+  const isSummaryOnly = Boolean(
+    paper && (paper as unknown as { __catalogSummary?: boolean }).__catalogSummary === true
+  );
+
+  useEffect(() => {
+    if (!examSlug || !paperSlug) return;
+    if (paper && !isSummaryOnly) return;
+    let active = true;
+    setIsHydratingPaper(true);
+    fetchPublishedPaperDetailFromCacheOrServer('cbt', examSlug, paperSlug)
+      .catch(() => false)
+      .finally(() => {
+        if (active) setIsHydratingPaper(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [examSlug, paperSlug, isSummaryOnly, retryNonce, Boolean(paper)]);
 
   useEffect(() => {
     if (!paper) return;
@@ -52,20 +77,52 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
   }, [paper]);
 
   if (!paper) {
+    if (isHydratingPaper) {
+      return (
+        <div className="min-h-[65vh] flex items-center justify-center p-6 bg-[#F8FAFC]">
+          <div className="max-w-md w-full ow-card p-8 text-center space-y-3">
+            <div className="w-8 h-8 border-2 border-[#1E1B4B]/20 border-t-[#1E1B4B] rounded-full animate-spin mx-auto" />
+            <h1 className="text-lg font-extrabold text-slate-900">Loading CBT Paper...</h1>
+            <p className="text-sm text-slate-600">Fetching exam snapshot from cache.</p>
+          </div>
+        </div>
+      );
+    }
+
+    const quotaDegraded = isPublicCatalogQuotaDegraded();
+
     return (
       <div className="min-h-[65vh] flex items-center justify-center p-6 bg-[#F8FAFC]">
         <div className="max-w-lg w-full ow-card p-8 text-center space-y-4">
-          <Monitor className="w-10 h-10 text-slate-300 mx-auto" />
-          <h1 className="text-xl font-extrabold text-slate-900">CBT Paper Not Available</h1>
+          {quotaDegraded ? (
+            <AlertTriangle className="w-10 h-10 text-amber-600 mx-auto" />
+          ) : (
+            <Monitor className="w-10 h-10 text-slate-300 mx-auto" />
+          )}
+          <h1 className="text-xl font-extrabold text-slate-900">
+            {quotaDegraded
+              ? 'Temporarily Busy — Daily Limit Reached'
+              : 'CBT Paper Not Available'}
+          </h1>
           <p className="text-sm text-slate-600">
-            This CBT paper is either unpublished, archived, or does not exist. Only verified
-            published CBT papers are visible in the public library.
+            {quotaDegraded
+              ? 'Hamara database abhi temporary cooldown par hai. Aapke cached papers aur offline/local practice kaam karte rahenge. Kripya thodi der baad dubara koshish karein.'
+              : 'This CBT paper is either unpublished, archived, or does not exist. Only verified published CBT papers are visible in the public library.'}
           </p>
-          <div className="flex items-center justify-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            {quotaDegraded && (
+              <button
+                type="button"
+                onClick={() => setRetryNonce((n) => n + 1)}
+                className="ow-btn-primary px-4 py-2.5 text-sm"
+              >
+                Try Again
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onNavigate('cbt')}
-              className="ow-btn-primary px-4 py-2.5 text-sm"
+              className={`px-4 py-2.5 text-sm ${quotaDegraded ? 'ow-btn-secondary' : 'ow-btn-primary'}`}
             >
               <ArrowLeft size={15} /> Back to CBT Library
             </button>
@@ -274,7 +331,7 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
             CBT Interface &amp; Examination Instructions
           </h2>
           <ul className="space-y-2.5 text-sm text-slate-700">
-            {paper.instructions.map((line, i) => (
+            {(paper.instructions || []).map((line, i) => (
               <li key={i} className="flex items-start gap-2.5">
                 <CheckCircle2 size={15} className="text-[#1E1B4B] shrink-0 mt-0.5" />
                 <span>{line}</span>

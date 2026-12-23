@@ -1,0 +1,1211 @@
+import {
+  extractBearerToken,
+  firestoreBaseUrl,
+  fromFirestoreDoc,
+  getClientIp,
+  getServerProjectConfig,
+  checkRateLimit,
+  verifyFirebaseIdToken,
+  type FetchLike,
+  type ServerProjectConfig,
+} from '../_lib/firebaseServerAuth';
+
+export interface VercelLikeRequest {
+  method?: string;
+  query?: Record<string, string | string[] | undefined>;
+  url?: string;
+  headers?: Record<string, string | string[] | undefined>;
+  body?: unknown;
+}
+
+export interface VercelLikeResponse {
+  status: (code: number) => VercelLikeResponse;
+  setHeader: (name: string, value: string) => void;
+  json: (body: unknown) => void;
+  send?: (body: string) => void;
+}
+
+interface CacheEntry<T> {
+  value: T;
+  version: number;
+  cachedAt: number;
+  expiresAt: number;
+  staleUntil: number;
+}
+
+export interface PublicCatalogServerOptions {
+  fetchFn?: FetchLike;
+  config?: ServerProjectConfig;
+  nowFn?: () => number;
+  catalogTtlMs?: number;
+  paperTtlMs?: number;
+  questionsTtlMs?: number;
+  versionTtlMs?: number;
+  swrWindowMs?: number;
+}
+
+const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
+const TWELVE_HOURS_MS = 12 * 60 * 60 * 1000;
+const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+const ONE_MINUTE_MS = 60 * 1000;
+const MAX_PAPER_CACHE_ENTRIES = 250;
+
+// Module-level shared in-memory caches (reused across warm serverless invocations)
+let versionCache: CacheEntry<{ catalogVersion: number; catalogUpdatedAt: string | null }> | null = null;
+let catalogCache: CacheEntry<PublicCatalogPayload> | null = null;
+let questionsCache: CacheEntry<PublicQuestionsPayload> | null = null;
+const paperCache = new Map<string, CacheEntry<Record<string, any> | null>>();
+
+let inFlightVersion: Promise<{ catalogVersion: number; catalogUpdatedAt: string | null }> | null = null;
+let inFlightCatalog: Promise<PublicCatalogPayload> | null = null;
+let inFlightQuestions: Promise<PublicQuestionsPayload> | null = null;
+const inFlightPapers = new Map<string, Promise<Record<string, any> | null>>();
+
+let lastKnownQuotaCooldownUntil = 0;
+let forcedVersionFloor = 0;
+
+export function resetPublicCatalogServerCacheForTests(): void {
+  versionCache = null;
+  catalogCache = null;
+  questionsCache = null;
+  paperCache.clear();
+  inFlightVersion = null;
+  inFlightCatalog = null;
+  inFlightQuestions = null;
+  inFlightPapers.clear();
+  lastKnownQuotaCooldownUntil = 0;
+  forcedVersionFloor = 0;
+}
+
+export interface PublicCatalogPayload {
+  categories: Record<string, any>[];
+  exams: Record<string, any>[];
+  pyqPapers: Record<string, any>[];
+  cbtPapers: Record<string, any>[];
+  mockTests: Record<string, any>[];
+  settings: Record<string, any> | null;
+  catalogVersion: number;
+  catalogUpdatedAt: string | null;
+  generatedAt: string;
+}
+
+export interface PublicQuestionsPayload {
+  questions: Record<string, any>[];
+  total: number;
+  catalogVersion: number;
+  generatedAt: string;
+}
+
+class QuotaExhaustedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'QuotaExhaustedError';
+  }
+}
+
+function isFirestoreQuotaResponse(status: number, bodyText: string): boolean {
+  if (status === 429) return true;
+  const lower = bodyText.toLowerCase();
+  return (
+    lower.includes('resource_exhausted') ||
+    lower.includes('quota exceeded') ||
+    lower.includes('quota limit exceeded') ||
+    lower.includes('free daily read units')
+  );
+}
+
+function getQueryParam(req: VercelLikeRequest, key: string): string {
+  if (req.query && req.query[key] !== undefined) {
+    const val = req.query[key];
+    return Array.isArray(val) ? String(val[0] || '') : String(val || '');
+  }
+  if (req.url) {
+    try {
+      const parsed = new URL(req.url, 'https://omrwallah.in');
+      return parsed.searchParams.get(key) || '';
+    } catch {
+      return '';
+    }
+  }
+  return '';
+}
+
+function parseBoundedInt(raw: string, fallback: number, min: number, max: number): number {
+  const n = Number.parseInt(raw, 10);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function isValidSlugOrId(raw: string): boolean {
+  return /^[a-zA-Z0-9_-]{1,160}$/.test(raw);
+}
+
+async function runPublicStructuredQuery(params: {
+  config: ServerProjectConfig;
+  fetchFn: FetchLike;
+  collectionId: string;
+  whereField?: string;
+  whereValue?: string | boolean;
+  extraFilters?: Array<{ field: string; value: string | boolean }>;
+  selectFields?: string[];
+  limitCount: number;
+}): Promise<Record<string, any>[]> {
+  const filters: Array<Record<string, unknown>> = [];
+  if (params.whereField !== undefined && params.whereValue !== undefined) {
+    filters.push({
+      fieldFilter: {
+        field: { fieldPath: params.whereField },
+        op: 'EQUAL',
+        value:
+          typeof params.whereValue === 'boolean'
+            ? { booleanValue: params.whereValue }
+            : { stringValue: params.whereValue },
+      },
+    });
+  }
+  if (params.extraFilters) {
+    for (const f of params.extraFilters) {
+      filters.push({
+        fieldFilter: {
+          field: { fieldPath: f.field },
+          op: 'EQUAL',
+          value: typeof f.value === 'boolean' ? { booleanValue: f.value } : { stringValue: f.value },
+        },
+      });
+    }
+  }
+
+  const structuredQuery: Record<string, unknown> = {
+    from: [{ collectionId: params.collectionId }],
+    limit: params.limitCount,
+  };
+
+  if (filters.length === 1) {
+    structuredQuery.where = filters[0];
+  } else if (filters.length > 1) {
+    structuredQuery.where = {
+      compositeFilter: {
+        op: 'AND',
+        filters,
+      },
+    };
+  }
+
+  if (params.selectFields && params.selectFields.length > 0) {
+    structuredQuery.select = {
+      fields: params.selectFields.map((fieldPath) => ({ fieldPath })),
+    };
+  }
+
+  // Strictly unauthenticated REST call so Firestore security rules enforce public-only visibility.
+  const url = `${firestoreBaseUrl(params.config)}/documents:runQuery`;
+  const res = await params.fetchFn(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredQuery }),
+  });
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    if (isFirestoreQuotaResponse(res.status, text)) {
+      throw new QuotaExhaustedError(`Firestore quota reached while querying ${params.collectionId}`);
+    }
+    throw new Error(`Firestore query failed for ${params.collectionId} (${res.status}): ${text.slice(0, 180)}`);
+  }
+
+  const rows = (await res.json()) as Array<{ document?: Record<string, any> }>;
+  if (!Array.isArray(rows)) return [];
+  const docs: Record<string, any>[] = [];
+  for (const row of rows) {
+    if (row?.document) {
+      const parsed = fromFirestoreDoc(row.document);
+      if (!parsed.id && typeof row.document.name === 'string') {
+        parsed.id = row.document.name.split('/').pop() || '';
+      }
+      docs.push(parsed);
+    }
+  }
+  return docs;
+}
+
+async function getPublicDocument(
+  config: ServerProjectConfig,
+  fetchFn: FetchLike,
+  relPath: string
+): Promise<Record<string, any> | null> {
+  const url = `${firestoreBaseUrl(config)}/documents/${relPath.replace(/^\/+/, '')}`;
+  const res = await fetchFn(url, {
+    method: 'GET',
+    headers: { 'Content-Type': 'application/json' },
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    if (isFirestoreQuotaResponse(res.status, text)) {
+      throw new QuotaExhaustedError(`Firestore quota reached while reading ${relPath}`);
+    }
+    throw new Error(`Firestore get failed for ${relPath} (${res.status}): ${text.slice(0, 180)}`);
+  }
+  const docJson = await res.json();
+  return fromFirestoreDoc(docJson);
+}
+
+/**
+ * Strips heavy question/version/key payloads after resolving published metadata
+ * so list endpoints stay tiny (massive Enterprise 4 KiB read-unit + bandwidth savings).
+ */
+function toSlimPaperSummary(doc: Record<string, any>, isCbt: boolean): Record<string, any> | null {
+  if (doc.status !== 'published') return null;
+  // Never surface organization-private papers publicly
+  if (doc.organizationId) return null;
+
+  const versions = Array.isArray(doc.versions) ? doc.versions : [];
+  const activeSnap =
+    doc.publishedVersionNumber && versions.length > 0
+      ? versions.find((v: any) => v?.versionNumber === doc.publishedVersionNumber) ||
+        versions[versions.length - 1]
+      : null;
+
+  if (!activeSnap && !doc.publishedVersionNumber) {
+    return null;
+  }
+
+  const source = activeSnap ? { ...doc, ...activeSnap } : doc;
+  const totalQuestions =
+    typeof source.totalQuestions === 'number'
+      ? source.totalQuestions
+      : Array.isArray(source.questions)
+        ? source.questions.length
+        : 0;
+
+  return {
+    id: doc.id,
+    slug: doc.slug,
+    examId: doc.examId,
+    examSlug: doc.examSlug,
+    examName: doc.examName,
+    categoryId: doc.categoryId,
+    paperType: doc.paperType,
+    examMode: isCbt ? 'cbt' : 'omr',
+    title: source.title,
+    hindiTitle: source.hindiTitle,
+    englishTitle: source.englishTitle,
+    paperCode: source.paperCode,
+    year: source.year,
+    examDate: source.examDate,
+    shift: source.shift,
+    language: source.language,
+    totalQuestions,
+    totalMarks: source.totalMarks,
+    durationMinutes: source.durationMinutes,
+    marksPerCorrect: source.marksPerCorrect,
+    negativeMarks: source.negativeMarks,
+    optionsCount: source.optionsCount === 5 ? 5 : 4,
+    optionLabels: Array.isArray(source.optionLabels)
+      ? source.optionLabels
+      : source.optionsCount === 5
+        ? ['A', 'B', 'C', 'D', 'E']
+        : ['A', 'B', 'C', 'D'],
+    droppedPolicy: source.droppedPolicy,
+    sections: Array.isArray(source.sections) ? source.sections : [],
+    tags: Array.isArray(doc.tags) ? doc.tags : [],
+    pdfSourceType: source.pdfSourceType,
+    pdfUrl: source.pdfUrl,
+    externalPdfUrl: source.externalPdfUrl,
+    officialSourceUrl: source.officialSourceUrl,
+    sourceAttribution: source.sourceAttribution,
+    allowPdfDownload: source.allowPdfDownload,
+    pdfFileName: source.pdfFileName,
+    pdfPageCount: source.pdfPageCount,
+    pdfSizeBytes: source.pdfSizeBytes,
+    isDemonstration: Boolean(doc.isDemonstration),
+    competitiveLocked: Boolean(doc.competitiveLocked),
+    scoringMode: doc.scoringMode,
+    status: 'published',
+    publishedVersionNumber: doc.publishedVersionNumber,
+    currentVersion: doc.currentVersion,
+    canonicalPath: doc.canonicalPath,
+    seoTitle: doc.seoTitle,
+    metaDescription: doc.metaDescription,
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
+    __catalogSummary: true,
+  };
+}
+
+function toSlimMockSummary(doc: Record<string, any>): Record<string, any> | null {
+  if (doc.status !== 'published') return null;
+  const versions = Array.isArray(doc.versions) ? doc.versions : [];
+  const activeSnap =
+    doc.publishedVersionNumber && versions.length > 0
+      ? versions.find((v: any) => v?.versionNumber === doc.publishedVersionNumber) ||
+        versions[versions.length - 1]
+      : null;
+
+  if (!activeSnap && !doc.publishedVersionNumber) {
+    return null;
+  }
+
+  const source = activeSnap ? { ...doc, ...activeSnap } : doc;
+  const questionCount =
+    typeof source.questionCount === 'number'
+      ? source.questionCount
+      : Array.isArray(source.questions)
+        ? source.questions.length
+        : 0;
+
+  return {
+    id: doc.id,
+    slug: doc.slug,
+    examId: doc.examId,
+    examSlug: doc.examSlug,
+    examName: doc.examName,
+    categoryId: doc.categoryId,
+    mockType: source.mockType || doc.mockType,
+    title: source.title,
+    hindiTitle: source.hindiTitle,
+    englishTitle: source.englishTitle,
+    subjects: Array.isArray(source.subjects) ? source.subjects : [],
+    chapters: Array.isArray(source.chapters) ? source.chapters : [],
+    topics: Array.isArray(source.topics) ? source.topics : [],
+    language: source.language,
+    questionCount,
+    totalMarks: source.totalMarks,
+    durationMinutes: source.durationMinutes,
+    marksPerCorrect: source.marksPerCorrect,
+    negativeMarks: source.negativeMarks,
+    droppedPolicy: source.droppedPolicy,
+    sections: Array.isArray(source.sections) ? source.sections : [],
+    visibilityMode: source.visibilityMode,
+    publishWindowStart: source.publishWindowStart,
+    publishWindowEnd: source.publishWindowEnd,
+    officialSourceUrl: source.officialSourceUrl,
+    sourceAttribution: source.sourceAttribution,
+    tags: Array.isArray(doc.tags) ? doc.tags : [],
+    isDemonstration: Boolean(doc.isDemonstration),
+    competitiveLocked: Boolean(doc.competitiveLocked),
+    scoringMode: doc.scoringMode,
+    status: 'published',
+    publishedVersionNumber: doc.publishedVersionNumber,
+    currentVersion: doc.currentVersion,
+    seoTitle: doc.seoTitle,
+    metaDescription: doc.metaDescription,
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
+    __catalogSummary: true,
+  };
+}
+
+function setPaperCache(key: string, entry: CacheEntry<Record<string, any> | null>): void {
+  if (paperCache.size >= MAX_PAPER_CACHE_ENTRIES && !paperCache.has(key)) {
+    const oldestKey = paperCache.keys().next().value;
+    if (oldestKey) paperCache.delete(oldestKey);
+  }
+  paperCache.set(key, entry);
+}
+
+async function verifySuperAdminBearer(
+  req: VercelLikeRequest,
+  config: ServerProjectConfig,
+  fetchFn: FetchLike
+): Promise<{ ok: boolean; status?: number; error?: string }> {
+  const token = extractBearerToken(req.headers?.authorization ?? req.headers?.Authorization);
+  if (!token) {
+    return { ok: false, status: 401, error: 'Authorization Bearer token required.' };
+  }
+  let verified;
+  try {
+    verified = await verifyFirebaseIdToken(token, config.projectId, {
+      fetchFn,
+    });
+  } catch {
+    return { ok: false, status: 401, error: 'Invalid or expired Firebase ID token.' };
+  }
+  if (!verified?.uid) {
+    return { ok: false, status: 401, error: 'Invalid or expired Firebase ID token.' };
+  }
+
+  // Verify admins/{uid} directly using the caller's ID token (enforced by firestore.rules)
+  const adminUrl = `${firestoreBaseUrl(config)}/documents/admins/${encodeURIComponent(verified.uid)}`;
+  const adminRes = await fetchFn(adminUrl, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!adminRes.ok) {
+    return { ok: false, status: 403, error: 'Super Admin access required.' };
+  }
+  const adminData = fromFirestoreDoc(await adminRes.json().catch(() => ({})));
+  if (adminData?.role !== 'super_admin' || adminData?.active !== true) {
+    return { ok: false, status: 403, error: 'Active Super Admin role required.' };
+  }
+  return { ok: true };
+}
+
+function setSecurityHeaders(res: VercelLikeResponse, cacheControl: string): void {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', cacheControl);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+}
+
+export function createPublicCatalogHandler(options: PublicCatalogServerOptions = {}) {
+  const fetchFn = options.fetchFn || fetch;
+  const nowFn = options.nowFn || (() => Date.now());
+  const catalogTtlMs = options.catalogTtlMs ?? SIX_HOURS_MS;
+  const paperTtlMs = options.paperTtlMs ?? TWELVE_HOURS_MS;
+  const questionsTtlMs = options.questionsTtlMs ?? SIX_HOURS_MS;
+  const versionTtlMs = options.versionTtlMs ?? ONE_MINUTE_MS;
+  const swrWindowMs = options.swrWindowMs ?? TWENTY_FOUR_HOURS_MS;
+
+  const getConfig = () => options.config || getServerProjectConfig();
+
+  const fetchVersionFresh = async (): Promise<{
+    catalogVersion: number;
+    catalogUpdatedAt: string | null;
+  }> => {
+    const config = getConfig();
+    const doc = await getPublicDocument(config, fetchFn, 'settings/platform');
+    const remoteVer =
+      typeof doc?.catalogVersion === 'number' && Number.isFinite(doc.catalogVersion)
+        ? doc.catalogVersion
+        : 0;
+    const version = Math.max(remoteVer, forcedVersionFloor);
+    const updatedAt =
+      typeof doc?.catalogUpdatedAt === 'string' && doc.catalogUpdatedAt
+        ? doc.catalogUpdatedAt
+        : null;
+    const now = nowFn();
+    versionCache = {
+      value: { catalogVersion: version, catalogUpdatedAt: updatedAt },
+      version,
+      cachedAt: now,
+      expiresAt: now + versionTtlMs,
+      staleUntil: now + swrWindowMs,
+    };
+    return versionCache.value;
+  };
+
+  const resolveVersion = async (): Promise<{
+    value: { catalogVersion: number; catalogUpdatedAt: string | null };
+    cached: boolean;
+    stale: boolean;
+    quotaFallback: boolean;
+  }> => {
+    const now = nowFn();
+    if (versionCache && now < versionCache.expiresAt) {
+      return { value: versionCache.value, cached: true, stale: false, quotaFallback: false };
+    }
+    if (versionCache && now < versionCache.staleUntil) {
+      if (now < lastKnownQuotaCooldownUntil) {
+        return { value: versionCache.value, cached: true, stale: true, quotaFallback: true };
+      }
+      if (!inFlightVersion) {
+        inFlightVersion = fetchVersionFresh()
+          .catch((err) => {
+            if (err instanceof QuotaExhaustedError) {
+              lastKnownQuotaCooldownUntil = nowFn() + 10 * 60 * 1000;
+            }
+            return versionCache!.value;
+          })
+          .finally(() => {
+            inFlightVersion = null;
+          });
+      }
+      return { value: versionCache.value, cached: true, stale: true, quotaFallback: false };
+    }
+    if (inFlightVersion) {
+      const value = await inFlightVersion;
+      return { value, cached: false, stale: false, quotaFallback: false };
+    }
+    inFlightVersion = fetchVersionFresh().finally(() => {
+      inFlightVersion = null;
+    });
+    try {
+      const value = await inFlightVersion;
+      return { value, cached: false, stale: false, quotaFallback: false };
+    } catch (err) {
+      if (err instanceof QuotaExhaustedError) {
+        lastKnownQuotaCooldownUntil = nowFn() + 10 * 60 * 1000;
+      }
+      if (versionCache) {
+        return {
+          value: versionCache.value,
+          cached: true,
+          stale: true,
+          quotaFallback: err instanceof QuotaExhaustedError,
+        };
+      }
+      throw err;
+    }
+  };
+
+  const fetchCatalogFresh = async (targetVersion: number): Promise<PublicCatalogPayload> => {
+    const config = getConfig();
+    const [categories, exams, papersRaw, mocksRaw, settingsDoc] = await Promise.all([
+      runPublicStructuredQuery({
+        config,
+        fetchFn,
+        collectionId: 'categories',
+        whereField: 'status',
+        whereValue: 'published',
+        selectFields: ['id', 'name', 'slug', 'description', 'icon', 'color', 'order', 'status', 'updatedAt'],
+        limitCount: 50,
+      }),
+      runPublicStructuredQuery({
+        config,
+        fetchFn,
+        collectionId: 'exams',
+        whereField: 'status',
+        whereValue: 'published',
+        selectFields: [
+          'id',
+          'name',
+          'englishName',
+          'hindiName',
+          'slug',
+          'categoryId',
+          'description',
+          'status',
+          'order',
+          'icon',
+          'badge',
+          'tags',
+          'defaultDurationMinutes',
+          'totalQuestions',
+          'updatedAt',
+        ],
+        limitCount: 100,
+      }),
+      runPublicStructuredQuery({
+        config,
+        fetchFn,
+        collectionId: 'papers',
+        whereField: 'status',
+        whereValue: 'published',
+        selectFields: [
+          'id',
+          'slug',
+          'examId',
+          'examSlug',
+          'examName',
+          'categoryId',
+          'paperType',
+          'examMode',
+          'title',
+          'hindiTitle',
+          'englishTitle',
+          'paperCode',
+          'year',
+          'examDate',
+          'shift',
+          'language',
+          'totalQuestions',
+          'totalMarks',
+          'durationMinutes',
+          'marksPerCorrect',
+          'negativeMarks',
+          'optionsCount',
+          'optionLabels',
+          'droppedPolicy',
+          'sections',
+          'tags',
+          'pdfSourceType',
+          'pdfUrl',
+          'externalPdfUrl',
+          'officialSourceUrl',
+          'sourceAttribution',
+          'allowPdfDownload',
+          'pdfFileName',
+          'pdfPageCount',
+          'pdfSizeBytes',
+          'isDemonstration',
+          'competitiveLocked',
+          'scoringMode',
+          'organizationId',
+          'status',
+          'publishedVersionNumber',
+          'currentVersion',
+          'canonicalPath',
+          'seoTitle',
+          'metaDescription',
+          'createdAt',
+          'updatedAt',
+        ],
+        limitCount: 200,
+      }),
+      runPublicStructuredQuery({
+        config,
+        fetchFn,
+        collectionId: 'mockTests',
+        whereField: 'status',
+        whereValue: 'published',
+        selectFields: [
+          'id',
+          'slug',
+          'examId',
+          'examSlug',
+          'examName',
+          'categoryId',
+          'mockType',
+          'title',
+          'hindiTitle',
+          'englishTitle',
+          'subjects',
+          'chapters',
+          'topics',
+          'language',
+          'questionCount',
+          'totalMarks',
+          'durationMinutes',
+          'marksPerCorrect',
+          'negativeMarks',
+          'droppedPolicy',
+          'sections',
+          'visibilityMode',
+          'publishWindowStart',
+          'publishWindowEnd',
+          'officialSourceUrl',
+          'sourceAttribution',
+          'tags',
+          'isDemonstration',
+          'competitiveLocked',
+          'scoringMode',
+          'status',
+          'publishedVersionNumber',
+          'currentVersion',
+          'seoTitle',
+          'metaDescription',
+          'createdAt',
+          'updatedAt',
+        ],
+        limitCount: 100,
+      }),
+      getPublicDocument(config, fetchFn, 'settings/platform'),
+    ]);
+
+    const pyqPapers: Record<string, any>[] = [];
+    const cbtPapers: Record<string, any>[] = [];
+    for (const p of papersRaw) {
+      const isCbt = p.examMode === 'cbt';
+      const slim = toSlimPaperSummary(p, isCbt);
+      if (!slim) continue;
+      if (isCbt) cbtPapers.push(slim);
+      else pyqPapers.push(slim);
+    }
+
+    const mockTests: Record<string, any>[] = [];
+    for (const m of mocksRaw) {
+      const slim = toSlimMockSummary(m);
+      if (slim) mockTests.push(slim);
+    }
+
+    const remoteVer =
+      typeof settingsDoc?.catalogVersion === 'number' && Number.isFinite(settingsDoc.catalogVersion)
+        ? settingsDoc.catalogVersion
+        : 0;
+    const effectiveVersion = Math.max(targetVersion, remoteVer, forcedVersionFloor);
+    const updatedAt =
+      typeof settingsDoc?.catalogUpdatedAt === 'string' ? settingsDoc.catalogUpdatedAt : null;
+
+    const payload: PublicCatalogPayload = {
+      categories,
+      exams,
+      pyqPapers,
+      cbtPapers,
+      mockTests,
+      settings: settingsDoc,
+      catalogVersion: effectiveVersion,
+      catalogUpdatedAt: updatedAt,
+      generatedAt: new Date(nowFn()).toISOString(),
+    };
+
+    const now = nowFn();
+    catalogCache = {
+      value: payload,
+      version: effectiveVersion,
+      cachedAt: now,
+      expiresAt: now + catalogTtlMs,
+      staleUntil: now + swrWindowMs,
+    };
+    versionCache = {
+      value: { catalogVersion: effectiveVersion, catalogUpdatedAt: updatedAt },
+      version: effectiveVersion,
+      cachedAt: now,
+      expiresAt: now + versionTtlMs,
+      staleUntil: now + swrWindowMs,
+    };
+    return payload;
+  };
+
+  const fetchPaperFresh = async (
+    kind: 'pyq' | 'cbt' | 'mock',
+    examSlug: string,
+    slug: string,
+    version: number
+  ): Promise<Record<string, any> | null> => {
+    const config = getConfig();
+    const collectionId = kind === 'mock' ? 'mockTests' : 'papers';
+    const docs = await runPublicStructuredQuery({
+      config,
+      fetchFn,
+      collectionId,
+      whereField: 'status',
+      whereValue: 'published',
+      extraFilters: [
+        { field: 'examSlug', value: examSlug },
+        { field: 'slug', value: slug },
+      ],
+      limitCount: 1,
+    });
+    const doc = docs[0] || null;
+    if (doc && kind !== 'mock' && doc.organizationId) {
+      return null;
+    }
+    const cacheKey = `${kind}:${examSlug}:${slug}`;
+    const now = nowFn();
+    setPaperCache(cacheKey, {
+      value: doc,
+      version,
+      cachedAt: now,
+      expiresAt: now + paperTtlMs,
+      staleUntil: now + swrWindowMs,
+    });
+    return doc;
+  };
+
+  const fetchQuestionsFresh = async (version: number): Promise<PublicQuestionsPayload> => {
+    const config = getConfig();
+    const docs = await runPublicStructuredQuery({
+      config,
+      fetchFn,
+      collectionId: 'questions',
+      whereField: 'status',
+      whereValue: 'published',
+      extraFilters: [{ field: 'competitiveLocked', value: false }],
+      limitCount: 250,
+    });
+    const payload: PublicQuestionsPayload = {
+      questions: docs,
+      total: docs.length,
+      catalogVersion: version,
+      generatedAt: new Date(nowFn()).toISOString(),
+    };
+    const now = nowFn();
+    questionsCache = {
+      value: payload,
+      version,
+      cachedAt: now,
+      expiresAt: now + questionsTtlMs,
+      staleUntil: now + swrWindowMs,
+    };
+    return payload;
+  };
+
+  return async function handler(req: VercelLikeRequest, res: VercelLikeResponse) {
+    const method = String(req.method || 'GET').toUpperCase();
+
+    // Admin-authenticated immediate cache invalidation endpoint
+    if (method === 'POST') {
+      const ip = getClientIp(req.headers || {});
+      const rl = checkRateLimit(`catalog-invalidate:${ip}`, 30, 60_000, nowFn());
+      if (!rl.allowed) {
+        setSecurityHeaders(res, 'no-store');
+        return res.status(429).json({ ok: false, error: 'Too many invalidation requests.' });
+      }
+      try {
+        const config = getConfig();
+        const authCheck = await verifySuperAdminBearer(req, config, fetchFn);
+        if (!authCheck.ok) {
+          setSecurityHeaders(res, 'no-store');
+          return res.status(authCheck.status || 403).json({ ok: false, error: authCheck.error });
+        }
+        const nextVersion = nowFn();
+        forcedVersionFloor = Math.max(forcedVersionFloor + 1, nextVersion);
+        versionCache = null;
+        catalogCache = null;
+        questionsCache = null;
+        paperCache.clear();
+        lastKnownQuotaCooldownUntil = 0;
+
+        setSecurityHeaders(res, 'no-store');
+        return res.status(200).json({
+          ok: true,
+          invalidated: true,
+          catalogVersion: forcedVersionFloor,
+        });
+      } catch (err) {
+        setSecurityHeaders(res, 'no-store');
+        return res.status(500).json({
+          ok: false,
+          error: err instanceof Error ? err.message : 'Cache invalidation failed.',
+        });
+      }
+    }
+
+    if (method !== 'GET') {
+      setSecurityHeaders(res, 'no-store');
+      return res.status(405).json({ ok: false, error: 'Method not allowed.' });
+    }
+
+    const resource = getQueryParam(req, 'resource') || 'catalog';
+    const requestedVersion = Number(getQueryParam(req, 'v') || 0);
+    const hasExplicitVersion = Number.isFinite(requestedVersion) && requestedVersion > 0;
+    const now = nowFn();
+
+    try {
+      // 1. Lightweight catalog version endpoint (1 tiny doc read cached 60s on server + CDN)
+      if (resource === 'version') {
+        const result = await resolveVersion();
+        setSecurityHeaders(
+          res,
+          result.quotaFallback
+            ? 'public, max-age=15, s-maxage=30, stale-while-revalidate=300'
+            : 'public, max-age=30, s-maxage=60, stale-while-revalidate=300'
+        );
+        return res.status(200).json({
+          ok: true,
+          ...result.value,
+          cached: result.cached,
+          stale: result.stale,
+          quotaFallback: result.quotaFallback,
+        });
+      }
+
+      // 2. Public slim catalog endpoint (categories, exams, slim paper/mock summaries, settings)
+      if (resource === 'catalog') {
+        const limitParam = parseBoundedInt(getQueryParam(req, 'limit'), 200, 1, 200);
+        const offsetParam = parseBoundedInt(getQueryParam(req, 'offset'), 0, 0, 1000);
+        const sliceCatalog = (payload: PublicCatalogPayload) => ({
+          ...payload,
+          pyqPapers: payload.pyqPapers.slice(offsetParam, offsetParam + limitParam),
+          cbtPapers: payload.cbtPapers.slice(offsetParam, offsetParam + limitParam),
+          mockTests: payload.mockTests.slice(offsetParam, offsetParam + limitParam),
+          pagination: {
+            limit: limitParam,
+            offset: offsetParam,
+            totalPyq: payload.pyqPapers.length,
+            totalCbt: payload.cbtPapers.length,
+            totalMocks: payload.mockTests.length,
+          },
+        });
+
+        const versionMatches = !hasExplicitVersion || (catalogCache && catalogCache.version >= requestedVersion);
+        if (catalogCache && versionMatches && now < catalogCache.expiresAt) {
+          setSecurityHeaders(res, 'public, max-age=300, s-maxage=21600, stale-while-revalidate=86400');
+          return res.status(200).json({
+            ok: true,
+            ...sliceCatalog(catalogCache.value),
+            cached: true,
+            stale: false,
+            quotaFallback: false,
+          });
+        }
+
+        // SWR: return stale cache immediately and refresh in background (unless version explicitly bumped)
+        if (catalogCache && versionMatches && now < catalogCache.staleUntil) {
+          if (now >= lastKnownQuotaCooldownUntil && !inFlightCatalog) {
+            inFlightCatalog = fetchCatalogFresh(catalogCache.version)
+              .catch((err) => {
+                if (err instanceof QuotaExhaustedError) {
+                  lastKnownQuotaCooldownUntil = nowFn() + 10 * 60 * 1000;
+                }
+                return catalogCache!.value;
+              })
+              .finally(() => {
+                inFlightCatalog = null;
+              });
+          }
+          setSecurityHeaders(res, 'public, max-age=60, s-maxage=300, stale-while-revalidate=86400');
+          return res.status(200).json({
+            ok: true,
+            ...sliceCatalog(catalogCache.value),
+            cached: true,
+            stale: true,
+            quotaFallback: now < lastKnownQuotaCooldownUntil,
+          });
+        }
+
+        if (now < lastKnownQuotaCooldownUntil && catalogCache) {
+          setSecurityHeaders(res, 'public, max-age=60, s-maxage=120, stale-while-revalidate=86400');
+          return res.status(200).json({
+            ok: true,
+            ...sliceCatalog(catalogCache.value),
+            cached: true,
+            stale: true,
+            quotaFallback: true,
+          });
+        }
+
+        if (!inFlightCatalog) {
+          inFlightCatalog = fetchCatalogFresh(hasExplicitVersion ? requestedVersion : 0).finally(
+            () => {
+              inFlightCatalog = null;
+            }
+          );
+        }
+        try {
+          const fresh = await inFlightCatalog;
+          setSecurityHeaders(res, 'public, max-age=300, s-maxage=21600, stale-while-revalidate=86400');
+          return res.status(200).json({
+            ok: true,
+            ...sliceCatalog(fresh),
+            cached: false,
+            stale: false,
+            quotaFallback: false,
+          });
+        } catch (err) {
+          if (err instanceof QuotaExhaustedError) {
+            lastKnownQuotaCooldownUntil = nowFn() + 10 * 60 * 1000;
+          }
+          if (catalogCache) {
+            setSecurityHeaders(res, 'public, max-age=60, s-maxage=120, stale-while-revalidate=86400');
+            return res.status(200).json({
+              ok: true,
+              ...sliceCatalog(catalogCache.value),
+              cached: true,
+              stale: true,
+              quotaFallback: err instanceof QuotaExhaustedError,
+            });
+          }
+          setSecurityHeaders(res, 'no-store');
+          return res.status(err instanceof QuotaExhaustedError ? 503 : 500).json({
+            ok: false,
+            quotaExceeded: err instanceof QuotaExhaustedError,
+            error:
+              err instanceof QuotaExhaustedError
+                ? 'Public catalog is temporarily unavailable due to daily database quota limit.'
+                : 'Failed to load public catalog.',
+          });
+        }
+      }
+
+      // 3. Single full paper detail endpoint (cached individually in memory & CDN)
+      if (resource === 'paper') {
+        const rawKind = getQueryParam(req, 'kind');
+        const kind: 'pyq' | 'cbt' | 'mock' =
+          rawKind === 'cbt' ? 'cbt' : rawKind === 'mock' ? 'mock' : 'pyq';
+        const examSlug = getQueryParam(req, 'examSlug').trim();
+        const slug = getQueryParam(req, 'slug').trim();
+
+        if (!isValidSlugOrId(examSlug) || !isValidSlugOrId(slug)) {
+          setSecurityHeaders(res, 'no-store');
+          return res.status(400).json({ ok: false, error: 'Invalid examSlug or paper slug.' });
+        }
+
+        const cacheKey = `${kind}:${examSlug}:${slug}`;
+        const existing = paperCache.get(cacheKey) || null;
+        const versionMatches = !hasExplicitVersion || (existing && existing.version >= requestedVersion);
+
+        if (existing && versionMatches && now < existing.expiresAt) {
+          setSecurityHeaders(res, 'public, max-age=300, s-maxage=43200, stale-while-revalidate=86400');
+          return res.status(existing.value ? 200 : 404).json({
+            ok: Boolean(existing.value),
+            kind,
+            paper: existing.value,
+            catalogVersion: existing.version,
+            cached: true,
+            stale: false,
+            quotaFallback: false,
+          });
+        }
+
+        if (existing && versionMatches && now < existing.staleUntil) {
+          if (now >= lastKnownQuotaCooldownUntil && !inFlightPapers.has(cacheKey)) {
+            const p = fetchPaperFresh(kind, examSlug, slug, existing.version)
+              .catch((err) => {
+                if (err instanceof QuotaExhaustedError) {
+                  lastKnownQuotaCooldownUntil = nowFn() + 10 * 60 * 1000;
+                }
+                return existing.value;
+              })
+              .finally(() => {
+                inFlightPapers.delete(cacheKey);
+              });
+            inFlightPapers.set(cacheKey, p);
+          }
+          setSecurityHeaders(res, 'public, max-age=60, s-maxage=300, stale-while-revalidate=86400');
+          return res.status(existing.value ? 200 : 404).json({
+            ok: Boolean(existing.value),
+            kind,
+            paper: existing.value,
+            catalogVersion: existing.version,
+            cached: true,
+            stale: true,
+            quotaFallback: now < lastKnownQuotaCooldownUntil,
+          });
+        }
+
+        if (now < lastKnownQuotaCooldownUntil && existing) {
+          setSecurityHeaders(res, 'public, max-age=60, s-maxage=120, stale-while-revalidate=86400');
+          return res.status(existing.value ? 200 : 404).json({
+            ok: Boolean(existing.value),
+            kind,
+            paper: existing.value,
+            catalogVersion: existing.version,
+            cached: true,
+            stale: true,
+            quotaFallback: true,
+          });
+        }
+
+        let pending = inFlightPapers.get(cacheKey);
+        if (!pending) {
+          pending = fetchPaperFresh(kind, examSlug, slug, hasExplicitVersion ? requestedVersion : 0).finally(
+            () => {
+              inFlightPapers.delete(cacheKey);
+            }
+          );
+          inFlightPapers.set(cacheKey, pending);
+        }
+
+        try {
+          const paper = await pending;
+          setSecurityHeaders(
+            res,
+            paper
+              ? 'public, max-age=300, s-maxage=43200, stale-while-revalidate=86400'
+              : 'public, max-age=60, s-maxage=120'
+          );
+          return res.status(paper ? 200 : 404).json({
+            ok: Boolean(paper),
+            kind,
+            paper,
+            catalogVersion: hasExplicitVersion ? requestedVersion : 0,
+            cached: false,
+            stale: false,
+            quotaFallback: false,
+          });
+        } catch (err) {
+          if (err instanceof QuotaExhaustedError) {
+            lastKnownQuotaCooldownUntil = nowFn() + 10 * 60 * 1000;
+          }
+          if (existing) {
+            setSecurityHeaders(res, 'public, max-age=60, s-maxage=120, stale-while-revalidate=86400');
+            return res.status(existing.value ? 200 : 404).json({
+              ok: Boolean(existing.value),
+              kind,
+              paper: existing.value,
+              catalogVersion: existing.version,
+              cached: true,
+              stale: true,
+              quotaFallback: err instanceof QuotaExhaustedError,
+            });
+          }
+          setSecurityHeaders(res, 'no-store');
+          return res.status(err instanceof QuotaExhaustedError ? 503 : 500).json({
+            ok: false,
+            quotaExceeded: err instanceof QuotaExhaustedError,
+            error:
+              err instanceof QuotaExhaustedError
+                ? 'Paper temporarily unavailable due to database quota limit.'
+                : 'Failed to load paper.',
+          });
+        }
+      }
+
+      // 4. Lazy public Question Bank endpoint (for Custom Mock Builder & Daily Practice)
+      if (resource === 'questions') {
+        const limitParam = parseBoundedInt(getQueryParam(req, 'limit'), 250, 1, 250);
+        const offsetParam = parseBoundedInt(getQueryParam(req, 'offset'), 0, 0, 2000);
+        const sliceQuestions = (payload: PublicQuestionsPayload) => ({
+          questions: payload.questions.slice(offsetParam, offsetParam + limitParam),
+          total: payload.total,
+          limit: limitParam,
+          offset: offsetParam,
+          catalogVersion: payload.catalogVersion,
+          generatedAt: payload.generatedAt,
+        });
+
+        const versionMatches =
+          !hasExplicitVersion || (questionsCache && questionsCache.version >= requestedVersion);
+        if (questionsCache && versionMatches && now < questionsCache.expiresAt) {
+          setSecurityHeaders(res, 'public, max-age=300, s-maxage=21600, stale-while-revalidate=86400');
+          return res.status(200).json({
+            ok: true,
+            ...sliceQuestions(questionsCache.value),
+            cached: true,
+            stale: false,
+            quotaFallback: false,
+          });
+        }
+
+        if (questionsCache && versionMatches && now < questionsCache.staleUntil) {
+          if (now >= lastKnownQuotaCooldownUntil && !inFlightQuestions) {
+            inFlightQuestions = fetchQuestionsFresh(questionsCache.version)
+              .catch((err) => {
+                if (err instanceof QuotaExhaustedError) {
+                  lastKnownQuotaCooldownUntil = nowFn() + 10 * 60 * 1000;
+                }
+                return questionsCache!.value;
+              })
+              .finally(() => {
+                inFlightQuestions = null;
+              });
+          }
+          setSecurityHeaders(res, 'public, max-age=60, s-maxage=300, stale-while-revalidate=86400');
+          return res.status(200).json({
+            ok: true,
+            ...sliceQuestions(questionsCache.value),
+            cached: true,
+            stale: true,
+            quotaFallback: now < lastKnownQuotaCooldownUntil,
+          });
+        }
+
+        if (!inFlightQuestions) {
+          inFlightQuestions = fetchQuestionsFresh(hasExplicitVersion ? requestedVersion : 0).finally(
+            () => {
+              inFlightQuestions = null;
+            }
+          );
+        }
+
+        try {
+          const fresh = await inFlightQuestions;
+          setSecurityHeaders(res, 'public, max-age=300, s-maxage=21600, stale-while-revalidate=86400');
+          return res.status(200).json({
+            ok: true,
+            ...sliceQuestions(fresh),
+            cached: false,
+            stale: false,
+            quotaFallback: false,
+          });
+        } catch (err) {
+          if (err instanceof QuotaExhaustedError) {
+            lastKnownQuotaCooldownUntil = nowFn() + 10 * 60 * 1000;
+          }
+          if (questionsCache) {
+            setSecurityHeaders(res, 'public, max-age=60, s-maxage=120, stale-while-revalidate=86400');
+            return res.status(200).json({
+              ok: true,
+              ...sliceQuestions(questionsCache.value),
+              cached: true,
+              stale: true,
+              quotaFallback: err instanceof QuotaExhaustedError,
+            });
+          }
+          setSecurityHeaders(res, 'no-store');
+          return res.status(err instanceof QuotaExhaustedError ? 503 : 500).json({
+            ok: false,
+            quotaExceeded: err instanceof QuotaExhaustedError,
+            error:
+              err instanceof QuotaExhaustedError
+                ? 'Question bank temporarily unavailable due to database quota limit.'
+                : 'Failed to load published questions.',
+          });
+        }
+      }
+
+      setSecurityHeaders(res, 'no-store');
+      return res.status(400).json({ ok: false, error: `Unknown resource: ${resource}` });
+    } catch (err) {
+      setSecurityHeaders(res, 'no-store');
+      return res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Internal server error.',
+      });
+    }
+  };
+}
+
+export default createPublicCatalogHandler();

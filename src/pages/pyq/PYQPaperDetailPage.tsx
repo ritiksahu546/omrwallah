@@ -16,7 +16,11 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { getPublishedPYQPaperBySlug } from '../../services/pyqDataService';
-import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
+import {
+  fetchPublishedPaperDetailFromCacheOrServer,
+  isPublicCatalogQuotaDegraded,
+  subscribeToCMSUpdates,
+} from '../../services/cmsFirestoreService';
 import { describeDroppedPolicy } from '../../utils/unifiedScoringEngine';
 import { trackOMREvent } from '../../utils/analytics';
 import { BookmarkButton } from '../../components/common/BookmarkButton';
@@ -33,6 +37,8 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
   onNavigate,
 }) => {
   const [cmsVersion, setCmsVersion] = useState<number>(0);
+  const [isHydratingPaper, setIsHydratingPaper] = useState<boolean>(false);
+  const [retryNonce, setRetryNonce] = useState<number>(0);
 
   useEffect(() => {
     return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
@@ -42,6 +48,25 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
     () => getPublishedPYQPaperBySlug(examSlug, paperSlug),
     [examSlug, paperSlug, cmsVersion]
   );
+
+  const isSummaryOnly = Boolean(
+    paper && (paper as unknown as { __catalogSummary?: boolean }).__catalogSummary === true
+  );
+
+  useEffect(() => {
+    if (!examSlug || !paperSlug) return;
+    if (paper && !isSummaryOnly) return;
+    let active = true;
+    setIsHydratingPaper(true);
+    fetchPublishedPaperDetailFromCacheOrServer('pyq', examSlug, paperSlug)
+      .catch(() => false)
+      .finally(() => {
+        if (active) setIsHydratingPaper(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [examSlug, paperSlug, isSummaryOnly, retryNonce, Boolean(paper)]);
 
   useEffect(() => {
     if (!paper) return;
@@ -56,22 +81,52 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
   }, [paper]);
 
   if (!paper) {
+    if (isHydratingPaper) {
+      return (
+        <div className="min-h-[65vh] bg-[#F8FAFC] flex items-center justify-center px-4 py-16">
+          <div className="max-w-md w-full ow-card p-8 text-center">
+            <div className="w-8 h-8 border-2 border-[#1E1B4B]/20 border-t-[#1E1B4B] rounded-full animate-spin mx-auto mb-3" />
+            <h1 className="text-lg font-extrabold text-slate-900">Loading Question Paper...</h1>
+            <p className="text-sm text-slate-600 mt-1.5">
+              Fetching paper details from cache. Please wait a moment.
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    const quotaDegraded = isPublicCatalogQuotaDegraded();
+
     return (
       <div className="min-h-[65vh] bg-[#F8FAFC] flex items-center justify-center px-4 py-16">
         <div className="max-w-lg w-full ow-card p-8 text-center">
           <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center mx-auto mb-3">
             <AlertTriangle className="w-6 h-6" />
           </div>
-          <h1 className="text-xl font-extrabold text-slate-900">Paper Unavailable</h1>
+          <h1 className="text-xl font-extrabold text-slate-900">
+            {quotaDegraded
+              ? 'Temporarily Busy — Daily Limit Reached'
+              : 'Paper Unavailable'}
+          </h1>
           <p className="text-sm text-slate-600 mt-2">
-            This question paper is either unpublished, archived, or does not exist in the public
-            PYQ Library.
+            {quotaDegraded
+              ? 'Hamara database abhi temporary cooldown par hai. Aapke cached papers aur offline/local practice bina rukawat kaam karte rahenge. Kripya thodi der baad dubara koshish karein.'
+              : 'This question paper is either unpublished, archived, or does not exist in the public PYQ Library.'}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
+            {quotaDegraded && (
+              <button
+                type="button"
+                onClick={() => setRetryNonce((n) => n + 1)}
+                className="px-4 py-2.5 ow-btn-primary text-sm"
+              >
+                Try Again
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onNavigate('pyq')}
-              className="px-4 py-2.5 ow-btn-primary text-sm"
+              className={`px-4 py-2.5 text-sm ${quotaDegraded ? 'ow-btn-secondary' : 'ow-btn-primary'}`}
             >
               <ArrowLeft className="w-4 h-4" />
               Back to PYQ Library
@@ -360,7 +415,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
           <section className="ow-card p-6">
             <h2 className="text-base font-extrabold text-slate-900 mb-3">Examination Instructions</h2>
             <ul className="space-y-2 text-sm text-slate-700 list-disc pl-5">
-              {paper.instructions.map((line, i) => (
+              {(paper.instructions || []).map((line, i) => (
                 <li key={i} className="leading-relaxed">
                   {line}
                 </li>

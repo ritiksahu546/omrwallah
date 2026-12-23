@@ -150,53 +150,75 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
       setDenyReason(undefined);
       refreshAllData();
 
-      // Pull fresh data from Firestore and run rescue sync for any missing local content
+      // Pull fresh data from Firestore (single admin read per login).
       fetchAllCMSFromFirestoreForAdmin()
         .then(() => refreshAllData())
         .catch((e) => console.warn('fetchAllCMSFromFirestoreForAdmin failed:', e));
 
-      setIsSyncingCloud(true);
-      runCMSRescueSync({
-        uid: result.adminRecord.uid,
-        email: result.adminRecord.email || '',
-      })
-        .then((syncRes) => {
-          refreshAllData();
-          if (syncRes.errors.length > 0) {
+      // Gate automatic rescue sync behind a browser sentinel so routine admin logins
+      // do not trigger extra full-collection Firestore scans. Manual "Sync Now" still runs it anytime.
+      const adminSeedSentinelKey = 'omrwallah_admin_initial_seed_done_v1';
+      let alreadySeeded = false;
+      try {
+        alreadySeeded = localStorage.getItem(adminSeedSentinelKey) === '1';
+      } catch {
+        alreadySeeded = false;
+      }
+
+      if (!alreadySeeded) {
+        setIsSyncingCloud(true);
+        runCMSRescueSync(
+          {
+            uid: result.adminRecord.uid,
+            email: result.adminRecord.email || '',
+          },
+          { skipTrailingRefresh: true }
+        )
+          .then((syncRes) => {
+            refreshAllData();
+            if (syncRes.errors.length === 0) {
+              try {
+                localStorage.setItem(adminSeedSentinelKey, '1');
+              } catch {
+                // ignore storage errors
+              }
+            }
+            if (syncRes.errors.length > 0) {
+              setSyncNotice({
+                type: 'error',
+                message: `Cloud sync encountered ${syncRes.errors.length} issue(s) while writing to production Firestore.`,
+                details: syncRes.errors,
+              });
+              showToast(
+                `Cloud sync notice: ${syncRes.errors.length} Firestore write error(s) detected.`,
+                'error'
+              );
+            } else if (syncRes.totalUploaded > 0) {
+              setSyncNotice({
+                type: 'success',
+                message: `Synchronized ${syncRes.totalUploaded} item(s) to production Firestore.`,
+                details: syncRes.details,
+              });
+              showToast(
+                `Cloud sync: ${syncRes.totalUploaded} records uploaded (${syncRes.seededCount} catalog seed, ${syncRes.rescuedPapers} papers, ${syncRes.rescuedQuestions} questions).`,
+                'success'
+              );
+            }
+          })
+          .catch((err) => {
+            console.error('Super Admin rescue sync failed:', err);
+            const errMsg = err instanceof Error ? err.message : String(err);
             setSyncNotice({
               type: 'error',
-              message: `Cloud sync encountered ${syncRes.errors.length} issue(s) while writing to production Firestore.`,
-              details: syncRes.errors,
+              message: `Automated cloud sync failed on login: ${errMsg}`,
+              details: [errMsg],
             });
-            showToast(
-              `Cloud sync notice: ${syncRes.errors.length} Firestore write error(s) detected.`,
-              'error'
-            );
-          } else if (syncRes.totalUploaded > 0) {
-            setSyncNotice({
-              type: 'success',
-              message: `Synchronized ${syncRes.totalUploaded} item(s) to production Firestore.`,
-              details: syncRes.details,
-            });
-            showToast(
-              `Cloud sync: ${syncRes.totalUploaded} records uploaded (${syncRes.seededCount} catalog seed, ${syncRes.rescuedPapers} papers, ${syncRes.rescuedQuestions} questions).`,
-              'success'
-            );
-          }
-        })
-        .catch((err) => {
-          console.error('Super Admin rescue sync failed:', err);
-          const errMsg = err instanceof Error ? err.message : String(err);
-          setSyncNotice({
-            type: 'error',
-            message: `Automated cloud sync failed on login: ${errMsg}`,
-            details: [errMsg],
+            showToast(`Cloud sync failed on login: ${errMsg}`, 'error');
+          })
+          .finally(() => {
+            setIsSyncingCloud(false);
           });
-          showToast(`Cloud sync failed on login: ${errMsg}`, 'error');
-        })
-        .finally(() => {
-          setIsSyncingCloud(false);
-        });
+      }
 
       const sessionKey = buildAdminLoginSessionKey(
         result.adminRecord.uid,
@@ -230,10 +252,13 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
     setSyncNotice(null);
     try {
       showToast('Syncing local catalog & drafts to Firestore...', 'info');
-      const syncRes = await runCMSRescueSync({
-        uid: adminRecord.uid,
-        email: adminRecord.email || '',
-      });
+      const syncRes = await runCMSRescueSync(
+        {
+          uid: adminRecord.uid,
+          email: adminRecord.email || '',
+        },
+        { skipTrailingRefresh: true }
+      );
       await fetchAllCMSFromFirestoreForAdmin();
       refreshAllData();
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ClipboardList } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ClipboardList } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import {
   customTestToCBTPaper,
@@ -9,7 +9,9 @@ import {
   mockTestToCBTPaper,
 } from '../../services/mockTestService';
 import {
+  fetchPublishedPaperDetailFromCacheOrServer,
   fetchPublishedQuestionsFromFirestore,
+  isPublicCatalogQuotaDegraded,
   subscribeToCMSUpdates,
 } from '../../services/cmsFirestoreService';
 import { CBTExamWorkspace } from '../cbt/CBTExamWorkspace';
@@ -38,13 +40,40 @@ export const MockAttemptWorkspace: React.FC<MockAttemptWorkspaceProps> = ({
   const { user } = useAuth();
   const ownerScope = user?.uid || 'guest';
   const [cmsVersion, setCmsVersion] = useState<number>(0);
+  const [isHydratingMock, setIsHydratingMock] = useState<boolean>(false);
+  const [retryNonce, setRetryNonce] = useState<number>(0);
 
   useEffect(() => {
     if (mode === 'daily') {
       fetchPublishedQuestionsFromFirestore().catch(() => {});
     }
     return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
-  }, [mode]);
+  }, [mode, retryNonce]);
+
+  const publishedMock = useMemo(
+    () => (mode === 'published' && examSlug && mockSlug ? getPublishedMockTestBySlug(examSlug, mockSlug) : null),
+    [mode, examSlug, mockSlug, cmsVersion]
+  );
+
+  const isPublishedSummaryOnly = Boolean(
+    publishedMock &&
+      (publishedMock as unknown as { __catalogSummary?: boolean }).__catalogSummary === true
+  );
+
+  useEffect(() => {
+    if (mode !== 'published' || !examSlug || !mockSlug) return;
+    if (publishedMock && !isPublishedSummaryOnly) return;
+    let active = true;
+    setIsHydratingMock(true);
+    fetchPublishedPaperDetailFromCacheOrServer('mock', examSlug, mockSlug)
+      .catch(() => false)
+      .finally(() => {
+        if (active) setIsHydratingMock(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode, examSlug, mockSlug, isPublishedSummaryOnly, retryNonce, Boolean(publishedMock)]);
 
   // Memoize overridePaper cleanly so paper.id stays stable across parent re-renders
   const resolved = useMemo(() => {
@@ -68,44 +97,75 @@ export const MockAttemptWorkspace: React.FC<MockAttemptWorkspaceProps> = ({
       };
     }
 
-    if (mode === 'published' && examSlug && mockSlug) {
-      const mock = getPublishedMockTestBySlug(examSlug, mockSlug);
-      if (!mock) return null;
+    if (mode === 'published' && publishedMock && !isPublishedSummaryOnly) {
       return {
-        paper: mockTestToCBTPaper(mock),
-        mockType: mock.mockType as MockTestType,
-        backRoute: `mock-tests/${mock.examSlug}/${mock.slug}`,
+        paper: mockTestToCBTPaper(publishedMock),
+        mockType: publishedMock.mockType as MockTestType,
+        backRoute: `mock-tests/${publishedMock.examSlug}/${publishedMock.slug}`,
       };
     }
 
     return null;
-  }, [mode, examSlug, mockSlug, customId, ownerScope, cmsVersion]);
+  }, [mode, publishedMock, isPublishedSummaryOnly, customId, ownerScope, cmsVersion]);
 
   if (!resolved) {
+    if (mode === 'published' && (isHydratingMock || isPublishedSummaryOnly)) {
+      return (
+        <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
+          <div className="max-w-md w-full ow-card p-8 text-center space-y-3">
+            <div className="w-8 h-8 border-2 border-[#1E1B4B]/20 border-t-[#1E1B4B] rounded-full animate-spin mx-auto" />
+            <h1 className="text-lg font-extrabold text-slate-900">Loading Mock Test...</h1>
+            <p className="text-sm text-slate-600">Fetching full mock questions from cache.</p>
+          </div>
+        </div>
+      );
+    }
+
+    const quotaDegraded = mode !== 'custom' && isPublicCatalogQuotaDegraded();
+
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
         <div className="max-w-md w-full ow-card p-8 text-center space-y-4">
-          <ClipboardList className="w-10 h-10 text-slate-300 mx-auto" />
+          {quotaDegraded ? (
+            <AlertTriangle className="w-10 h-10 text-amber-600 mx-auto" />
+          ) : (
+            <ClipboardList className="w-10 h-10 text-slate-300 mx-auto" />
+          )}
           <h1 className="text-xl font-extrabold text-slate-900">
-            {mode === 'custom'
-              ? 'Private Custom Test Not Found'
-              : mode === 'daily'
-                ? 'Daily Practice Not Available Yet'
-                : 'Mock Test Not Available'}
+            {quotaDegraded
+              ? 'Temporarily Busy — Daily Limit Reached'
+              : mode === 'custom'
+                ? 'Private Custom Test Not Found'
+                : mode === 'daily'
+                  ? 'Daily Practice Not Available Yet'
+                  : 'Mock Test Not Available'}
           </h1>
           <p className="text-sm text-slate-600">
-            {mode === 'custom'
-              ? 'This custom test belongs to a different account/browser session or has been deleted.'
-              : 'This mock test is unpublished, archived, or outside its scheduled availability window.'}
+            {quotaDegraded
+              ? 'Hamara database abhi temporary cooldown par hai. Aapke cached mock tests aur offline/local practice kaam karte rahenge. Kripya thodi der baad dubara koshish karein.'
+              : mode === 'custom'
+                ? 'This custom test belongs to a different account/browser session or has been deleted.'
+                : 'This mock test is unpublished, archived, or outside its scheduled availability window.'}
           </p>
-          <button
-            type="button"
-            onClick={() => onNavigate(mode === 'custom' ? 'mock-tests/custom' : 'mock-tests')}
-            className="ow-btn-primary px-5 py-2.5 text-sm"
-          >
-            <ArrowLeft size={15} />
-            {mode === 'custom' ? 'Back to Custom Builder' : 'Back to Mock Tests'}
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            {quotaDegraded && (
+              <button
+                type="button"
+                onClick={() => setRetryNonce((n) => n + 1)}
+                className="ow-btn-primary px-5 py-2.5 text-sm"
+              >
+                Try Again
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onNavigate(mode === 'custom' ? 'mock-tests/custom' : 'mock-tests')}
+              className={`px-5 py-2.5 text-sm ${quotaDegraded ? 'ow-btn-secondary' : 'ow-btn-primary'}`}
+            >
+              <ArrowLeft size={15} />
+              {mode === 'custom' ? 'Back to Custom Builder' : 'Back to Mock Tests'}
+            </button>
+          </div>
         </div>
       </div>
     );

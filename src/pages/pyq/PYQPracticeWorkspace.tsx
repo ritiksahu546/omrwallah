@@ -38,7 +38,11 @@ import {
   saveActivePYQSession,
   saveUnifiedPYQResult,
 } from '../../services/pyqDataService';
-import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
+import {
+  fetchPublishedPaperDetailFromCacheOrServer,
+  isPublicCatalogQuotaDegraded,
+  subscribeToCMSUpdates,
+} from '../../services/cmsFirestoreService';
 import {
   evaluatePaperAttempt,
   formatDurationSeconds,
@@ -84,6 +88,8 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
   const authCtx = useOptionalAuth();
   const ownerScope = resolveOwnerScope(authCtx?.user?.uid);
   const [cmsVersion, setCmsVersion] = useState<number>(0);
+  const [isHydratingPaper, setIsHydratingPaper] = useState<boolean>(false);
+  const [retryNonce, setRetryNonce] = useState<number>(0);
 
   useEffect(() => {
     return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
@@ -94,6 +100,26 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
     () => (mode === 'published' && examSlug && paperSlug ? getPublishedPYQPaperBySlug(examSlug, paperSlug) : null),
     [mode, examSlug, paperSlug, cmsVersion]
   );
+
+  const isPublishedSummaryOnly = Boolean(
+    publishedPaper &&
+      (publishedPaper as unknown as { __catalogSummary?: boolean }).__catalogSummary === true
+  );
+
+  useEffect(() => {
+    if (mode !== 'published' || !examSlug || !paperSlug) return;
+    if (publishedPaper && !isPublishedSummaryOnly) return;
+    let active = true;
+    setIsHydratingPaper(true);
+    fetchPublishedPaperDetailFromCacheOrServer('pyq', examSlug, paperSlug)
+      .catch(() => false)
+      .finally(() => {
+        if (active) setIsHydratingPaper(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode, examSlug, paperSlug, isPublishedSummaryOnly, retryNonce, Boolean(publishedPaper)]);
 
   // Student-Owned Local PDF Practice state (strictly in-memory — NEVER uploaded)
   const [localPdfBytes, setLocalPdfBytes] = useState<Uint8Array | null>(null);
@@ -849,20 +875,50 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
 
   // 1. Missing published paper fallback
   if (mode === 'published' && !publishedPaper) {
+    if (isHydratingPaper) {
+      return (
+        <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
+          <div className="max-w-md w-full ow-card p-7 text-center">
+            <div className="w-8 h-8 border-2 border-[#1E1B4B]/20 border-t-[#1E1B4B] rounded-full animate-spin mx-auto mb-3" />
+            <h1 className="text-lg font-bold text-slate-900">Loading Practice Paper...</h1>
+            <p className="text-xs sm:text-sm text-slate-600 mt-1.5">
+              Fetching paper snapshot from cache.
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    const quotaDegraded = isPublicCatalogQuotaDegraded();
+
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
         <div className="max-w-md w-full ow-card p-7 text-center">
           <AlertTriangle className="w-8 h-8 text-amber-600 mx-auto mb-3" />
-          <h1 className="text-lg font-bold text-slate-900">Paper Not Available for Practice</h1>
+          <h1 className="text-lg font-bold text-slate-900">
+            {quotaDegraded
+              ? 'Temporarily Busy — Daily Limit Reached'
+              : 'Paper Not Available for Practice'}
+          </h1>
           <p className="text-xs sm:text-sm text-slate-600 mt-2">
-            Only published papers can be practiced. Browse the PYQ Library or open your own local
-            PDF instead.
+            {quotaDegraded
+              ? 'Database abhi temporary cooldown par hai. Aapke cached papers aur offline/local PDF practice kaam karte rahenge. Kripya thodi der baad dubara koshish karein.'
+              : 'Only published papers can be practiced. Browse the PYQ Library or open your own local PDF instead.'}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+            {quotaDegraded && (
+              <button
+                type="button"
+                onClick={() => setRetryNonce((n) => n + 1)}
+                className="ow-btn-primary px-4 py-2 text-xs"
+              >
+                Try Again
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onNavigate('pyq')}
-              className="ow-btn-primary px-4 py-2 text-xs"
+              className={`px-4 py-2 text-xs ${quotaDegraded ? 'ow-btn-secondary' : 'ow-btn-primary'}`}
             >
               Browse PYQ Library
             </button>

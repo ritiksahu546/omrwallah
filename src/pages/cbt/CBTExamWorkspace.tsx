@@ -39,7 +39,11 @@ import {
   saveActiveCBTSession,
   saveUnifiedCBTResult,
 } from '../../services/cbtDataService';
-import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
+import {
+  fetchPublishedPaperDetailFromCacheOrServer,
+  isPublicCatalogQuotaDegraded,
+  subscribeToCMSUpdates,
+} from '../../services/cmsFirestoreService';
 import {
   evaluateCBTAttempt,
   formatDurationSeconds,
@@ -206,6 +210,8 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
   const authCtx = useOptionalAuth();
   const ownerScope = resolveOwnerScope(authCtx?.user?.uid);
   const [cmsVersion, setCmsVersion] = useState<number>(0);
+  const [isHydratingPaper, setIsHydratingPaper] = useState<boolean>(false);
+  const [retryNonce, setRetryNonce] = useState<number>(0);
 
   useEffect(() => {
     return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
@@ -215,6 +221,27 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
     () => (overridePaper !== undefined ? overridePaper : getPublishedCBTPaperBySlug(examSlug, paperSlug)),
     [overridePaper, examSlug, paperSlug, cmsVersion]
   );
+
+  const isSummaryOnly = Boolean(
+    overridePaper === undefined &&
+      paper &&
+      (paper as unknown as { __catalogSummary?: boolean }).__catalogSummary === true
+  );
+
+  useEffect(() => {
+    if (overridePaper !== undefined || !examSlug || !paperSlug) return;
+    if (paper && !isSummaryOnly) return;
+    let active = true;
+    setIsHydratingPaper(true);
+    fetchPublishedPaperDetailFromCacheOrServer('cbt', examSlug, paperSlug)
+      .catch(() => false)
+      .finally(() => {
+        if (active) setIsHydratingPaper(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [overridePaper, examSlug, paperSlug, isSummaryOnly, retryNonce, Boolean(paper)]);
 
   // Stage: resume_prompt | instructions | active | result
   const [stage, setStage] = useState<'resume_prompt' | 'instructions' | 'active' | 'result'>(
@@ -682,24 +709,56 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
     libraryLabel || (analyticsNamespace === 'mock' ? 'Browse Mock Tests' : 'Browse CBT Library');
 
   if (!paper) {
+    if (isHydratingPaper) {
+      return (
+        <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
+          <div className="max-w-md w-full ow-card p-8 text-center space-y-3">
+            <div className="w-8 h-8 border-2 border-[#1E1B4B]/20 border-t-[#1E1B4B] rounded-full animate-spin mx-auto" />
+            <h1 className="text-lg font-extrabold text-slate-900">Loading Exam...</h1>
+            <p className="text-sm text-slate-600">Fetching exam snapshot from cache.</p>
+          </div>
+        </div>
+      );
+    }
+
+    const quotaDegraded = isPublicCatalogQuotaDegraded();
+
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
         <div className="max-w-md w-full ow-card p-8 text-center space-y-4">
+          {quotaDegraded && <AlertTriangle className="w-9 h-9 text-amber-600 mx-auto" />}
           <h1 className="text-xl font-extrabold text-slate-900">
-            {analyticsNamespace === 'mock' ? 'Mock Test Not Found' : 'CBT Paper Not Found'}
+            {quotaDegraded
+              ? 'Temporarily Busy — Daily Limit Reached'
+              : analyticsNamespace === 'mock'
+                ? 'Mock Test Not Found'
+                : 'CBT Paper Not Found'}
           </h1>
           <p className="text-sm text-slate-600">
-            {analyticsNamespace === 'mock'
-              ? 'This mock test is not currently published or available. Return to the Mock Test Library to pick an available test.'
-              : 'This CBT exam is not currently published. Return to the CBT Library to choose an available test.'}
+            {quotaDegraded
+              ? 'Database abhi temporary cooldown par hai. Aapke cached papers aur offline/local practice kaam karte rahenge. Kripya thodi der baad dubara koshish karein.'
+              : analyticsNamespace === 'mock'
+                ? 'This mock test is not currently published or available. Return to the Mock Test Library to pick an available test.'
+                : 'This CBT exam is not currently published. Return to the CBT Library to choose an available test.'}
           </p>
-          <button
-            type="button"
-            onClick={() => onNavigate(resolvedLibraryRoute)}
-            className="ow-btn-primary px-5 py-2.5 text-sm"
-          >
-            <ArrowLeft size={15} /> {resolvedLibraryLabel}
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            {quotaDegraded && overridePaper === undefined && (
+              <button
+                type="button"
+                onClick={() => setRetryNonce((n) => n + 1)}
+                className="ow-btn-primary px-5 py-2.5 text-sm"
+              >
+                Try Again
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onNavigate(resolvedLibraryRoute)}
+              className={`px-5 py-2.5 text-sm ${quotaDegraded && overridePaper === undefined ? 'ow-btn-secondary' : 'ow-btn-primary'}`}
+            >
+              <ArrowLeft size={15} /> {resolvedLibraryLabel}
+            </button>
+          </div>
         </div>
       </div>
     );

@@ -110,6 +110,12 @@ export function listAllCBTPapers(): CBTPaperRecord[] {
  */
 export function resolveImmutablePublishedCBTPaper(paper: CBTPaperRecord): CBTPaperRecord | null {
   if (paper.status !== 'published') return null;
+  if (
+    (paper as CBTPaperRecord & { __catalogSummary?: boolean }).__catalogSummary === true &&
+    paper.publishedVersionNumber
+  ) {
+    return paper;
+  }
   if (!paper.publishedVersionNumber || !Array.isArray(paper.versions) || paper.versions.length === 0) {
     return null;
   }

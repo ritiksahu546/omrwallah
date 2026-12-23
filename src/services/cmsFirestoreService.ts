@@ -18,6 +18,11 @@ import {
   markFirestoreQuotaExceeded,
 } from './omrFirebaseService';
 import {
+  clearAllPublicCacheEntries,
+  readPublicCacheEntry,
+  writePublicCacheEntry,
+} from './publicCatalogCache';
+import {
   AuditLogEntry,
   CategoryRecord,
   ExamRecord,
@@ -283,10 +288,105 @@ export function setCachedAuditLogs(logs: AuditLogEntry[]): void {
 // ============================================================================
 
 const CMS_PUBLIC_SYNC_TS_KEY = 'omrwallah_cms_public_last_sync_v1';
+const CMS_PUBLIC_VERSION_KEY = 'omrwallah_cms_public_version_v1';
+const CMS_VERSION_CHECK_TS_KEY = 'omrwallah_cms_version_check_ts_v1';
 const CMS_QUESTIONS_SYNC_TS_KEY = 'omrwallah_cms_questions_last_sync_v1';
-const CMS_PUBLIC_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours safe client cache TTL for public published CMS metadata (Spark Free Plan optimization)
+const CMS_PUBLIC_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours browser cache TTL (SWR refreshes in background)
+const CMS_VERSION_CHECK_INTERVAL_MS = 10 * 60 * 1000; // Check tiny version doc at most once per 10 mins per browser
 let inFlightPublicFetch: Promise<void> | null = null;
 let inFlightQuestionsFetch: Promise<void> | null = null;
+let inFlightVersionCheck: Promise<number | null> | null = null;
+const inFlightPaperFetches = new Map<string, Promise<boolean>>();
+
+let publicCatalogVersionMem: number = (() => {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return 0;
+  try {
+    const raw = Number(localStorage.getItem(CMS_PUBLIC_VERSION_KEY) || 0);
+    return Number.isFinite(raw) ? raw : 0;
+  } catch {
+    return 0;
+  }
+})();
+let lastCatalogQuotaDegraded = false;
+let hasHydratedPublicIdb = false;
+let serverCatalogEndpointUnavailable = false;
+
+export function isPublicCatalogQuotaDegraded(): boolean {
+  return lastCatalogQuotaDegraded || isFirestoreQuotaCooldownActive();
+}
+
+export function getLocalPublicCatalogVersion(): number {
+  return publicCatalogVersionMem;
+}
+
+function setLocalPublicCatalogVersion(version: number): void {
+  if (!Number.isFinite(version) || version < 0) return;
+  publicCatalogVersionMem = Math.max(publicCatalogVersionMem, version);
+  if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(CMS_PUBLIC_VERSION_KEY, String(publicCatalogVersionMem));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+}
+
+// Non-blocking IndexedDB hydration so large published catalogs survive browser reloads
+// even when localStorage hits its ~5 MB quota.
+if (typeof window !== 'undefined') {
+  void (async () => {
+    try {
+      const entry = await readPublicCacheEntry<{
+        categories?: CategoryRecord[];
+        exams?: ExamRecord[];
+        pyqPapers?: PYQPaperRecord[];
+        cbtPapers?: CBTPaperRecord[];
+        mockTests?: MockTestRecord[];
+        settings?: PlatformSettingsRecord | null;
+      }>('catalog');
+      if (entry?.value && !hasHydratedPublicIdb) {
+        hasHydratedPublicIdb = true;
+        if (entry.version > publicCatalogVersionMem) {
+          setLocalPublicCatalogVersion(entry.version);
+        }
+        const v = entry.value;
+        let changed = false;
+        if (Array.isArray(v.categories) && v.categories.length > 0) {
+          cachedCategories = v.categories;
+          changed = true;
+        }
+        if (Array.isArray(v.exams) && v.exams.length > 0) {
+          cachedExams = deduplicateExamsBySlug(v.exams);
+          changed = true;
+        }
+        if (Array.isArray(v.pyqPapers) && v.pyqPapers.length > 0) {
+          cachedPYQPapers = v.pyqPapers;
+          changed = true;
+        }
+        if (Array.isArray(v.cbtPapers) && v.cbtPapers.length > 0) {
+          cachedCBTPapers = v.cbtPapers;
+          changed = true;
+        }
+        if (Array.isArray(v.mockTests) && v.mockTests.length > 0) {
+          cachedMockTests = sanitizeMockRecords(v.mockTests);
+          changed = true;
+        }
+        if (v.settings && typeof v.settings === 'object') {
+          cachedSettings = v.settings;
+          changed = true;
+        }
+        if (changed) notifyCMSListeners();
+      }
+      const qEntry = await readPublicCacheEntry<QuestionBankRecord[]>('questions');
+      if (qEntry?.value && Array.isArray(qEntry.value) && qEntry.value.length > 0) {
+        cachedQuestions = qEntry.value;
+        notifyCMSListeners();
+      }
+    } catch {
+      // Non-fatal IndexedDB hydration warning
+    }
+  })();
+}
 
 function isBrowserPublicCacheFresh(tsKey = CMS_PUBLIC_SYNC_TS_KEY, requiredKey: string = CMS_STORAGE_KEYS.pyqPapers): boolean {
   if (typeof window === 'undefined' || typeof localStorage === 'undefined') return false;
@@ -295,7 +395,12 @@ function isBrowserPublicCacheFresh(tsKey = CMS_PUBLIC_SYNC_TS_KEY, requiredKey: 
     if (!rawTs) return false;
     const lastSync = Number(rawTs);
     if (!Number.isFinite(lastSync)) return false;
-    const hasData = Boolean(localStorage.getItem(requiredKey));
+    const hasData =
+      requiredKey === CMS_STORAGE_KEYS.pyqPapers
+        ? cachedPYQPapers.length > 0 || Boolean(localStorage.getItem(requiredKey))
+        : requiredKey === CMS_STORAGE_KEYS.questions
+          ? cachedQuestions.length > 0 || Boolean(localStorage.getItem(requiredKey))
+          : Boolean(localStorage.getItem(requiredKey));
     return hasData && Date.now() - lastSync < CMS_PUBLIC_CACHE_TTL_MS;
   } catch {
     return false;
@@ -311,26 +416,280 @@ function recordBrowserPublicSyncTime(tsKey = CMS_PUBLIC_SYNC_TS_KEY): void {
   }
 }
 
+async function fetchJsonFromPublicCatalogApi<T>(
+  queryString: string
+): Promise<{ status: 'ok'; data: T } | { status: 'unavailable' } | { status: 'not_found' } | { status: 'quota' } | { status: 'error' }> {
+  if (typeof window === 'undefined' || typeof fetch === 'undefined' || serverCatalogEndpointUnavailable) {
+    return { status: 'unavailable' };
+  }
+  try {
+    const res = await fetch(`/api/public/catalog?${queryString}`, { method: 'GET' });
+    if (res.status === 404) {
+      // Distinguish genuine missing paper from missing serverless route (non-JSON Vite HTML fallback)
+      const ct = res.headers.get('content-type') || '';
+      if (ct.includes('application/json')) return { status: 'not_found' };
+      serverCatalogEndpointUnavailable = true;
+      return { status: 'unavailable' };
+    }
+    if (res.status === 503 || res.status === 429) {
+      const ct = res.headers.get('content-type') || '';
+      if (ct.includes('application/json')) {
+        const body = await res.json().catch(() => ({}));
+        if (body?.quotaExceeded) {
+          lastCatalogQuotaDegraded = true;
+          return { status: 'quota' };
+        }
+      }
+      return { status: 'unavailable' };
+    }
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      serverCatalogEndpointUnavailable = true;
+      return { status: 'unavailable' };
+    }
+    const data = (await res.json()) as T & { quotaFallback?: boolean };
+    if (data && typeof data === 'object' && data.quotaFallback) {
+      lastCatalogQuotaDegraded = true;
+    } else if (res.ok) {
+      lastCatalogQuotaDegraded = false;
+    }
+    return res.ok ? { status: 'ok', data } : { status: 'error' };
+  } catch {
+    return { status: 'unavailable' };
+  }
+}
+
+async function checkRemoteCatalogVersion(force = false): Promise<number | null> {
+  if (typeof window === 'undefined' || typeof fetch === 'undefined' || serverCatalogEndpointUnavailable) {
+    return null;
+  }
+  if (!force) {
+    try {
+      const lastCheck = Number(localStorage.getItem(CMS_VERSION_CHECK_TS_KEY) || 0);
+      if (Number.isFinite(lastCheck) && Date.now() - lastCheck < CMS_VERSION_CHECK_INTERVAL_MS) {
+        return publicCatalogVersionMem;
+      }
+    } catch {
+      // Continue
+    }
+  }
+  if (inFlightVersionCheck) return inFlightVersionCheck;
+
+  inFlightVersionCheck = (async () => {
+    const res = await fetchJsonFromPublicCatalogApi<{
+      ok: boolean;
+      catalogVersion?: number;
+      quotaFallback?: boolean;
+    }>('resource=version');
+    if (res.status === 'ok' && typeof res.data?.catalogVersion === 'number') {
+      try {
+        localStorage.setItem(CMS_VERSION_CHECK_TS_KEY, String(Date.now()));
+      } catch {
+        // Ignore
+      }
+      return res.data.catalogVersion;
+    }
+    return null;
+  })().finally(() => {
+    inFlightVersionCheck = null;
+  });
+  return inFlightVersionCheck;
+}
+
+/**
+ * Merges a freshly fetched full paper/mock document into the in-memory list cache
+ * (replacing its slim summary placeholder if present) and persists it in IndexedDB.
+ */
+function upsertFullPaperInMemory<T extends { id: string; slug?: string }>(
+  list: T[],
+  record: T
+): T[] {
+  const idx = list.findIndex((item) => item.id === record.id || (record.slug && item.slug === record.slug));
+  if (idx >= 0) {
+    const next = [...list];
+    next[idx] = record;
+    return next;
+  }
+  return [record, ...list];
+}
+
+/**
+ * Lazily hydrates ONE full published paper (PYQ, CBT, or Mock) from IndexedDB or the
+ * cached server endpoint (`/api/public/catalog?resource=paper`), avoiding full-collection reads.
+ * Returns true if a full record is available after the call.
+ */
+export async function fetchPublishedPaperDetailFromCacheOrServer(
+  kind: 'pyq' | 'cbt' | 'mock',
+  examSlug: string,
+  paperSlug: string
+): Promise<boolean> {
+  if (!examSlug || !paperSlug || typeof window === 'undefined') return false;
+
+  const isFullRecord = (rec: any): boolean =>
+    Boolean(rec && rec.__catalogSummary !== true && (Array.isArray(rec.versions) || rec.answerKey || rec.questions));
+
+  const memMatch =
+    kind === 'mock'
+      ? cachedMockTests.find((m) => m.examSlug === examSlug && m.slug === paperSlug)
+      : kind === 'cbt'
+        ? cachedCBTPapers.find((p) => p.examSlug === examSlug && p.slug === paperSlug)
+        : cachedPYQPapers.find((p) => p.examSlug === examSlug && p.slug === paperSlug);
+
+  if (memMatch && isFullRecord(memMatch)) return true;
+
+  const cacheKey = `paper:${kind}:${examSlug}:${paperSlug}`;
+  if (inFlightPaperFetches.has(cacheKey)) {
+    return inFlightPaperFetches.get(cacheKey)!;
+  }
+
+  const run = async (): Promise<boolean> => {
+    // 1. Check IndexedDB persistent cache first (matching version if known)
+    const cachedEntry = await readPublicCacheEntry<Record<string, any>>(cacheKey);
+    if (cachedEntry?.value && isFullRecord(cachedEntry.value)) {
+      const stale = Date.now() - cachedEntry.syncedAt > CMS_PUBLIC_CACHE_TTL_MS;
+      const versionOutdated =
+        publicCatalogVersionMem > 0 && cachedEntry.version < publicCatalogVersionMem;
+
+      if (kind === 'mock') {
+        cachedMockTests = sanitizeMockRecords(
+          upsertFullPaperInMemory(cachedMockTests, cachedEntry.value as MockTestRecord)
+        );
+      } else if (kind === 'cbt') {
+        cachedCBTPapers = upsertFullPaperInMemory(
+          cachedCBTPapers,
+          cachedEntry.value as CBTPaperRecord
+        );
+      } else {
+        cachedPYQPapers = upsertFullPaperInMemory(
+          cachedPYQPapers,
+          cachedEntry.value as PYQPaperRecord
+        );
+      }
+      notifyCMSListeners();
+
+      if (!stale && !versionOutdated) return true;
+      // Stale-while-revalidate: continue below in background-friendly way
+    }
+
+    // 2. Fetch single paper from cached server API endpoint
+    const vParam = publicCatalogVersionMem > 0 ? `&v=${encodeURIComponent(String(publicCatalogVersionMem))}` : '';
+    const apiRes = await fetchJsonFromPublicCatalogApi<{
+      ok: boolean;
+      paper?: Record<string, any> | null;
+      catalogVersion?: number;
+    }>(
+      `resource=paper&kind=${encodeURIComponent(kind)}&examSlug=${encodeURIComponent(examSlug)}&slug=${encodeURIComponent(paperSlug)}${vParam}`
+    );
+
+    if (apiRes.status === 'ok' && apiRes.data?.paper) {
+      const paper = apiRes.data.paper;
+      const ver = typeof apiRes.data.catalogVersion === 'number' ? apiRes.data.catalogVersion : publicCatalogVersionMem;
+      if (kind === 'mock') {
+        cachedMockTests = sanitizeMockRecords(upsertFullPaperInMemory(cachedMockTests, paper as MockTestRecord));
+      } else if (kind === 'cbt') {
+        cachedCBTPapers = upsertFullPaperInMemory(cachedCBTPapers, paper as CBTPaperRecord);
+      } else {
+        cachedPYQPapers = upsertFullPaperInMemory(cachedPYQPapers, paper as PYQPaperRecord);
+      }
+      await writePublicCacheEntry(cacheKey, paper, ver);
+      notifyCMSListeners();
+      return true;
+    }
+
+    if (apiRes.status === 'not_found') return false;
+    if (apiRes.status === 'quota') return Boolean(cachedEntry?.value);
+
+    // 3. Direct Firestore single-doc fallback (local Vite dev when /api is unmounted)
+    if (isFirestoreQuotaCooldownActive()) return Boolean(cachedEntry?.value);
+    try {
+      const colName = kind === 'mock' ? 'mockTests' : 'papers';
+      const q = query(
+        collection(db, colName),
+        where('status', '==', 'published'),
+        where('examSlug', '==', examSlug),
+        where('slug', '==', paperSlug),
+        limit(1)
+      );
+      const snap = await getDocs(q);
+      if (snap.empty) return Boolean(cachedEntry?.value);
+      const data = snap.docs[0].data() as Record<string, any>;
+      if (kind === 'mock') {
+        cachedMockTests = sanitizeMockRecords(upsertFullPaperInMemory(cachedMockTests, data as MockTestRecord));
+      } else if (kind === 'cbt') {
+        cachedCBTPapers = upsertFullPaperInMemory(cachedCBTPapers, data as CBTPaperRecord);
+      } else {
+        cachedPYQPapers = upsertFullPaperInMemory(cachedPYQPapers, data as PYQPaperRecord);
+      }
+      await writePublicCacheEntry(cacheKey, data, publicCatalogVersionMem);
+      notifyCMSListeners();
+      return true;
+    } catch (e) {
+      handleFirestoreError(e, OperationType.LIST, kind === 'mock' ? 'mockTests' : 'papers');
+      if (isQuotaExceededError(e)) {
+        markFirestoreQuotaExceeded();
+        lastCatalogQuotaDegraded = true;
+      }
+      return Boolean(cachedEntry?.value);
+    }
+  };
+
+  const p = run().finally(() => {
+    inFlightPaperFetches.delete(cacheKey);
+  });
+  inFlightPaperFetches.set(cacheKey, p);
+  return p;
+}
+
 /**
  * Lazily fetches published standalone Question Bank records ONLY when needed
- * (e.g. Custom Mock Builder or Daily Practice) instead of on every public landing page visit.
+ * (e.g. Custom Mock Builder or Daily Practice) via cached server API + IndexedDB SWR.
  */
 export async function fetchPublishedQuestionsFromFirestore(options?: {
   force?: boolean;
 }): Promise<void> {
-  if (isFirestoreQuotaCooldownActive()) return;
-  if (
-    !options?.force &&
-    typeof window !== 'undefined' &&
-    isBrowserPublicCacheFresh(CMS_QUESTIONS_SYNC_TS_KEY, CMS_STORAGE_KEYS.questions)
-  ) {
-    return;
+  if (!options?.force && typeof window !== 'undefined') {
+    const isFresh = isBrowserPublicCacheFresh(CMS_QUESTIONS_SYNC_TS_KEY, CMS_STORAGE_KEYS.questions);
+    if (isFresh) {
+      const remoteVer = await checkRemoteCatalogVersion(false);
+      if (remoteVer === null || remoteVer <= publicCatalogVersionMem) {
+        return;
+      }
+    }
   }
   if (inFlightQuestionsFetch && !options?.force) {
     return inFlightQuestionsFetch;
   }
 
   const run = async () => {
+    // 1. Try cached server API first (avoids per-student Firestore reads)
+    if (typeof window !== 'undefined') {
+      const vParam = publicCatalogVersionMem > 0 ? `&v=${encodeURIComponent(String(publicCatalogVersionMem))}` : '';
+      const apiRes = await fetchJsonFromPublicCatalogApi<{
+        ok: boolean;
+        questions?: QuestionBankRecord[];
+        catalogVersion?: number;
+      }>(`resource=questions&limit=250${vParam}`);
+
+      if (apiRes.status === 'ok' && Array.isArray(apiRes.data?.questions)) {
+        const list = apiRes.data.questions.filter((item) => item && item.status === 'published');
+        const ids = new Set(list.map((item) => item.id));
+        const merged = [...list, ...DEMO_SSC_QUESTION_BANK_SEED.filter((item) => !ids.has(item.id))];
+        cachedQuestions = merged;
+        const ver = typeof apiRes.data.catalogVersion === 'number' ? apiRes.data.catalogVersion : publicCatalogVersionMem;
+        await writePublicCacheEntry('questions', merged, ver);
+        writeStorage(CMS_STORAGE_KEYS.questions, merged);
+        recordBrowserPublicSyncTime(CMS_QUESTIONS_SYNC_TS_KEY);
+        notifyCMSListeners();
+        return;
+      }
+      if (apiRes.status === 'quota') {
+        lastCatalogQuotaDegraded = true;
+        return;
+      }
+    }
+
+    // 2. Fallback to direct Firestore (Node builds or local Vite dev)
+    if (isFirestoreQuotaCooldownActive()) return;
     try {
       const q = query(collection(db, 'questions'), where('status', '==', 'published'), limit(250));
       const snap = await getDocs(q);
@@ -345,12 +704,14 @@ export async function fetchPublishedQuestionsFromFirestore(options?: {
         const ids = new Set(list.map((item) => item.id));
         const merged = [...list, ...DEMO_SSC_QUESTION_BANK_SEED.filter((item) => !ids.has(item.id))];
         setCachedQuestions(merged);
+        await writePublicCacheEntry('questions', merged, publicCatalogVersionMem);
       }
       recordBrowserPublicSyncTime(CMS_QUESTIONS_SYNC_TS_KEY);
     } catch (e) {
       handleFirestoreError(e, OperationType.LIST, 'questions');
       if (isQuotaExceededError(e)) {
         markFirestoreQuotaExceeded();
+        lastCatalogQuotaDegraded = true;
       }
     }
   };
@@ -362,19 +723,25 @@ export async function fetchPublishedQuestionsFromFirestore(options?: {
 }
 
 /**
- * Fetches published public CMS records from Firestore for public visitors.
+ * Fetches published public CMS records via the shared cached server API + IndexedDB SWR layer,
+ * falling back to direct Firestore reads only in Node builds or local dev without serverless routes.
  * Strictly caches ONLY published public metadata (never private student data).
- * Uses a 6-hour browser TTL cache, bounded queries (limit), lazy question-bank loading,
- * in-flight deduplication, and immediate quota-exceeded short-circuiting.
  */
 export async function fetchPublishedCMSFromFirestore(options?: {
   force?: boolean;
   sitemapOnly?: boolean;
   includeQuestions?: boolean;
 }): Promise<void> {
-  if (isFirestoreQuotaCooldownActive()) return;
-  if (!options?.force && typeof window !== 'undefined' && isBrowserPublicCacheFresh()) {
-    return;
+  if (!options?.force && typeof window !== 'undefined') {
+    const isFresh = isBrowserPublicCacheFresh();
+    if (isFresh) {
+      // Lightweight version check (cached 10 min in browser + 60s on server/CDN)
+      // Triggers background refresh immediately if admin published/edited content!
+      const remoteVer = await checkRemoteCatalogVersion(false);
+      if (remoteVer === null || remoteVer <= publicCatalogVersionMem) {
+        return;
+      }
+    }
   }
   if (inFlightPublicFetch && !options?.force) {
     return inFlightPublicFetch;
@@ -383,6 +750,89 @@ export async function fetchPublishedCMSFromFirestore(options?: {
   const run = async () => {
     let fetchedAnyLive = false;
     const sitemapOnly = Boolean(options?.sitemapOnly);
+
+    // 1. Browser fast-path: shared server/CDN-cached slim catalog endpoint
+    if (typeof window !== 'undefined' && !sitemapOnly) {
+      const vParam =
+        publicCatalogVersionMem > 0 ? `&v=${encodeURIComponent(String(publicCatalogVersionMem))}` : '';
+      const apiRes = await fetchJsonFromPublicCatalogApi<{
+        ok: boolean;
+        categories?: CategoryRecord[];
+        exams?: ExamRecord[];
+        pyqPapers?: PYQPaperRecord[];
+        cbtPapers?: CBTPaperRecord[];
+        mockTests?: MockTestRecord[];
+        settings?: PlatformSettingsRecord | null;
+        catalogVersion?: number;
+        quotaFallback?: boolean;
+      }>(`resource=catalog&limit=200${vParam}`);
+
+      if (apiRes.status === 'ok' && apiRes.data) {
+        const d = apiRes.data;
+        if (typeof d.catalogVersion === 'number' && d.catalogVersion > 0) {
+          setLocalPublicCatalogVersion(d.catalogVersion);
+        }
+        if (Array.isArray(d.categories) && d.categories.length > 0) {
+          const ids = new Set(d.categories.map((c) => c.id));
+          setCachedCategories([...d.categories, ...SEED_CATEGORIES.filter((c) => !ids.has(c.id))]);
+        }
+        if (Array.isArray(d.exams) && d.exams.length > 0) {
+          setCachedExams(deduplicateExamsBySlug([...d.exams, ...SEED_EXAMS]));
+        }
+        if (Array.isArray(d.pyqPapers)) {
+          const pyqList = [...d.pyqPapers];
+          if (!pyqList.some((p) => p.id === DEMO_CTET_PAPER_RECORD.id || p.slug === DEMO_CTET_PAPER_RECORD.slug)) {
+            pyqList.push(DEMO_CTET_PAPER_RECORD);
+          }
+          setCachedPYQPapers(pyqList);
+        }
+        if (Array.isArray(d.cbtPapers)) {
+          const cbtList = [...d.cbtPapers];
+          if (!cbtList.some((p) => p.id === DEMO_SSC_CBT_PAPER_RECORD.id || p.slug === DEMO_SSC_CBT_PAPER_RECORD.slug)) {
+            cbtList.push(DEMO_SSC_CBT_PAPER_RECORD);
+          }
+          setCachedCBTPapers(cbtList);
+        }
+        if (Array.isArray(d.mockTests)) {
+          const list = [...d.mockTests];
+          if (!list.some((m) => m.id === DEMO_FULL_LENGTH_MOCK_RECORD.id || m.slug === DEMO_FULL_LENGTH_MOCK_RECORD.slug)) {
+            list.push(DEMO_FULL_LENGTH_MOCK_RECORD);
+          }
+          setCachedMockTests(list);
+        }
+        if (d.settings && typeof d.settings === 'object') {
+          setCachedSettings(d.settings);
+        }
+
+        await writePublicCacheEntry(
+          'catalog',
+          {
+            categories: cachedCategories,
+            exams: cachedExams,
+            pyqPapers: cachedPYQPapers,
+            cbtPapers: cachedCBTPapers,
+            mockTests: cachedMockTests,
+            settings: cachedSettings,
+          },
+          publicCatalogVersionMem
+        );
+        if (!d.quotaFallback) {
+          recordBrowserPublicSyncTime();
+        }
+        if (options?.includeQuestions === true) {
+          await fetchPublishedQuestionsFromFirestore({ force: options?.force });
+        }
+        return;
+      }
+
+      if (apiRes.status === 'quota') {
+        lastCatalogQuotaDegraded = true;
+        return;
+      }
+    }
+
+    // 2. Direct Firestore fallback (Node SSG/sitemap build or local Vite dev without /api)
+    if (isFirestoreQuotaCooldownActive()) return;
 
     try {
       // 1. Categories
@@ -802,9 +1252,9 @@ export async function seedBundledContentToFirestore(actor: {
   let settingsSeeded = 0;
   const errors: string[] = [];
 
-  // 1. Categories
+  // 1. Categories (limit(1) empty check avoids reading entire collection)
   try {
-    const catSnap = await getDocs(collection(db, 'categories'));
+    const catSnap = await getDocs(query(collection(db, 'categories'), limit(1)));
     if (catSnap.empty) {
       for (const cat of SEED_CATEGORIES) {
         try {
@@ -824,9 +1274,9 @@ export async function seedBundledContentToFirestore(actor: {
     errors.push(msg);
   }
 
-  // 2. Exams
+  // 2. Exams (limit(1) empty check avoids reading entire collection)
   try {
-    const examSnap = await getDocs(collection(db, 'exams'));
+    const examSnap = await getDocs(query(collection(db, 'exams'), limit(1)));
     if (examSnap.empty) {
       for (const exam of SEED_EXAMS) {
         try {
@@ -928,9 +1378,9 @@ export async function seedBundledContentToFirestore(actor: {
     errors.push(msg);
   }
 
-  // 5. Questions (24 SSC bilingual demo questions)
+  // 5. Questions (24 SSC bilingual demo questions — limit(1) empty check saves up to 249 reads!)
   try {
-    const qSnap = await getDocs(collection(db, 'questions'));
+    const qSnap = await getDocs(query(collection(db, 'questions'), limit(1)));
     if (qSnap.empty) {
       for (const q of DEMO_SSC_QUESTION_BANK_SEED) {
         try {
@@ -1037,10 +1487,13 @@ export interface RescueSyncResult {
   errors: string[];
 }
 
-export async function runCMSRescueSync(actor: {
-  uid: string;
-  email: string;
-}): Promise<RescueSyncResult> {
+export async function runCMSRescueSync(
+  actor: {
+    uid: string;
+    email: string;
+  },
+  options?: { skipTrailingRefresh?: boolean }
+): Promise<RescueSyncResult> {
   const details: string[] = [];
   const errors: string[] = [];
   let rescuedPapers = 0;
@@ -1361,13 +1814,15 @@ export async function runCMSRescueSync(actor: {
     );
   }
 
-  // Refresh in-memory cache from Firestore
-  try {
-    await fetchAllCMSFromFirestoreForAdmin();
-  } catch (refreshErr) {
-    const msg = `Post-sync cache refresh failed: ${refreshErr instanceof Error ? refreshErr.message : String(refreshErr)}`;
-    reportFirestoreAdminError('GET', 'cms_cache', refreshErr);
-    errors.push(msg);
+  // Refresh in-memory cache from Firestore unless caller already handles refresh
+  if (!options?.skipTrailingRefresh) {
+    try {
+      await fetchAllCMSFromFirestoreForAdmin();
+    } catch (refreshErr) {
+      const msg = `Post-sync cache refresh failed: ${refreshErr instanceof Error ? refreshErr.message : String(refreshErr)}`;
+      reportFirestoreAdminError('GET', 'cms_cache', refreshErr);
+      errors.push(msg);
+    }
   }
 
   return {
@@ -1389,6 +1844,66 @@ export async function runCMSRescueSync(actor: {
 // Direct Firestore CMS Mutation Functions
 // ============================================================================
 
+// ============================================================================
+// Immediate Public Cache Invalidation (called after Admin publish/edit/delete)
+// ============================================================================
+
+let lastVersionBumpPromise: Promise<void> | null = null;
+
+export async function bumpPublicCatalogVersion(): Promise<void> {
+  if (lastVersionBumpPromise) return lastVersionBumpPromise;
+  const run = async () => {
+    const nextVersion = Date.now();
+    const nowIso = new Date(nextVersion).toISOString();
+    setLocalPublicCatalogVersion(nextVersion);
+
+    // 1. Clear browser public cache timestamps & IndexedDB entries
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem(CMS_PUBLIC_SYNC_TS_KEY);
+        localStorage.removeItem(CMS_QUESTIONS_SYNC_TS_KEY);
+        localStorage.removeItem(CMS_VERSION_CHECK_TS_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+      void clearAllPublicCacheEntries();
+    }
+
+    // 2. Persist new catalogVersion on publicly readable settings/platform doc (1 tiny write)
+    try {
+      await setDoc(
+        doc(db, 'settings', 'platform'),
+        { catalogVersion: nextVersion, catalogUpdatedAt: nowIso },
+        { merge: true }
+      );
+    } catch (err) {
+      console.warn('Non-blocking catalogVersion bump warning:', err);
+    }
+
+    // 3. Notify warm server cache endpoint to purge immediately (authenticated Super Admin only)
+    if (typeof window !== 'undefined' && typeof fetch !== 'undefined' && auth.currentUser) {
+      try {
+        const idToken = await auth.currentUser.getIdToken();
+        if (idToken) {
+          await fetch('/api/public/catalog', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${idToken}`,
+              'Content-Type': 'application/json',
+            },
+          });
+        }
+      } catch {
+        // Non-blocking in local dev or offline environments
+      }
+    }
+  };
+  lastVersionBumpPromise = run().finally(() => {
+    lastVersionBumpPromise = null;
+  });
+  return lastVersionBumpPromise;
+}
+
 export async function writeCategoryToFirestore(
   cat: CategoryRecord,
   actor: { uid: string; email: string }
@@ -1397,6 +1912,7 @@ export async function writeCategoryToFirestore(
   const payload = cleanForFirestore({ ...cat, id: safeId });
   try {
     await setDoc(doc(db, 'categories', safeId), payload);
+    void bumpPublicCatalogVersion();
   } catch (err) {
     reportFirestoreAdminError('WRITE', `categories/${safeId}`, err);
     throw err;
@@ -1407,6 +1923,7 @@ export async function deleteCategoryFromFirestore(categoryId: string): Promise<v
   const safeId = sanitizeFirestoreId(categoryId, 'cat');
   try {
     await deleteDoc(doc(db, 'categories', safeId));
+    void bumpPublicCatalogVersion();
   } catch (err) {
     reportFirestoreAdminError('DELETE', `categories/${safeId}`, err);
     throw err;
@@ -1421,6 +1938,7 @@ export async function writeExamToFirestore(
   const payload = cleanForFirestore({ ...exam, id: safeId });
   try {
     await setDoc(doc(db, 'exams', safeId), payload);
+    void bumpPublicCatalogVersion();
   } catch (err) {
     reportFirestoreAdminError('WRITE', `exams/${safeId}`, err);
     throw err;
@@ -1431,6 +1949,7 @@ export async function deleteExamFromFirestore(examId: string): Promise<void> {
   const safeId = sanitizeFirestoreId(examId, 'exam');
   try {
     await deleteDoc(doc(db, 'exams', safeId));
+    void bumpPublicCatalogVersion();
   } catch (err) {
     reportFirestoreAdminError('DELETE', `exams/${safeId}`, err);
     throw err;
@@ -1474,6 +1993,7 @@ export async function writePaperToFirestore(
         );
       }
     }
+    void bumpPublicCatalogVersion();
   } catch (err) {
     reportFirestoreAdminError('WRITE', `papers/${safeId}`, err);
     throw err;
@@ -1484,6 +2004,7 @@ export async function deletePaperFromFirestore(paperId: string): Promise<void> {
   const safeId = sanitizeFirestoreId(paperId, 'paper');
   try {
     await deleteDoc(doc(db, 'papers', safeId));
+    void bumpPublicCatalogVersion();
   } catch (err) {
     reportFirestoreAdminError('DELETE', `papers/${safeId}`, err);
     throw err;
@@ -1498,6 +2019,7 @@ export async function writeQuestionToFirestore(
   const payload = cleanForFirestore({ ...question, id: safeId });
   try {
     await setDoc(doc(db, 'questions', safeId), payload);
+    void bumpPublicCatalogVersion();
   } catch (err) {
     reportFirestoreAdminError('WRITE', `questions/${safeId}`, err);
     throw err;
@@ -1508,6 +2030,7 @@ export async function deleteQuestionFromFirestore(questionId: string): Promise<v
   const safeId = sanitizeFirestoreId(questionId, 'qb');
   try {
     await deleteDoc(doc(db, 'questions', safeId));
+    void bumpPublicCatalogVersion();
   } catch (err) {
     reportFirestoreAdminError('DELETE', `questions/${safeId}`, err);
     throw err;
@@ -1522,6 +2045,7 @@ export async function writeMockTestToFirestore(
   const payload = cleanForFirestore({ ...mock, id: safeId });
   try {
     await setDoc(doc(db, 'mockTests', safeId), payload);
+    void bumpPublicCatalogVersion();
   } catch (err) {
     reportFirestoreAdminError('WRITE', `mockTests/${safeId}`, err);
     throw err;
@@ -1532,6 +2056,7 @@ export async function deleteMockTestFromFirestore(mockId: string): Promise<void>
   const safeId = sanitizeFirestoreId(mockId, 'mock');
   try {
     await deleteDoc(doc(db, 'mockTests', safeId));
+    void bumpPublicCatalogVersion();
   } catch (err) {
     reportFirestoreAdminError('DELETE', `mockTests/${safeId}`, err);
     throw err;
@@ -1542,9 +2067,29 @@ export async function writeSettingsToFirestore(
   settings: PlatformSettingsRecord,
   actor: { uid: string; email: string }
 ): Promise<void> {
-  const payload = cleanForFirestore(settings);
+  const nextVersion = Date.now();
+  const payload = cleanForFirestore({
+    ...settings,
+    catalogVersion: nextVersion,
+    catalogUpdatedAt: new Date(nextVersion).toISOString(),
+  });
   try {
     await setDoc(doc(db, 'settings', 'platform'), payload);
+    setLocalPublicCatalogVersion(nextVersion);
+    if (typeof window !== 'undefined') {
+      void clearAllPublicCacheEntries();
+      if (typeof fetch !== 'undefined' && auth.currentUser) {
+        auth.currentUser
+          .getIdToken()
+          .then((t) =>
+            fetch('/api/public/catalog', {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' },
+            })
+          )
+          .catch(() => {});
+      }
+    }
   } catch (err) {
     reportFirestoreAdminError('WRITE', 'settings/platform', err);
     throw err;

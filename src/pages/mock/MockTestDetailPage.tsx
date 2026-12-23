@@ -15,7 +15,11 @@ import {
   CalendarClock,
 } from 'lucide-react';
 import { getMockScheduleBadge, getPublishedMockTestBySlug } from '../../services/mockTestService';
-import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
+import {
+  fetchPublishedPaperDetailFromCacheOrServer,
+  isPublicCatalogQuotaDegraded,
+  subscribeToCMSUpdates,
+} from '../../services/cmsFirestoreService';
 import { getMockTypeBadgeLabel } from '../../types/mock';
 import { describeDroppedPolicy } from '../../utils/unifiedScoringEngine';
 import { trackEvent } from '../../utils/analytics';
@@ -33,6 +37,8 @@ export const MockTestDetailPage: React.FC<MockTestDetailPageProps> = ({
   onNavigate,
 }) => {
   const [cmsVersion, setCmsVersion] = useState<number>(0);
+  const [isHydratingMock, setIsHydratingMock] = useState<boolean>(false);
+  const [retryNonce, setRetryNonce] = useState<number>(0);
 
   useEffect(() => {
     return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
@@ -42,6 +48,25 @@ export const MockTestDetailPage: React.FC<MockTestDetailPageProps> = ({
     () => getPublishedMockTestBySlug(examSlug, mockSlug),
     [examSlug, mockSlug, cmsVersion]
   );
+
+  const isSummaryOnly = Boolean(
+    mock && (mock as unknown as { __catalogSummary?: boolean }).__catalogSummary === true
+  );
+
+  useEffect(() => {
+    if (!examSlug || !mockSlug) return;
+    if (mock && !isSummaryOnly) return;
+    let active = true;
+    setIsHydratingMock(true);
+    fetchPublishedPaperDetailFromCacheOrServer('mock', examSlug, mockSlug)
+      .catch(() => false)
+      .finally(() => {
+        if (active) setIsHydratingMock(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [examSlug, mockSlug, isSummaryOnly, retryNonce, Boolean(mock)]);
 
   useEffect(() => {
     if (!mock) return;
@@ -54,20 +79,52 @@ export const MockTestDetailPage: React.FC<MockTestDetailPageProps> = ({
   }, [mock]);
 
   if (!mock) {
+    if (isHydratingMock) {
+      return (
+        <div className="min-h-[65vh] flex items-center justify-center p-6 bg-[#F8FAFC]">
+          <div className="max-w-md w-full ow-card p-8 text-center space-y-3">
+            <div className="w-8 h-8 border-2 border-[#1E1B4B]/20 border-t-[#1E1B4B] rounded-full animate-spin mx-auto" />
+            <h1 className="text-lg font-extrabold text-slate-900">Loading Mock Test...</h1>
+            <p className="text-sm text-slate-600">Fetching mock test snapshot from cache.</p>
+          </div>
+        </div>
+      );
+    }
+
+    const quotaDegraded = isPublicCatalogQuotaDegraded();
+
     return (
       <div className="min-h-[65vh] flex items-center justify-center p-6 bg-[#F8FAFC]">
         <div className="max-w-lg w-full ow-card p-8 text-center space-y-4">
-          <ClipboardList className="w-10 h-10 text-slate-300 mx-auto" />
-          <h1 className="text-xl font-extrabold text-slate-900">Mock Test Not Available</h1>
+          {quotaDegraded ? (
+            <AlertTriangle className="w-10 h-10 text-amber-600 mx-auto" />
+          ) : (
+            <ClipboardList className="w-10 h-10 text-slate-300 mx-auto" />
+          )}
+          <h1 className="text-xl font-extrabold text-slate-900">
+            {quotaDegraded
+              ? 'Temporarily Busy — Daily Limit Reached'
+              : 'Mock Test Not Available'}
+          </h1>
           <p className="text-sm text-slate-600">
-            This mock test is either unpublished, archived, outside its scheduled availability
-            window, or does not exist. Only active published mock tests appear publicly.
+            {quotaDegraded
+              ? 'Hamara database abhi temporary cooldown par hai. Aapke cached mock tests aur offline/local practice kaam karte rahenge. Kripya thodi der baad dubara koshish karein.'
+              : 'This mock test is either unpublished, archived, outside its scheduled availability window, or does not exist. Only active published mock tests appear publicly.'}
           </p>
-          <div className="flex items-center justify-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            {quotaDegraded && (
+              <button
+                type="button"
+                onClick={() => setRetryNonce((n) => n + 1)}
+                className="ow-btn-primary px-4 py-2.5 text-sm"
+              >
+                Try Again
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onNavigate('mock-tests')}
-              className="ow-btn-primary px-4 py-2.5 text-sm"
+              className={`px-4 py-2.5 text-sm ${quotaDegraded ? 'ow-btn-secondary' : 'ow-btn-primary'}`}
             >
               <ArrowLeft size={15} /> Back to Mock Tests
             </button>
@@ -78,6 +135,11 @@ export const MockTestDetailPage: React.FC<MockTestDetailPageProps> = ({
   }
 
   const sched = getMockScheduleBadge(mock);
+  const displayQuestionCount =
+    (mock as unknown as { questionCount?: number }).questionCount ??
+    (Array.isArray(mock.questions) ? mock.questions.length : 0);
+  const safeSections = Array.isArray(mock.sections) ? mock.sections : [];
+  const safeInstructions = Array.isArray(mock.instructions) ? mock.instructions : [];
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-20">
@@ -193,7 +255,7 @@ export const MockTestDetailPage: React.FC<MockTestDetailPageProps> = ({
                 title={mock.title}
                 route={`mock-tests/${mock.examSlug}/${mock.slug}`}
                 attemptRoute={`mock-tests/${mock.examSlug}/${mock.slug}/attempt`}
-                questionCount={mock.questions.length}
+                questionCount={displayQuestionCount}
                 durationMinutes={mock.durationMinutes}
                 language={mock.language}
                 isDemonstration={mock.isDemonstration}
@@ -213,7 +275,7 @@ export const MockTestDetailPage: React.FC<MockTestDetailPageProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 ow-tabular">
           <div className="ow-card p-4">
             <div className="text-[11px] font-bold uppercase text-slate-500">Questions</div>
-            <div className="text-2xl font-extrabold text-slate-900 mt-1">{mock.questions.length}</div>
+            <div className="text-2xl font-extrabold text-slate-900 mt-1">{displayQuestionCount}</div>
           </div>
           <div className="ow-card p-4">
             <div className="text-[11px] font-bold uppercase text-slate-500">Maximum Marks</div>
@@ -235,7 +297,7 @@ export const MockTestDetailPage: React.FC<MockTestDetailPageProps> = ({
         </div>
 
         {/* Sections */}
-        {mock.sections.length > 0 && (
+        {safeSections.length > 0 && (
           <div className="ow-card p-6 space-y-4">
             <h2 className="text-base font-extrabold text-slate-900">Section-Wise Structure</h2>
             <div className="overflow-x-auto">
@@ -249,7 +311,7 @@ export const MockTestDetailPage: React.FC<MockTestDetailPageProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {mock.sections.map((sec) => (
+                  {safeSections.map((sec) => (
                     <tr key={sec.id}>
                       <td className="py-3 pr-4 font-bold text-slate-900">{sec.name}</td>
                       <td className="py-3 px-3 text-slate-700 ow-tabular">{sec.endQ - sec.startQ + 1}</td>
@@ -276,7 +338,7 @@ export const MockTestDetailPage: React.FC<MockTestDetailPageProps> = ({
               Exam Instructions
             </h2>
             <ul className="space-y-2 text-xs sm:text-sm text-slate-700">
-              {mock.instructions.map((line, i) => (
+              {safeInstructions.map((line, i) => (
                 <li key={i} className="flex items-start gap-2">
                   <span className="font-bold text-[#1E1B4B] mt-0.5">•</span>
                   <span>{line}</span>

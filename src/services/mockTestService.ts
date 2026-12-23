@@ -399,6 +399,15 @@ export function resolveImmutablePublishedMockTest(
   nowMs: number = Date.now()
 ): MockTestRecord | null {
   if (mock.status !== 'published') return null;
+  if (
+    (mock as MockTestRecord & { __catalogSummary?: boolean }).__catalogSummary === true &&
+    mock.publishedVersionNumber
+  ) {
+    if (!isMockCurrentlyVisible(mock, nowMs)) {
+      return null;
+    }
+    return mock;
+  }
   if (!mock.publishedVersionNumber || !Array.isArray(mock.versions) || mock.versions.length === 0) {
     return null;
   }
