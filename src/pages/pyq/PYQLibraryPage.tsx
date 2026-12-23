@@ -415,6 +415,8 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
             {[
               { label: 'CTET PYQ Hub', route: 'pyq/ctet' },
               { label: 'CTET OMR Sheet', route: 'ctet-omr-sheet' },
+              { label: 'REET OMR Sheet', route: 'reet-omr-sheet' },
+              { label: 'UPTET OMR Sheet', route: 'uptet-omr-sheet' },
               { label: 'NEET 180Q OMR', route: 'neet-omr-sheet' },
               { label: 'SSC 100Q OMR', route: 'ssc-omr-sheet' },
               { label: 'OMR Templates PDF', route: 'templates' },

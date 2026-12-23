@@ -21,8 +21,9 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { OMRConfig } from '../types/omr';
-import { DEFAULT_OMR_CONFIG, getTodayFormattedDate } from '../data/templates';
+import { DEFAULT_OMR_CONFIG, TEMPLATES_DATA, getTodayFormattedDate } from '../data/templates';
 import { OMRSheetRenderer } from '../components/omr/OMRSheetRenderer';
+import { CreatorHelpfulGuide } from '../components/omr/CreatorHelpfulGuide';
 import { OMREditorBasicTab } from '../components/omr/OMREditorBasicTab';
 import { OMREditorHeaderTab } from '../components/omr/OMREditorHeaderTab';
 import { OMREditorFieldsTab } from '../components/omr/OMREditorFieldsTab';
@@ -40,6 +41,7 @@ interface OMRCreatorPageProps {
   onSaveSheet: (config: OMRConfig) => void | Promise<OMRConfig | void>;
   showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
   onNavigate: (route: string) => void;
+  onSelectTemplate?: (templateId: string) => void;
 }
 
 export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
@@ -47,6 +49,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
   onSaveSheet,
   showToast,
   onNavigate,
+  onSelectTemplate,
 }) => {
   const [config, setConfig] = useState<OMRConfig>(() => {
     const base = initialConfig || {
@@ -219,6 +222,34 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
     showToast('Reset to default configuration', 'info');
   };
 
+  const handleApplyPresetTemplate = (templateId: string) => {
+    const tmpl = TEMPLATES_DATA.find((t) => t.id === templateId);
+    if (!tmpl) return;
+    setConfig({
+      ...tmpl.config,
+      id: generateUniqueSheetId(),
+      header: {
+        ...tmpl.config.header,
+        date: getTodayFormattedDate(),
+      },
+      updatedAt: new Date().toISOString(),
+    });
+    if (onSelectTemplate) {
+      onSelectTemplate(templateId);
+    }
+    trackOMREvent('template_selected', {
+      template_id: tmpl.id,
+      exam_type: tmpl.examTag || tmpl.category,
+      question_count: tmpl.questions,
+      options_count: tmpl.options,
+      source_page: 'creator_guide_preset',
+    });
+    showToast(`Loaded ${tmpl.name} into editor`, 'info');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const tabs = [
     { id: 'basic', label: 'Basic' },
     { id: 'fields', label: 'Fields' },
@@ -230,7 +261,8 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
   ];
 
   return (
-    <div className="flex flex-col h-full bg-slate-100 overflow-hidden">
+    <div className="flex flex-col min-h-full bg-[#F8FAFC]">
+      <div className="flex flex-col min-h-[700px] lg:h-[calc(100vh-72px)] bg-slate-100 overflow-hidden">
       
       {/* ================= TOP EDITOR ACTION BAR ================= */}
       <div className="bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex flex-col md:flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3 shadow-2xs z-20">
@@ -489,103 +521,6 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
             <div className="origin-top transition-transform duration-150">
               <OMRSheetRenderer config={config} scale={zoomLevel} />
             </div>
-
-            {/* Crawlable SEO Specifications & Internal Links (Hidden during Print) */}
-            <section
-              aria-label="Custom OMR Sheet Designer Guide & Related Tools"
-              className="no-print w-full max-w-4xl ow-card p-5 sm:p-6 space-y-5 text-slate-700"
-            >
-              <div className="space-y-2">
-                <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
-                  How to Design &amp; Print Custom A4 OMR Answer Sheets
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                  The OMRWallah Live OMR Sheet Creator renders print-calibrated A4 (210mm × 297mm) optical mark recognition sheets directly in your browser. Configure between 5 and 200 multiple-choice questions, select 2, 3, or 4 column layouts, customize option labels (A–D, A–E, 1–4, or अ–द), and add roll number grids, test booklet codes, and subject sections. Every exported PDF includes 4-corner black calibration markers for crisp A4 laser and inkjet printing alignment.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
-                  <h3 className="font-bold text-slate-900">1. Choose Exam Preset or Custom Count</h3>
-                  <p className="text-slate-600">
-                    Start from a blank layout or load pre-built templates from our{' '}
-                    <a
-                      href="https://omrwallah.in/templates"
-                      onClick={(e) => {
-                        if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                          e.preventDefault();
-                          onNavigate('templates');
-                        }
-                      }}
-                      className="text-[#1E1B4B] font-bold hover:underline"
-                    >
-                      OMR Template Gallery
-                    </a>
-                    .
-                  </p>
-                </div>
-                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
-                  <h3 className="font-bold text-slate-900">2. Customize Institute Branding</h3>
-                  <p className="text-slate-600">
-                    Add your school or coaching academy name, exam title, instructions, and watermark for professional test series papers.
-                  </p>
-                </div>
-                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
-                  <h3 className="font-bold text-slate-900">3. Export 100% Scale A4 PDF</h3>
-                  <p className="text-slate-600">
-                    Download high-resolution PDFs or practice digitally in our{' '}
-                    <a
-                      href="https://omrwallah.in/practice"
-                      onClick={(e) => {
-                        if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                          e.preventDefault();
-                          onNavigate('practice');
-                        }
-                      }}
-                      className="text-[#1E1B4B] font-bold hover:underline"
-                    >
-                      Online OMR Practice Simulator
-                    </a>
-                    .
-                  </p>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-slate-200 space-y-2">
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                  Popular Exam OMR Formats &amp; Resources
-                </h3>
-                <div className="flex flex-wrap gap-2 text-xs">
-                  {[
-                    { label: 'OMR Sheet Generator Guide', route: 'omr-sheet-generator' },
-                    { label: 'OMR Sheet Maker', route: 'omr-sheet-maker' },
-                    { label: 'OMR Sheet PDF Download', route: 'omr-sheet-pdf' },
-                    { label: 'OMR for Coaching Institutes', route: 'omr-sheet-for-coaching' },
-                    { label: 'OMR for Schools', route: 'omr-sheet-for-schools' },
-                    { label: 'Competitive Exam OMR Hub', route: 'omr-exams' },
-                    { label: 'NEET 180Q OMR Sheet', route: 'neet-omr-sheet' },
-                    { label: 'JEE Mock OMR Sheet', route: 'jee-omr-sheet' },
-                    { label: 'SSC 100Q OMR Sheet', route: 'ssc-omr-sheet' },
-                    { label: 'CUET 50Q OMR Sheet', route: 'cuet-omr-sheet' },
-                    { label: 'CTET 150Q OMR Sheet', route: 'ctet-omr-sheet' },
-                  ].map((item) => (
-                    <a
-                      key={item.route}
-                      href={`https://omrwallah.in/${item.route}`}
-                      onClick={(e) => {
-                        if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                          e.preventDefault();
-                          onNavigate(item.route);
-                        }
-                      }}
-                      className="px-2.5 py-1 bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-[#1E1B4B] font-semibold rounded-lg border border-slate-200 transition-colors"
-                    >
-                      {item.label}
-                    </a>
-                  ))}
-                </div>
-              </div>
-            </section>
           </div>
 
           {/* Mobile Bottom Sticky Bar for easy action */}
@@ -610,6 +545,13 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
         </div>
 
       </div>
+      </div>
+
+      {/* Helpful Step-by-Step Guide, Printing Tips, Real Presets & FAQs (Mobile + Desktop, Hidden in Print) */}
+      <CreatorHelpfulGuide
+        onNavigate={onNavigate}
+        onApplyPresetTemplate={handleApplyPresetTemplate}
+      />
 
     </div>
   );

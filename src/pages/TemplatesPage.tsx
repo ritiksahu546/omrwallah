@@ -526,6 +526,32 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
               )
               ,{' '}
               <a
+                href="https://omrwallah.in/reet-omr-sheet"
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0 && onNavigate) {
+                    e.preventDefault();
+                    onNavigate('reet-omr-sheet');
+                  }
+                }}
+                className="text-[#1E1B4B] font-semibold hover:underline"
+              >
+                REET (150Q 5-Opt)
+              </a>
+              ,{' '}
+              <a
+                href="https://omrwallah.in/uptet-omr-sheet"
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0 && onNavigate) {
+                    e.preventDefault();
+                    onNavigate('uptet-omr-sheet');
+                  }
+                }}
+                className="text-[#1E1B4B] font-semibold hover:underline"
+              >
+                UPTET (150Q)
+              </a>
+              ,{' '}
+              <a
                 href="https://omrwallah.in/neet-omr-sheet"
                 onClick={(e) => {
                   if (!e.ctrlKey && !e.metaKey && e.button === 0 && onNavigate) {

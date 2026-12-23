@@ -489,6 +489,8 @@ export const HindiCtetOMRPage: React.FC<HindiCtetOMRPageProps> = ({
           <div className="flex flex-wrap gap-2.5 text-xs sm:text-sm">
             {[
               { label: 'CTET OMR Guide (English)', route: 'ctet-omr-sheet', href: '/ctet-omr-sheet' },
+              { label: 'REET OMR Sheet PDF (150 Qs)', route: 'reet-omr-sheet', href: '/reet-omr-sheet' },
+              { label: 'UPTET OMR Sheet PDF (150 Qs)', route: 'uptet-omr-sheet', href: '/uptet-omr-sheet' },
               { label: 'Blank OMR Sheet PDF (25–200 Qs)', route: 'blank-omr-sheet-pdf', href: '/blank-omr-sheet-pdf' },
               { label: 'सभी OMR Sheet PDF डाउनलोड', route: 'omr-sheet-pdf', href: '/omr-sheet-pdf' },
               { label: 'कस्टम OMR शीट क्रिएटर', route: 'creator', href: '/creator' },

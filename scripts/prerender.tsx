@@ -172,6 +172,7 @@ export function generateSitemapXml(): string {
   const today = new Date().toISOString().split('T')[0];
 
   const neet180Preview = STATIC_OMR_PDFS.filter((item) => item.questions === 180);
+  const blank150Preview = BLANK_STATIC_OMR_PDFS.filter((item) => item.questions === 150);
   const routeImagesMap: Record<
     string,
     Array<{ previewImage: string; imageTitle: string; imageCaption: string }>
@@ -180,6 +181,8 @@ export function generateSitemapXml(): string {
     '/blank-omr-sheet-pdf': BLANK_STATIC_OMR_PDFS,
     '/ctet-omr-sheet': CTET_STATIC_OMR_PDFS,
     '/hindi/ctet-omr-sheet': CTET_STATIC_OMR_PDFS,
+    '/reet-omr-sheet': blank150Preview,
+    '/uptet-omr-sheet': blank150Preview,
     '/neet-omr-sheet': neet180Preview,
     '/exam-planner': [
       {

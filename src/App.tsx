@@ -137,6 +137,12 @@ const CuetOMRGuidePage = lazy(() =>
 const CtetOMRGuidePage = lazy(() =>
   import('./pages/exams/CtetOMRGuidePage').then((m) => ({ default: m.CtetOMRGuidePage }))
 );
+const ReetOMRGuidePage = lazy(() =>
+  import('./pages/exams/ReetOMRGuidePage').then((m) => ({ default: m.ReetOMRGuidePage }))
+);
+const UptetOMRGuidePage = lazy(() =>
+  import('./pages/exams/UptetOMRGuidePage').then((m) => ({ default: m.UptetOMRGuidePage }))
+);
 
 // Legal & Trust Pages (lazy chunks)
 const AboutPage = lazy(() =>
@@ -257,6 +263,8 @@ const VALID_PUBLIC_ROUTES = [
   'cuet-omr-sheet',
   'ctet-omr-sheet',
   'hindi/ctet-omr-sheet',
+  'reet-omr-sheet',
+  'uptet-omr-sheet',
   'about',
   'contact',
   'privacy-policy',
@@ -1398,6 +1406,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
               onSaveSheet={handleSaveSheet}
               showToast={showToast}
               onNavigate={handleNavigate}
+              onSelectTemplate={handleSelectTemplate}
             />
           )}
 
@@ -1787,6 +1796,24 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
 
           {currentRoute === 'hindi/ctet-omr-sheet' && (
             <HindiCtetOMRPage
+              onNavigate={handleNavigate}
+              onSelectTemplate={handleSelectTemplate}
+              onStartPractice={handleStartPracticePreset}
+              showToast={showToast}
+            />
+          )}
+
+          {currentRoute === 'reet-omr-sheet' && (
+            <ReetOMRGuidePage
+              onNavigate={handleNavigate}
+              onSelectTemplate={handleSelectTemplate}
+              onStartPractice={handleStartPracticePreset}
+              showToast={showToast}
+            />
+          )}
+
+          {currentRoute === 'uptet-omr-sheet' && (
+            <UptetOMRGuidePage
               onNavigate={handleNavigate}
               onSelectTemplate={handleSelectTemplate}
               onStartPractice={handleStartPracticePreset}

@@ -1796,6 +1796,8 @@ export const HomePage: React.FC<HomePageProps> = ({
               { label: 'Exam Planner PDF', route: 'exam-planner', href: '/exam-planner' },
               { label: 'CTET OMR Sheet', route: 'ctet-omr-sheet', href: '/ctet-omr-sheet' },
               { label: 'सीटेट ओएमआर शीट (हिंदी)', route: 'hindi/ctet-omr-sheet', href: '/hindi/ctet-omr-sheet' },
+              { label: 'REET OMR Sheet', route: 'reet-omr-sheet', href: '/reet-omr-sheet' },
+              { label: 'UPTET OMR Sheet', route: 'uptet-omr-sheet', href: '/uptet-omr-sheet' },
               { label: 'NEET OMR Sheet', route: 'neet-omr-sheet', href: '/neet-omr-sheet' },
               { label: 'JEE OMR Sheet', route: 'jee-omr-sheet', href: '/jee-omr-sheet' },
               { label: 'SSC OMR Sheet', route: 'ssc-omr-sheet', href: '/ssc-omr-sheet' },

@@ -88,6 +88,20 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
 
   const relatedExamsAndTools = [
     {
+      title: 'REET OMR Sheet PDF (Level 1 & 2)',
+      desc: 'Download the blank 150Q PDF, use the 5-option (A–E) template, and solve published REET 2024 PYQ papers.',
+      route: 'reet-omr-sheet',
+      path: 'reet-omr-sheet',
+      tag: 'Teaching Exam',
+    },
+    {
+      title: 'UPTET OMR Sheet PDF (Paper 1 & 2)',
+      desc: 'Free 150-question UPTET practice PDF, template, and published UPTET 2021 PYQ paper links.',
+      route: 'uptet-omr-sheet',
+      path: 'uptet-omr-sheet',
+      tag: 'Teaching Exam',
+    },
+    {
       title: 'CTET Previous Year Papers (PYQ)',
       desc: 'Attempt published CTET Paper 1 & Paper 2 February 2026 official-source papers in split-view PDF + Digital OMR mode.',
       route: 'pyq/ctet',

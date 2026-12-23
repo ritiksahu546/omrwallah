@@ -66,6 +66,26 @@ export const ExamHubPage: React.FC<ExamHubPageProps> = ({ onNavigate }) => {
       questions: '150 Questions',
       tag: 'Teaching Eligibility',
     },
+    {
+      id: 'reet',
+      route: 'reet-omr-sheet',
+      path: 'reet-omr-sheet',
+      title: 'REET OMR Sheet',
+      fullTitle: 'REET Level 1 & 2 OMR Sheet Guide',
+      desc: '150 questions (150 mins, no negative marking) with 5-option (A–E) practice template and published REET 2024 PYQ papers.',
+      questions: '150 Questions',
+      tag: 'Teaching Eligibility',
+    },
+    {
+      id: 'uptet',
+      route: 'uptet-omr-sheet',
+      path: 'uptet-omr-sheet',
+      title: 'UPTET OMR Sheet',
+      fullTitle: 'UPTET Paper 1 & 2 OMR Sheet Guide',
+      desc: '150 questions (150 marks, 150 mins, A–D bubbles) with blank PDF download and published UPTET 2021 PYQ papers.',
+      questions: '150 Questions',
+      tag: 'Teaching Eligibility',
+    },
   ];
 
   const relatedTools = [

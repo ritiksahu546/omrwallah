@@ -17,6 +17,11 @@ export interface SEOProps {
   alternates?: { hreflang: string; href: string }[];
   breadcrumbs?: { name: string; path: string }[];
   faqs?: { question: string; answer: string }[];
+  howTo?: {
+    name: string;
+    description: string;
+    steps: { name: string; text: string }[];
+  };
   article?: {
     publishedTime?: string;
     modifiedTime?: string;
@@ -191,6 +196,8 @@ export const PUBLIC_SITEMAP_ROUTES: SitemapRouteEntry[] = [
   { routeKey: 'cuet-omr-sheet', path: '/cuet-omr-sheet', changefreq: 'weekly', priority: 0.85 },
   { routeKey: 'ctet-omr-sheet', path: '/ctet-omr-sheet', changefreq: 'weekly', priority: 0.85 },
   { routeKey: 'hindi/ctet-omr-sheet', path: '/hindi/ctet-omr-sheet', changefreq: 'weekly', priority: 0.85 },
+  { routeKey: 'reet-omr-sheet', path: '/reet-omr-sheet', changefreq: 'weekly', priority: 0.85 },
+  { routeKey: 'uptet-omr-sheet', path: '/uptet-omr-sheet', changefreq: 'weekly', priority: 0.85 },
   { routeKey: 'blog', path: '/blog', changefreq: 'weekly', priority: 0.8 },
   ...BLOG_SITEMAP_ROUTES,
   { routeKey: 'faq', path: '/faq', changefreq: 'monthly', priority: 0.7 },
@@ -436,6 +443,22 @@ export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): stri
           '@type': 'Answer',
           text: f.answer,
         },
+      })),
+    });
+  }
+
+  // HowTo schema if step-by-step instructions are visibly present on the page
+  if (seo.howTo && seo.howTo.steps.length > 0) {
+    graphs.push({
+      '@type': 'HowTo',
+      '@id': `${currentUrl}#howto`,
+      name: seo.howTo.name,
+      description: seo.howTo.description,
+      step: seo.howTo.steps.map((s, idx) => ({
+        '@type': 'HowToStep',
+        position: idx + 1,
+        name: s.name,
+        text: s.text,
       })),
     });
   }

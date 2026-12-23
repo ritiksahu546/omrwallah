@@ -1,6 +1,12 @@
 import { SEOProps } from './seo';
 import { BLOG_ARTICLES } from '../data/blogArticles';
 import { HOME_FAQS } from '../data/homeFaqs';
+import {
+  CREATOR_FAQS,
+  CREATOR_HOWTO,
+  REET_GUIDE_FAQS,
+  UPTET_GUIDE_FAQS,
+} from '../data/creatorSeoData';
 import { listExams } from '../services/adminDataService';
 import { getPublishedPYQPaperBySlug, listPublishedPYQPapers } from '../services/pyqDataService';
 import { getPublishedCBTPaperBySlug, listPublishedCBTPapers } from '../services/cbtDataService';
@@ -120,6 +126,8 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       { name: 'Home', path: '/' },
       { name: 'OMR Creator', path: '/creator' },
     ],
+    howTo: CREATOR_HOWTO,
+    faqs: CREATOR_FAQS,
   },
 
   templates: {
@@ -937,6 +945,36 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
           'नहीं। OMRWallah पर उपलब्ध सभी सीटेट पेपर 1 और पेपर 2 ओएमआर शीट PDF केवल स्व-अध्ययन और मॉक अभ्यास के लिए अनौपचारिक शैक्षिक संसाधन हैं। हमारा CBSE या CTET से कोई आधिकारिक संबंध नहीं है।',
       },
     ],
+  },
+
+  'reet-omr-sheet': {
+    title: 'REET OMR Sheet PDF – Level 1 & 2 Free Download + Practice | OMRWallah',
+    description:
+      'Free REET OMR Sheet PDF download for Level 1 & Level 2 (150 Qs, 150 mins, no negative marking). Practice online with 5-option (A–E) template and 2024 PYQ papers.',
+    canonicalPath: '/reet-omr-sheet',
+    type: 'website',
+    image: 'https://omrwallah.in/images/omr/omr-sheet-150-questions-preview.png',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Exam Guides', path: '/omr-exams' },
+      { name: 'REET OMR Sheet', path: '/reet-omr-sheet' },
+    ],
+    faqs: REET_GUIDE_FAQS,
+  },
+
+  'uptet-omr-sheet': {
+    title: 'UPTET OMR Sheet PDF – Paper 1 & 2 Free Download + Practice | OMRWallah',
+    description:
+      'Free UPTET OMR Sheet PDF download for Paper 1 & Paper 2 (150 Qs, 150 marks, 150 mins, A–D bubbles). Practice online with no login and solve 2021 PYQ papers.',
+    canonicalPath: '/uptet-omr-sheet',
+    type: 'website',
+    image: 'https://omrwallah.in/images/omr/omr-sheet-150-questions-preview.png',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Exam Guides', path: '/omr-exams' },
+      { name: 'UPTET OMR Sheet', path: '/uptet-omr-sheet' },
+    ],
+    faqs: UPTET_GUIDE_FAQS,
   },
 
   // ================= Educational Platform Expansion Hubs =================
