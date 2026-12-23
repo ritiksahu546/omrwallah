@@ -346,6 +346,11 @@ export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): stri
         url: `${BASE_URL}/images/omrwallah-logo.png`,
       },
       description: 'Practice Today. Perform Better Tomorrow. Free browser-based A4 OMR sheet creator, printable exam templates, and timed online OMR practice simulator.',
+      sameAs: [
+        'https://www.instagram.com/omrwallah/',
+        'https://www.youtube.com/@omrwallah',
+        'https://in.pinterest.com/omrwallah/',
+      ],
     },
     // WebSite schema
     {
