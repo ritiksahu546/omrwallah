@@ -8,7 +8,7 @@ import {
   verifyFirebaseIdToken,
   type FetchLike,
   type ServerProjectConfig,
-} from '../_lib/firebaseServerAuth';
+} from '../_lib/firebaseServerAuth.js';
 
 export interface VercelLikeRequest {
   method?: string;
@@ -448,6 +448,34 @@ function setSecurityHeaders(res: VercelLikeResponse, cacheControl: string): void
   res.setHeader('X-Frame-Options', 'DENY');
 }
 
+const DEFAULT_PUBLIC_PROJECT_ID = 'omrwallah';
+const DEFAULT_PUBLIC_DATABASE_ID = 'ai-studio-omrwallah-fd723d84-0096-4f63-a014-2dde82181e40';
+
+function resolvePublicProjectConfig(explicit?: ServerProjectConfig): ServerProjectConfig {
+  if (explicit) return explicit;
+  const base = getServerProjectConfig();
+  const envProjectId = process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || '';
+  const envDbId =
+    process.env.FIREBASE_FIRESTORE_DATABASE_ID ||
+    process.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID ||
+    '';
+  const resolvedProjectId = envProjectId || base.projectId || DEFAULT_PUBLIC_PROJECT_ID;
+  // On Vercel lambdas, firebase-applet-config.json may not sit at process.cwd(), causing
+  // getServerProjectConfig() to default to '(default)'. Fall back to the public non-secret DB ID
+  // unless an explicit env var overrides it.
+  const resolvedDatabaseId =
+    envDbId ||
+    (base.firestoreDatabaseId && base.firestoreDatabaseId !== '(default)'
+      ? base.firestoreDatabaseId
+      : DEFAULT_PUBLIC_DATABASE_ID);
+
+  return {
+    ...base,
+    projectId: resolvedProjectId,
+    firestoreDatabaseId: resolvedDatabaseId,
+  };
+}
+
 export function createPublicCatalogHandler(options: PublicCatalogServerOptions = {}) {
   const fetchFn = options.fetchFn || fetch;
   const nowFn = options.nowFn || (() => Date.now());
@@ -457,7 +485,7 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
   const versionTtlMs = options.versionTtlMs ?? ONE_MINUTE_MS;
   const swrWindowMs = options.swrWindowMs ?? TWENTY_FOUR_HOURS_MS;
 
-  const getConfig = () => options.config || getServerProjectConfig();
+  const getConfig = () => resolvePublicProjectConfig(options.config);
 
   const fetchVersionFresh = async (): Promise<{
     catalogVersion: number;
@@ -855,20 +883,33 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
     try {
       // 1. Lightweight catalog version endpoint (1 tiny doc read cached 60s on server + CDN)
       if (resource === 'version') {
-        const result = await resolveVersion();
-        setSecurityHeaders(
-          res,
-          result.quotaFallback
-            ? 'public, max-age=15, s-maxage=30, stale-while-revalidate=300'
-            : 'public, max-age=30, s-maxage=60, stale-while-revalidate=300'
-        );
-        return res.status(200).json({
-          ok: true,
-          ...result.value,
-          cached: result.cached,
-          stale: result.stale,
-          quotaFallback: result.quotaFallback,
-        });
+        try {
+          const result = await resolveVersion();
+          setSecurityHeaders(
+            res,
+            result.quotaFallback
+              ? 'public, max-age=15, s-maxage=30, stale-while-revalidate=300'
+              : 'public, max-age=30, s-maxage=60, stale-while-revalidate=300'
+          );
+          return res.status(200).json({
+            ok: true,
+            ...result.value,
+            cached: result.cached,
+            stale: result.stale,
+            quotaFallback: result.quotaFallback,
+          });
+        } catch (err) {
+          if (err instanceof QuotaExhaustedError) {
+            lastKnownQuotaCooldownUntil = nowFn() + 10 * 60 * 1000;
+            setSecurityHeaders(res, 'public, max-age=15, s-maxage=30');
+            return res.status(503).json({
+              ok: false,
+              quotaExceeded: true,
+              error: 'Public catalog version temporarily unavailable due to daily database quota limit.',
+            });
+          }
+          throw err;
+        }
       }
 
       // 2. Public slim catalog endpoint (categories, exams, slim paper/mock summaries, settings)
@@ -1199,6 +1240,15 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
       setSecurityHeaders(res, 'no-store');
       return res.status(400).json({ ok: false, error: `Unknown resource: ${resource}` });
     } catch (err) {
+      if (err instanceof QuotaExhaustedError) {
+        lastKnownQuotaCooldownUntil = nowFn() + 10 * 60 * 1000;
+        setSecurityHeaders(res, 'public, max-age=15, s-maxage=30');
+        return res.status(503).json({
+          ok: false,
+          quotaExceeded: true,
+          error: 'Public catalog is temporarily unavailable due to daily database quota limit.',
+        });
+      }
       setSecurityHeaders(res, 'no-store');
       return res.status(500).json({
         ok: false,

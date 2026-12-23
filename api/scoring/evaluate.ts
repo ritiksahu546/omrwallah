@@ -24,7 +24,7 @@ import {
   verifyFirebaseAppCheckToken,
   verifyFirebaseIdToken,
   verifyFirebaseTokenNotRevoked,
-} from '../_lib/firebaseServerAuth';
+} from '../_lib/firebaseServerAuth.js';
 
 export interface VercelLikeRequest {
   method?: string;

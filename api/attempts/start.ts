@@ -19,8 +19,8 @@ import {
   verifyFirebaseAppCheckToken,
   verifyFirebaseIdToken,
   verifyFirebaseTokenNotRevoked,
-} from '../_lib/firebaseServerAuth';
-import { buildScoringQuotaId } from '../scoring/evaluate';
+} from '../_lib/firebaseServerAuth.js';
+import { buildScoringQuotaId } from '../scoring/evaluate.js';
 
 export interface VercelLikeRequest {
   method?: string;
