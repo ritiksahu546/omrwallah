@@ -258,25 +258,91 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate
               <Cookie className="w-5 h-5" />
             </div>
             <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
-              4. Google Analytics 4, Consent Mode &amp; Zero-Ads Status
+              4. Google Analytics 4, Consent Mode &amp; Advertising Disclosure
             </h2>
           </div>
 
           <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800">
-            <strong>No Active Advertisements, No AdSense Scripts &amp; No ads.txt Yet:</strong>{' '}
-            OMRWallah is 100% free for students and currently runs{' '}
-            <strong>no third-party ad networks</strong>, no Google AdSense scripts, no live{' '}
+            <strong>Current Advertising Status (Verification Only — No Active Ad Units):</strong>{' '}
+            OMRWallah is 100% free for students and currently displays{' '}
+            <strong>no active ad units or ad placements</strong> on any page. Google AdSense
+            verification code and a publisher{' '}
             <code className="bg-slate-200/70 px-1 py-0.5 rounded font-mono text-[11px]">
               ads.txt
             </code>{' '}
-            publisher entry, and no advertising or cross-site tracking cookies. Ad storage and ad
-            personalization are explicitly denied in our Google Consent Mode v2 configuration. If
-            advertising is ever introduced on eligible general-audience pages in the future after
-            formal approval, this policy will be updated beforehand — and Kids Games (
+            entry have been added to verify site ownership for potential future advertising on
+            eligible general-audience pages. Ad storage and ad personalization remain explicitly
+            denied by default in our Google Analytics 4 Consent Mode v2 configuration, and Kids
+            Games (
             <code className="bg-slate-200/70 px-1 py-0.5 rounded font-mono text-[11px]">
               /kids-games
             </code>
-            ) will remain permanently ad-free and tracking-free.
+            ) remain permanently ad-free and tracking-free.
+          </div>
+
+          <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+            <h3 className="text-xs sm:text-sm font-bold text-slate-900">
+              Google AdSense &amp; Third-Party Advertising Cookies
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              When Google AdSense or third-party advertising is enabled on eligible general-audience
+              pages of <strong>https://omrwallah.in/</strong>, third-party vendors — including
+              Google and its advertising partners — may use cookies (including advertising cookies)
+              and similar technologies to serve ads based on a user&apos;s prior visits to this
+              website or other websites on the internet.
+            </p>
+            <ul className="list-disc list-inside space-y-1.5 text-xs text-slate-700 leading-relaxed">
+              <li>
+                Google&apos;s use of advertising cookies enables it and its partners to serve ads to
+                users based on their visit to OMRWallah and/or other sites on the internet.
+              </li>
+              <li>
+                You may opt out of personalized advertising by visiting{' '}
+                <a
+                  href="https://adssettings.google.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#1E1B4B] font-bold hover:underline"
+                >
+                  Google Ads Settings (adssettings.google.com)
+                </a>
+                .
+              </li>
+              <li>
+                Alternatively, you can opt out of a third-party vendor&apos;s use of cookies for
+                personalized advertising by visiting{' '}
+                <a
+                  href="https://www.aboutads.info"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#1E1B4B] font-bold hover:underline"
+                >
+                  aboutads.info
+                </a>
+                .
+              </li>
+              <li>
+                Learn how Google collects and processes data from partner websites in{' '}
+                <a
+                  href="https://policies.google.com/technologies/partner-sites"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#1E1B4B] font-bold hover:underline"
+                >
+                  Google&apos;s Partner Sites Policy (policies.google.com/technologies/partner-sites)
+                </a>
+                .
+              </li>
+            </ul>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Note: No active ad placements are currently displayed. If advertising is activated
+              later on eligible general-audience pages, Kids Games (
+              <code className="bg-slate-200/70 px-1 py-0.5 rounded font-mono text-[11px]">
+                /kids-games
+              </code>
+              ) and under-18/minor privacy protections described in Section 5 remain strictly
+              enforced.
+            </p>
           </div>
 
           <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
