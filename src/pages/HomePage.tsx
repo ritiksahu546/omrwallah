@@ -84,27 +84,37 @@ export const HomePage: React.FC<HomePageProps> = ({
   // Real catalog & library data only (zero fabricated counts, testimonials, or rankings)
   const categories = useMemo(
     () =>
-      listCategories()
-        .filter((c) => c.status === 'published')
-        .sort((a, b) => a.displayOrder - b.displayOrder),
+      (Array.isArray(listCategories()) ? listCategories() : [])
+        .filter((c) => c && c.status === 'published')
+        .sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999)),
     [cmsVersion]
   );
 
   const exams = useMemo(
     () =>
-      listExams()
-        .filter((e) => e.status === 'published')
-        .sort((a, b) => a.displayOrder - b.displayOrder),
+      (Array.isArray(listExams()) ? listExams() : [])
+        .filter((e) => e && e.status === 'published')
+        .sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999)),
     [cmsVersion]
   );
 
-  const pyqPapers = useMemo(() => listPublishedPYQPapers(), [cmsVersion]);
-  const cbtPapers = useMemo(() => listPublishedCBTPapers(), [cmsVersion]);
-  const mockTests = useMemo(() => listPublishedMockTests(), [cmsVersion]);
+  const pyqPapers = useMemo(() => {
+    const list = listPublishedPYQPapers();
+    return Array.isArray(list) ? list : [];
+  }, [cmsVersion]);
+  const cbtPapers = useMemo(() => {
+    const list = listPublishedCBTPapers();
+    return Array.isArray(list) ? list : [];
+  }, [cmsVersion]);
+  const mockTests = useMemo(() => {
+    const list = listPublishedMockTests();
+    return Array.isArray(list) ? list : [];
+  }, [cmsVersion]);
 
   const examCountByCategory = useMemo(() => {
     const map: Record<string, number> = {};
     for (const exam of exams) {
+      if (!exam?.categoryId) continue;
       map[exam.categoryId] = (map[exam.categoryId] || 0) + 1;
     }
     return map;
@@ -113,7 +123,8 @@ export const HomePage: React.FC<HomePageProps> = ({
   const categoryNameById = useMemo(() => {
     const map: Record<string, string> = {};
     for (const cat of categories) {
-      map[cat.id] = cat.name;
+      if (!cat?.id) continue;
+      map[cat.id] = cat.name || cat.slug || '';
     }
     return map;
   }, [categories]);
@@ -126,15 +137,21 @@ export const HomePage: React.FC<HomePageProps> = ({
     onNavigate(route);
   };
 
+  const getExamModes = (exam: ExamRecord | null | undefined): string[] =>
+    Array.isArray(exam?.supportedModes) ? exam.supportedModes : [];
+
   const getPrimaryRouteForExam = (exam: ExamRecord): string => {
-    if (exam.supportedModes.includes('pyq') || exam.supportedModes.includes('omr')) {
-      return `pyq/${exam.slug}`;
+    const modes = getExamModes(exam);
+    const slug = exam?.slug || '';
+    if (!slug) return 'pyq';
+    if (modes.includes('pyq') || modes.includes('omr')) {
+      return `pyq/${slug}`;
     }
-    if (exam.supportedModes.includes('cbt')) {
-      return `cbt/${exam.slug}`;
+    if (modes.includes('cbt')) {
+      return `cbt/${slug}`;
     }
-    if (exam.supportedModes.includes('mock')) {
-      return `mock-tests/${exam.slug}`;
+    if (modes.includes('mock')) {
+      return `mock-tests/${slug}`;
     }
     return 'pyq';
   };
@@ -145,15 +162,17 @@ export const HomePage: React.FC<HomePageProps> = ({
     if (!q) return [];
     return exams
       .filter((exam) => {
+        if (!exam) return false;
         const catName = (categoryNameById[exam.categoryId] || '').toLowerCase();
+        const subjects = Array.isArray(exam.subjects) ? exam.subjects : [];
         return (
-          exam.name.toLowerCase().includes(q) ||
-          exam.shortName.toLowerCase().includes(q) ||
-          exam.englishName.toLowerCase().includes(q) ||
-          exam.hindiName.toLowerCase().includes(q) ||
-          exam.slug.toLowerCase().includes(q) ||
+          (exam.name || '').toLowerCase().includes(q) ||
+          (exam.shortName || '').toLowerCase().includes(q) ||
+          (exam.englishName || '').toLowerCase().includes(q) ||
+          (exam.hindiName || '').toLowerCase().includes(q) ||
+          (exam.slug || '').toLowerCase().includes(q) ||
           catName.includes(q) ||
-          exam.subjects.some((s) => s.toLowerCase().includes(q))
+          subjects.some((s) => typeof s === 'string' && s.toLowerCase().includes(q))
         );
       })
       .slice(0, 8);
@@ -185,7 +204,8 @@ export const HomePage: React.FC<HomePageProps> = ({
       map[cat.id] = exams
         .filter((e) => e.categoryId === cat.id)
         .slice(0, 3)
-        .map((e) => e.shortName || e.name);
+        .map((e) => e.shortName || e.name || e.slug || '')
+        .filter(Boolean);
     }
     return map;
   }, [categories, exams]);
@@ -361,8 +381,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                             </button>
 
                             <div className="flex items-center gap-1.5 shrink-0">
-                              {(exam.supportedModes.includes('pyq') ||
-                                exam.supportedModes.includes('omr')) && (
+                              {(getExamModes(exam).includes('pyq') ||
+                                getExamModes(exam).includes('omr')) && (
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -373,7 +393,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                                   PYQ
                                 </button>
                               )}
-                              {exam.supportedModes.includes('cbt') && (
+                              {getExamModes(exam).includes('cbt') && (
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -384,7 +404,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                                   CBT
                                 </button>
                               )}
-                              {exam.supportedModes.includes('mock') && (
+                              {getExamModes(exam).includes('mock') && (
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -1343,7 +1363,12 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-2.5">
-              {visibleExams.map((exam) => (
+              {visibleExams.map((exam) => {
+                const modes = getExamModes(exam);
+                const duration = exam.defaultDurationMinutes ?? 60;
+                const markCorrect = exam.defaultMarkingCorrect ?? 1;
+                const markWrong = exam.defaultMarkingWrong ?? 0;
+                return (
                 <div
                   key={exam.id}
                   className="p-3 rounded-xl border border-slate-200/90 bg-white hover:border-emerald-300 transition-all flex flex-col justify-between gap-2 shadow-2xs hover:shadow-xs group"
@@ -1361,12 +1386,12 @@ export const HomePage: React.FC<HomePageProps> = ({
                       </div>
                     )}
                     <div className="text-[10px] sm:text-[11px] text-slate-600 font-semibold mt-1 tabular-nums">
-                      {exam.defaultDurationMinutes}m • +{exam.defaultMarkingCorrect}/{exam.defaultMarkingWrong < 0 ? exam.defaultMarkingWrong : '0'}
+                      {duration}m • +{markCorrect}/{markWrong < 0 ? markWrong : '0'}
                     </div>
                   </div>
 
                   <div className="flex items-center gap-1 sm:gap-1.5 pt-1.5 border-t border-slate-100">
-                    {(exam.supportedModes.includes('pyq') || exam.supportedModes.includes('omr')) && (
+                    {(modes.includes('pyq') || modes.includes('omr')) && (
                       <a
                         href={`/pyq/${exam.slug}`}
                         onClick={(e) => {
@@ -1380,7 +1405,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         PYQ
                       </a>
                     )}
-                    {exam.supportedModes.includes('cbt') && (
+                    {modes.includes('cbt') && (
                       <a
                         href={`/cbt/${exam.slug}`}
                         onClick={(e) => {
@@ -1394,7 +1419,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         CBT
                       </a>
                     )}
-                    {exam.supportedModes.includes('mock') && (
+                    {modes.includes('mock') && (
                       <a
                         href={`/mock-tests/${exam.slug}`}
                         onClick={(e) => {
@@ -1410,7 +1435,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                     )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>

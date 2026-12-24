@@ -266,7 +266,7 @@ export const AdminPapersListPage: React.FC<AdminPapersListPageProps> = ({
                     ? validateCBTPaperBeforePublish(row.paper)
                     : validatePaperBeforePublish(row.paper);
                   const readyCount = isCbt
-                    ? row.paper.questions.length
+                    ? (Array.isArray(row.paper.questions) ? row.paper.questions.length : 0)
                     : (validation as ReturnType<typeof validatePaperBeforePublish>).configuredCount;
                   const isDemo = paper.isDemonstration || paper.paperType === 'demonstration';
 
@@ -368,7 +368,7 @@ export const AdminPapersListPage: React.FC<AdminPapersListPageProps> = ({
                         </div>
                         <div className="text-[11px] text-slate-400 mt-0.5">
                           <Layers className="w-3 h-3 inline mr-1" />
-                          {paper.versions.length} snapshot{paper.versions.length === 1 ? '' : 's'}
+                          {(Array.isArray(paper.versions) ? paper.versions.length : 0)} snapshot{(Array.isArray(paper.versions) ? paper.versions.length : 0) === 1 ? '' : 's'}
                         </div>
                       </td>
 
@@ -425,7 +425,7 @@ export const AdminPapersListPage: React.FC<AdminPapersListPageProps> = ({
                             </button>
                           )}
 
-                          {paper.versions.length === 0 &&
+                          {(Array.isArray(paper.versions) ? paper.versions.length : 0) === 0 &&
                             (confirmDeleteId === paper.id ? (
                               <button
                                 type="button"

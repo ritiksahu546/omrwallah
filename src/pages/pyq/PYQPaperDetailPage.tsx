@@ -387,7 +387,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {paper.sections.map((sec) => {
+                  {(Array.isArray(paper.sections) ? paper.sections : []).map((sec) => {
                     const count = sec.endQ - sec.startQ + 1;
                     const pos = sec.marksPerCorrect ?? paper.marksPerCorrect;
                     const neg = sec.negativeMarks ?? paper.negativeMarks;

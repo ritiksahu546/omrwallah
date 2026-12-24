@@ -315,7 +315,7 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <Layers size={13} className="text-[#1E1B4B]" />
-                        <span>{`${paper.sections.length} Sections`}</span>
+                        <span>{`${Array.isArray(paper.sections) ? paper.sections.length : 0} Sections`}</span>
                       </span>
                       <span className="inline-flex items-center gap-1 ow-tabular">
                         <CheckCircle2 size={13} className="text-[#15803D]" />

@@ -105,59 +105,296 @@ function writeStorage<T>(key: string, value: T): void {
   }
 }
 
-export function sanitizeMockRecords(mocks: MockTestRecord[]): MockTestRecord[] {
-  return mocks.map((m) => {
-    if (
-      m.id === DEMO_FULL_LENGTH_MOCK_RECORD.id ||
-      m.slug === DEMO_FULL_LENGTH_MOCK_RECORD.slug ||
-      (m.isDemonstration && m.title?.includes('Full-Length'))
-    ) {
-      return {
-        ...m,
-        title: DEMO_FULL_LENGTH_MOCK_RECORD.title,
-        hindiTitle: DEMO_FULL_LENGTH_MOCK_RECORD.hindiTitle,
-        englishTitle: DEMO_FULL_LENGTH_MOCK_RECORD.englishTitle,
-        seoTitle: DEMO_FULL_LENGTH_MOCK_RECORD.seoTitle,
-        tags: DEMO_FULL_LENGTH_MOCK_RECORD.tags,
-        versions: DEMO_FULL_LENGTH_MOCK_RECORD.versions,
-      };
-    }
-    return m;
-  });
+const SEED_CATEGORY_BY_ID = new Map(SEED_CATEGORIES.map((c) => [c.id, c]));
+const SEED_CATEGORY_BY_SLUG = new Map(SEED_CATEGORIES.map((c) => [c.slug, c]));
+const SEED_EXAM_BY_ID = new Map(SEED_EXAMS.map((e) => [e.id, e]));
+const SEED_EXAM_BY_SLUG = new Map(SEED_EXAMS.map((e) => [e.slug, e]));
+
+export function normalizeCategoryRecord(raw: Partial<CategoryRecord> | null | undefined): CategoryRecord | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const seed = (raw.id && SEED_CATEGORY_BY_ID.get(raw.id)) || (raw.slug && SEED_CATEGORY_BY_SLUG.get(raw.slug)) || undefined;
+  const id = typeof raw.id === 'string' && raw.id ? raw.id : seed?.id || '';
+  if (!id) return null;
+  const slug = typeof raw.slug === 'string' && raw.slug ? raw.slug : seed?.slug || id;
+  const name = typeof raw.name === 'string' && raw.name ? raw.name : seed?.name || slug;
+  return {
+    id,
+    name,
+    hindiName: typeof raw.hindiName === 'string' ? raw.hindiName : seed?.hindiName || '',
+    slug,
+    description: typeof raw.description === 'string' ? raw.description : seed?.description || '',
+    icon: typeof raw.icon === 'string' ? raw.icon : seed?.icon || 'BookOpen',
+    displayOrder:
+      typeof raw.displayOrder === 'number' && Number.isFinite(raw.displayOrder)
+        ? raw.displayOrder
+        : typeof (raw as any).order === 'number' && Number.isFinite((raw as any).order)
+          ? (raw as any).order
+          : seed?.displayOrder ?? 999,
+    seoTitle: typeof raw.seoTitle === 'string' ? raw.seoTitle : seed?.seoTitle || `${name} | OMRWallah`,
+    metaDescription: typeof raw.metaDescription === 'string' ? raw.metaDescription : seed?.metaDescription || '',
+    status: raw.status === 'draft' || raw.status === 'archived' ? raw.status : 'published',
+    createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : seed?.createdAt || '',
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : seed?.updatedAt || '',
+  };
 }
 
-// In-Memory Read Cache initialized with localStorage / bundled demo seeds
-let cachedCategories: CategoryRecord[] = readStorage<CategoryRecord[]>(
-  CMS_STORAGE_KEYS.categories,
-  SEED_CATEGORIES
+export function normalizeExamRecord(raw: Partial<ExamRecord> | null | undefined): ExamRecord | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const seed = (raw.id && SEED_EXAM_BY_ID.get(raw.id)) || (raw.slug && SEED_EXAM_BY_SLUG.get(raw.slug)) || undefined;
+  const id = typeof raw.id === 'string' && raw.id ? raw.id : seed?.id || '';
+  if (!id) return null;
+  const slug = typeof raw.slug === 'string' && raw.slug ? raw.slug : seed?.slug || id;
+  const name = typeof raw.name === 'string' && raw.name ? raw.name : seed?.name || slug;
+  const supportedModes: ExamRecord['supportedModes'] = Array.isArray(raw.supportedModes)
+    ? raw.supportedModes.filter((m): m is ExamRecord['supportedModes'][number] =>
+        m === 'omr' || m === 'cbt' || m === 'mock' || m === 'pyq'
+      )
+    : seed?.supportedModes
+      ? [...seed.supportedModes]
+      : ['pyq', 'omr', 'cbt', 'mock'];
+  return {
+    id,
+    name,
+    hindiName: typeof raw.hindiName === 'string' ? raw.hindiName : seed?.hindiName || '',
+    englishName: typeof raw.englishName === 'string' && raw.englishName ? raw.englishName : seed?.englishName || name,
+    shortName: typeof raw.shortName === 'string' && raw.shortName ? raw.shortName : seed?.shortName || name,
+    slug,
+    categoryId: typeof raw.categoryId === 'string' && raw.categoryId ? raw.categoryId : seed?.categoryId || '',
+    description: typeof raw.description === 'string' ? raw.description : seed?.description || '',
+    icon: typeof raw.icon === 'string' ? raw.icon : seed?.icon || 'GraduationCap',
+    featuredImage: typeof raw.featuredImage === 'string' ? raw.featuredImage : seed?.featuredImage || '',
+    supportedModes,
+    subjects: Array.isArray(raw.subjects)
+      ? raw.subjects.filter((s): s is string => typeof s === 'string' && Boolean(s.trim()))
+      : seed?.subjects
+        ? [...seed.subjects]
+        : [],
+    defaultDurationMinutes:
+      typeof raw.defaultDurationMinutes === 'number' && Number.isFinite(raw.defaultDurationMinutes)
+        ? raw.defaultDurationMinutes
+        : seed?.defaultDurationMinutes ?? 60,
+    defaultMarkingCorrect:
+      typeof raw.defaultMarkingCorrect === 'number' && Number.isFinite(raw.defaultMarkingCorrect)
+        ? raw.defaultMarkingCorrect
+        : seed?.defaultMarkingCorrect ?? 1,
+    defaultMarkingWrong:
+      typeof raw.defaultMarkingWrong === 'number' && Number.isFinite(raw.defaultMarkingWrong)
+        ? raw.defaultMarkingWrong
+        : seed?.defaultMarkingWrong ?? 0,
+    seoTitle: typeof raw.seoTitle === 'string' ? raw.seoTitle : seed?.seoTitle || `${name} | OMRWallah`,
+    metaDescription: typeof raw.metaDescription === 'string' ? raw.metaDescription : seed?.metaDescription || '',
+    displayOrder:
+      typeof raw.displayOrder === 'number' && Number.isFinite(raw.displayOrder)
+        ? raw.displayOrder
+        : typeof (raw as any).order === 'number' && Number.isFinite((raw as any).order)
+          ? (raw as any).order
+          : seed?.displayOrder ?? 999,
+    status: raw.status === 'draft' || raw.status === 'archived' ? raw.status : 'published',
+    createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : seed?.createdAt || '',
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : seed?.updatedAt || '',
+  };
+}
+
+export function normalizePYQPaperRecord(raw: Partial<PYQPaperRecord> | null | undefined): PYQPaperRecord | null {
+  if (!raw || typeof raw !== 'object' || !raw.id) return null;
+  const optionsCount: 4 | 5 = raw.optionsCount === 5 ? 5 : 4;
+  return {
+    ...(raw as PYQPaperRecord),
+    title: typeof raw.title === 'string' ? raw.title : '',
+    hindiTitle: typeof raw.hindiTitle === 'string' ? raw.hindiTitle : '',
+    englishTitle: typeof raw.englishTitle === 'string' ? raw.englishTitle : '',
+    examName: typeof raw.examName === 'string' ? raw.examName : '',
+    examSlug: typeof raw.examSlug === 'string' ? raw.examSlug : '',
+    slug: typeof raw.slug === 'string' ? raw.slug : raw.id,
+    paperCode: typeof raw.paperCode === 'string' ? raw.paperCode : '',
+    shift: typeof raw.shift === 'string' ? raw.shift : '',
+    language: raw.language || 'Bilingual',
+    examMode: raw.examMode || 'omr',
+    totalQuestions: typeof raw.totalQuestions === 'number' && Number.isFinite(raw.totalQuestions) ? raw.totalQuestions : 0,
+    totalMarks: typeof raw.totalMarks === 'number' && Number.isFinite(raw.totalMarks) ? raw.totalMarks : 0,
+    durationMinutes: typeof raw.durationMinutes === 'number' && Number.isFinite(raw.durationMinutes) ? raw.durationMinutes : 60,
+    marksPerCorrect: typeof raw.marksPerCorrect === 'number' && Number.isFinite(raw.marksPerCorrect) ? raw.marksPerCorrect : 1,
+    negativeMarks: typeof raw.negativeMarks === 'number' && Number.isFinite(raw.negativeMarks) ? raw.negativeMarks : 0,
+    optionsCount,
+    optionLabels:
+      Array.isArray(raw.optionLabels) && raw.optionLabels.length >= 2
+        ? raw.optionLabels
+        : optionsCount === 5
+          ? ['A', 'B', 'C', 'D', 'E']
+          : ['A', 'B', 'C', 'D'],
+    sections: Array.isArray(raw.sections) ? raw.sections : [],
+    instructions: Array.isArray(raw.instructions) ? raw.instructions : [],
+    tags: Array.isArray(raw.tags) ? raw.tags : [],
+    versions: Array.isArray(raw.versions) ? raw.versions : [],
+    sourceAttribution: typeof raw.sourceAttribution === 'string' ? raw.sourceAttribution : '',
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : '',
+    createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : '',
+  };
+}
+
+export function normalizeCBTPaperRecord(raw: Partial<CBTPaperRecord> | null | undefined): CBTPaperRecord | null {
+  if (!raw || typeof raw !== 'object' || !raw.id) return null;
+  return {
+    ...(raw as CBTPaperRecord),
+    title: typeof raw.title === 'string' ? raw.title : '',
+    hindiTitle: typeof raw.hindiTitle === 'string' ? raw.hindiTitle : '',
+    englishTitle: typeof raw.englishTitle === 'string' ? raw.englishTitle : '',
+    examName: typeof raw.examName === 'string' ? raw.examName : '',
+    examSlug: typeof raw.examSlug === 'string' ? raw.examSlug : '',
+    slug: typeof raw.slug === 'string' ? raw.slug : raw.id,
+    paperCode: typeof raw.paperCode === 'string' ? raw.paperCode : '',
+    shift: typeof raw.shift === 'string' ? raw.shift : '',
+    language: raw.language || 'Bilingual',
+    examMode: 'cbt',
+    totalQuestions:
+      typeof raw.totalQuestions === 'number' && Number.isFinite(raw.totalQuestions)
+        ? raw.totalQuestions
+        : Array.isArray(raw.questions)
+          ? raw.questions.length
+          : 0,
+    totalMarks: typeof raw.totalMarks === 'number' && Number.isFinite(raw.totalMarks) ? raw.totalMarks : 0,
+    durationMinutes: typeof raw.durationMinutes === 'number' && Number.isFinite(raw.durationMinutes) ? raw.durationMinutes : 60,
+    marksPerCorrect: typeof raw.marksPerCorrect === 'number' && Number.isFinite(raw.marksPerCorrect) ? raw.marksPerCorrect : 1,
+    negativeMarks: typeof raw.negativeMarks === 'number' && Number.isFinite(raw.negativeMarks) ? raw.negativeMarks : 0,
+    sections: Array.isArray(raw.sections) ? raw.sections : [],
+    instructions: Array.isArray(raw.instructions) ? raw.instructions : [],
+    questions: Array.isArray(raw.questions) ? raw.questions : [],
+    tags: Array.isArray(raw.tags) ? raw.tags : [],
+    versions: Array.isArray(raw.versions) ? raw.versions : [],
+    sourceAttribution: typeof raw.sourceAttribution === 'string' ? raw.sourceAttribution : '',
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : '',
+    createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : '',
+  };
+}
+
+export function normalizeMockTestRecord(raw: Partial<MockTestRecord> | null | undefined): MockTestRecord | null {
+  if (!raw || typeof raw !== 'object' || !raw.id) return null;
+  const questions = Array.isArray(raw.questions) ? raw.questions : [];
+  return {
+    ...(raw as MockTestRecord),
+    title: typeof raw.title === 'string' ? raw.title : '',
+    hindiTitle: typeof raw.hindiTitle === 'string' ? raw.hindiTitle : '',
+    englishTitle: typeof raw.englishTitle === 'string' ? raw.englishTitle : '',
+    examName: typeof raw.examName === 'string' ? raw.examName : '',
+    examSlug: typeof raw.examSlug === 'string' ? raw.examSlug : '',
+    slug: typeof raw.slug === 'string' ? raw.slug : raw.id,
+    mockType: raw.mockType || 'full_length',
+    subjects: Array.isArray(raw.subjects) ? raw.subjects.filter((s): s is string => typeof s === 'string') : [],
+    chapters: Array.isArray(raw.chapters) ? raw.chapters.filter((s): s is string => typeof s === 'string') : [],
+    topics: Array.isArray(raw.topics) ? raw.topics.filter((s): s is string => typeof s === 'string') : [],
+    language: raw.language || 'Bilingual',
+    questionCount:
+      typeof raw.questionCount === 'number' && Number.isFinite(raw.questionCount)
+        ? raw.questionCount
+        : questions.length,
+    totalMarks: typeof raw.totalMarks === 'number' && Number.isFinite(raw.totalMarks) ? raw.totalMarks : 0,
+    durationMinutes: typeof raw.durationMinutes === 'number' && Number.isFinite(raw.durationMinutes) ? raw.durationMinutes : 60,
+    marksPerCorrect: typeof raw.marksPerCorrect === 'number' && Number.isFinite(raw.marksPerCorrect) ? raw.marksPerCorrect : 1,
+    negativeMarks: typeof raw.negativeMarks === 'number' && Number.isFinite(raw.negativeMarks) ? raw.negativeMarks : 0,
+    sections: Array.isArray(raw.sections) ? raw.sections : [],
+    instructions: Array.isArray(raw.instructions) ? raw.instructions : [],
+    questions,
+    tags: Array.isArray(raw.tags) ? raw.tags.filter((s): s is string => typeof s === 'string') : [],
+    versions: Array.isArray(raw.versions) ? raw.versions : [],
+    sourceAttribution: typeof raw.sourceAttribution === 'string' ? raw.sourceAttribution : '',
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : '',
+    createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : '',
+  };
+}
+
+export function normalizeCategoryList(raw: unknown): CategoryRecord[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((item) => normalizeCategoryRecord(item as Partial<CategoryRecord>)).filter((c): c is CategoryRecord => c !== null);
+}
+
+export function normalizeExamList(raw: unknown): ExamRecord[] {
+  if (!Array.isArray(raw)) return [];
+  return deduplicateExamsBySlug(
+    raw.map((item) => normalizeExamRecord(item as Partial<ExamRecord>)).filter((e): e is ExamRecord => e !== null)
+  );
+}
+
+export function normalizePYQPaperList(raw: unknown): PYQPaperRecord[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((item) => normalizePYQPaperRecord(item as Partial<PYQPaperRecord>)).filter((p): p is PYQPaperRecord => p !== null);
+}
+
+export function normalizeCBTPaperList(raw: unknown): CBTPaperRecord[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((item) => normalizeCBTPaperRecord(item as Partial<CBTPaperRecord>)).filter((p): p is CBTPaperRecord => p !== null);
+}
+
+export function normalizeMockTestList(raw: unknown): MockTestRecord[] {
+  if (!Array.isArray(raw)) return [];
+  return sanitizeMockRecords(
+    raw.map((item) => normalizeMockTestRecord(item as Partial<MockTestRecord>)).filter((m): m is MockTestRecord => m !== null)
+  );
+}
+
+export function sanitizeMockRecords(mocks: MockTestRecord[]): MockTestRecord[] {
+  if (!Array.isArray(mocks)) return [];
+  return mocks
+    .filter((m): m is MockTestRecord => Boolean(m && typeof m === 'object'))
+    .map((m) => {
+      if (
+        m.id === DEMO_FULL_LENGTH_MOCK_RECORD.id ||
+        m.slug === DEMO_FULL_LENGTH_MOCK_RECORD.slug ||
+        (m.isDemonstration && typeof m.title === 'string' && m.title.includes('Full-Length'))
+      ) {
+        return {
+          ...m,
+          title: DEMO_FULL_LENGTH_MOCK_RECORD.title,
+          hindiTitle: DEMO_FULL_LENGTH_MOCK_RECORD.hindiTitle,
+          englishTitle: DEMO_FULL_LENGTH_MOCK_RECORD.englishTitle,
+          seoTitle: DEMO_FULL_LENGTH_MOCK_RECORD.seoTitle,
+          tags: DEMO_FULL_LENGTH_MOCK_RECORD.tags,
+          versions: DEMO_FULL_LENGTH_MOCK_RECORD.versions,
+        };
+      }
+      return m;
+    });
+}
+
+// In-Memory Read Cache initialized with normalized localStorage / bundled demo seeds
+let cachedCategories: CategoryRecord[] = (() => {
+  const loaded = normalizeCategoryList(
+    readStorage<CategoryRecord[]>(CMS_STORAGE_KEYS.categories, SEED_CATEGORIES)
+  );
+  return loaded.length > 0 ? loaded : SEED_CATEGORIES;
+})();
+let cachedExams: ExamRecord[] = (() => {
+  const loaded = normalizeExamList(
+    readStorage<ExamRecord[]>(CMS_STORAGE_KEYS.exams, SEED_EXAMS)
+  );
+  return loaded.length > 0 ? loaded : SEED_EXAMS;
+})();
+let cachedPYQPapers: PYQPaperRecord[] = normalizePYQPaperList(
+  readStorage<PYQPaperRecord[]>(CMS_STORAGE_KEYS.pyqPapers, [DEMO_CTET_PAPER_RECORD])
 );
-let cachedExams: ExamRecord[] = readStorage<ExamRecord[]>(
-  CMS_STORAGE_KEYS.exams,
-  SEED_EXAMS
+let cachedCBTPapers: CBTPaperRecord[] = normalizeCBTPaperList(
+  readStorage<CBTPaperRecord[]>(CMS_STORAGE_KEYS.cbtPapers, [DEMO_SSC_CBT_PAPER_RECORD])
 );
-let cachedPYQPapers: PYQPaperRecord[] = readStorage<PYQPaperRecord[]>(
-  CMS_STORAGE_KEYS.pyqPapers,
-  [DEMO_CTET_PAPER_RECORD]
-);
-let cachedCBTPapers: CBTPaperRecord[] = readStorage<CBTPaperRecord[]>(
-  CMS_STORAGE_KEYS.cbtPapers,
-  [DEMO_SSC_CBT_PAPER_RECORD]
-);
-let cachedQuestions: QuestionBankRecord[] = readStorage<QuestionBankRecord[]>(
-  CMS_STORAGE_KEYS.questions,
-  DEMO_SSC_QUESTION_BANK_SEED
-);
-let cachedMockTests: MockTestRecord[] = sanitizeMockRecords(
+let cachedQuestions: QuestionBankRecord[] = (() => {
+  const raw = readStorage<QuestionBankRecord[]>(
+    CMS_STORAGE_KEYS.questions,
+    DEMO_SSC_QUESTION_BANK_SEED
+  );
+  return Array.isArray(raw) ? raw.filter((q) => Boolean(q && typeof q === 'object' && q.id)) : [];
+})();
+let cachedMockTests: MockTestRecord[] = normalizeMockTestList(
   readStorage<MockTestRecord[]>(CMS_STORAGE_KEYS.mockTests, [DEMO_FULL_LENGTH_MOCK_RECORD])
 );
-let cachedSettings: PlatformSettingsRecord = readStorage<PlatformSettingsRecord>(
-  CMS_STORAGE_KEYS.settings,
-  DEFAULT_PLATFORM_SETTINGS
-);
-let cachedAuditLogs: AuditLogEntry[] = readStorage<AuditLogEntry[]>(
-  CMS_STORAGE_KEYS.auditLogs,
-  []
-);
+let cachedSettings: PlatformSettingsRecord = (() => {
+  const raw = readStorage<PlatformSettingsRecord>(
+    CMS_STORAGE_KEYS.settings,
+    DEFAULT_PLATFORM_SETTINGS
+  );
+  return raw && typeof raw === 'object' ? { ...DEFAULT_PLATFORM_SETTINGS, ...raw } : DEFAULT_PLATFORM_SETTINGS;
+})();
+let cachedAuditLogs: AuditLogEntry[] = (() => {
+  const raw = readStorage<AuditLogEntry[]>(CMS_STORAGE_KEYS.auditLogs, []);
+  return Array.isArray(raw) ? raw : [];
+})();
 
 const cmsListeners = new Set<() => void>();
 
@@ -213,14 +450,16 @@ export function getCachedAuditLogs(): AuditLogEntry[] {
 
 // In-memory update helpers (updates memory + mirrors to localStorage cache)
 export function setCachedCategories(categories: CategoryRecord[]): void {
-  cachedCategories = categories;
-  writeStorage(CMS_STORAGE_KEYS.categories, categories);
+  const normalized = normalizeCategoryList(categories);
+  cachedCategories = normalized;
+  writeStorage(CMS_STORAGE_KEYS.categories, normalized);
   notifyCMSListeners();
 }
 
 export function deduplicateExamsBySlug(exams: ExamRecord[]): ExamRecord[] {
   const seen = new Map<string, ExamRecord>();
   for (const e of exams) {
+    if (!e || typeof e !== 'object') continue;
     const slug = (e.slug || e.id || '').trim().toLowerCase();
     if (!slug) {
       seen.set(e.id, e);
@@ -240,46 +479,51 @@ export function deduplicateExamsBySlug(exams: ExamRecord[]): ExamRecord[] {
 }
 
 export function setCachedExams(exams: ExamRecord[]): void {
-  const deduped = deduplicateExamsBySlug(exams);
+  const deduped = normalizeExamList(exams);
   cachedExams = deduped;
   writeStorage(CMS_STORAGE_KEYS.exams, deduped);
   notifyCMSListeners();
 }
 
 export function setCachedPYQPapers(papers: PYQPaperRecord[]): void {
-  cachedPYQPapers = papers;
-  writeStorage(CMS_STORAGE_KEYS.pyqPapers, papers);
+  const normalized = normalizePYQPaperList(papers);
+  cachedPYQPapers = normalized;
+  writeStorage(CMS_STORAGE_KEYS.pyqPapers, normalized);
   notifyCMSListeners();
 }
 
 export function setCachedCBTPapers(papers: CBTPaperRecord[]): void {
-  cachedCBTPapers = papers;
-  writeStorage(CMS_STORAGE_KEYS.cbtPapers, papers);
+  const normalized = normalizeCBTPaperList(papers);
+  cachedCBTPapers = normalized;
+  writeStorage(CMS_STORAGE_KEYS.cbtPapers, normalized);
   notifyCMSListeners();
 }
 
 export function setCachedQuestions(questions: QuestionBankRecord[]): void {
-  cachedQuestions = questions;
-  writeStorage(CMS_STORAGE_KEYS.questions, questions);
+  const safe = Array.isArray(questions) ? questions.filter((q) => Boolean(q && typeof q === 'object' && q.id)) : [];
+  cachedQuestions = safe;
+  writeStorage(CMS_STORAGE_KEYS.questions, safe);
   notifyCMSListeners();
 }
 
 export function setCachedMockTests(mockTests: MockTestRecord[]): void {
-  const sanitized = sanitizeMockRecords(mockTests);
+  const sanitized = normalizeMockTestList(mockTests);
   cachedMockTests = sanitized;
   writeStorage(CMS_STORAGE_KEYS.mockTests, sanitized);
   notifyCMSListeners();
 }
 
 export function setCachedSettings(settings: PlatformSettingsRecord): void {
-  cachedSettings = settings;
-  writeStorage(CMS_STORAGE_KEYS.settings, settings);
+  const safe = settings && typeof settings === 'object' ? { ...DEFAULT_PLATFORM_SETTINGS, ...settings } : DEFAULT_PLATFORM_SETTINGS;
+  cachedSettings = safe;
+  writeStorage(CMS_STORAGE_KEYS.settings, safe);
   notifyCMSListeners();
 }
 
 export function setCachedAuditLogs(logs: AuditLogEntry[]): void {
-  cachedAuditLogs = logs;
-  writeStorage(CMS_STORAGE_KEYS.auditLogs, logs);
+  const safe = Array.isArray(logs) ? logs : [];
+  cachedAuditLogs = safe;
+  writeStorage(CMS_STORAGE_KEYS.auditLogs, safe);
   notifyCMSListeners();
 }
 
@@ -352,34 +596,40 @@ if (typeof window !== 'undefined') {
         const v = entry.value;
         let changed = false;
         if (Array.isArray(v.categories) && v.categories.length > 0) {
-          cachedCategories = v.categories;
-          changed = true;
+          const normalized = normalizeCategoryList(v.categories);
+          if (normalized.length > 0) {
+            cachedCategories = normalized;
+            changed = true;
+          }
         }
         if (Array.isArray(v.exams) && v.exams.length > 0) {
-          cachedExams = deduplicateExamsBySlug(v.exams);
-          changed = true;
+          const normalized = normalizeExamList(v.exams);
+          if (normalized.length > 0) {
+            cachedExams = normalized;
+            changed = true;
+          }
         }
         if (Array.isArray(v.pyqPapers) && v.pyqPapers.length > 0) {
-          cachedPYQPapers = v.pyqPapers;
+          cachedPYQPapers = normalizePYQPaperList(v.pyqPapers);
           changed = true;
         }
         if (Array.isArray(v.cbtPapers) && v.cbtPapers.length > 0) {
-          cachedCBTPapers = v.cbtPapers;
+          cachedCBTPapers = normalizeCBTPaperList(v.cbtPapers);
           changed = true;
         }
         if (Array.isArray(v.mockTests) && v.mockTests.length > 0) {
-          cachedMockTests = sanitizeMockRecords(v.mockTests);
+          cachedMockTests = normalizeMockTestList(v.mockTests);
           changed = true;
         }
         if (v.settings && typeof v.settings === 'object') {
-          cachedSettings = v.settings;
+          cachedSettings = { ...DEFAULT_PLATFORM_SETTINGS, ...v.settings };
           changed = true;
         }
         if (changed) notifyCMSListeners();
       }
       const qEntry = await readPublicCacheEntry<QuestionBankRecord[]>('questions');
       if (qEntry?.value && Array.isArray(qEntry.value) && qEntry.value.length > 0) {
-        cachedQuestions = qEntry.value;
+        cachedQuestions = qEntry.value.filter((q) => Boolean(q && typeof q === 'object' && q.id));
         notifyCMSListeners();
       }
     } catch {
@@ -551,19 +801,20 @@ export async function fetchPublishedPaperDetailFromCacheOrServer(
         publicCatalogVersionMem > 0 && cachedEntry.version < publicCatalogVersionMem;
 
       if (kind === 'mock') {
-        cachedMockTests = sanitizeMockRecords(
-          upsertFullPaperInMemory(cachedMockTests, cachedEntry.value as MockTestRecord)
-        );
+        const normalized = normalizeMockTestRecord(cachedEntry.value as MockTestRecord);
+        if (normalized) {
+          cachedMockTests = normalizeMockTestList(upsertFullPaperInMemory(cachedMockTests, normalized));
+        }
       } else if (kind === 'cbt') {
-        cachedCBTPapers = upsertFullPaperInMemory(
-          cachedCBTPapers,
-          cachedEntry.value as CBTPaperRecord
-        );
+        const normalized = normalizeCBTPaperRecord(cachedEntry.value as CBTPaperRecord);
+        if (normalized) {
+          cachedCBTPapers = normalizeCBTPaperList(upsertFullPaperInMemory(cachedCBTPapers, normalized));
+        }
       } else {
-        cachedPYQPapers = upsertFullPaperInMemory(
-          cachedPYQPapers,
-          cachedEntry.value as PYQPaperRecord
-        );
+        const normalized = normalizePYQPaperRecord(cachedEntry.value as PYQPaperRecord);
+        if (normalized) {
+          cachedPYQPapers = normalizePYQPaperList(upsertFullPaperInMemory(cachedPYQPapers, normalized));
+        }
       }
       notifyCMSListeners();
 
@@ -585,11 +836,20 @@ export async function fetchPublishedPaperDetailFromCacheOrServer(
       const paper = apiRes.data.paper;
       const ver = typeof apiRes.data.catalogVersion === 'number' ? apiRes.data.catalogVersion : publicCatalogVersionMem;
       if (kind === 'mock') {
-        cachedMockTests = sanitizeMockRecords(upsertFullPaperInMemory(cachedMockTests, paper as MockTestRecord));
+        const normalized = normalizeMockTestRecord(paper as MockTestRecord);
+        if (normalized) {
+          cachedMockTests = normalizeMockTestList(upsertFullPaperInMemory(cachedMockTests, normalized));
+        }
       } else if (kind === 'cbt') {
-        cachedCBTPapers = upsertFullPaperInMemory(cachedCBTPapers, paper as CBTPaperRecord);
+        const normalized = normalizeCBTPaperRecord(paper as CBTPaperRecord);
+        if (normalized) {
+          cachedCBTPapers = normalizeCBTPaperList(upsertFullPaperInMemory(cachedCBTPapers, normalized));
+        }
       } else {
-        cachedPYQPapers = upsertFullPaperInMemory(cachedPYQPapers, paper as PYQPaperRecord);
+        const normalized = normalizePYQPaperRecord(paper as PYQPaperRecord);
+        if (normalized) {
+          cachedPYQPapers = normalizePYQPaperList(upsertFullPaperInMemory(cachedPYQPapers, normalized));
+        }
       }
       await writePublicCacheEntry(cacheKey, paper, ver);
       notifyCMSListeners();
@@ -614,11 +874,20 @@ export async function fetchPublishedPaperDetailFromCacheOrServer(
       if (snap.empty) return Boolean(cachedEntry?.value);
       const data = snap.docs[0].data() as Record<string, any>;
       if (kind === 'mock') {
-        cachedMockTests = sanitizeMockRecords(upsertFullPaperInMemory(cachedMockTests, data as MockTestRecord));
+        const normalized = normalizeMockTestRecord(data as MockTestRecord);
+        if (normalized) {
+          cachedMockTests = normalizeMockTestList(upsertFullPaperInMemory(cachedMockTests, normalized));
+        }
       } else if (kind === 'cbt') {
-        cachedCBTPapers = upsertFullPaperInMemory(cachedCBTPapers, data as CBTPaperRecord);
+        const normalized = normalizeCBTPaperRecord(data as CBTPaperRecord);
+        if (normalized) {
+          cachedCBTPapers = normalizeCBTPaperList(upsertFullPaperInMemory(cachedCBTPapers, normalized));
+        }
       } else {
-        cachedPYQPapers = upsertFullPaperInMemory(cachedPYQPapers, data as PYQPaperRecord);
+        const normalized = normalizePYQPaperRecord(data as PYQPaperRecord);
+        if (normalized) {
+          cachedPYQPapers = normalizePYQPaperList(upsertFullPaperInMemory(cachedPYQPapers, normalized));
+        }
       }
       await writePublicCacheEntry(cacheKey, data, publicCatalogVersionMem);
       notifyCMSListeners();
@@ -773,28 +1042,34 @@ export async function fetchPublishedCMSFromFirestore(options?: {
           setLocalPublicCatalogVersion(d.catalogVersion);
         }
         if (Array.isArray(d.categories) && d.categories.length > 0) {
-          const ids = new Set(d.categories.map((c) => c.id));
-          setCachedCategories([...d.categories, ...SEED_CATEGORIES.filter((c) => !ids.has(c.id))]);
+          const normalizedCats = normalizeCategoryList(d.categories);
+          if (normalizedCats.length > 0) {
+            const ids = new Set(normalizedCats.map((c) => c.id));
+            setCachedCategories([...normalizedCats, ...SEED_CATEGORIES.filter((c) => !ids.has(c.id))]);
+          }
         }
         if (Array.isArray(d.exams) && d.exams.length > 0) {
-          setCachedExams(deduplicateExamsBySlug([...d.exams, ...SEED_EXAMS]));
+          const normalizedExams = normalizeExamList(d.exams);
+          if (normalizedExams.length > 0) {
+            setCachedExams([...normalizedExams, ...SEED_EXAMS]);
+          }
         }
         if (Array.isArray(d.pyqPapers)) {
-          const pyqList = [...d.pyqPapers];
+          const pyqList = normalizePYQPaperList(d.pyqPapers);
           if (!pyqList.some((p) => p.id === DEMO_CTET_PAPER_RECORD.id || p.slug === DEMO_CTET_PAPER_RECORD.slug)) {
             pyqList.push(DEMO_CTET_PAPER_RECORD);
           }
           setCachedPYQPapers(pyqList);
         }
         if (Array.isArray(d.cbtPapers)) {
-          const cbtList = [...d.cbtPapers];
+          const cbtList = normalizeCBTPaperList(d.cbtPapers);
           if (!cbtList.some((p) => p.id === DEMO_SSC_CBT_PAPER_RECORD.id || p.slug === DEMO_SSC_CBT_PAPER_RECORD.slug)) {
             cbtList.push(DEMO_SSC_CBT_PAPER_RECORD);
           }
           setCachedCBTPapers(cbtList);
         }
         if (Array.isArray(d.mockTests)) {
-          const list = [...d.mockTests];
+          const list = normalizeMockTestList(d.mockTests);
           if (!list.some((m) => m.id === DEMO_FULL_LENGTH_MOCK_RECORD.id || m.slug === DEMO_FULL_LENGTH_MOCK_RECORD.slug)) {
             list.push(DEMO_FULL_LENGTH_MOCK_RECORD);
           }

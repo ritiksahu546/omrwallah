@@ -178,7 +178,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
               <div className="bg-slate-50 border border-slate-200/90 rounded-xl px-4 py-3">
                 <div className="text-slate-500">Supported Modes</div>
                 <div className="font-bold text-slate-900 mt-0.5 uppercase">
-                  {activeExam.supportedModes.join(' / ')}
+                  {(Array.isArray(activeExam.supportedModes) ? activeExam.supportedModes : ['pyq', 'omr']).join(' / ')}
                 </div>
               </div>
               <div className="bg-slate-50 border border-slate-200/90 rounded-xl px-4 py-3">

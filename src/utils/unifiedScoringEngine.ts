@@ -627,7 +627,7 @@ export function evaluatePaperAttempt(params: {
     negativeMarks: paper.negativeMarks,
     optionsCount: paper.optionsCount === 5 ? 5 : 4,
     optionLabels:
-      paper.optionLabels && paper.optionLabels.length >= 4
+      Array.isArray(paper.optionLabels) && paper.optionLabels.length >= 4
         ? [...paper.optionLabels]
         : paper.optionsCount === 5
         ? ['A', 'B', 'C', 'D', 'E']
@@ -656,7 +656,8 @@ export function evaluateCBTAttempt(params: {
   const { paper } = params;
   const answerKey: Record<number, AnswerKeyEntry> = {};
 
-  for (const q of paper.questions) {
+  const safePaperQuestions = Array.isArray(paper.questions) ? paper.questions : [];
+  for (const q of safePaperQuestions) {
     const resolvedAnswerType = resolveAnswerType(q);
     const isBonus = !q.isDropped && (Boolean(q.isBonus) || resolvedAnswerType === 'bonus');
     const optionLabels = (q.options || []).map((opt) => opt.label.toUpperCase());
@@ -688,7 +689,7 @@ export function evaluateCBTAttempt(params: {
     };
   }
 
-  const hasFiveOptions = paper.questions.some((q) => (q.options?.length || 0) >= 5);
+  const hasFiveOptions = safePaperQuestions.some((q) => (Array.isArray(q.options) ? q.options.length : 0) >= 5);
 
   return evaluateUnifiedAttempt({
     attemptId: params.attemptId,
@@ -703,7 +704,7 @@ export function evaluateCBTAttempt(params: {
     examMode: 'cbt',
     isDemonstration: Boolean(paper.isDemonstration || paper.paperType === 'demonstration'),
     paperTitle: paper.title,
-    totalQuestions: paper.questions.length || paper.totalQuestions,
+    totalQuestions: safePaperQuestions.length || paper.totalQuestions,
     durationMinutes: paper.durationMinutes,
     timeTakenSeconds: params.timeTakenSeconds,
     marksPerCorrect: paper.marksPerCorrect,
@@ -1013,7 +1014,7 @@ export function validatePaperBeforePublish(paper: PYQPaperRecord): PYQValidation
   }
 
   const validOptions =
-    paper.optionLabels && paper.optionLabels.length >= 2
+    Array.isArray(paper.optionLabels) && paper.optionLabels.length >= 2
       ? paper.optionLabels.map((o) => normalizeOptionToken(o))
       : paper.optionsCount === 5
       ? ['A', 'B', 'C', 'D', 'E']
@@ -1021,7 +1022,7 @@ export function validatePaperBeforePublish(paper: PYQPaperRecord): PYQValidation
 
   // Sections validation
   const coveredQuestions = new Set<number>();
-  if (paper.sections && paper.sections.length > 0) {
+  if (Array.isArray(paper.sections) && paper.sections.length > 0) {
     for (const sec of paper.sections) {
       if (!sec.name.trim()) {
         errors.push('Every configured section must have a name.');

@@ -227,8 +227,8 @@ export const MockTestDetailPage: React.FC<MockTestDetailPageProps> = ({
                   <Languages size={13} className="text-[#1E1B4B]" /> {mock.language}
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <Layers size={13} className="text-[#1E1B4B]" /> {mock.sections.length}{' '}
-                  {mock.sections.length === 1 ? 'Section' : 'Sections'}
+                  <Layers size={13} className="text-[#1E1B4B]" /> {safeSections.length}{' '}
+                  {safeSections.length === 1 ? 'Section' : 'Sections'}
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <ShieldCheck size={13} className="text-[#1E1B4B]" /> Immutable Snapshot v

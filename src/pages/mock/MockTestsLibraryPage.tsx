@@ -74,10 +74,13 @@ export const MockTestsLibraryPage: React.FC<MockTestsLibraryPageProps> = ({
 
   const activeExamSlug = examSlug || (selectedExamSlug === 'all' ? undefined : selectedExamSlug);
 
-  const allPublishedMocks = useMemo(() => listPublishedMockTests(), [cmsVersion]);
+  const allPublishedMocks = useMemo(() => {
+    const list = listPublishedMockTests();
+    return Array.isArray(list) ? list : [];
+  }, [cmsVersion]);
   const dailyMeta = useMemo(() => getDailyPracticeMock(), [cmsVersion]);
   const exams = useMemo(
-    () => listExams().filter((e) => e.status === 'published'),
+    () => (Array.isArray(listExams()) ? listExams() : []).filter((e) => e && e.status === 'published'),
     [cmsVersion]
   );
   const currentExam = useMemo(
@@ -87,7 +90,13 @@ export const MockTestsLibraryPage: React.FC<MockTestsLibraryPageProps> = ({
 
   const availableSubjects = useMemo(() => {
     const subs = new Set<string>();
-    allPublishedMocks.forEach((m) => m.subjects.forEach((s) => subs.add(s)));
+    allPublishedMocks.forEach((m) => {
+      if (Array.isArray(m?.subjects)) {
+        m.subjects.forEach((s) => {
+          if (typeof s === 'string' && s) subs.add(s);
+        });
+      }
+    });
     return Array.from(subs).sort();
   }, [allPublishedMocks]);
 
@@ -235,7 +244,7 @@ export const MockTestsLibraryPage: React.FC<MockTestsLibraryPageProps> = ({
             <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
               <div className="text-[11px] text-slate-500">
                 {dailyMeta
-                  ? `${dailyMeta.mock.subjects.slice(0, 3).join(', ')} • Bilingual EN/HI`
+                  ? `${(Array.isArray(dailyMeta.mock?.subjects) ? dailyMeta.mock.subjects : []).slice(0, 3).join(', ') || 'Mixed Subjects'} • Bilingual EN/HI`
                   : 'Auto-rotates daily'}
               </div>
               <button
@@ -489,7 +498,7 @@ export const MockTestsLibraryPage: React.FC<MockTestsLibraryPageProps> = ({
                     </h3>
                     <div className="text-xs font-semibold text-[#1E1B4B] mt-1">
                       {mock.examName}
-                      {mock.subjects.length > 0 && (
+                      {Array.isArray(mock.subjects) && mock.subjects.length > 0 && (
                         <span className="text-slate-500 font-normal">
                           {' '}
                           • {mock.subjects.slice(0, 2).join(', ')}
@@ -502,34 +511,35 @@ export const MockTestsLibraryPage: React.FC<MockTestsLibraryPageProps> = ({
                       <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
                         <div className="text-[10px] text-slate-500 font-semibold">Questions</div>
                         <div className="text-xs font-extrabold text-slate-900">
-                          {mock.questions.length}
+                          {mock.questionCount ?? (Array.isArray(mock.questions) ? mock.questions.length : 0)}
                         </div>
                       </div>
                       <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
                         <div className="text-[10px] text-slate-500 font-semibold">Marks</div>
                         <div className="text-xs font-extrabold text-slate-900">
-                          {mock.totalMarks}
+                          {mock.totalMarks ?? 0}
                         </div>
                       </div>
                       <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
                         <div className="text-[10px] text-slate-500 font-semibold">Time</div>
                         <div className="text-xs font-extrabold text-slate-900 flex items-center justify-center gap-0.5">
                           <Clock size={11} className="text-slate-400" />
-                          {mock.durationMinutes}m
+                          {mock.durationMinutes ?? 0}m
                         </div>
                       </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3 mt-3 text-[11px] text-slate-500">
                       <span className="inline-flex items-center gap-1">
-                        <Languages size={12} className="text-[#1E1B4B]" /> {mock.language}
+                        <Languages size={12} className="text-[#1E1B4B]" /> {mock.language || 'Bilingual'}
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <Layers size={12} className="text-[#1E1B4B]" /> {mock.sections.length}{' '}
-                        {mock.sections.length === 1 ? 'Section' : 'Sections'}
+                        <Layers size={12} className="text-[#1E1B4B]" />{' '}
+                        {Array.isArray(mock.sections) ? mock.sections.length : 0}{' '}
+                        {(Array.isArray(mock.sections) ? mock.sections.length : 0) === 1 ? 'Section' : 'Sections'}
                       </span>
                       <span className="ow-tabular">
-                        +{mock.marksPerCorrect} / {mock.negativeMarks}
+                        +{mock.marksPerCorrect ?? 1} / {mock.negativeMarks ?? 0}
                       </span>
                     </div>
                   </div>

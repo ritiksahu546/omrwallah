@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-23T10:50:57.301Z",
+  "updatedAt": "2026-12-24T18:07:16.197Z",
   "routes": [
     {
       "kind": "pyq",
@@ -231,6 +231,41 @@
       "slug": "uptet-paper-1-2021-146-questions",
       "path": "/cbt/uptet/uptet-paper-1-2021-146-questions",
       "routeKey": "cbt/uptet/uptet-paper-1-2021-146-questions"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "ctet",
+      "slug": "ctet-ctet-december-2018-paper-1-official-pyq",
+      "path": "/pyq/ctet/ctet-ctet-december-2018-paper-1-official-pyq",
+      "routeKey": "pyq/ctet/ctet-ctet-december-2018-paper-1-official-pyq"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "ctet",
+      "slug": "ctet-ctet-december-2018-paper-2-official-pyq",
+      "path": "/pyq/ctet/ctet-ctet-december-2018-paper-2-official-pyq",
+      "routeKey": "pyq/ctet/ctet-ctet-december-2018-paper-2-official-pyq"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "ctet",
+      "slug": "ctet-ctet-december-2019-paper-1-official-pyq",
+      "path": "/pyq/ctet/ctet-ctet-december-2019-paper-1-official-pyq",
+      "routeKey": "pyq/ctet/ctet-ctet-december-2019-paper-1-official-pyq"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "ctet",
+      "slug": "ctet-ctet-january-2021-paper-1-official-pyq",
+      "path": "/pyq/ctet/ctet-ctet-january-2021-paper-1-official-pyq",
+      "routeKey": "pyq/ctet/ctet-ctet-january-2021-paper-1-official-pyq"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "ctet",
+      "slug": "ctet-ctet-july-2019-paper-2-official-pyq",
+      "path": "/pyq/ctet/ctet-ctet-july-2019-paper-2-official-pyq",
+      "routeKey": "pyq/ctet/ctet-ctet-july-2019-paper-2-official-pyq"
     }
   ]
 }

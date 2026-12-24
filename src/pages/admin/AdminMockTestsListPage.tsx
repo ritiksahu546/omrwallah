@@ -335,18 +335,24 @@ export const AdminMockTestsListPage: React.FC<AdminMockTestsListPageProps> = ({
                           {getMockTypeBadgeLabel(mock)}
                         </div>
                         <div className="text-[11px] text-slate-500 mt-1 max-w-[200px] truncate">
-                          {mock.subjects.length > 0 ? mock.subjects.join(', ') : 'All Subjects'}
+                          {Array.isArray(mock.subjects) && mock.subjects.length > 0 ? mock.subjects.join(', ') : 'All Subjects'}
                         </div>
-                        {(mock.chapters.length > 0 || mock.topics.length > 0) && (
+                        {((Array.isArray(mock.chapters) && mock.chapters.length > 0) ||
+                          (Array.isArray(mock.topics) && mock.topics.length > 0)) && (
                           <div className="text-[10px] text-slate-400 truncate max-w-[200px]">
-                            {[...mock.chapters, ...mock.topics].slice(0, 3).join(' • ')}
+                            {[
+                              ...(Array.isArray(mock.chapters) ? mock.chapters : []),
+                              ...(Array.isArray(mock.topics) ? mock.topics : []),
+                            ]
+                              .slice(0, 3)
+                              .join(' • ')}
                           </div>
                         )}
                       </td>
 
                       <td className="py-3.5 px-3 whitespace-nowrap">
                         <div className="font-bold text-slate-900">
-                          {mock.questions.length} / {mock.questionCount} Qs
+                          {Array.isArray(mock.questions) ? mock.questions.length : 0} / {mock.questionCount ?? 0} Qs
                         </div>
                         <div className="text-[11px] text-slate-500">
                           {mock.totalMarks} Marks • {mock.durationMinutes} min

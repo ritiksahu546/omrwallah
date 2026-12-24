@@ -712,4 +712,34 @@
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
+  <url>
+    <loc>https://omrwallah.in/pyq/ctet/ctet-ctet-december-2018-paper-1-official-pyq</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://omrwallah.in/pyq/ctet/ctet-ctet-december-2018-paper-2-official-pyq</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://omrwallah.in/pyq/ctet/ctet-ctet-december-2019-paper-1-official-pyq</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://omrwallah.in/pyq/ctet/ctet-ctet-january-2021-paper-1-official-pyq</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://omrwallah.in/pyq/ctet/ctet-ctet-july-2019-paper-2-official-pyq</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>

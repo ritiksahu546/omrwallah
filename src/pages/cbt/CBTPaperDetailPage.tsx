@@ -213,7 +213,7 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
                   <Languages size={13} className="text-[#1E1B4B]" /> {paper.language}
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <Layers size={13} className="text-[#1E1B4B]" /> {paper.sections.length} Sections
+                  <Layers size={13} className="text-[#1E1B4B]" /> {Array.isArray(paper.sections) ? paper.sections.length : 0} Sections
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <ShieldCheck size={13} className="text-[#1E1B4B]" /> Published Snapshot v
@@ -301,7 +301,7 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {paper.sections.map((sec) => {
+                {(Array.isArray(paper.sections) ? paper.sections : []).map((sec) => {
                   const count = Math.max(0, sec.endQ - sec.startQ + 1);
                   return (
                     <tr key={sec.id}>

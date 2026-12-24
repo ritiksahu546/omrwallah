@@ -75,7 +75,7 @@ function ensureDemoMockSeeded(): void {
         if (
           m.id === DEMO_FULL_LENGTH_MOCK_RECORD.id ||
           m.slug === DEMO_FULL_LENGTH_MOCK_RECORD.slug ||
-          (m.isDemonstration && m.title?.includes('Full-Length'))
+          (m.isDemonstration && typeof m.title === 'string' && m.title.includes('Full-Length'))
         ) {
           migrated = true;
           return {
@@ -418,34 +418,41 @@ export function resolveImmutablePublishedMockTest(
 
   const resolved: MockTestRecord = {
     ...mock,
-    title: snap.title,
-    hindiTitle: snap.hindiTitle,
-    englishTitle: snap.englishTitle,
-    mockType: snap.mockType,
-    subjects: [...snap.subjects],
-    chapters: [...snap.chapters],
-    topics: [...snap.topics],
-    language: snap.language,
-    questionCount: snap.questionCount,
-    totalMarks: snap.totalMarks,
-    durationMinutes: snap.durationMinutes,
-    marksPerCorrect: snap.marksPerCorrect,
-    negativeMarks: snap.negativeMarks,
+    title: typeof snap.title === 'string' ? snap.title : '',
+    hindiTitle: typeof snap.hindiTitle === 'string' ? snap.hindiTitle : '',
+    englishTitle: typeof snap.englishTitle === 'string' ? snap.englishTitle : '',
+    mockType: snap.mockType || mock.mockType,
+    subjects: Array.isArray(snap.subjects) ? [...snap.subjects] : [],
+    chapters: Array.isArray(snap.chapters) ? [...snap.chapters] : [],
+    topics: Array.isArray(snap.topics) ? [...snap.topics] : [],
+    language: snap.language || 'Bilingual',
+    questionCount:
+      typeof snap.questionCount === 'number'
+        ? snap.questionCount
+        : Array.isArray(snap.questions)
+          ? snap.questions.length
+          : 0,
+    totalMarks: typeof snap.totalMarks === 'number' ? snap.totalMarks : 0,
+    durationMinutes: typeof snap.durationMinutes === 'number' ? snap.durationMinutes : 60,
+    marksPerCorrect: typeof snap.marksPerCorrect === 'number' ? snap.marksPerCorrect : 1,
+    negativeMarks: typeof snap.negativeMarks === 'number' ? snap.negativeMarks : 0,
     droppedPolicy: snap.droppedPolicy,
-    sections: cloneDeep(snap.sections),
-    instructions: [...snap.instructions],
+    sections: Array.isArray(snap.sections) ? cloneDeep(snap.sections) : [],
+    instructions: Array.isArray(snap.instructions) ? [...snap.instructions] : [],
     visibilityMode: snap.visibilityMode,
     publishWindowStart: snap.publishWindowStart,
     publishWindowEnd: snap.publishWindowEnd,
     officialSourceUrl: snap.officialSourceUrl,
-    sourceAttribution: snap.sourceAttribution,
-    questions: cloneDeep(snap.questions),
+    sourceAttribution: typeof snap.sourceAttribution === 'string' ? snap.sourceAttribution : '',
+    questions: Array.isArray(snap.questions) ? cloneDeep(snap.questions) : [],
   };
 
   if (
     mock.id === DEMO_FULL_LENGTH_MOCK_RECORD.id ||
     mock.slug === DEMO_FULL_LENGTH_MOCK_RECORD.slug ||
-    (mock.isDemonstration && (resolved.title.includes('Full-Length') || snap.title.includes('Full-Length')))
+    (mock.isDemonstration &&
+      ((resolved.title || '').includes('Full-Length') ||
+        (typeof snap.title === 'string' && snap.title.includes('Full-Length'))))
   ) {
     resolved.title = DEMO_FULL_LENGTH_MOCK_RECORD.title;
     resolved.hindiTitle = DEMO_FULL_LENGTH_MOCK_RECORD.hindiTitle;
@@ -477,7 +484,9 @@ export function listPublishedMockTests(filters?: {
     if (
       filters?.subject &&
       filters.subject !== 'All' &&
-      !m.subjects.some((s) => s.toLowerCase() === filters.subject!.toLowerCase())
+      !(Array.isArray(m.subjects) ? m.subjects : []).some(
+        (s) => typeof s === 'string' && s.toLowerCase() === filters.subject!.toLowerCase()
+      )
     ) {
       return false;
     }
@@ -497,11 +506,12 @@ export function listPublishedMockTests(filters?: {
         m.examName,
         MOCK_TYPE_LABELS[m.mockType],
         getMockTypeBadgeLabel(m),
-        ...m.subjects,
-        ...m.chapters,
-        ...m.topics,
-        ...(m.tags || []),
+        ...(Array.isArray(m.subjects) ? m.subjects : []),
+        ...(Array.isArray(m.chapters) ? m.chapters : []),
+        ...(Array.isArray(m.topics) ? m.topics : []),
+        ...(Array.isArray(m.tags) ? m.tags : []),
       ]
+        .filter(Boolean)
         .join(' ')
         .toLowerCase();
       if (!hay.includes(needle)) return false;
@@ -648,7 +658,7 @@ export function validateMockTestBeforePublish(mock: MockTestRecord): MockValidat
     }
   }
 
-  if (mock.isDemonstration && !mock.sourceAttribution.toLowerCase().includes('demonstration')) {
+  if (mock.isDemonstration && !(mock.sourceAttribution || '').toLowerCase().includes('demonstration')) {
     warnings.push('Demonstration mock tests should include a "Demonstration / Sample" note in attribution.');
   }
 
@@ -979,9 +989,10 @@ export function getDailyPracticeMock(dateOverride?: Date): DailyPracticeMockMeta
     nowMs: targetDate.getTime(),
   })[0];
   if (adminDaily) {
-    const datedTitle = adminDaily.title.includes(formattedDate)
-      ? adminDaily.title
-      : `Daily Practice — ${formattedDate} (${adminDaily.title})`;
+    const adminTitle = typeof adminDaily.title === 'string' ? adminDaily.title : 'Daily Practice';
+    const datedTitle = adminTitle.includes(formattedDate)
+      ? adminTitle
+      : `Daily Practice — ${formattedDate} (${adminTitle})`;
     return {
       dateKey,
       formattedDate,
@@ -1113,10 +1124,12 @@ export function generateCustomMockTest(params: CustomTestGenerationParams): {
   const requestedCount = Math.max(1, Math.min(200, Math.floor(params.questionCount || 10)));
   const durationMinutes = Math.max(1, Math.min(300, Math.floor(params.durationMinutes || 15)));
 
+  const safeSubjects = Array.isArray(params.subjects) ? params.subjects : [];
+  const safeTopics = Array.isArray(params.topics) ? params.topics : [];
   const matchingPool = getPublishedQuestionPool({
     examId: params.examId === 'all' ? undefined : params.examId,
-    subjects: params.subjects.length > 0 ? params.subjects : undefined,
-    topics: params.topics.length > 0 ? params.topics : undefined,
+    subjects: safeSubjects.length > 0 ? safeSubjects : undefined,
+    topics: safeTopics.length > 0 ? safeTopics : undefined,
   });
 
   if (matchingPool.length === 0) {
@@ -1232,12 +1245,12 @@ export function generateCustomMockTest(params: CustomTestGenerationParams): {
     examSlug,
     examName,
     selectedSubjects:
-      params.subjects.length > 0
-        ? [...params.subjects]
+      safeSubjects.length > 0
+        ? [...safeSubjects]
         : Array.from(new Set(questions.map((q) => q.subject))),
     selectedTopics:
-      params.topics.length > 0
-        ? [...params.topics]
+      safeTopics.length > 0
+        ? [...safeTopics]
         : Array.from(new Set(questions.map((q) => q.topic).filter(Boolean))),
     difficultyMix: mix,
     requestedCount,
@@ -1289,21 +1302,21 @@ export function mockTestToCBTPaper(mock: MockTestRecord): CBTPaperRecord {
     paperCode: mock.mockType.toUpperCase(),
     language: mock.language,
     examMode: 'cbt',
-    totalQuestions: mock.questions.length,
+    totalQuestions: Array.isArray(mock.questions) ? mock.questions.length : (mock.questionCount ?? 0),
     totalMarks: mock.totalMarks,
     durationMinutes: mock.durationMinutes,
     marksPerCorrect: mock.marksPerCorrect,
     negativeMarks: mock.negativeMarks,
     droppedPolicy: mock.droppedPolicy,
-    sections: cloneDeep(mock.sections),
-    instructions: [...mock.instructions],
+    sections: Array.isArray(mock.sections) ? cloneDeep(mock.sections) : [],
+    instructions: Array.isArray(mock.instructions) ? [...mock.instructions] : [],
     officialSourceUrl: mock.officialSourceUrl,
-    sourceAttribution: mock.sourceAttribution,
-    questions: cloneDeep(mock.questions),
+    sourceAttribution: mock.sourceAttribution || '',
+    questions: Array.isArray(mock.questions) ? cloneDeep(mock.questions) : [],
     slug: mock.slug,
     seoTitle: mock.seoTitle,
     metaDescription: mock.metaDescription,
-    tags: [...mock.tags],
+    tags: Array.isArray(mock.tags) ? [...mock.tags] : [],
     featuredImage: '',
     canonicalPath: mock.canonicalPath,
     status: mock.status,
@@ -1317,6 +1330,7 @@ export function mockTestToCBTPaper(mock: MockTestRecord): CBTPaperRecord {
 }
 
 export function customTestToCBTPaper(custom: CustomMockTestRecord): CBTPaperRecord {
+  const customQuestions = Array.isArray(custom.questions) ? custom.questions : [];
   return {
     id: custom.id,
     title: custom.title,
@@ -1334,7 +1348,7 @@ export function customTestToCBTPaper(custom: CustomMockTestRecord): CBTPaperReco
     paperCode: 'CUSTOM',
     language: 'Bilingual',
     examMode: 'cbt',
-    totalQuestions: custom.questions.length,
+    totalQuestions: customQuestions.length,
     totalMarks: custom.totalMarks,
     durationMinutes: custom.durationMinutes,
     marksPerCorrect: custom.marksPerCorrect,

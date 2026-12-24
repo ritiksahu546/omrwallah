@@ -1840,7 +1840,7 @@ export function getRouteSEO(route: string): SEOProps {
             about: mock.examName,
             educationalLevel: mock.examName,
             timeRequiredMinutes: mock.durationMinutes,
-            numberOfQuestions: mock.questions.length,
+            numberOfQuestions: mock.questionCount ?? (Array.isArray(mock.questions) ? mock.questions.length : 0),
             isAccessibleForFree: true,
           },
         };

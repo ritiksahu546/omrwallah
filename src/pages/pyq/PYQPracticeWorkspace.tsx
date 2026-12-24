@@ -1307,7 +1307,7 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
         </div>
 
         {/* Section Tabs */}
-        {activePaper.sections.length > 1 && (
+        {Array.isArray(activePaper.sections) && activePaper.sections.length > 1 && (
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
             <button
               type="button"

@@ -911,7 +911,7 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {paper.sections.map((sec) => {
+                  {(Array.isArray(paper.sections) ? paper.sections : []).map((sec) => {
                     const secCount = Math.max(0, sec.endQ - sec.startQ + 1);
                     return (
                     <tr key={sec.id}>
@@ -987,7 +987,7 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
             <div className="space-y-2">
               <h3 className="text-sm font-extrabold text-slate-900">Important Rules</h3>
               <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-slate-700">
-                {paper.instructions.map((ins, i) => (
+                {(Array.isArray(paper.instructions) ? paper.instructions : []).map((ins, i) => (
                   <li key={i}>{ins}</li>
                 ))}
                 <li>
@@ -1042,13 +1042,18 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
   // ACTIVE CBT EXAM INTERFACE (Full-screen 100dvh, zero horizontal overflow 320-1440px)
   if (!session) return null;
 
+  const safeQuestions = Array.isArray(paper.questions) ? paper.questions : [];
+  const safeSections = Array.isArray(paper.sections) ? paper.sections : [];
+  const safeInstructions = Array.isArray(paper.instructions) ? paper.instructions : [];
   const currentQNo = session.currentQuestion;
-  const currentQuestion: CBTPaperQuestionSnapshot =
-    paper.questions.find((q) => q.questionNo === currentQNo) || paper.questions[0];
+  const currentQuestion: CBTPaperQuestionSnapshot | undefined =
+    safeQuestions.find((q) => q.questionNo === currentQNo) || safeQuestions[0];
+
+  if (!currentQuestion) return null;
 
   const currentSection =
-    paper.sections.find((s) => currentQNo >= s.startQ && currentQNo <= s.endQ) ||
-    paper.sections[0];
+    safeSections.find((s) => currentQNo >= s.startQ && currentQNo <= s.endQ) ||
+    safeSections[0];
 
   const hasHindiText = Boolean(currentQuestion.questionHi && currentQuestion.questionHi.trim());
   const displayLang: 'English' | 'Hindi' =
@@ -1062,29 +1067,35 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
         .filter(Boolean)
     : [];
 
+  const safeVisited = Array.isArray(session.visitedQuestions) ? session.visitedQuestions : [];
+  const safeMarked = Array.isArray(session.markedForReview) ? session.markedForReview : [];
   const paletteSummary = summarizeCBTPalette(
-    paper.questions.length,
+    safeQuestions.length,
     session.answers,
-    session.visitedQuestions,
-    session.markedForReview
+    safeVisited,
+    safeMarked
   );
 
   const jumpToQuestion = (qNo: number) => {
-    const clamped = Math.max(1, Math.min(paper.questions.length, qNo));
-    updateSession((prev) => ({
-      ...prev,
-      currentQuestion: clamped,
-      visitedQuestions: prev.visitedQuestions.includes(clamped)
-        ? prev.visitedQuestions
-        : [...prev.visitedQuestions, clamped],
-    }));
+    const clamped = Math.max(1, Math.min(Math.max(1, safeQuestions.length), qNo));
+    updateSession((prev) => {
+      const prevVisited = Array.isArray(prev.visitedQuestions) ? prev.visitedQuestions : [];
+      return {
+        ...prev,
+        currentQuestion: clamped,
+        visitedQuestions: prevVisited.includes(clamped)
+          ? prevVisited
+          : [...prevVisited, clamped],
+      };
+    });
   };
 
   const handleSelectOption = (label: string) => {
     updateSession((prev) => {
-      const visited = prev.visitedQuestions.includes(currentQNo)
-        ? prev.visitedQuestions
-        : [...prev.visitedQuestions, currentQNo];
+      const prevVisited = Array.isArray(prev.visitedQuestions) ? prev.visitedQuestions : [];
+      const visited = prevVisited.includes(currentQNo)
+        ? prevVisited
+        : [...prevVisited, currentQNo];
 
       let nextVal = label;
       if (currentQuestion.questionType === 'multiple_correct') {
@@ -1113,23 +1124,26 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
 
   const handleClearResponse = () => {
     updateSession((prev) => {
+      const prevVisited = Array.isArray(prev.visitedQuestions) ? prev.visitedQuestions : [];
       const nextAnswers = { ...prev.answers };
       delete nextAnswers[currentQNo];
       return {
         ...prev,
         answers: nextAnswers,
-        visitedQuestions: prev.visitedQuestions.includes(currentQNo)
-          ? prev.visitedQuestions
-          : [...prev.visitedQuestions, currentQNo],
+        visitedQuestions: prevVisited.includes(currentQNo)
+          ? prevVisited
+          : [...prevVisited, currentQNo],
       };
     });
   };
 
   const handleSaveAndNext = () => {
     updateSession((prev) => {
-      const nextMarked = prev.markedForReview.filter((n) => n !== currentQNo);
-      const nextQ = currentQNo < paper.questions.length ? currentQNo + 1 : 1;
-      const visited = new Set([...prev.visitedQuestions, currentQNo, nextQ]);
+      const prevMarked = Array.isArray(prev.markedForReview) ? prev.markedForReview : [];
+      const prevVisited = Array.isArray(prev.visitedQuestions) ? prev.visitedQuestions : [];
+      const nextMarked = prevMarked.filter((n) => n !== currentQNo);
+      const nextQ = currentQNo < safeQuestions.length ? currentQNo + 1 : 1;
+      const visited = new Set([...prevVisited, currentQNo, nextQ]);
       return {
         ...prev,
         markedForReview: nextMarked,
@@ -1141,11 +1155,13 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
 
   const handleMarkForReviewAndNext = () => {
     updateSession((prev) => {
-      const nextMarked = prev.markedForReview.includes(currentQNo)
-        ? prev.markedForReview
-        : [...prev.markedForReview, currentQNo];
-      const nextQ = currentQNo < paper.questions.length ? currentQNo + 1 : 1;
-      const visited = new Set([...prev.visitedQuestions, currentQNo, nextQ]);
+      const prevMarked = Array.isArray(prev.markedForReview) ? prev.markedForReview : [];
+      const prevVisited = Array.isArray(prev.visitedQuestions) ? prev.visitedQuestions : [];
+      const nextMarked = prevMarked.includes(currentQNo)
+        ? prevMarked
+        : [...prevMarked, currentQNo];
+      const nextQ = currentQNo < safeQuestions.length ? currentQNo + 1 : 1;
+      const visited = new Set([...prevVisited, currentQNo, nextQ]);
       return {
         ...prev,
         markedForReview: nextMarked,
@@ -1201,19 +1217,19 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
       <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-800 flex items-center justify-between">
         <span className="truncate">{currentSection?.name || 'Questions'}</span>
         <span className="text-[11px] text-slate-500 font-semibold">
-          {totalAnsweredCount}/{paper.questions.length}
+          {totalAnsweredCount}/{safeQuestions.length}
         </span>
       </div>
 
       {/* Palette Grid */}
       <div className="flex-1 overflow-y-auto p-3.5">
         <div className="grid grid-cols-5 gap-2">
-          {paper.questions.map((q) => {
+          {safeQuestions.map((q) => {
             const st = computeCBTPaletteStatus({
               questionNo: q.questionNo,
               answers: session.answers,
-              visitedQuestions: session.visitedQuestions,
-              markedForReview: session.markedForReview,
+              visitedQuestions: safeVisited,
+              markedForReview: safeMarked,
             });
             return (
               <button
@@ -1304,7 +1320,7 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
           >
             <Grid size={14} />
             <span>
-              {totalAnsweredCount}/{paper.questions.length}
+              {totalAnsweredCount}/{safeQuestions.length}
             </span>
           </button>
 
@@ -1320,7 +1336,7 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
 
       {/* Section Tabs Strip */}
       <div className="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-5 py-2 flex items-center gap-2 overflow-x-auto">
-        {paper.sections.map((sec) => {
+        {safeSections.map((sec) => {
           const isCurrentSec = currentSection?.id === sec.id;
           let secAnswered = 0;
           const secTotal = Math.max(0, sec.endQ - sec.startQ + 1);
@@ -1538,7 +1554,7 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
               </button>
             </div>
             <div className="p-5 overflow-y-auto space-y-2 text-xs sm:text-sm text-slate-700">
-              {paper.instructions.map((ins, i) => (
+              {safeInstructions.map((ins, i) => (
                 <p key={i}>• {ins}</p>
               ))}
             </div>
@@ -1609,20 +1625,20 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
                     yet. Submitting now will record a 0-answer attempt.
                   </span>
                 </div>
-              ) : totalAnsweredCount < paper.questions.length ? (
+              ) : totalAnsweredCount < safeQuestions.length ? (
                 <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
                   <Info size={15} className="text-amber-700 shrink-0 mt-0.5" />
                   <span>
                     You have answered <strong>{totalAnsweredCount}</strong> of{' '}
-                    <strong>{paper.questions.length}</strong> questions (
-                    {paper.questions.length - totalAnsweredCount} unanswered). Are you sure you want
+                    <strong>{safeQuestions.length}</strong> questions (
+                    {safeQuestions.length - totalAnsweredCount} unanswered). Are you sure you want
                     to submit?
                   </span>
                 </div>
               ) : (
                 <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-2">
                   <CheckCircle2 size={15} className="text-emerald-700 shrink-0 mt-0.5" />
-                  <span>All {paper.questions.length} questions answered. Ready for evaluation.</span>
+                  <span>All {safeQuestions.length} questions answered. Ready for evaluation.</span>
                 </div>
               )}
 
