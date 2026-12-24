@@ -161,6 +161,9 @@ const TermsPage = lazy(() =>
 const CopyrightPolicyPage = lazy(() =>
   import('./pages/legal/CopyrightPolicyPage').then((m) => ({ default: m.CopyrightPolicyPage }))
 );
+const RefundPolicyPage = lazy(() =>
+  import('./pages/legal/RefundPolicyPage').then((m) => ({ default: m.RefundPolicyPage }))
+);
 
 // Phase 2 Public PYQ Library & Paper Detail (lazy chunks, zero pdfjs-dist imports)
 const PYQLibraryPage = lazy(() =>
@@ -272,6 +275,7 @@ const VALID_PUBLIC_ROUTES = [
   'terms',
   'terms-and-conditions',
   'copyright-policy',
+  'refund',
   'student-tools',
   'kids-games',
   'kids-games/addition',
@@ -327,6 +331,7 @@ const normalizeRouteAlias = (raw: string): string => {
   if (raw === 'privacy') return 'privacy-policy';
   if (raw === 'terms-and-conditions') return 'terms';
   if (raw === 'copyright' || raw === 'dmca' || raw === 'content-removal') return 'copyright-policy';
+  if (raw === 'refund-policy' || raw === 'refund-and-cancellation-policy' || raw === 'cancellation-policy') return 'refund';
   return raw;
 };
 
@@ -1697,6 +1702,8 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
           {currentRoute === 'copyright-policy' && (
             <CopyrightPolicyPage onNavigate={handleNavigate} />
           )}
+
+          {currentRoute === 'refund' && <RefundPolicyPage onNavigate={handleNavigate} />}
 
           {/* SEO Landing Pages */}
           {currentRoute === 'omr-sheet-generator' && (

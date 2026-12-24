@@ -214,6 +214,7 @@ export const PUBLIC_SITEMAP_ROUTES: SitemapRouteEntry[] = [
   { routeKey: 'copyright-policy', path: '/copyright-policy', changefreq: 'monthly', priority: 0.6 },
   { routeKey: 'privacy-policy', path: '/privacy-policy', changefreq: 'monthly', priority: 0.6 },
   { routeKey: 'terms', path: '/terms', changefreq: 'monthly', priority: 0.6 },
+  { routeKey: 'refund', path: '/refund', changefreq: 'monthly', priority: 0.6 },
   { routeKey: 'student-tools', path: '/student-tools', changefreq: 'weekly', priority: 0.85 },
   { routeKey: 'kids-games', path: '/kids-games', changefreq: 'weekly', priority: 0.85 },
   { routeKey: 'kids-games/addition', path: '/kids-games/addition', changefreq: 'weekly', priority: 0.8 },

@@ -1473,6 +1473,18 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       { name: 'Copyright & Content Removal Policy', path: '/copyright-policy' },
     ],
   },
+
+  refund: {
+    title: 'Refund & Cancellation Policy | OMRWallah (omrwallah.in)',
+    description:
+      'Read OMRWallah’s Refund & Cancellation Policy for the Exam Planner digital PDF (Basic ₹79, Complete ₹149), eligibility rules, 7-day request window, and 5–7 working day refund timeline.',
+    canonicalPath: '/refund',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Refund & Cancellation Policy', path: '/refund' },
+    ],
+  },
 };
 
 /**

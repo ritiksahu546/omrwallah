@@ -560,6 +560,18 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             >
               Copyright Policy
             </a>
+            <a
+              href="/refund"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  onNavigate('refund');
+                }
+              }}
+              className="hover:text-white transition-colors cursor-pointer"
+            >
+              Refund Policy
+            </a>
           </nav>
         </div>
 
