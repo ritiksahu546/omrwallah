@@ -425,7 +425,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   'exam-planner': {
     title: 'Exam Planner PDF — 30/60/90 Din Padhai Plan + Revision Tracker | OMRWallah',
     description:
-      'CTET, UPTET, REET aur MP Police ke liye printable PDF study planner. 30/60/90 din plan, 1-7-30 revision tracker, mock galti diary. Basic ₹79, Complete ₹149.',
+      'CTET, UPTET, REET aur MP Police ke liye printable PDF study planner. 30/60/90 din plan, 1-7-30 revision tracker, mock galti diary. Basic ₹1, Complete ₹149.',
     canonicalPath: '/exam-planner',
     type: 'website',
     breadcrumbs: [
@@ -451,12 +451,12 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       {
         question: 'Payment kaise karein aur kitna surakshit hai?',
         answer:
-          'Aap UPI, Debit/Credit Card, Net Banking ya Wallet se Razorpay ke surakshit checkout par one-time payment kar sakte hain (Basic ₹79, Complete Bundle ₹149). Koi extra hidden charge nahi hai. Payment verification ke baad aap apna private PDF seedhe surakshit button se download kar sakte hain — har download server par verify hota hai. Refund niyam ke liye /refund page dekhein.',
+          'Aap UPI, Debit/Credit Card, Net Banking ya Wallet se Razorpay ke surakshit checkout par one-time payment kar sakte hain (Basic ₹1, Complete Bundle ₹149). Koi extra hidden charge nahi hai. Payment verification ke baad aap apna private PDF seedhe surakshit button se download kar sakte hain — har download server par verify hota hai. Refund niyam ke liye /refund page dekhein.',
       },
       {
-        question: 'Basic (₹79) aur Complete Bundle (₹149) mein kya antar hai?',
+        question: 'Basic (₹1) aur Complete Bundle (₹149) mein kya antar hai?',
         answer:
-          'Basic (₹79) mein 47 page ka printable planner milta hai — 30 din plan, Revision tracker (1-7-30 din), 20 mock record, galti diary aur last-7-day plan. Complete Bundle (₹149) mein 97 page ka planner (Basic sab + 60/90 din plan, PYQ tracker, 40 mock record, last-15-day plan aur exam-day checklist) aur 30 page ki alag CDP One-Liner Sheet PDF shamil hai.',
+          'Basic (₹1) mein 47 page ka printable planner milta hai — 30 din plan, Revision tracker (1-7-30 din), 20 mock record, galti diary aur last-7-day plan. Complete Bundle (₹149) mein 97 page ka planner (Basic sab + 60/90 din plan, PYQ tracker, 40 mock record, last-15-day plan aur exam-day checklist) aur 30 page ki alag CDP One-Liner Sheet PDF shamil hai.',
       },
     ],
   },
@@ -1477,7 +1477,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   refund: {
     title: 'Refund & Cancellation Policy | OMRWallah (omrwallah.in)',
     description:
-      'Read OMRWallah’s Refund & Cancellation Policy for the Exam Planner digital PDF (Basic ₹79, Complete ₹149), eligibility rules, 7-day request window, and 5–7 working day refund timeline.',
+      'Read OMRWallah’s Refund & Cancellation Policy for the Exam Planner digital PDF (Basic ₹1, Complete ₹149), eligibility rules, 7-day request window, and 5–7 working day refund timeline.',
     canonicalPath: '/refund',
     type: 'website',
     breadcrumbs: [

@@ -1169,7 +1169,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 }}
                 className="min-h-[40px] px-3 py-2 bg-white hover:bg-amber-50 text-amber-900 border border-amber-300 text-xs font-bold rounded-xl shrink-0 transition-colors inline-flex items-center gap-1 cursor-pointer"
               >
-                <span>Exam Planner (₹79)</span>
+                <span>Exam Planner (₹1)</span>
               </a>
             </div>
           </div>
@@ -1220,7 +1220,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       One-Time PDF • Live Razorpay Checkout
                     </span>
                   </div>
-                  <span className="text-base font-black text-[#0F172A] font-mono">₹79</span>
+                  <span className="text-base font-black text-[#0F172A] font-mono">₹1</span>
                 </div>
                 <ul className="text-xs text-slate-600 space-y-1">
                   <li>• 30 din ka padhai plan (47 pages A4 PDF)</li>
@@ -1256,7 +1256,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
             {/* Truthful Note (No fake guarantees) */}
             <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
-              <strong>Saaf baat:</strong> Yeh planner padhai ko vyavasthit karne ka sadhan hai, safalta ki guarantee nahi deta. Basic (₹79) aur Complete Bundle (₹149) ka checkout Razorpay ke through <a href="/exam-planner" onClick={(e) => { if (!e.ctrlKey && !e.metaKey && e.button === 0) { e.preventDefault(); navigateWithTracking('exam-planner', 'home_planner_note_cta'); } }} className="text-[#047857] font-bold hover:underline">/exam-planner</a> par live hai — kharidne se pehle 12-page free sample bhi dekh sakte hain.
+              <strong>Saaf baat:</strong> Yeh planner padhai ko vyavasthit karne ka sadhan hai, safalta ki guarantee nahi deta. Basic (₹1) aur Complete Bundle (₹149) ka checkout Razorpay ke through <a href="/exam-planner" onClick={(e) => { if (!e.ctrlKey && !e.metaKey && e.button === 0) { e.preventDefault(); navigateWithTracking('exam-planner', 'home_planner_note_cta'); } }} className="text-[#047857] font-bold hover:underline">/exam-planner</a> par live hai — kharidne se pehle 12-page free sample bhi dekh sakte hain.
             </div>
           </div>
         </section>

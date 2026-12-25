@@ -273,7 +273,7 @@ export const FreeKitPage: React.FC<FreeKitPageProps> = ({ onNavigate, showToast 
               href="#bundle-section"
               className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-2.5 bg-white hover:bg-emerald-50 text-[#0F172A] border border-slate-300 hover:border-emerald-300 text-sm font-bold rounded-xl transition"
             >
-              <span>Poora Planner (₹79 / ₹149) Dekhein</span>
+              <span>Poora Planner (₹1 / ₹149) Dekhein</span>
               <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
             </a>
           </div>
@@ -372,7 +372,7 @@ export const FreeKitPage: React.FC<FreeKitPageProps> = ({ onNavigate, showToast 
           </div>
         </section>
 
-        {/* 4. Bundle Prachar Section (Basic ₹79 / Complete Bundle ₹149) */}
+        {/* 4. Bundle Prachar Section (Basic ₹1 / Complete Bundle ₹149) */}
         <section
           id="bundle-section"
           className="ow-card p-6 sm:p-10 bg-gradient-to-br from-amber-50/40 via-white to-emerald-50/30 border border-amber-200/90 space-y-6 scroll-mt-20"
@@ -384,7 +384,7 @@ export const FreeKitPage: React.FC<FreeKitPageProps> = ({ onNavigate, showToast 
                 <span>Poora Planner Chahiye?</span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">
-                Poora Padhai Ka Naksha — Basic ₹79 / Complete Bundle ₹149
+                Poora Padhai Ka Naksha — Basic ₹1 / Complete Bundle ₹149
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl">
                 Free kit se shuru karein. Agar naksha kaam kare, toh poore 30/60/90 din ka system aur 30 page ki CDP sheet ke liye Exam Planner dekhein.
@@ -401,14 +401,14 @@ export const FreeKitPage: React.FC<FreeKitPageProps> = ({ onNavigate, showToast 
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {/* Basic ₹79 Summary */}
+            {/* Basic ₹1 Summary */}
             <div className="p-5 rounded-xl bg-white border border-slate-200 space-y-3">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-lg font-extrabold text-slate-900">Basic Planner</h3>
                   <p className="text-xs text-slate-500 font-semibold">47 Pages • A4 Printable PDF</p>
                 </div>
-                <div className="text-2xl font-extrabold text-slate-900 tabular-nums">₹79</div>
+                <div className="text-2xl font-extrabold text-slate-900 tabular-nums">₹1</div>
               </div>
               <ul className="space-y-1.5 text-xs text-slate-600">
                 <li className="flex items-center gap-2">

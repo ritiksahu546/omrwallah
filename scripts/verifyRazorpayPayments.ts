@@ -198,23 +198,23 @@ async function run() {
   };
 
   // 1. Server amount mapping
-  await check('Server amount mapping: basic=7900 paise, complete=14900 paise (INR)', () => {
-    assert.equal(PLANNER_PLANS.basic.amountPaise, 7900);
+  await check('Server amount mapping: basic=100 paise, complete=14900 paise (INR)', () => {
+    assert.equal(PLANNER_PLANS.basic.amountPaise, 100);
     assert.equal(PLANNER_PLANS.complete.amountPaise, 14900);
     assert.equal(PLANNER_PLANS.basic.currency, 'INR');
     assert.equal(PLANNER_PLANS.complete.currency, 'INR');
-    assert.equal(getPlannerPlan('basic')?.amountPaise, 7900);
+    assert.equal(getPlannerPlan('basic')?.amountPaise, 100);
     assert.equal(getPlannerPlan('complete')?.amountPaise, 14900);
     assert.equal(getPlannerPlan('pro'), null);
     assert.equal(getPlannerPlan(''), null);
-    assert.equal(getPlannerPlanByAmountPaise(7900, 'INR')?.planId, 'basic');
+    assert.equal(getPlannerPlanByAmountPaise(100, 'INR')?.planId, 'basic');
     assert.equal(getPlannerPlanByAmountPaise(14900, 'INR')?.planId, 'complete');
     assert.equal(getPlannerPlanByAmountPaise(100, 'INR'), null);
-    assert.equal(getPlannerPlanByAmountPaise(7900, 'USD'), null);
+    assert.equal(getPlannerPlanByAmountPaise(100, 'USD'), null);
   });
 
   // 2. Client amount tampering ignored on create-order
-  await check('create-order ignores client amount/currency/userId tampering and returns 7900/14900', async () => {
+  await check('create-order ignores client amount/currency/userId tampering and returns 100/14900', async () => {
     const capturedBodies: any[] = [];
     const mock = createMockFirestoreAndRazorpayFetch({
       createOrderId: 'order_TamperCheck001',
@@ -238,11 +238,11 @@ async function run() {
       r1.res
     );
     assert.equal(r1.getStatus(), 200);
-    assert.equal(r1.getJson().amount, 7900);
+    assert.equal(r1.getJson().amount, 100);
     assert.equal(r1.getJson().currency, 'INR');
     assert.equal(r1.getJson().keyId, TEST_KEY_ID);
     assert.equal('keySecret' in r1.getJson(), false);
-    assert.equal(capturedBodies[0].amount, 7900);
+    assert.equal(capturedBodies[0].amount, 100);
     assert.equal(capturedBodies[0].currency, 'INR');
     assert.equal(capturedBodies[0].notes.userId, undefined);
 
@@ -353,7 +353,7 @@ async function run() {
     const paymentId = 'pay_VerifyFlow001';
     const mock = createMockFirestoreAndRazorpayFetch({
       razorpayOrderResponses: {
-        [orderId]: { amount: 7900, currency: 'INR', notes: { userId: 'uid-alice', planId: 'basic' } },
+        [orderId]: { amount: 100, currency: 'INR', notes: { userId: 'uid-alice', planId: 'basic' } },
       },
     });
     // Pre-seed pending order owned by uid-alice
@@ -363,7 +363,7 @@ async function run() {
         orderId,
         planId: 'basic',
         planName: PLANNER_PLANS.basic.name,
-        amountPaise: 7900,
+        amountPaise: 100,
         currency: 'INR',
         userId: 'uid-alice',
         status: 'created',
@@ -420,7 +420,7 @@ async function run() {
     assert.equal(rWrongUser.getStatus(), 403);
     assert.equal(mock.getEntWriteCount(), 0);
 
-    // Paid basic (7900), client claims complete -> 400 PLAN_MISMATCH
+    // Paid basic (100), client claims complete -> 400 PLAN_MISMATCH
     const rMismatch = createMockResponse();
     await handler(
       {
@@ -508,7 +508,7 @@ async function run() {
       event: 'payment.captured',
       payload: {
         payment: {
-          entity: { id: paymentId, order_id: orderId, amount: 7900, currency: 'INR', email: 'alice@example.com' },
+          entity: { id: paymentId, order_id: orderId, amount: 100, currency: 'INR', email: 'alice@example.com' },
         },
       },
     });
@@ -532,7 +532,7 @@ async function run() {
   // 6. ExamPlannerPage SSR renders enabled buy buttons and updated copy
   await check('ExamPlannerPage SSR renders both enabled buy buttons without disabled "Jald Aa Raha Hai" copy', () => {
     const html = renderToString(React.createElement(ExamPlannerPage, { onNavigate: () => {} }));
-    assert.ok(html.includes('Basic ₹79 Kharidein'), 'Missing Basic buy button label');
+    assert.ok(html.includes('Basic ₹1 Kharidein'), 'Missing Basic buy button label');
     assert.ok(html.includes('Complete Bundle ₹149 Kharidein'), 'Missing Complete Bundle buy button label');
     assert.ok(!/payment abhi live nahi hai/i.test(html), 'Found stale payment-not-live copy');
     assert.ok(!/buy buttons abhi disabled/i.test(html), 'Found stale disabled-buttons FAQ copy');
