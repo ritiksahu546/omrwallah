@@ -32,8 +32,10 @@ import {
   createPlannerOrder,
   downloadPlannerProductPdf,
   getCurrentBuyerPrefill,
+  loadPlannerOrderRef,
   loadRazorpayCheckoutScript,
   requestPlannerDownloadLinks,
+  savePlannerOrderRef,
   verifyPlannerPayment,
 } from '../services/examPlannerPaymentService';
 
@@ -233,16 +235,33 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
     paymentId?: string;
   } | null>(null);
   const [verifiedOrder, setVerifiedOrder] = useState<RazorpayVerifySuccessResponse | null>(null);
-  // In-memory only: NEVER persist Razorpay payment proof or download state in storage/URL.
-  const [inMemoryProof, setInMemoryProof] = useState<RazorpayPaymentSuccessPayload | null>(null);
+  const [recoveryOrderId, setRecoveryOrderId] = useState('');
+  const [recoveryPaymentId, setRecoveryPaymentId] = useState('');
+  const [isRecovering, setIsRecovering] = useState(false);
+  const [recoveryFeedback, setRecoveryFeedback] = useState<string | null>(null);
   const [downloadItems, setDownloadItems] = useState<PlannerDownloadItem[]>([]);
   const [downloadingKey, setDownloadingKey] = useState<PlannerProductKey | null>(null);
   const [deliveryFeedback, setDeliveryFeedback] = useState<string | null>(null);
   const [isRegeneratingLinks, setIsRegeneratingLinks] = useState<boolean>(false);
   const checkoutInFlightRef = useRef(false);
   const pricingSectionRef = useRef<HTMLElement | null>(null);
+  const downloadSectionRef = useRef<HTMLDivElement | null>(null);
   const hasTrackedViewRef = useRef(false);
   const hasTrackedPricingRef = useRef(false);
+
+  useEffect(() => {
+    const savedOrder = loadPlannerOrderRef();
+    if (savedOrder) {
+      setRecoveryOrderId(savedOrder.orderId);
+      setRecoveryPaymentId(savedOrder.paymentId);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (verifiedOrder) {
+      downloadSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [verifiedOrder]);
 
   // Check once on client mount whether the free sample PDF actually exists (avoid broken download button)
   useEffect(() => {
@@ -403,12 +422,41 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
               return;
             }
 
+            savePlannerOrderRef({
+              orderId: verifyRes.orderId,
+              planId: verifyRes.planId,
+              paymentId: verifyRes.paymentId,
+            });
+            setRecoveryOrderId(verifyRes.orderId);
+            setRecoveryPaymentId(verifyRes.paymentId);
             setVerifiedOrder(verifyRes);
-            setInMemoryProof(response);
             setDownloadItems(Array.isArray(verifyRes.downloads) ? verifyRes.downloads : []);
             setDeliveryFeedback(null);
+            setRecoveryFeedback(null);
             setPaymentFeedback(null);
             releaseCheckout();
+
+            if (!verifyRes.downloads?.length) {
+              const links = await requestPlannerDownloadLinks({
+                orderId: verifyRes.orderId,
+                paymentId: verifyRes.paymentId,
+              });
+              if (links.ok) {
+                setDownloadItems(links.downloads);
+                setVerifiedOrder((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        deliveryStatus: 'delivered',
+                        downloads: links.downloads,
+                        message: links.message,
+                      }
+                    : prev
+                );
+              } else if (links.deliveryStatus === 'pending_assets') {
+                setDeliveryFeedback(links.userMessage);
+              }
+            }
           })();
         },
       });
@@ -444,7 +492,7 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
     try {
       const result = await requestPlannerDownloadLinks({
         orderId: verifiedOrder.orderId,
-        paymentProof: inMemoryProof,
+        paymentId: verifiedOrder.paymentId,
       });
 
       if (result.ok) {
@@ -488,7 +536,7 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
         productKey: item.productKey,
         fileName: item.fileName,
         orderId: verifiedOrder.orderId,
-        paymentProof: inMemoryProof,
+        paymentId: verifiedOrder.paymentId,
       });
 
       if (result.ok) {
@@ -508,6 +556,84 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
       }
     } finally {
       setDownloadingKey(null);
+    }
+  };
+
+  const handleRecoverPurchase = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isRecovering) return;
+    const orderId = recoveryOrderId.trim();
+    const paymentId = recoveryPaymentId.trim();
+    setIsRecovering(true);
+    setDeliveryFeedback(null);
+    setRecoveryFeedback(null);
+    try {
+      const result = await requestPlannerDownloadLinks({ orderId, paymentId });
+      if (result.ok) {
+        savePlannerOrderRef({ orderId: result.orderId, paymentId: result.paymentId, planId: result.planId });
+        setRecoveryOrderId(result.orderId);
+        setRecoveryPaymentId(result.paymentId);
+        setVerifiedOrder({
+          ok: true,
+          verified: true,
+          alreadyRecorded: true,
+          entitlementRecorded: true,
+          orderId: result.orderId,
+          paymentId: result.paymentId,
+          planId: result.planId,
+          planName: result.planName,
+          amount: result.planId === 'basic' ? 7900 : 14900,
+          currency: 'INR',
+          deliveryStatus: 'delivered',
+          downloads: result.downloads,
+          message: result.message,
+        });
+        setDownloadItems(result.downloads);
+        setDeliveryFeedback('Aapka payment verify ho gaya hai. Neeche diye gaye button se apna PDF download karein.');
+        setRecoveryFeedback(null);
+      } else {
+        if (
+          result.deliveryStatus === 'pending_assets' &&
+          result.orderId &&
+          result.paymentId &&
+          result.planId &&
+          result.planName
+        ) {
+          savePlannerOrderRef({
+            orderId: result.orderId,
+            planId: result.planId,
+            paymentId: result.paymentId,
+          });
+          setVerifiedOrder({
+            ok: true,
+            verified: true,
+            alreadyRecorded: true,
+            entitlementRecorded: true,
+            orderId: result.orderId,
+            paymentId: result.paymentId,
+            planId: result.planId,
+            planName: result.planName,
+            amount: result.planId === 'basic' ? 7900 : 14900,
+            currency: 'INR',
+            deliveryStatus: 'pending_assets',
+            downloads: [],
+            message: result.userMessage,
+          });
+          setDownloadItems([]);
+        }
+        setRecoveryFeedback(
+          'userMessage' in result
+            ? result.userMessage
+            : 'Download options refresh karne mein dikkat aayi. Kripya dobara koshish karein.'
+        );
+        setDeliveryFeedback(
+          'userMessage' in result
+            ? result.userMessage
+            : 'Download options refresh karne mein dikkat aayi. Kripya thodi der baad dobara koshish karein.'
+        );
+      }
+    } finally {
+      setIsRecovering(false);
     }
   };
 
@@ -843,8 +969,62 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
             </div>
           )}
 
+          <section
+            aria-labelledby="planner-recovery-title"
+            className="max-w-3xl mx-auto rounded-2xl border border-sky-200 bg-sky-50 p-5 sm:p-6 space-y-4"
+          >
+            <div>
+              <h3 id="planner-recovery-title" className="text-base sm:text-lg font-extrabold text-slate-900">
+                Pehle kharid chuke hain? Dobara download karein
+              </h3>
+              <p className="mt-1 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                Apne Order ID aur Payment ID darj karein. Payment Razorpay par dobara verify hoga; private PDF server se hi milegi.
+              </p>
+            </div>
+            <form onSubmit={(event) => void handleRecoverPurchase(event)} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="space-y-1.5 text-xs font-bold text-slate-800">
+                <span>Order ID</span>
+                <input
+                  type="text"
+                  value={recoveryOrderId}
+                  onChange={(event) => setRecoveryOrderId(event.target.value)}
+                  autoComplete="off"
+                  required
+                  className="w-full min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm font-normal"
+                  placeholder="order_..."
+                />
+              </label>
+              <label className="space-y-1.5 text-xs font-bold text-slate-800">
+                <span>Payment ID</span>
+                <input
+                  type="text"
+                  value={recoveryPaymentId}
+                  onChange={(event) => setRecoveryPaymentId(event.target.value)}
+                  autoComplete="off"
+                  required
+                  className="w-full min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm font-normal"
+                  placeholder="pay_..."
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={isRecovering}
+                className="sm:col-span-2 inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 bg-[#047857] hover:bg-[#065F46] disabled:opacity-60 text-white text-sm font-extrabold rounded-xl shadow-xs transition cursor-pointer"
+              >
+                {isRecovering && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                {isRecovering ? 'Payment verify ho raha hai...' : 'Payment verify karke PDF dhoondhein'}
+              </button>
+            </form>
+            {recoveryFeedback && (
+              <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs sm:text-sm font-semibold text-amber-950">
+                {recoveryFeedback}
+              </p>
+            )}
+          </section>
+
           {verifiedOrder && (
             <div
+              ref={downloadSectionRef}
               role="status"
               className="max-w-3xl mx-auto rounded-2xl border border-emerald-300 bg-emerald-50 p-5 sm:p-6 space-y-4 text-emerald-950"
             >
@@ -915,7 +1095,7 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
                           onClick={() => void handleDownloadProduct(item)}
                           disabled={downloadingKey !== null}
                           aria-busy={isDownloading}
-                          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 bg-[#047857] hover:bg-[#065F46] disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer text-center"
+                          className="inline-flex items-center justify-center gap-2 min-h-[56px] px-5 py-3 bg-[#047857] hover:bg-[#065F46] disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm sm:text-base font-extrabold rounded-xl shadow-xs transition cursor-pointer text-center"
                         >
                           {isDownloading ? (
                             <Loader2 className="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />

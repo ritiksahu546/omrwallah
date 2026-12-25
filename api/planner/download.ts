@@ -12,8 +12,10 @@ import {
 import {
   BlobGetPrivateFn,
   DELIVERY_PENDING_HINGLISH_MESSAGE,
+  authorizePlannerRecoveryRequest,
   authorizePlannerDownloadRequest,
   fetchPrivatePlannerBlobStream,
+  isPlannerRecoveryRequest,
   normalizeRequestedProductKeys,
   resolveEntitledAssetsSelection,
 } from '../_lib/plannerDelivery.js';
@@ -39,6 +41,7 @@ interface DownloadStreamBody {
   productKey?: unknown;
   product?: unknown;
   orderId?: unknown;
+  paymentId?: unknown;
   razorpay_order_id?: unknown;
   razorpay_payment_id?: unknown;
   razorpay_signature?: unknown;
@@ -61,7 +64,8 @@ export interface PlannerDownloadHandlerDeps {
 /**
  * POST /api/planner/download
  * Streams a single private Exam Planner PDF from Vercel Blob (`access: 'private'`)
- * after re-verifying buyer entitlement (signed-in ID token or guest Razorpay HMAC proof)
+ * after re-verifying buyer entitlement (signed-in ID token, guest Razorpay HMAC proof,
+ * or server-verified captured payment IDs for recovery)
  * on EVERY download. Uses POST so tokens and payment proofs never appear in URL query strings.
  */
 export function createPlannerDownloadHandler(deps: PlannerDownloadHandlerDeps = {}) {
@@ -106,6 +110,20 @@ export function createPlannerDownloadHandler(deps: PlannerDownloadHandlerDeps = 
     }
 
     const body = parsedBody.data;
+    const recoveryRequest = isPlannerRecoveryRequest(body);
+    const recoveryLimit = recoveryRequest
+      ? checkRateLimit(`planner_stream_recovery:ip:${clientIp}`, 15, 60_000, nowMs)
+      : { allowed: true, retryAfterSeconds: 0 };
+    if (!recoveryLimit.allowed) {
+      res.setHeader('Retry-After', String(recoveryLimit.retryAfterSeconds));
+      res.status(429).json({
+        ok: false,
+        code: 'RATE_LIMITED',
+        error: 'Bahut zyada download requests aayi hain. Kripya 1 minute baad dobara try karein.',
+      });
+      return;
+    }
+
     const rawProduct = body.productKey !== undefined ? body.productKey : body.product;
     const normalizedKeys = normalizeRequestedProductKeys(rawProduct);
     if (!normalizedKeys || normalizedKeys.length !== 1) {
@@ -118,15 +136,23 @@ export function createPlannerDownloadHandler(deps: PlannerDownloadHandlerDeps = 
     }
 
     const projectConfig = deps.getConfig ? deps.getConfig() : getServerProjectConfig();
-    const authResult = await authorizePlannerDownloadRequest({
-      headers: req.headers,
-      body,
-      projectConfig,
-      getRazorpayConfig: deps.getRazorpayConfig,
-      getAccessToken: () => (deps.getAccessToken ? deps.getAccessToken() : getServerAccessToken(fetchFn)),
-      verifyIdToken: deps.verifyIdToken,
-      fetchFn,
-    });
+    const authResult = recoveryRequest
+      ? await authorizePlannerRecoveryRequest({
+          body,
+          projectConfig,
+          getRazorpayConfig: deps.getRazorpayConfig,
+          getAccessToken: () => (deps.getAccessToken ? deps.getAccessToken() : getServerAccessToken(fetchFn)),
+          fetchFn,
+        })
+      : await authorizePlannerDownloadRequest({
+          headers: req.headers,
+          body,
+          projectConfig,
+          getRazorpayConfig: deps.getRazorpayConfig,
+          getAccessToken: () => (deps.getAccessToken ? deps.getAccessToken() : getServerAccessToken(fetchFn)),
+          verifyIdToken: deps.verifyIdToken,
+          fetchFn,
+        });
 
     if (!('entitlement' in authResult)) {
       res.status(authResult.status).json({

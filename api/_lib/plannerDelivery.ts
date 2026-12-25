@@ -13,6 +13,7 @@ import {
   RazorpayConfigResult,
   getPlannerPlan,
   getPlannerPlanByAmountPaise,
+  buildRazorpayBasicAuthHeader,
   getRazorpayConfig,
   isValidHexSignature,
   isValidRazorpayOrderId,
@@ -454,6 +455,8 @@ export async function loadPlannerEntitlementByUserId(params: {
 
 export interface PlannerAuthBodyInput {
   orderId?: unknown;
+  paymentId?: unknown;
+  entitlementProof?: unknown;
   razorpay_order_id?: unknown;
   razorpay_payment_id?: unknown;
   razorpay_signature?: unknown;
@@ -474,6 +477,312 @@ export type AuthorizePlannerRequestResult =
       orderId?: string;
       paymentId?: string;
     };
+
+export function isPlannerRecoveryRequest(body: PlannerAuthBodyInput): boolean {
+    return (
+      body.orderId !== undefined &&
+      body.paymentId !== undefined &&
+      body.entitlementProof === undefined &&
+      body.razorpay_order_id === undefined &&
+      body.razorpay_payment_id === undefined &&
+      body.razorpay_signature === undefined
+    );
+}
+
+export interface VerifiedCapturedPlannerPayment {
+    orderId: string;
+    paymentId: string;
+    planId: PlannerPlanId;
+    planName: string;
+}
+
+export type VerifyCapturedPlannerPaymentResult =
+    | { ok: true; payment: VerifiedCapturedPlannerPayment }
+    | { ok: false; status: number; code: string; error: string };
+
+export async function verifyCapturedPlannerPaymentWithRazorpay(params: {
+    orderId: unknown;
+    paymentId: unknown;
+    getRazorpayConfig?: () => RazorpayConfigResult;
+    fetchFn: FetchLike;
+}): Promise<VerifyCapturedPlannerPaymentResult> {
+    if (!isValidRazorpayOrderId(params.orderId) || !isValidRazorpayPaymentId(params.paymentId)) {
+      return {
+        ok: false,
+        status: 400,
+        code: 'INVALID_RECOVERY_IDS',
+        error: 'Kripya valid Order ID aur Payment ID darj karein.',
+      };
+    }
+
+    const orderId = params.orderId.trim();
+    const paymentId = params.paymentId.trim();
+    const config = params.getRazorpayConfig ? params.getRazorpayConfig() : getRazorpayConfig();
+    if (!config.configured || !config.keyId || !config.keySecret) {
+      return {
+        ok: false,
+        status: 503,
+        code: 'PAYMENT_VERIFICATION_UNAVAILABLE',
+        error: 'Payment verification abhi uplabdh nahi hai. Kripya thodi der baad dobara try karein.',
+      };
+    }
+
+    const headers = { Authorization: buildRazorpayBasicAuthHeader(config.keyId, config.keySecret) };
+    let payment: Record<string, any>;
+    let order: Record<string, any>;
+    try {
+      const paymentResponse = await params.fetchFn(
+        `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`,
+        { method: 'GET', headers }
+      );
+      if (!paymentResponse.ok) {
+        return {
+          ok: false,
+          status: paymentResponse.status === 404 ? 403 : 503,
+          code: paymentResponse.status === 404 ? 'PAYMENT_NOT_FOUND' : 'PAYMENT_VERIFICATION_UNAVAILABLE',
+          error:
+            paymentResponse.status === 404
+              ? 'Yeh captured payment verify nahi ho saka.'
+              : 'Payment verification abhi uplabdh nahi hai. Kripya thodi der baad dobara try karein.',
+        };
+      }
+      payment = (await paymentResponse.json()) as Record<string, any>;
+
+      const orderResponse = await params.fetchFn(
+        `https://api.razorpay.com/v1/orders/${encodeURIComponent(orderId)}`,
+        { method: 'GET', headers }
+      );
+      if (!orderResponse.ok) {
+        return {
+          ok: false,
+          status: orderResponse.status === 404 ? 403 : 503,
+          code: orderResponse.status === 404 ? 'ORDER_NOT_FOUND' : 'PAYMENT_VERIFICATION_UNAVAILABLE',
+          error:
+            orderResponse.status === 404
+              ? 'Yeh Razorpay order verify nahi ho saka.'
+              : 'Payment verification abhi uplabdh nahi hai. Kripya thodi der baad dobara try karein.',
+        };
+      }
+      order = (await orderResponse.json()) as Record<string, any>;
+    } catch {
+      return {
+        ok: false,
+        status: 503,
+        code: 'PAYMENT_VERIFICATION_UNAVAILABLE',
+        error: 'Payment verification abhi uplabdh nahi hai. Kripya thodi der baad dobara try karein.',
+      };
+    }
+
+    if (payment.id !== paymentId || order.id !== orderId || payment.order_id !== orderId) {
+      return {
+        ok: false,
+        status: 403,
+        code: 'PAYMENT_ORDER_MISMATCH',
+        error: 'Payment ID aur Order ID match nahi hue.',
+      };
+    }
+
+    if (payment.status !== 'captured') {
+      return {
+        ok: false,
+        status: 403,
+        code: 'PAYMENT_NOT_CAPTURED',
+        error: 'Payment captured nahi hua hai; PDF download nahi diya ja sakta.',
+      };
+    }
+
+    const paymentAmount = Number(payment.amount);
+    const orderAmount = Number(order.amount);
+    if (
+      payment.currency !== 'INR' ||
+      order.currency !== 'INR' ||
+      !Number.isFinite(paymentAmount) ||
+      paymentAmount !== orderAmount
+    ) {
+      return {
+        ok: false,
+        status: 403,
+        code: 'NOT_EXAM_PLANNER_ORDER',
+        error: 'Yeh order Exam Planner purchase se match nahi hua.',
+      };
+    }
+
+    const plan = getPlannerPlanByAmountPaise(paymentAmount, 'INR');
+    if (!plan) {
+      return {
+        ok: false,
+        status: 403,
+        code: 'NOT_EXAM_PLANNER_ORDER',
+        error: 'Yeh order Exam Planner purchase se match nahi hua.',
+      };
+    }
+
+    for (const notes of [payment.notes, order.notes]) {
+      if (!notes || typeof notes !== 'object') continue;
+      if (notes.product !== undefined && notes.product !== 'exam-planner') {
+        return {
+          ok: false,
+          status: 403,
+          code: 'NOT_EXAM_PLANNER_ORDER',
+          error: 'Yeh order Exam Planner purchase se match nahi hua.',
+        };
+      }
+      if (notes.planId !== undefined && notes.planId !== plan.planId) {
+        return {
+          ok: false,
+          status: 403,
+          code: 'NOT_EXAM_PLANNER_ORDER',
+          error: 'Yeh order Exam Planner purchase se match nahi hua.',
+        };
+      }
+    }
+
+    return {
+      ok: true,
+      payment: { orderId, paymentId, planId: plan.planId, planName: plan.name },
+    };
+}
+
+export async function crossCheckFirestoreRecordForRecovery(params: {
+    config: ServerProjectConfig;
+    accessToken: string;
+    fetchFn: FetchLike;
+    payment: VerifiedCapturedPlannerPayment;
+}): Promise<{ ok: true } | { ok: false; status: number; code: string; error: string }> {
+    for (const collection of ['plannerEntitlements', 'plannerOrders']) {
+      let response: Response;
+      try {
+        response = await firestoreRequest(
+          params.config,
+          params.accessToken,
+          `documents/${collection}/${encodeURIComponent(params.payment.orderId)}`,
+          { method: 'GET' },
+          params.fetchFn
+        );
+      } catch {
+        return {
+          ok: false,
+          status: 503,
+          code: 'RECOVERY_RECORD_UNAVAILABLE',
+          error: DELIVERY_PENDING_HINGLISH_MESSAGE,
+        };
+      }
+
+      if (response.status === 404) {
+        return {
+          ok: false,
+          status: 403,
+          code: 'RECOVERY_RECORD_MISMATCH',
+          error: 'Is payment ka saved order record match nahi hua; PDF download nahi diya ja sakta.',
+        };
+      }
+      if (!response.ok) {
+        return {
+          ok: false,
+          status: 503,
+          code: 'RECOVERY_RECORD_UNAVAILABLE',
+          error: DELIVERY_PENDING_HINGLISH_MESSAGE,
+        };
+      }
+
+      let record: Record<string, any>;
+      try {
+        record = fromFirestoreDoc(await response.json());
+      } catch {
+        return {
+          ok: false,
+          status: 503,
+          code: 'RECOVERY_RECORD_UNAVAILABLE',
+          error: DELIVERY_PENDING_HINGLISH_MESSAGE,
+        };
+      }
+
+      const status = typeof record.status === 'string' ? record.status.toLowerCase() : '';
+      const allowedStatus = collection === 'plannerEntitlements' ? ['active', 'paid', 'captured'] : ['paid', 'active', 'captured'];
+      const amountPaise = Number(record.amountPaise);
+      if (
+        !allowedStatus.includes(status) ||
+        (record.orderId !== undefined && record.orderId !== params.payment.orderId) ||
+        record.paymentId !== params.payment.paymentId ||
+        record.planId !== params.payment.planId ||
+        amountPaise !== getPlannerPlan(params.payment.planId)?.amountPaise ||
+        String(record.currency || '').toUpperCase() !== 'INR'
+      ) {
+        return {
+          ok: false,
+          status: 403,
+          code: 'RECOVERY_RECORD_MISMATCH',
+          error: 'Is payment ka saved order record match nahi hua; PDF download nahi diya ja sakta.',
+        };
+      }
+    }
+
+    return { ok: true };
+}
+
+export async function authorizePlannerRecoveryRequest(params: {
+  body: PlannerAuthBodyInput;
+  projectConfig: ServerProjectConfig;
+  getRazorpayConfig?: () => RazorpayConfigResult;
+  getAccessToken: () => Promise<string | null>;
+  fetchFn: FetchLike;
+}): Promise<AuthorizePlannerRequestResult> {
+  const verification = await verifyCapturedPlannerPaymentWithRazorpay({
+    orderId: params.body.orderId,
+    paymentId: params.body.paymentId,
+    getRazorpayConfig: params.getRazorpayConfig,
+    fetchFn: params.fetchFn,
+  });
+  if (verification.ok === false) {
+    return {
+      ok: false,
+      status: verification.status,
+      code: verification.code,
+      error: verification.error,
+    };
+  }
+
+  let accessToken: string | null = null;
+  try {
+    accessToken = await params.getAccessToken();
+  } catch {
+    accessToken = null;
+  }
+  if (accessToken) {
+    const crossCheck = await crossCheckFirestoreRecordForRecovery({
+      config: params.projectConfig,
+      accessToken,
+      fetchFn: params.fetchFn,
+      payment: verification.payment,
+    });
+    if (crossCheck.ok === false) {
+      return {
+        ok: false,
+        status: crossCheck.status,
+        code: crossCheck.code,
+        error: crossCheck.error,
+      };
+    }
+  }
+
+  const plan = getPlannerPlan(verification.payment.planId);
+  if (!plan) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'NOT_EXAM_PLANNER_ORDER',
+      error: 'Yeh order Exam Planner purchase se match nahi hua.',
+    };
+  }
+  return {
+    ok: true,
+    entitlement: {
+      ...verification.payment,
+      userId: null,
+      status: 'captured',
+    },
+  };
+}
 
 /**
  * Single source of truth for authorizing both /api/planner/download-links and
