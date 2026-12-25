@@ -198,7 +198,7 @@ async function run() {
   };
 
   // 1. Server amount mapping
-  await check('Server amount mapping: basic=100 paise, complete=14900 paise (INR)', () => {
+  await check('Server amount mapping: basic=7900 paise, complete=14900 paise (INR)', () => {
     assert.equal(PLANNER_PLANS.basic.amountPaise, 7900);
     assert.equal(PLANNER_PLANS.complete.amountPaise, 14900);
     assert.equal(PLANNER_PLANS.basic.currency, 'INR');
