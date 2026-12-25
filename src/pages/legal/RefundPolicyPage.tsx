@@ -40,7 +40,7 @@ export const RefundPolicyPage: React.FC<RefundPolicyPageProps> = ({ onNavigate }
           <p className="text-slate-600 text-xs sm:text-sm max-w-2xl leading-relaxed">
             Last Updated: December 2026 &bull; Website:{' '}
             <strong className="text-slate-900">https://omrwallah.in/</strong> &bull; Digital
-            Products: Exam Planner PDF (Basic ₹1 / Complete ₹149)
+            Products: Exam Planner PDF (Basic ₹79 / Complete ₹149)
           </p>
         </div>
       </section>
@@ -66,7 +66,7 @@ export const RefundPolicyPage: React.FC<RefundPolicyPageProps> = ({ onNavigate }
               <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Basic Plan
               </div>
-              <div className="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">₹1</div>
+              <div className="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">₹79</div>
               <p className="text-xs text-slate-600 mt-1">
                 Digital PDF — payment successful hote hi turant download.
               </p>
@@ -109,7 +109,7 @@ export const RefundPolicyPage: React.FC<RefundPolicyPageProps> = ({ onNavigate }
               payment kat gaya hai, to extra kata hua amount refund kar diya jayega.
             </li>
             <li>
-              <strong>Galat amount kata:</strong> Agar plan ki keemat (Basic ₹1 / Complete ₹149) se
+              <strong>Galat amount kata:</strong> Agar plan ki keemat (Basic ₹79 / Complete ₹149) se
               zyada amount kat gaya hai, to <strong>fark (difference)</strong> ka refund kiya
               jayega.
             </li>
@@ -216,7 +216,7 @@ export const RefundPolicyPage: React.FC<RefundPolicyPageProps> = ({ onNavigate }
           </div>
           <p>
             OMRWallah&apos;s paid product is the <strong>Exam Planner digital PDF</strong> (Basic:{' '}
-            <strong>₹1</strong>, Complete: <strong>₹149</strong>), delivered{' '}
+            <strong>₹79</strong>, Complete: <strong>₹149</strong>), delivered{' '}
             <strong>instantly</strong> after successful payment. Because it is an instant digital
             download, <strong>orders cannot be cancelled</strong> once completed.
           </p>

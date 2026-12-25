@@ -55,7 +55,7 @@ export interface CreateOrderHandlerDeps {
 /**
  * POST /api/payments/create-order
  * Creates a Razorpay order for Exam Planner using strictly server-defined pricing
- * (basic = 100 paise, complete = 14900 paise, INR). Never trusts client amounts.
+ * (basic = 7900 paise, complete = 14900 paise, INR). Never trusts client amounts.
  */
 export function createRazorpayOrderHandler(deps: CreateOrderHandlerDeps = {}) {
   const fetchFn = deps.fetchFn || fetch;

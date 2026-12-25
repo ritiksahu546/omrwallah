@@ -62,12 +62,12 @@ export const EXAM_PLANNER_FAQS = [
   {
     question: 'Payment kaise karein aur kitna surakshit hai?',
     answer:
-      'Aap UPI, Debit/Credit Card, Net Banking ya Wallet se Razorpay ke surakshit checkout par one-time payment kar sakte hain (Basic ₹1, Complete Bundle ₹149). Koi extra hidden charge nahi hai. Payment verification ke baad aap apna private PDF seedhe surakshit button se download kar sakte hain — har download server par verify hota hai. Refund niyam ke liye /refund page dekhein.',
+      'Aap UPI, Debit/Credit Card, Net Banking ya Wallet se Razorpay ke surakshit checkout par one-time payment kar sakte hain (Basic ₹79, Complete Bundle ₹149). Koi extra hidden charge nahi hai. Payment verification ke baad aap apna private PDF seedhe surakshit button se download kar sakte hain — har download server par verify hota hai. Refund niyam ke liye /refund page dekhein.',
   },
   {
-    question: 'Basic (₹1) aur Complete Bundle (₹149) mein kya antar hai?',
+    question: 'Basic (₹79) aur Complete Bundle (₹149) mein kya antar hai?',
     answer:
-      'Basic (₹1) mein 47 page ka printable planner milta hai — 30 din plan, Revision tracker (1-7-30 din), 20 mock record, galti diary aur last-7-day plan. Complete Bundle (₹149) mein 97 page ka planner (Basic sab + 60/90 din plan, PYQ tracker, 40 mock record, last-15-day plan aur exam-day checklist) aur 30 page ki alag CDP One-Liner Sheet PDF shamil hai.',
+      'Basic (₹79) mein 47 page ka printable planner milta hai — 30 din plan, Revision tracker (1-7-30 din), 20 mock record, galti diary aur last-7-day plan. Complete Bundle (₹149) mein 97 page ka planner (Basic sab + 60/90 din plan, PYQ tracker, 40 mock record, last-15-day plan aur exam-day checklist) aur 30 page ki alag CDP One-Liner Sheet PDF shamil hai.',
   },
 ];
 
@@ -580,7 +580,7 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
               href="#pricing"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 bg-white hover:bg-emerald-50 text-[#0F172A] border border-slate-300 hover:border-emerald-300 text-sm font-bold rounded-xl transition tabular-nums"
             >
-              <span>Basic ₹1 / Complete Bundle ₹149</span>
+              <span>Basic ₹79 / Complete Bundle ₹149</span>
               <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
             </a>
           </div>
@@ -674,7 +674,7 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
                     Planner PDF • 47 Pages
                   </p>
                   <div className="pt-2 flex items-baseline gap-1.5 tabular-nums">
-                    <span className="text-4xl font-extrabold text-slate-900">₹1</span>
+                    <span className="text-4xl font-extrabold text-slate-900">₹79</span>
                     <span className="text-xs font-semibold text-slate-500">one-time PDF</span>
                   </div>
                 </div>
@@ -725,7 +725,7 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
                   </>
                 ) : (
                   <>
-                    <span>Basic ₹1 Kharidein</span>
+                    <span>Basic ₹79 Kharidein</span>
                     <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                   </>
                 )}
