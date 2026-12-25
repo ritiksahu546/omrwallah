@@ -209,7 +209,7 @@ async function run() {
     assert.equal(getPlannerPlan(''), null);
     assert.equal(getPlannerPlanByAmountPaise(100, 'INR')?.planId, 'basic');
     assert.equal(getPlannerPlanByAmountPaise(14900, 'INR')?.planId, 'complete');
-    assert.equal(getPlannerPlanByAmountPaise(100, 'INR'), null);
+    assert.equal(getPlannerPlanByAmountPaise(101, 'INR'), null);
     assert.equal(getPlannerPlanByAmountPaise(100, 'USD'), null);
   });
 
