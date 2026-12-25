@@ -449,9 +449,9 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
           'Yeh planner khaas taur par CTET, UPTET, REET aur MP Police aspirants ke liye design kiya gaya hai. Complete Bundle mein alag se CDP One-Liner Sheet PDF bhi shamil hai jo teaching exams ke revision mein kaam aati hai.',
       },
       {
-        question: 'Payment kab shuru hoga aur tab tak kya karein?',
+        question: 'Payment kaise karein aur kitna surakshit hai?',
         answer:
-          'Payment abhi live nahi hai aur checkout jald shuru kiya jayega. Buy buttons abhi disabled hain. Tab tak jab free sample PDF uplabdh ho, aap "Free Sample Download Karo (12 Page)" se layout dekh sakte hain aur site ke free OMR, PYQ aur CBT tools se practice jaari rakh sakte hain.',
+          'Aap UPI, Debit/Credit Card, Net Banking ya Wallet se Razorpay ke surakshit checkout par one-time payment kar sakte hain (Basic ₹79, Complete Bundle ₹149). Koi extra hidden charge nahi hai. Payment verification ke baad aap apna private PDF seedhe surakshit button se download kar sakte hain — har download server par verify hota hai. Refund niyam ke liye /refund page dekhein.',
       },
       {
         question: 'Basic (₹79) aur Complete Bundle (₹149) mein kya antar hai?',

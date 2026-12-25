@@ -71,6 +71,12 @@ service firebase.storage {
       allow delete: if isSuperAdmin();
     }
 
+    // Defence-in-depth deny rule: paid Exam Planner PDFs live in a PRIVATE Vercel Blob store,
+    // not Firebase Storage. Block all client access here in case any file is ever placed under this prefix.
+    match /paid-products/{allPaths=**} {
+      allow read, write: if false;
+    }
+
     // Default deny for all other paths
     match /{allPaths=**} {
       allow read, write: if false;

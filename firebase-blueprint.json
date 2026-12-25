@@ -396,6 +396,49 @@
         "planId": { "type": "string", "description": "Referenced plan ID" },
         "status": { "type": "string", "description": "inactive | active | expired | cancelled" }
       }
+    },
+    "PlannerOrder": {
+      "collection": "plannerOrders",
+      "fields": {
+        "id": { "type": "string", "description": "Razorpay order ID (order_*)" },
+        "orderId": { "type": "string", "description": "Razorpay order ID" },
+        "paymentId": { "type": "string", "description": "Razorpay payment ID once verified" },
+        "receipt": { "type": "string", "description": "Server-generated receipt reference" },
+        "planId": { "type": "string", "description": "basic | complete" },
+        "planName": { "type": "string", "description": "Authoritative plan title" },
+        "amountPaise": { "type": "number", "description": "Server-defined price in INR paise (7900 or 14900)" },
+        "currency": { "type": "string", "description": "INR" },
+        "userId": { "type": "string", "description": "Optional verified Firebase Auth UID (null for guest checkout)" },
+        "buyerEmail": { "type": "string", "description": "Optional buyer email" },
+        "buyerPhone": { "type": "string", "description": "Optional buyer phone" },
+        "status": { "type": "string", "description": "created | paid" },
+        "verifiedSource": { "type": "string", "description": "checkout_verify | webhook" },
+        "deliveryStatus": { "type": "string", "description": "pending_assets | delivered" },
+        "createdAt": { "type": "string", "description": "ISO timestamp" },
+        "paidAt": { "type": "string", "description": "ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp" }
+      }
+    },
+    "PlannerEntitlement": {
+      "collection": "plannerEntitlements",
+      "fields": {
+        "id": { "type": "string", "description": "Razorpay order ID (idempotency key)" },
+        "orderId": { "type": "string", "description": "Razorpay order ID" },
+        "paymentId": { "type": "string", "description": "Verified Razorpay payment ID" },
+        "planId": { "type": "string", "description": "basic | complete" },
+        "planName": { "type": "string", "description": "Authoritative plan title" },
+        "amountPaise": { "type": "number", "description": "Server-defined price in INR paise (7900 or 14900)" },
+        "currency": { "type": "string", "description": "INR" },
+        "assetKeys": { "type": "array", "description": "Internal paid asset identifiers (not public URLs)" },
+        "userId": { "type": "string", "description": "Optional verified Firebase Auth UID (null for guest checkout)" },
+        "buyerEmail": { "type": "string", "description": "Optional buyer email" },
+        "buyerPhone": { "type": "string", "description": "Optional buyer phone" },
+        "verifiedSource": { "type": "string", "description": "checkout_verify | webhook" },
+        "deliveryStatus": { "type": "string", "description": "pending_assets | delivered" },
+        "status": { "type": "string", "description": "active" },
+        "grantedAt": { "type": "string", "description": "ISO timestamp" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp" }
+      }
     }
   }
 }

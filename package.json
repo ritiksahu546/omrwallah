@@ -20,6 +20,7 @@
     "test:security": "npm run test:security:api && npm run test:security:emulators"
   },
   "dependencies": {
+    "@vercel/blob": "^3.0.1",
     "dotenv": "^17.2.3",
     "fflate": "0.8.4",
     "firebase": "13.5.0",

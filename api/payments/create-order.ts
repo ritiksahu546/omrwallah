@@ -1,0 +1,262 @@
+import crypto from 'node:crypto';
+import {
+  DecodedFirebaseIdToken,
+  FetchLike,
+  ServerProjectConfig,
+  checkRateLimit,
+  extractBearerToken,
+  firestoreRequest,
+  getClientIp,
+  getServerAccessToken,
+  getServerProjectConfig,
+  parseJsonBodySafe,
+  toFirestoreFields,
+  verifyFirebaseIdToken,
+} from '../_lib/firebaseServerAuth.js';
+import {
+  RazorpayConfigResult,
+  buildRazorpayBasicAuthHeader,
+  getPlannerPlan,
+  getRazorpayConfig,
+  isValidRazorpayOrderId,
+  sanitizeEmail,
+  sanitizePhone,
+} from '../_lib/razorpay.js';
+
+export interface VercelLikeRequest {
+  method?: string;
+  headers: Record<string, string | string[] | undefined>;
+  body?: unknown;
+}
+
+export interface VercelLikeResponse {
+  status: (code: number) => VercelLikeResponse;
+  setHeader: (name: string, value: string) => void;
+  json: (body: unknown) => void;
+}
+
+interface CreateOrderBody {
+  planId?: unknown;
+  buyerEmail?: unknown;
+  buyerPhone?: unknown;
+  // Client-sent amount/currency/price/userId fields are deliberately ignored.
+}
+
+export interface CreateOrderHandlerDeps {
+  getConfig?: () => ServerProjectConfig;
+  getRazorpayConfig?: () => RazorpayConfigResult;
+  getAccessToken?: () => Promise<string | null>;
+  verifyIdToken?: (token: string, projectId: string) => Promise<DecodedFirebaseIdToken>;
+  fetchFn?: FetchLike;
+  nowMs?: () => number;
+  ipRateLimitPerMin?: number;
+}
+
+/**
+ * POST /api/payments/create-order
+ * Creates a Razorpay order for Exam Planner using strictly server-defined pricing
+ * (basic = 7900 paise, complete = 14900 paise, INR). Never trusts client amounts.
+ */
+export function createRazorpayOrderHandler(deps: CreateOrderHandlerDeps = {}) {
+  const fetchFn = deps.fetchFn || fetch;
+  const ipRateLimitPerMin = deps.ipRateLimitPerMin ?? 20;
+
+  return async function handler(req: VercelLikeRequest, res: VercelLikeResponse): Promise<void> {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+
+    if (req.method !== 'POST') {
+      res.setHeader('Allow', 'POST');
+      res.status(405).json({ ok: false, code: 'METHOD_NOT_ALLOWED', error: 'Method not allowed. Use POST.' });
+      return;
+    }
+
+    const nowMs = deps.nowMs ? deps.nowMs() : Date.now();
+    const clientIp = getClientIp(req.headers);
+    const ipLimit = checkRateLimit(`rzp_create:ip:${clientIp}`, ipRateLimitPerMin, 60_000, nowMs);
+    if (!ipLimit.allowed) {
+      res.setHeader('Retry-After', String(ipLimit.retryAfterSeconds));
+      res.status(429).json({
+        ok: false,
+        code: 'RATE_LIMITED',
+        error: 'Too many checkout requests. Please wait a minute and try again.',
+      });
+      return;
+    }
+
+    const parsedBody = parseJsonBodySafe<CreateOrderBody>(req.body, 4 * 1024);
+    if (!parsedBody.ok || !parsedBody.data) {
+      res.status(parsedBody.status || 400).json({
+        ok: false,
+        code: parsedBody.code || 'INVALID_BODY',
+        error: parsedBody.error || 'Invalid request payload.',
+      });
+      return;
+    }
+
+    const plan = getPlannerPlan(parsedBody.data.planId);
+    if (!plan) {
+      res.status(400).json({
+        ok: false,
+        code: 'INVALID_PLAN',
+        error: 'Please select a valid Exam Planner plan (basic or complete).',
+      });
+      return;
+    }
+
+    const projectConfig = deps.getConfig ? deps.getConfig() : getServerProjectConfig();
+
+    // Optional auth: if the caller sends a Bearer token, verify it cryptographically.
+    // Never trust a client-supplied userId in the request body.
+    let verifiedUid: string | null = null;
+    let verifiedEmail: string | null = null;
+    const rawBearer = extractBearerToken(req.headers?.authorization ?? req.headers?.Authorization);
+    if (rawBearer) {
+      try {
+        const decoded = deps.verifyIdToken
+          ? await deps.verifyIdToken(rawBearer, projectConfig.projectId)
+          : await verifyFirebaseIdToken(rawBearer, projectConfig.projectId, { fetchFn });
+        verifiedUid = decoded.uid;
+        verifiedEmail = sanitizeEmail(decoded.email);
+      } catch {
+        res.status(401).json({
+          ok: false,
+          code: 'INVALID_AUTH_TOKEN',
+          error: 'Your login session expired. Please sign in again or continue as guest.',
+        });
+        return;
+      }
+    }
+
+    const rzpConfig = deps.getRazorpayConfig ? deps.getRazorpayConfig() : getRazorpayConfig();
+    if (!rzpConfig.configured || !rzpConfig.keyId || !rzpConfig.keySecret) {
+      res.status(503).json({
+        ok: false,
+        code: 'PAYMENTS_NOT_CONFIGURED',
+        error: 'Online payment is temporarily unavailable. Please try again later.',
+      });
+      return;
+    }
+
+    const buyerEmail = verifiedEmail || sanitizeEmail(parsedBody.data.buyerEmail);
+    const buyerPhone = sanitizePhone(parsedBody.data.buyerPhone);
+    const receipt = `ep_${plan.planId}_${nowMs}_${crypto.randomBytes(4).toString('hex')}`.slice(0, 40);
+
+    const notes: Record<string, string> = {
+      product: 'exam-planner',
+      planId: plan.planId,
+    };
+    if (verifiedUid) {
+      notes.userId = verifiedUid;
+    }
+
+    let rzpRes: Response;
+    try {
+      rzpRes = await fetchFn('https://api.razorpay.com/v1/orders', {
+        method: 'POST',
+        headers: {
+          Authorization: buildRazorpayBasicAuthHeader(rzpConfig.keyId, rzpConfig.keySecret),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          amount: plan.amountPaise,
+          currency: plan.currency,
+          receipt,
+          notes,
+        }),
+      });
+    } catch {
+      res.status(502).json({
+        ok: false,
+        code: 'GATEWAY_UNAVAILABLE',
+        error: 'Could not reach the payment gateway. Please try again in a moment.',
+      });
+      return;
+    }
+
+    if (!rzpRes.ok) {
+      res.status(502).json({
+        ok: false,
+        code: 'ORDER_CREATION_FAILED',
+        error: 'Unable to start payment right now. Please try again.',
+      });
+      return;
+    }
+
+    const rzpOrder = (await rzpRes.json().catch(() => null)) as {
+      id?: unknown;
+      amount?: unknown;
+      currency?: unknown;
+    } | null;
+
+    if (
+      !rzpOrder ||
+      !isValidRazorpayOrderId(rzpOrder.id) ||
+      Number(rzpOrder.amount) !== plan.amountPaise ||
+      String(rzpOrder.currency || '').toUpperCase() !== plan.currency
+    ) {
+      res.status(502).json({
+        ok: false,
+        code: 'ORDER_VALIDATION_FAILED',
+        error: 'Payment gateway returned an unexpected order response. Please try again.',
+      });
+      return;
+    }
+
+    const orderId = rzpOrder.id;
+    const nowIso = new Date(nowMs).toISOString();
+
+    // Best-effort pending order record in server-only plannerOrders/{orderId}.
+    // Even if Firestore server creds are absent, /api/payments/verify re-checks the
+    // authoritative order directly from Razorpay before granting any entitlement.
+    try {
+      const accessToken = deps.getAccessToken
+        ? await deps.getAccessToken()
+        : await getServerAccessToken(fetchFn);
+      if (accessToken) {
+        await firestoreRequest(
+          projectConfig,
+          accessToken,
+          `documents/plannerOrders?documentId=${encodeURIComponent(orderId)}`,
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              fields: toFirestoreFields({
+                id: orderId,
+                orderId,
+                receipt,
+                planId: plan.planId,
+                planName: plan.name,
+                amountPaise: plan.amountPaise,
+                currency: plan.currency,
+                userId: verifiedUid || null,
+                buyerEmail: buyerEmail || null,
+                buyerPhone: buyerPhone || null,
+                status: 'created',
+                deliveryStatus: 'pending_assets',
+                createdAt: nowIso,
+                updatedAt: nowIso,
+              }),
+            }),
+          },
+          fetchFn
+        );
+      }
+    } catch {
+      // Non-fatal: verify endpoint cross-checks authoritative order with Razorpay API.
+    }
+
+    res.status(200).json({
+      ok: true,
+      orderId,
+      amount: plan.amountPaise,
+      currency: plan.currency,
+      keyId: rzpConfig.keyId,
+      planId: plan.planId,
+      planName: plan.name,
+      description: plan.description,
+    });
+  };
+}
+
+export default createRazorpayOrderHandler();

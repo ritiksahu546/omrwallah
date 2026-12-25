@@ -580,6 +580,18 @@ service cloud.firestore {
       allow read, write: if isSuperAdmin();
     }
 
+    // Exam Planner Razorpay orders & entitlements — STRICTLY SERVER-WRITTEN
+    // Authenticated owners can read only their own records; all client writes/deletes denied.
+    match /plannerOrders/{orderId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || isSuperAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /plannerEntitlements/{orderId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || isSuperAdmin();
+      allow create, update, delete: if false;
+    }
+
     // Default deny for everything else
     match /{document=**} {
       allow read, write: if false;

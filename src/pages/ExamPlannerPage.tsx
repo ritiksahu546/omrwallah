@@ -11,7 +11,7 @@ import {
   HelpCircle,
   Layers,
   ListChecks,
-  Lock,
+  Loader2,
   Monitor,
   NotebookPen,
   Printer,
@@ -22,6 +22,20 @@ import {
 } from 'lucide-react';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { trackOMREvent } from '../utils/analytics';
+import {
+  ExamPlannerPlanId,
+  PlannerDownloadItem,
+  PlannerProductKey,
+  RazorpayPaymentFailedPayload,
+  RazorpayPaymentSuccessPayload,
+  RazorpayVerifySuccessResponse,
+  createPlannerOrder,
+  downloadPlannerProductPdf,
+  getCurrentBuyerPrefill,
+  loadRazorpayCheckoutScript,
+  requestPlannerDownloadLinks,
+  verifyPlannerPayment,
+} from '../services/examPlannerPaymentService';
 
 interface ExamPlannerPageProps {
   onNavigate: (route: string) => void;
@@ -46,9 +60,9 @@ export const EXAM_PLANNER_FAQS = [
       'Yeh planner khaas taur par CTET, UPTET, REET aur MP Police aspirants ke liye design kiya gaya hai. Complete Bundle mein alag se CDP One-Liner Sheet PDF bhi shamil hai jo teaching exams ke revision mein kaam aati hai.',
   },
   {
-    question: 'Payment kab shuru hoga aur tab tak kya karein?',
+    question: 'Payment kaise karein aur kitna surakshit hai?',
     answer:
-      'Payment abhi live nahi hai aur checkout jald shuru kiya jayega. Buy buttons abhi disabled hain. Tab tak jab free sample PDF uplabdh ho, aap "Free Sample Download Karo (12 Page)" se layout dekh sakte hain aur site ke free OMR, PYQ aur CBT tools se practice jaari rakh sakte hain.',
+      'Aap UPI, Debit/Credit Card, Net Banking ya Wallet se Razorpay ke surakshit checkout par one-time payment kar sakte hain (Basic ₹79, Complete Bundle ₹149). Koi extra hidden charge nahi hai. Payment verification ke baad aap apna private PDF seedhe surakshit button se download kar sakte hain — har download server par verify hota hai. Refund niyam ke liye /refund page dekhein.',
   },
   {
     question: 'Basic (₹79) aur Complete Bundle (₹149) mein kya antar hai?',
@@ -210,6 +224,22 @@ const INTERNAL_PRACTICE_LINKS = [
 export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) => {
   const [sampleAvailable, setSampleAvailable] = useState<boolean>(false);
   const [failedPreviews, setFailedPreviews] = useState<Record<string, boolean>>({});
+  const [activePlan, setActivePlan] = useState<ExamPlannerPlanId | null>(null);
+  const [checkoutStage, setCheckoutStage] = useState<'idle' | 'creating' | 'verifying'>('idle');
+  const [paymentFeedback, setPaymentFeedback] = useState<{
+    type: 'error' | 'info';
+    planId?: ExamPlannerPlanId;
+    message: string;
+    paymentId?: string;
+  } | null>(null);
+  const [verifiedOrder, setVerifiedOrder] = useState<RazorpayVerifySuccessResponse | null>(null);
+  // In-memory only: NEVER persist Razorpay payment proof or download state in storage/URL.
+  const [inMemoryProof, setInMemoryProof] = useState<RazorpayPaymentSuccessPayload | null>(null);
+  const [downloadItems, setDownloadItems] = useState<PlannerDownloadItem[]>([]);
+  const [downloadingKey, setDownloadingKey] = useState<PlannerProductKey | null>(null);
+  const [deliveryFeedback, setDeliveryFeedback] = useState<string | null>(null);
+  const [isRegeneratingLinks, setIsRegeneratingLinks] = useState<boolean>(false);
+  const checkoutInFlightRef = useRef(false);
   const pricingSectionRef = useRef<HTMLElement | null>(null);
   const hasTrackedViewRef = useRef(false);
   const hasTrackedPricingRef = useRef(false);
@@ -278,6 +308,207 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
       action_type: 'free_sample_pdf',
       template_id: '01-exam-planner-sample',
     });
+  };
+
+  const handleBuyPlan = async (planId: ExamPlannerPlanId) => {
+    // Double-click / concurrent checkout guard
+    if (checkoutInFlightRef.current) return;
+    checkoutInFlightRef.current = true;
+    setActivePlan(planId);
+    setCheckoutStage('creating');
+    setPaymentFeedback(null);
+
+    const releaseCheckout = () => {
+      checkoutInFlightRef.current = false;
+      setActivePlan(null);
+      setCheckoutStage('idle');
+    };
+
+    try {
+      const [orderResult, sdkLoaded] = await Promise.all([
+        createPlannerOrder(planId),
+        loadRazorpayCheckoutScript(),
+      ]);
+
+      if (!orderResult.ok) {
+        setPaymentFeedback({
+          type: 'error',
+          planId,
+          message:
+            'userMessage' in orderResult
+              ? orderResult.userMessage
+              : 'Payment shuru karne mein dikkat aayi. Kripya dobara try karein.',
+        });
+        releaseCheckout();
+        return;
+      }
+
+      if (!sdkLoaded || typeof window === 'undefined' || typeof window.Razorpay !== 'function') {
+        setPaymentFeedback({
+          type: 'error',
+          planId,
+          message:
+            'Razorpay checkout load nahi ho paaya. Kripya internet/ad-blocker check karke dobara koshish karein.',
+        });
+        releaseCheckout();
+        return;
+      }
+
+      const prefill = getCurrentBuyerPrefill();
+      const rzp = new window.Razorpay({
+        key: orderResult.keyId,
+        amount: orderResult.amount,
+        currency: orderResult.currency,
+        name: 'OMRWallah',
+        description: orderResult.planName,
+        order_id: orderResult.orderId,
+        prefill,
+        notes: {
+          product: 'exam-planner',
+          planId: orderResult.planId,
+        },
+        theme: {
+          color: '#047857',
+        },
+        modal: {
+          ondismiss: () => {
+            setPaymentFeedback({
+              type: 'info',
+              planId,
+              message:
+                'Payment cancel ho gaya hai. Aap jab chahein neeche se dobara try kar sakte hain.',
+            });
+            releaseCheckout();
+          },
+        },
+        handler: (response: RazorpayPaymentSuccessPayload) => {
+          void (async () => {
+            setCheckoutStage('verifying');
+            const verifyRes = await verifyPlannerPayment({
+              payment: response,
+              planId: orderResult.planId,
+            });
+
+            if (!verifyRes.ok) {
+              setPaymentFeedback({
+                type: 'error',
+                planId,
+                paymentId: response?.razorpay_payment_id,
+                message:
+                  'userMessage' in verifyRes
+                    ? verifyRes.userMessage
+                    : 'Payment verify nahi ho saka. Kripya apna Payment ID save rakhein.',
+              });
+              releaseCheckout();
+              return;
+            }
+
+            setVerifiedOrder(verifyRes);
+            setInMemoryProof(response);
+            setDownloadItems(Array.isArray(verifyRes.downloads) ? verifyRes.downloads : []);
+            setDeliveryFeedback(null);
+            setPaymentFeedback(null);
+            releaseCheckout();
+          })();
+        },
+      });
+
+      rzp.on('payment.failed', (failure: RazorpayPaymentFailedPayload) => {
+        const reason = failure?.error?.description?.trim();
+        setPaymentFeedback({
+          type: 'error',
+          planId,
+          message: reason
+            ? `Payment poora nahi hua: ${reason}. Kripya dobara try karein.`
+            : 'Payment poora nahi ho saka. Kripya dobara koshish karein.',
+        });
+        releaseCheckout();
+      });
+
+      rzp.open();
+    } catch {
+      setPaymentFeedback({
+        type: 'error',
+        planId,
+        message: 'Checkout kholne mein dikkat aayi. Kripya thodi der baad dobara koshish karein.',
+      });
+      releaseCheckout();
+    }
+  };
+
+  const handleRegenerateLinks = async () => {
+    if (!verifiedOrder || isRegeneratingLinks) return;
+    setIsRegeneratingLinks(true);
+    setDeliveryFeedback(null);
+
+    try {
+      const result = await requestPlannerDownloadLinks({
+        orderId: verifiedOrder.orderId,
+        paymentProof: inMemoryProof,
+      });
+
+      if (result.ok) {
+        setDownloadItems(result.downloads);
+        setVerifiedOrder((prev) =>
+          prev
+            ? {
+                ...prev,
+                deliveryStatus: 'delivered',
+                downloads: result.downloads,
+                message: result.message,
+              }
+            : prev
+        );
+        setDeliveryFeedback('Download options refresh ho gaye hain — neeche se apna PDF download karein.');
+      } else {
+        setDeliveryFeedback(
+          'userMessage' in result
+            ? result.userMessage
+            : 'PDF delivery abhi setup ho raha hai. Kripya kuch der baad dobara try karein.'
+        );
+        if (result.deliveryStatus === 'pending_assets') {
+          setDownloadItems([]);
+          setVerifiedOrder((prev) =>
+            prev ? { ...prev, deliveryStatus: 'pending_assets', downloads: [] } : prev
+          );
+        }
+      }
+    } finally {
+      setIsRegeneratingLinks(false);
+    }
+  };
+
+  const handleDownloadProduct = async (item: PlannerDownloadItem) => {
+    if (!verifiedOrder || downloadingKey !== null) return;
+    setDownloadingKey(item.productKey);
+    setDeliveryFeedback(null);
+
+    try {
+      const result = await downloadPlannerProductPdf({
+        productKey: item.productKey,
+        fileName: item.fileName,
+        orderId: verifiedOrder.orderId,
+        paymentProof: inMemoryProof,
+      });
+
+      if (result.ok) {
+        setDeliveryFeedback(`${item.label} download shuru ho gaya hai (${result.fileName}).`);
+      } else {
+        setDeliveryFeedback(
+          'userMessage' in result
+            ? result.userMessage
+            : 'PDF download karne mein dikkat aayi. Kripya dobara try karein.'
+        );
+        if ('deliveryStatus' in result && result.deliveryStatus === 'pending_assets') {
+          setDownloadItems([]);
+          setVerifiedOrder((prev) =>
+            prev ? { ...prev, deliveryStatus: 'pending_assets', downloads: [] } : prev
+          );
+        }
+      }
+    } finally {
+      setDownloadingKey(null);
+    }
   };
 
   const renderSampleButton = (fullWidthOnMobile = false) => {
@@ -355,7 +586,7 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
           </div>
 
           <p className="text-xs sm:text-sm font-semibold text-slate-500 pt-1">
-            A4 print-friendly black &amp; white PDF • Payment abhi live nahi hai (Jald Aa Raha Hai)
+            A4 print-friendly black &amp; white PDF • UPI / Card / Net Banking (Razorpay Secure Checkout)
           </p>
         </header>
 
@@ -478,12 +709,26 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
 
               <button
                 type="button"
-                disabled
-                aria-disabled="true"
-                className="w-full min-h-[46px] px-5 py-3 bg-slate-200 text-slate-600 border border-slate-300 text-sm font-bold rounded-xl inline-flex items-center justify-center gap-2 cursor-not-allowed"
+                onClick={() => void handleBuyPlan('basic')}
+                disabled={activePlan !== null}
+                aria-busy={activePlan === 'basic'}
+                className="w-full min-h-[46px] px-5 py-3 bg-[#047857] hover:bg-[#065F46] disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl inline-flex items-center justify-center gap-2 shadow-xs transition cursor-pointer"
               >
-                <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Jald Aa Raha Hai</span>
+                {activePlan === 'basic' ? (
+                  <>
+                    <Loader2 className="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />
+                    <span>
+                      {checkoutStage === 'verifying'
+                        ? 'Payment Verify Ho Raha Hai...'
+                        : 'Payment Khul Raha Hai...'}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span>Basic ₹79 Kharidein</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  </>
+                )}
               </button>
             </article>
 
@@ -536,18 +781,197 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
 
               <button
                 type="button"
-                disabled
-                aria-disabled="true"
-                className="w-full min-h-[46px] px-5 py-3 bg-slate-200 text-slate-600 border border-slate-300 text-sm font-bold rounded-xl inline-flex items-center justify-center gap-2 cursor-not-allowed"
+                onClick={() => void handleBuyPlan('complete')}
+                disabled={activePlan !== null}
+                aria-busy={activePlan === 'complete'}
+                className="w-full min-h-[46px] px-5 py-3 bg-[#C2410C] hover:bg-[#9A3412] disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl inline-flex items-center justify-center gap-2 shadow-xs transition cursor-pointer"
               >
-                <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Jald Aa Raha Hai</span>
+                {activePlan === 'complete' ? (
+                  <>
+                    <Loader2 className="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />
+                    <span>
+                      {checkoutStage === 'verifying'
+                        ? 'Payment Verify Ho Raha Hai...'
+                        : 'Payment Khul Raha Hai...'}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span>Complete Bundle ₹149 Kharidein</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  </>
+                )}
               </button>
             </article>
           </div>
 
+          {paymentFeedback && (
+            <div
+              role="alert"
+              className={`max-w-3xl mx-auto rounded-2xl border p-4 sm:p-5 text-xs sm:text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                paymentFeedback.type === 'error'
+                  ? 'bg-amber-50 border-amber-300 text-amber-950'
+                  : 'bg-slate-50 border-slate-300 text-slate-800'
+              }`}
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertCircle
+                  className={`w-5 h-5 shrink-0 mt-0.5 ${
+                    paymentFeedback.type === 'error' ? 'text-amber-700' : 'text-slate-600'
+                  }`}
+                  aria-hidden="true"
+                />
+                <div className="space-y-1">
+                  <p className="font-semibold leading-relaxed">{paymentFeedback.message}</p>
+                  {paymentFeedback.paymentId && (
+                    <p className="text-xs font-mono text-amber-900">
+                      Payment ID: {paymentFeedback.paymentId}
+                    </p>
+                  )}
+                </div>
+              </div>
+              {paymentFeedback.planId && (
+                <button
+                  type="button"
+                  onClick={() => void handleBuyPlan(paymentFeedback.planId!)}
+                  disabled={activePlan !== null}
+                  className="shrink-0 inline-flex items-center justify-center px-4 py-2 bg-white hover:bg-slate-100 text-slate-900 border border-slate-300 text-xs font-bold rounded-lg transition cursor-pointer"
+                >
+                  Dobara Try Karein
+                </button>
+              )}
+            </div>
+          )}
+
+          {verifiedOrder && (
+            <div
+              role="status"
+              className="max-w-3xl mx-auto rounded-2xl border border-emerald-300 bg-emerald-50 p-5 sm:p-6 space-y-4 text-emerald-950"
+            >
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="w-6 h-6 text-[#047857] shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="space-y-1">
+                  <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
+                    Payment Verify Ho Gaya Hai!
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                    {verifiedOrder.message}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-white border border-emerald-200 rounded-xl p-3.5 text-xs">
+                <div>
+                  <span className="block font-semibold text-slate-500">Plan</span>
+                  <span className="font-bold text-slate-900">{verifiedOrder.planName}</span>
+                </div>
+                <div>
+                  <span className="block font-semibold text-slate-500">Order ID</span>
+                  <span className="font-mono font-bold text-slate-900 break-all">
+                    {verifiedOrder.orderId}
+                  </span>
+                </div>
+                <div>
+                  <span className="block font-semibold text-slate-500">Payment ID</span>
+                  <span className="font-mono font-bold text-slate-900 break-all">
+                    {verifiedOrder.paymentId}
+                  </span>
+                </div>
+              </div>
+
+              {downloadItems.length > 0 ? (
+                <div className="space-y-3 bg-white border border-emerald-200 rounded-xl p-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-extrabold text-slate-900">
+                        Aapke Private PDF Downloads
+                      </p>
+                      <p className="text-xs text-slate-600">
+                        Har download server par verify hota hai — koi public link share nahi hota.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleRegenerateLinks()}
+                      disabled={isRegeneratingLinks || downloadingKey !== null}
+                      className="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-60 text-slate-900 border border-slate-300 text-xs font-bold rounded-lg transition cursor-pointer"
+                    >
+                      {isRegeneratingLinks ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Repeat className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                      <span>Naya link banayein</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {downloadItems.map((item) => {
+                      const isDownloading = downloadingKey === item.productKey;
+                      return (
+                        <button
+                          key={item.productKey}
+                          type="button"
+                          onClick={() => void handleDownloadProduct(item)}
+                          disabled={downloadingKey !== null}
+                          aria-busy={isDownloading}
+                          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 bg-[#047857] hover:bg-[#065F46] disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer text-center"
+                        >
+                          {isDownloading ? (
+                            <Loader2 className="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />
+                          ) : (
+                            <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          )}
+                          <span>
+                            {isDownloading
+                              ? 'Download Ho Raha Hai...'
+                              : `${item.label} Download Karein`}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3 bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs sm:text-sm text-amber-950">
+                  <p className="font-semibold leading-relaxed">
+                    Aapka payment recorded hai. PDF delivery abhi setup ho raha hai — kripya apna Order ID aur Payment ID save rakhein aur kuch der baad dobara check karein ya{' '}
+                    <span className="font-bold">omrwallah@gmail.com</span> par sampark karein.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void handleRegenerateLinks()}
+                    disabled={isRegeneratingLinks}
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-4 py-2 bg-white hover:bg-amber-100 disabled:opacity-60 text-amber-950 border border-amber-300 text-xs font-bold rounded-lg transition cursor-pointer"
+                  >
+                    {isRegeneratingLinks ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Repeat className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                    <span>Naya link banayein</span>
+                  </button>
+                </div>
+              )}
+
+              {deliveryFeedback && (
+                <p className="text-xs font-semibold text-slate-700 bg-white/80 border border-slate-200 rounded-lg px-3 py-2">
+                  {deliveryFeedback}
+                </p>
+              )}
+            </div>
+          )}
+
           <p className="text-center text-xs sm:text-sm text-slate-600 max-w-xl mx-auto">
-            Abhi payment system live nahi hai, isliye dono buy buttons disabled hain. Checkout jald shuru hoga — tab tak sample section dekhein ya free practice tools ka upyog karein.
+            Razorpay ke surakshit checkout se UPI, Card ya Net Banking dwara payment karein. Kisi bhi sahayata ya refund niyam ke liye{' '}
+            <a
+              href="https://omrwallah.in/refund"
+              onClick={(e) => handleInternalLink(e, 'refund')}
+              className="text-[#047857] font-bold hover:underline"
+            >
+              Refund Policy
+            </a>{' '}
+            dekhein ya <span className="font-semibold text-slate-800">omrwallah@gmail.com</span> par sampark karein.
           </p>
         </section>
 

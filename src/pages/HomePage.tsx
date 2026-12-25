@@ -1183,7 +1183,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider">
-                  <span className="text-amber-800">Upcoming Paid PDF • Payment Coming Soon</span>
+                  <span className="text-amber-800">Printable Paid PDF • Live Razorpay Checkout</span>
                   <span className="text-slate-400">•</span>
                   <span className="text-[#047857]">Free 12-Page Sample Live</span>
                 </div>
@@ -1217,7 +1217,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <div>
                     <h3 className="text-sm font-extrabold text-[#0F172A]">Basic Planner</h3>
                     <span className="text-[10px] font-semibold text-amber-800">
-                      Upcoming Paid PDF • Checkout Disabled
+                      One-Time PDF • Live Razorpay Checkout
                     </span>
                   </div>
                   <span className="text-base font-black text-[#0F172A] font-mono">₹79</span>
@@ -1240,7 +1240,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       </span>
                     </div>
                     <span className="text-[10px] font-semibold text-amber-800">
-                      Upcoming Paid PDF • Checkout Disabled
+                      One-Time Bundle (2 PDF) • Live Razorpay Checkout
                     </span>
                   </div>
                   <span className="text-base font-black text-amber-700 font-mono">₹149</span>
@@ -1256,7 +1256,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
             {/* Truthful Note (No fake guarantees) */}
             <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
-              <strong>Saaf baat:</strong> Yeh planner padhai ko vyavasthit karne ka sadhan hai, safalta ki guarantee nahi deta. Checkout abhi live nahi hai (Jald Aa Raha Hai) — tab tak 12-page free sample download karke layout dekhein.
+              <strong>Saaf baat:</strong> Yeh planner padhai ko vyavasthit karne ka sadhan hai, safalta ki guarantee nahi deta. Basic (₹79) aur Complete Bundle (₹149) ka checkout Razorpay ke through <a href="/exam-planner" onClick={(e) => { if (!e.ctrlKey && !e.metaKey && e.button === 0) { e.preventDefault(); navigateWithTracking('exam-planner', 'home_planner_note_cta'); } }} className="text-[#047857] font-bold hover:underline">/exam-planner</a> par live hai — kharidne se pehle 12-page free sample bhi dekh sakte hain.
             </div>
           </div>
         </section>

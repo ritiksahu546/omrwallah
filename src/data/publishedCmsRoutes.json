@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24T18:07:16.197Z",
+  "updatedAt": "2026-12-25T09:24:28.219Z",
   "routes": [
     {
       "kind": "pyq",
@@ -266,6 +266,20 @@
       "slug": "ctet-ctet-july-2019-paper-2-official-pyq",
       "path": "/pyq/ctet/ctet-ctet-july-2019-paper-2-official-pyq",
       "routeKey": "pyq/ctet/ctet-ctet-july-2019-paper-2-official-pyq"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "ctet",
+      "slug": "ctet-ctet-december-2019-paper-2-official-pyq",
+      "path": "/pyq/ctet/ctet-ctet-december-2019-paper-2-official-pyq",
+      "routeKey": "pyq/ctet/ctet-ctet-december-2019-paper-2-official-pyq"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "ctet",
+      "slug": "ctet-ctet-january-2021-paper-2-official-pyq",
+      "path": "/pyq/ctet/ctet-ctet-january-2021-paper-2-official-pyq",
+      "routeKey": "pyq/ctet/ctet-ctet-january-2021-paper-2-official-pyq"
     }
   ]
 }

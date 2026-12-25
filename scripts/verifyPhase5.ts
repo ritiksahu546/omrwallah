@@ -178,7 +178,13 @@ async function main() {
       assert(html.includes('Online OMR Practice'), 'Missing Online OMR Practice link');
       assert(html.includes(HOME_FAQS[0].question), 'Missing visible FAQ question in Homepage HTML');
       assert(!html.includes('/scan'), 'Found forbidden /scan link on Homepage');
-      assert(!/upgrade to pro|paid plan|razorpay/i.test(html), 'Found forbidden paid/upgrade copy on Homepage');
+      assert(!/upgrade to pro|paid plan/i.test(html), 'Found forbidden paid/upgrade copy on Homepage');
+      assert(/live razorpay checkout/i.test(html), 'Expected approved Live Razorpay Checkout copy on Homepage');
+      assert(html.includes('href="/exam-planner"'), 'Expected Homepage link to /exam-planner');
+      assert(
+        !/payment coming soon|checkout disabled|upcoming paid pdf|payment abhi live nahi|checkout abhi live nahi|buy buttons abhi disabled/i.test(html),
+        'Found stale checkout-disabled copy on Homepage'
+      );
 
       return `SSR length=${html.length} chars; all required sections & ${HOME_FAQS.length} FAQs rendered cleanly`;
     }
