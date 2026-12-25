@@ -2,6 +2,62 @@ import { auth } from '../lib/firebase';
 
 export type ExamPlannerPlanId = 'basic' | 'complete';
 
+export interface PlannerOrderRef {
+  orderId: string;
+  planId: ExamPlannerPlanId;
+  paymentId: string;
+}
+
+const PLANNER_ORDER_REF_KEY = 'omrwallah_planner_order_ref';
+
+export function savePlannerOrderRef(orderRef: PlannerOrderRef): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(
+      PLANNER_ORDER_REF_KEY,
+      JSON.stringify({
+        orderId: orderRef.orderId,
+        planId: orderRef.planId,
+        paymentId: orderRef.paymentId,
+      })
+    );
+  } catch {
+    // Storage may be disabled; keep the verified payment flow usable in memory.
+  }
+}
+
+export function loadPlannerOrderRef(): PlannerOrderRef | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(PLANNER_ORDER_REF_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PlannerOrderRef>;
+    if (
+      typeof parsed.orderId !== 'string' ||
+      typeof parsed.paymentId !== 'string' ||
+      (parsed.planId !== 'basic' && parsed.planId !== 'complete')
+    ) {
+      return null;
+    }
+    return {
+      orderId: parsed.orderId,
+      planId: parsed.planId,
+      paymentId: parsed.paymentId,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function clearPlannerOrderRef(): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.removeItem(PLANNER_ORDER_REF_KEY);
+  } catch {
+    // Clearing a disabled browser storage area is a no-op.
+  }
+}
+
 export interface RazorpayCheckoutOrderResponse {
   ok: true;
   orderId: string;
@@ -53,6 +109,10 @@ export interface PlannerDownloadLinksPendingOrError {
   code?: string;
   status?: number;
   deliveryStatus?: 'pending_assets';
+  orderId?: string;
+  paymentId?: string;
+  planId?: ExamPlannerPlanId;
+  planName?: string;
   userMessage: string;
 }
 
@@ -314,11 +374,12 @@ export function getCurrentBuyerPrefill(): { name?: string; email?: string } {
 
 /**
  * Refreshes entitled PDF availability from POST /api/planner/download-links.
- * Uses the signed-in Firebase ID token (when available) and/or in-memory Razorpay
- * payment proof. No blob URL, token, or proof is ever persisted in storage or URLs.
+ * Uses the signed-in Firebase ID token (when available), in-memory Razorpay proof,
+ * or non-secret order/payment IDs for server-verified recovery.
  */
 export async function requestPlannerDownloadLinks(params: {
   orderId?: string;
+  paymentId?: string;
   paymentProof?: RazorpayPaymentSuccessPayload | null;
 }): Promise<PlannerDownloadLinksResponse | PlannerDownloadLinksPendingOrError> {
   if (typeof fetch === 'undefined') {
@@ -333,6 +394,9 @@ export async function requestPlannerDownloadLinks(params: {
     const payload: Record<string, string> = {};
     if (params.orderId) {
       payload.orderId = params.orderId;
+    }
+    if (params.paymentId) {
+      payload.paymentId = params.paymentId;
     }
     if (params.paymentProof) {
       payload.razorpay_order_id = params.paymentProof.razorpay_order_id;
@@ -363,6 +427,10 @@ export async function requestPlannerDownloadLinks(params: {
       ok?: boolean;
       code?: string;
       deliveryStatus?: 'pending_assets' | 'delivered';
+      orderId?: string;
+      paymentId?: string;
+      planId?: ExamPlannerPlanId;
+      planName?: string;
       error?: string;
       message?: string;
     };
@@ -374,6 +442,10 @@ export async function requestPlannerDownloadLinks(params: {
           status: res.status || 503,
           code: data.code || 'DELIVERY_NOT_READY',
           deliveryStatus: 'pending_assets',
+          orderId: data.orderId,
+          paymentId: data.paymentId,
+          planId: data.planId,
+          planName: data.planName,
           userMessage:
             typeof data.error === 'string' && data.error
               ? data.error
@@ -430,13 +502,14 @@ function extractFilenameFromDisposition(headerVal: string | null, fallback: stri
 
 /**
  * Downloads a single entitled private PDF via authenticated POST /api/planner/download.
- * Sends ID token in Authorization header and/or in-memory Razorpay proof in POST body
- * (never in URL query strings, localStorage, or sessionStorage).
+ * Sends ID token in Authorization header, in-memory Razorpay proof, or non-secret
+ * order/payment IDs in the POST body (never in URL query strings or browser storage).
  */
 export async function downloadPlannerProductPdf(params: {
   productKey: PlannerProductKey;
   fileName: string;
   orderId?: string;
+  paymentId?: string;
   paymentProof?: RazorpayPaymentSuccessPayload | null;
 }): Promise<PlannerPdfDownloadResult> {
   if (typeof fetch === 'undefined' || typeof window === 'undefined' || typeof document === 'undefined') {
@@ -453,6 +526,9 @@ export async function downloadPlannerProductPdf(params: {
     };
     if (params.orderId) {
       payload.orderId = params.orderId;
+    }
+    if (params.paymentId) {
+      payload.paymentId = params.paymentId;
     }
     if (params.paymentProof) {
       payload.razorpay_order_id = params.paymentProof.razorpay_order_id;

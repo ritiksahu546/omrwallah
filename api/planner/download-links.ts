@@ -12,8 +12,10 @@ import {
   BlobHeadFn,
   DELIVERY_PENDING_HINGLISH_MESSAGE,
   DELIVERY_READY_HINGLISH_MESSAGE,
+  authorizePlannerRecoveryRequest,
   authorizePlannerDownloadRequest,
   checkPlannerAssetsAvailability,
+  isPlannerRecoveryRequest,
   resolveEntitledAssetsSelection,
 } from '../_lib/plannerDelivery.js';
 import { RazorpayConfigResult } from '../_lib/razorpay.js';
@@ -32,6 +34,7 @@ export interface VercelLikeResponse {
 
 interface DownloadLinksBody {
   orderId?: unknown;
+  paymentId?: unknown;
   razorpay_order_id?: unknown;
   razorpay_payment_id?: unknown;
   razorpay_signature?: unknown;
@@ -55,7 +58,8 @@ export interface DownloadLinksHandlerDeps {
 
 /**
  * POST /api/planner/download-links
- * Verifies buyer entitlement (signed-in Firebase ID token or guest Razorpay HMAC proof)
+ * Verifies buyer entitlement (signed-in Firebase ID token, guest Razorpay HMAC proof,
+ * or server-verified captured payment IDs for recovery)
  * and checks private Vercel Blob availability for all entitled PDFs.
  * Returns client-safe download descriptors ONLY (no blob URL, no pathname, no token).
  * Actual PDF bytes are streamed exclusively by POST /api/planner/download.
@@ -98,17 +102,39 @@ export function createPlannerDownloadLinksHandler(deps: DownloadLinksHandlerDeps
     }
 
     const body = parsedBody.data;
+    const recoveryRequest = isPlannerRecoveryRequest(body);
+    const recoveryLimit = recoveryRequest
+      ? checkRateLimit(`planner_dl_recovery:ip:${clientIp}`, 15, 60_000, nowMs)
+      : { allowed: true, retryAfterSeconds: 0 };
+    if (!recoveryLimit.allowed) {
+      res.setHeader('Retry-After', String(recoveryLimit.retryAfterSeconds));
+      res.status(429).json({
+        ok: false,
+        code: 'RATE_LIMITED',
+        error: 'Bahut zyada download requests aayi hain. Kripya 1 minute baad dobara try karein.',
+      });
+      return;
+    }
+
     const projectConfig = deps.getConfig ? deps.getConfig() : getServerProjectConfig();
 
-    const authResult = await authorizePlannerDownloadRequest({
-      headers: req.headers,
-      body,
-      projectConfig,
-      getRazorpayConfig: deps.getRazorpayConfig,
-      getAccessToken: () => (deps.getAccessToken ? deps.getAccessToken() : getServerAccessToken(fetchFn)),
-      verifyIdToken: deps.verifyIdToken,
-      fetchFn,
-    });
+    const authResult = recoveryRequest
+      ? await authorizePlannerRecoveryRequest({
+          body,
+          projectConfig,
+          getRazorpayConfig: deps.getRazorpayConfig,
+          getAccessToken: () => (deps.getAccessToken ? deps.getAccessToken() : getServerAccessToken(fetchFn)),
+          fetchFn,
+        })
+      : await authorizePlannerDownloadRequest({
+          headers: req.headers,
+          body,
+          projectConfig,
+          getRazorpayConfig: deps.getRazorpayConfig,
+          getAccessToken: () => (deps.getAccessToken ? deps.getAccessToken() : getServerAccessToken(fetchFn)),
+          verifyIdToken: deps.verifyIdToken,
+          fetchFn,
+        });
 
     if (!('entitlement' in authResult)) {
       res.status(authResult.status).json({
