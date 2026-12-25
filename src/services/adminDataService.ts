@@ -142,9 +142,26 @@ function ensureIsolatedCatalogSeeded(): void {
 
 export interface AdminAccessVerificationResult {
   authorized: boolean;
-  source: 'firestore_admins' | 'isolated_dev_registry' | 'denied';
+  source: 'firestore_admins' | 'isolated_dev_registry' | 'denied' | 'quota';
   adminRecord?: AdminRecord;
   reason?: string;
+  quotaExceeded?: boolean;
+}
+
+export function isAdminQuotaError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') {
+    return typeof error === 'string' &&
+      (/429|quota|resource[_-]exhausted|daily read/i.test(error));
+  }
+  const code = String((error as { code?: unknown }).code || '').toLowerCase();
+  const message = String((error as { message?: unknown }).message || '').toLowerCase();
+  return code.includes('resource-exhausted') ||
+    code.includes('resource_exhausted') ||
+    code === '429' ||
+    message.includes('429') ||
+    message.includes('quota') ||
+    message.includes('resource exhausted') ||
+    message.includes('resource_exhausted');
 }
 
 /**
@@ -193,7 +210,15 @@ export async function verifySuperAdminAccess(
         reason: 'Your admin record exists but is inactive or does not hold the super_admin role.',
       };
     }
-  } catch {
+  } catch (error) {
+    if (isAdminQuotaError(error)) {
+      return {
+        authorized: false,
+        source: 'quota',
+        quotaExceeded: true,
+        reason: 'Admin access could not be verified because the daily database quota is exhausted. Please try again after the quota resets.',
+      };
+    }
     // Firestore rule denial or offline mode — fall through strictly to isolated dev registry if non-prod
   }
 

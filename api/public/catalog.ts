@@ -9,6 +9,13 @@ import {
   type FetchLike,
   type ServerProjectConfig,
 } from '../_lib/firebaseServerAuth.js';
+import {
+  isCatalogQuotaError,
+  readPublicCatalogSnapshot,
+  sanitizePublicCatalogPayload,
+  writePublicCatalogSnapshotIfNeeded,
+  type PublicCatalogSnapshotDeps,
+} from '../_lib/publicCatalogSnapshot.js';
 
 export interface VercelLikeRequest {
   method?: string;
@@ -42,6 +49,7 @@ export interface PublicCatalogServerOptions {
   questionsTtlMs?: number;
   versionTtlMs?: number;
   swrWindowMs?: number;
+  publicCatalogSnapshotDeps?: PublicCatalogSnapshotDeps;
 }
 
 const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
@@ -78,6 +86,7 @@ export function resetPublicCatalogServerCacheForTests(): void {
 }
 
 export interface PublicCatalogPayload {
+  ok?: boolean;
   categories: Record<string, any>[];
   exams: Record<string, any>[];
   pyqPapers: Record<string, any>[];
@@ -433,6 +442,14 @@ async function verifySuperAdminBearer(
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!adminRes.ok) {
+    const bodyText = await adminRes.text().catch(() => '');
+    if (isCatalogQuotaError(adminRes.status, bodyText)) {
+      return {
+        ok: false,
+        status: 503,
+        error: 'Admin access could not be verified because the daily database quota is exhausted.',
+      };
+    }
     return { ok: false, status: 403, error: 'Super Admin access required.' };
   }
   const adminData = fromFirestoreDoc(await adminRes.json().catch(() => ({})));
@@ -480,6 +497,7 @@ function resolvePublicProjectConfig(explicit?: ServerProjectConfig): ServerProje
 export function createPublicCatalogHandler(options: PublicCatalogServerOptions = {}) {
   const fetchFn = options.fetchFn || fetch;
   const nowFn = options.nowFn || (() => Date.now());
+  const snapshotDeps = options.publicCatalogSnapshotDeps;
   const catalogTtlMs = options.catalogTtlMs ?? SIX_HOURS_MS;
   const paperTtlMs = options.paperTtlMs ?? TWELVE_HOURS_MS;
   const questionsTtlMs = options.questionsTtlMs ?? SIX_HOURS_MS;
@@ -761,7 +779,8 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
     const updatedAt =
       typeof settingsDoc?.catalogUpdatedAt === 'string' ? settingsDoc.catalogUpdatedAt : null;
 
-    const payload: PublicCatalogPayload = {
+    const payload = sanitizePublicCatalogPayload({
+      ok: true,
       categories,
       exams,
       pyqPapers,
@@ -771,7 +790,9 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
       catalogVersion: effectiveVersion,
       catalogUpdatedAt: updatedAt,
       generatedAt: new Date(nowFn()).toISOString(),
-    };
+    }) as PublicCatalogPayload;
+
+    await writePublicCatalogSnapshotIfNeeded(payload, snapshotDeps).catch(() => {});
 
     const now = nowFn();
     catalogCache = {
@@ -909,6 +930,29 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
     try {
       // 1. Lightweight catalog version endpoint (1 tiny doc read cached 60s on server + CDN)
       if (resource === 'version') {
+        if (now < lastKnownQuotaCooldownUntil && !versionCache) {
+          const snapshot = await readPublicCatalogSnapshot(snapshotDeps);
+          if (snapshot) {
+            setSecurityHeaders(res, 'public, max-age=15, s-maxage=120, stale-while-revalidate=86400');
+            res.setHeader('X-Catalog-Stale', 'true');
+            res.setHeader('X-Catalog-Snapshot-At', snapshot.savedAt);
+            return res.status(200).json({
+              ok: true,
+              catalogVersion: snapshot.payload.catalogVersion,
+              catalogUpdatedAt: snapshot.payload.catalogUpdatedAt,
+              cached: true,
+              stale: true,
+              quotaFallback: true,
+              snapshotAt: snapshot.savedAt,
+            });
+          }
+          setSecurityHeaders(res, 'public, max-age=15, s-maxage=30');
+          return res.status(503).json({
+            ok: false,
+            quotaExceeded: true,
+            error: 'Public catalog version temporarily unavailable due to daily database quota limit.',
+          });
+        }
         try {
           const result = await resolveVersion();
           setSecurityHeaders(
@@ -927,6 +971,21 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
         } catch (err) {
           if (err instanceof QuotaExhaustedError) {
             lastKnownQuotaCooldownUntil = nowFn() + 10 * 60 * 1000;
+            const snapshot = await readPublicCatalogSnapshot(snapshotDeps);
+            if (snapshot) {
+              setSecurityHeaders(res, 'public, max-age=15, s-maxage=120, stale-while-revalidate=86400');
+              res.setHeader('X-Catalog-Stale', 'true');
+              res.setHeader('X-Catalog-Snapshot-At', snapshot.savedAt);
+              return res.status(200).json({
+                ok: true,
+                catalogVersion: snapshot.payload.catalogVersion,
+                catalogUpdatedAt: snapshot.payload.catalogUpdatedAt,
+                cached: true,
+                stale: true,
+                quotaFallback: true,
+                snapshotAt: snapshot.savedAt,
+              });
+            }
             setSecurityHeaders(res, 'public, max-age=15, s-maxage=30');
             return res.status(503).json({
               ok: false,
@@ -1003,6 +1062,29 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
           });
         }
 
+        if (now < lastKnownQuotaCooldownUntil && !catalogCache) {
+          const snapshot = await readPublicCatalogSnapshot(snapshotDeps);
+          if (snapshot) {
+            setSecurityHeaders(res, 'public, max-age=15, s-maxage=120, stale-while-revalidate=86400');
+            res.setHeader('X-Catalog-Stale', 'true');
+            res.setHeader('X-Catalog-Snapshot-At', snapshot.savedAt);
+            return res.status(200).json({
+              ok: true,
+              ...sliceCatalog(snapshot.payload as unknown as PublicCatalogPayload),
+              cached: true,
+              stale: true,
+              quotaFallback: true,
+              snapshotAt: snapshot.savedAt,
+            });
+          }
+          setSecurityHeaders(res, 'no-store');
+          return res.status(503).json({
+            ok: false,
+            quotaExceeded: true,
+            error: 'Public catalog is temporarily unavailable due to daily database quota limit.',
+          });
+        }
+
         if (!inFlightCatalog) {
           inFlightCatalog = fetchCatalogFresh(hasExplicitVersion ? requestedVersion : 0).finally(
             () => {
@@ -1033,6 +1115,22 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
               stale: true,
               quotaFallback: err instanceof QuotaExhaustedError,
             });
+          }
+          if (err instanceof QuotaExhaustedError) {
+            const snapshot = await readPublicCatalogSnapshot(snapshotDeps);
+            if (snapshot) {
+              setSecurityHeaders(res, 'public, max-age=15, s-maxage=120, stale-while-revalidate=86400');
+              res.setHeader('X-Catalog-Stale', 'true');
+              res.setHeader('X-Catalog-Snapshot-At', snapshot.savedAt);
+              return res.status(200).json({
+                ok: true,
+                ...sliceCatalog(snapshot.payload as unknown as PublicCatalogPayload),
+                cached: true,
+                stale: true,
+                quotaFallback: true,
+                snapshotAt: snapshot.savedAt,
+              });
+            }
           }
           setSecurityHeaders(res, 'no-store');
           return res.status(err instanceof QuotaExhaustedError ? 503 : 500).json({
