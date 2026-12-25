@@ -144,6 +144,24 @@ const ReetOMRGuidePage = lazy(() =>
 const UptetOMRGuidePage = lazy(() =>
   import('./pages/exams/UptetOMRGuidePage').then((m) => ({ default: m.UptetOMRGuidePage }))
 );
+const MptetVarg2OMRGuidePage = lazy(() =>
+  import('./pages/exams/MptetVarg2OMRGuidePage').then((m) => ({ default: m.MptetVarg2OMRGuidePage }))
+);
+const MptetVarg3OMRGuidePage = lazy(() =>
+  import('./pages/exams/MptetVarg3OMRGuidePage').then((m) => ({ default: m.MptetVarg3OMRGuidePage }))
+);
+const SainikSchoolOMRGuidePage = lazy(() =>
+  import('./pages/exams/SainikSchoolOMRGuidePage').then((m) => ({ default: m.SainikSchoolOMRGuidePage }))
+);
+const UpscOMRGuidePage = lazy(() =>
+  import('./pages/exams/UpscOMRGuidePage').then((m) => ({ default: m.UpscOMRGuidePage }))
+);
+const MppscOMRGuidePage = lazy(() =>
+  import('./pages/exams/MppscOMRGuidePage').then((m) => ({ default: m.MppscOMRGuidePage }))
+);
+const NavodayaOMRGuidePage = lazy(() =>
+  import('./pages/exams/NavodayaOMRGuidePage').then((m) => ({ default: m.NavodayaOMRGuidePage }))
+);
 
 // Legal & Trust Pages (lazy chunks)
 const AboutPage = lazy(() =>
@@ -269,6 +287,12 @@ const VALID_PUBLIC_ROUTES = [
   'hindi/ctet-omr-sheet',
   'reet-omr-sheet',
   'uptet-omr-sheet',
+  'mptet-varg-2-omr-sheet',
+   'mptet-varg-3-omr-sheet',
+   'sainik-school-omr-sheet',
+   'upsc-omr-sheet',
+   'mppsc-omr-sheet',
+   'navodaya-omr-sheet',
   'about',
   'contact',
   'privacy-policy',
@@ -1845,6 +1869,52 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
               showToast={showToast}
             />
           )}
+          {currentRoute === 'mptet-varg-2-omr-sheet' && (
+            <MptetVarg2OMRGuidePage
+              onNavigate={handleNavigate}
+              onSelectTemplate={handleSelectTemplate}
+              onStartPractice={handleStartPracticePreset}
+            />
+          )}
+
+          {currentRoute === 'mptet-varg-3-omr-sheet' && (
+            <MptetVarg3OMRGuidePage
+              onNavigate={handleNavigate}
+              onSelectTemplate={handleSelectTemplate}
+              onStartPractice={handleStartPracticePreset}
+            />
+          )}
+
+          {currentRoute === 'sainik-school-omr-sheet' && (
+            <SainikSchoolOMRGuidePage
+              onNavigate={handleNavigate}
+              onSelectTemplate={handleSelectTemplate}
+            />
+          )}
+
+          {currentRoute === 'upsc-omr-sheet' && (
+            <UpscOMRGuidePage
+              onNavigate={handleNavigate}
+              onSelectTemplate={handleSelectTemplate}
+              onStartPractice={handleStartPracticePreset}
+            />
+          )}
+
+          {currentRoute === 'mppsc-omr-sheet' && (
+            <MppscOMRGuidePage
+              onNavigate={handleNavigate}
+              onSelectTemplate={handleSelectTemplate}
+              onStartPractice={handleStartPracticePreset}
+            />
+          )}
+
+          {currentRoute === 'navodaya-omr-sheet' && (
+            <NavodayaOMRGuidePage
+              onNavigate={handleNavigate}
+              onSelectTemplate={handleSelectTemplate}
+            />
+          )}
+
 
           {currentRoute === 'student-tools' && (
             <StudentToolsHub onNavigate={handleNavigate} routeSearch={routeSearch} />

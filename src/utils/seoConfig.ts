@@ -7,6 +7,14 @@ import {
   REET_GUIDE_FAQS,
   UPTET_GUIDE_FAQS,
 } from '../data/creatorSeoData';
+import {
+   MPTET_VARG2_FAQS,
+   MPTET_VARG3_FAQS,
+   SAINIK_SCHOOL_FAQS,
+   UPSC_OMR_FAQS,
+   MPPSC_OMR_FAQS,
+   NAVODAYA_FAQS,
+ } from '../data/examGuideFaqs';
 import { listExams } from '../services/adminDataService';
 import { getPublishedPYQPaperBySlug, listPublishedPYQPapers } from '../services/pyqDataService';
 import { getPublishedCBTPaperBySlug, listPublishedCBTPapers } from '../services/cbtDataService';
@@ -984,6 +992,96 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     ],
     faqs: UPTET_GUIDE_FAQS,
   },
+   'mptet-varg-2-omr-sheet': {
+     title: 'MPTET Varg 2 OMR Sheet PDF – Free Download & Practice | OMRWallah',
+     description:
+       'Free printable A4 blank OMR sheet PDF for MPTET Varg 2 offline mock practice. Customize question count in OMR Creator or practice bubbling online with no login.',
+     canonicalPath: '/mptet-varg-2-omr-sheet',
+     type: 'website',
+     image: 'https://omrwallah.in/images/omr/omr-sheet-150-questions-preview.png',
+     breadcrumbs: [
+       { name: 'Home', path: '/' },
+       { name: 'Exam Guides', path: '/omr-exams' },
+       { name: 'MPTET Varg 2 OMR Sheet', path: '/mptet-varg-2-omr-sheet' },
+     ],
+     faqs: MPTET_VARG2_FAQS,
+   },
+ 
+   'mptet-varg-3-omr-sheet': {
+     title: 'MPTET Varg 3 OMR Sheet PDF – Free Printable Practice | OMRWallah',
+     description:
+       'Free printable blank A4 OMR sheets (25Q, 50Q, 150Q) for MPTET Varg 3 self-study mock practice. Customize layouts in Creator or use the online OMR timer with no signup.',
+     canonicalPath: '/mptet-varg-3-omr-sheet',
+     type: 'website',
+     image: 'https://omrwallah.in/images/omr/omr-sheet-150-questions-preview.png',
+     breadcrumbs: [
+       { name: 'Home', path: '/' },
+       { name: 'Exam Guides', path: '/omr-exams' },
+       { name: 'MPTET Varg 3 OMR Sheet', path: '/mptet-varg-3-omr-sheet' },
+     ],
+     faqs: MPTET_VARG3_FAQS,
+   },
+ 
+   'sainik-school-omr-sheet': {
+     title: 'Sainik School OMR Sheet PDF – Free Blank Practice Sheets | OMRWallah',
+     description:
+       'Download unofficial blank A4 OMR sheet PDFs (50, 100, 150 Qs) for Sainik School entrance (AISSEE) mock practice. Customize any question count in the OMR Creator with no login.',
+     canonicalPath: '/sainik-school-omr-sheet',
+     type: 'website',
+     image: 'https://omrwallah.in/images/omr/omr-sheet-100-questions-preview.png',
+     breadcrumbs: [
+       { name: 'Home', path: '/' },
+       { name: 'Exam Guides', path: '/omr-exams' },
+       { name: 'Sainik School OMR Sheet', path: '/sainik-school-omr-sheet' },
+     ],
+     faqs: SAINIK_SCHOOL_FAQS,
+   },
+ 
+   'upsc-omr-sheet': {
+     title: 'UPSC Prelims OMR Sheet PDF – GS I (100Q) & CSAT (80Q) | OMRWallah',
+     description:
+       'Free unofficial UPSC Prelims OMR sheet PDF (100 Qs, 4-column A–D, 120 mins) and 80Q CSAT practice template. Black ballpoint pen bubbling tips and timed online practice.',
+     canonicalPath: '/upsc-omr-sheet',
+     type: 'website',
+     image: 'https://omrwallah.in/images/omr/omr-sheet-100-questions-preview.png',
+     breadcrumbs: [
+       { name: 'Home', path: '/' },
+       { name: 'Exam Guides', path: '/omr-exams' },
+       { name: 'UPSC OMR Sheet', path: '/upsc-omr-sheet' },
+     ],
+     faqs: UPSC_OMR_FAQS,
+   },
+ 
+   'mppsc-omr-sheet': {
+     title: 'MPPSC Prelims OMR Sheet PDF – Free 100Q Practice & Guide | OMRWallah',
+     description:
+       'Free unofficial 100-question 4-column A–D A4 OMR sheet PDF for MPPSC Prelims Paper I & II mock practice (120 mins). Customize in Creator or practice online without login.',
+     canonicalPath: '/mppsc-omr-sheet',
+     type: 'website',
+     image: 'https://omrwallah.in/images/omr/omr-sheet-100-questions-preview.png',
+     breadcrumbs: [
+       { name: 'Home', path: '/' },
+       { name: 'Exam Guides', path: '/omr-exams' },
+       { name: 'MPPSC OMR Sheet', path: '/mppsc-omr-sheet' },
+     ],
+     faqs: MPPSC_OMR_FAQS,
+   },
+ 
+   'navodaya-omr-sheet': {
+     title: 'Navodaya (JNVST) OMR Sheet PDF – Free Blank Practice | OMRWallah',
+     description:
+       'Download unofficial blank A4 OMR sheet PDFs (50Q & 100Q) for Navodaya (JNVST) mock practice. Calm bubbling steps, custom OMR Creator, and no login required.',
+     canonicalPath: '/navodaya-omr-sheet',
+     type: 'website',
+     image: 'https://omrwallah.in/images/omr/omr-sheet-100-questions-preview.png',
+     breadcrumbs: [
+       { name: 'Home', path: '/' },
+       { name: 'Exam Guides', path: '/omr-exams' },
+       { name: 'Navodaya OMR Sheet', path: '/navodaya-omr-sheet' },
+     ],
+     faqs: NAVODAYA_FAQS,
+   },
+ 
 
   // ================= Educational Platform Expansion Hubs =================
   'student-tools': {
