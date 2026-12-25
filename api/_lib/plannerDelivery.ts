@@ -668,14 +668,7 @@ export async function crossCheckFirestoreRecordForRecovery(params: {
         };
       }
 
-      if (response.status === 404) {
-        return {
-          ok: false,
-          status: 403,
-          code: 'RECOVERY_RECORD_MISMATCH',
-          error: 'Is payment ka saved order record match nahi hua; PDF download nahi diya ja sakta.',
-        };
-      }
+      if (response.status === 404) continue;
       if (!response.ok) {
         return {
           ok: false,

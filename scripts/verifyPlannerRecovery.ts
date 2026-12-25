@@ -336,6 +336,18 @@ async function run() {
     );
     assert.equal(valid.statusCode, 200);
 
+    const missingRecords: Scenario = { ...basic };
+    const recoveredWithoutRecords = await requestLinks(
+      handlers(missingRecords, { firestoreToken: 'mock-firestore-token' }).links,
+      missingRecords,
+      '192.0.2.38'
+    );
+    assert.equal(recoveredWithoutRecords.statusCode, 200);
+    assert.deepEqual(
+      recoveredWithoutRecords.body.downloads.map((item: any) => item.productKey),
+      ['basic']
+    );
+
     for (const [collection, status] of [
       ['plannerEntitlements', 'refunded'],
       ['plannerOrders', 'revoked'],
