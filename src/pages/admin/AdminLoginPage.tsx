@@ -109,7 +109,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
               <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 space-y-2">
                 <div className="flex items-center gap-2 text-xs font-extrabold text-rose-800">
                   <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>Unauthorized Account</span>
+                  <span>{verificationReason?.toLowerCase().includes('quota') ? 'Database Quota Exhausted' : 'Unauthorized Account'}</span>
                 </div>
                 <p className="text-xs text-rose-700 leading-relaxed">
                   {verificationReason ||

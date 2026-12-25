@@ -241,7 +241,12 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
     } else {
       verifiedUidRef.current = null;
       setAdminRecord(null);
-      setDenyReason(result.reason);
+      setDenyReason(
+        result.quotaExceeded
+          ? result.reason ||
+            'Admin access could not be verified because the daily database quota is exhausted. Please try again after the quota resets.'
+          : result.reason
+      );
     }
     setCheckingAccess(false);
   }, [user, refreshAllData, showToast]);

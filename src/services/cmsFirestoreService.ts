@@ -552,11 +552,16 @@ let publicCatalogVersionMem: number = (() => {
   }
 })();
 let lastCatalogQuotaDegraded = false;
+let lastCatalogSnapshotAt: string | null = null;
 let hasHydratedPublicIdb = false;
 let serverCatalogEndpointUnavailable = false;
 
 export function isPublicCatalogQuotaDegraded(): boolean {
   return lastCatalogQuotaDegraded || isFirestoreQuotaCooldownActive();
+}
+
+export function getLastCatalogSnapshotAt(): string | null {
+  return lastCatalogSnapshotAt;
 }
 
 export function getLocalPublicCatalogVersion(): number {
@@ -697,11 +702,20 @@ async function fetchJsonFromPublicCatalogApi<T>(
       serverCatalogEndpointUnavailable = true;
       return { status: 'unavailable' };
     }
-    const data = (await res.json()) as T & { quotaFallback?: boolean };
+    const data = (await res.json()) as T & { quotaFallback?: boolean; stale?: boolean; snapshotAt?: string };
     if (data && typeof data === 'object' && data.quotaFallback) {
+      lastCatalogQuotaDegraded = true;
+    } else if (data && typeof data === 'object' && data.stale) {
       lastCatalogQuotaDegraded = true;
     } else if (res.ok) {
       lastCatalogQuotaDegraded = false;
+    }
+    if (data && typeof data === 'object') {
+      const snapshotAt =
+        typeof data.snapshotAt === 'string'
+          ? data.snapshotAt
+          : res.headers.get('x-catalog-snapshot-at');
+      if (snapshotAt) lastCatalogSnapshotAt = snapshotAt;
     }
     return res.ok ? { status: 'ok', data } : { status: 'error' };
   } catch {
@@ -1034,6 +1048,8 @@ export async function fetchPublishedCMSFromFirestore(options?: {
         settings?: PlatformSettingsRecord | null;
         catalogVersion?: number;
         quotaFallback?: boolean;
+        stale?: boolean;
+        snapshotAt?: string;
       }>(`resource=catalog&limit=200${vParam}`);
 
       if (apiRes.status === 'ok' && apiRes.data) {
