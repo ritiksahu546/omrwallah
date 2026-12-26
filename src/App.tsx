@@ -103,7 +103,6 @@ const HindiCtetOMRPage = lazy(() =>
 const ExamPlannerPage = lazy(() =>
   import('./pages/ExamPlannerPage').then((m) => ({ default: m.ExamPlannerPage }))
 );
-);
 const TestPassPage = lazy(() =>
   import('./pages/TestPassPage').then((m) => ({ default: m.TestPassPage }))
 );
