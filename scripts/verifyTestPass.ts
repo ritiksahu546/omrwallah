@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import {
@@ -41,6 +43,9 @@ import { PYQPaperDetailPage } from '../src/pages/pyq/PYQPaperDetailPage';
 import { CBTPaperDetailPage } from '../src/pages/cbt/CBTPaperDetailPage';
 import { PYQPracticeWorkspace } from '../src/pages/pyq/PYQPracticeWorkspace';
 import { CBTExamWorkspace } from '../src/pages/cbt/CBTExamWorkspace';
+import { ExamPlannerPage } from '../src/pages/ExamPlannerPage';
+import { HomePage } from '../src/pages/HomePage';
+import { fetchAuthorizedTestPassPaper } from '../src/services/testPassService';
 import {
   setCachedCBTPapers,
   setCachedPYQPapers,
@@ -1556,7 +1561,9 @@ async function runTests() {
       })
     );
     assert.match(pyqWsLockedHtml, /Test Pass Required/);
-    assert.match(pyqWsLockedHtml, /View Test Pass/);
+    assert.match(pyqWsLockedHtml, /Unlock with Test Pass/);
+    assert.doesNotMatch(pyqWsLockedHtml, /Checking Test Pass Access/);
+    assert.doesNotMatch(pyqWsLockedHtml, /Verifying your active Test Pass/);
 
     const cbtWsLockedHtml = renderToString(
       React.createElement(CBTExamWorkspace, {
@@ -1566,7 +1573,9 @@ async function runTests() {
       })
     );
     assert.match(cbtWsLockedHtml, /Test Pass Required/);
-    assert.match(cbtWsLockedHtml, /View Test Pass/);
+    assert.match(cbtWsLockedHtml, /Unlock with Test Pass/);
+    assert.doesNotMatch(cbtWsLockedHtml, /Checking Test Pass Access/);
+    assert.doesNotMatch(cbtWsLockedHtml, /Verifying your active Test Pass/);
 
     // Demo paper detail STILL opens free
     const pyqDemoDetailHtml = renderToString(
@@ -1653,6 +1662,247 @@ async function runTests() {
     assert.equal(legacyMeta.isFreeDemo, false, 'legacy paper without mode cannot be projected as free');
     assert.equal(legacyMeta.examMode, undefined);
     assert.equal(legacyMeta.mode, undefined);
+  });
+
+  await test('(o)(p) fail-closed pass verification, locked SSR, free CBT demo, and live planner sample', async () => {
+    const originalFetch = globalThis.fetch;
+    const request = {
+      kind: 'pyq' as const,
+      examSlug: 'ctet',
+      slug: 'ctet-paid-timeout-test',
+    };
+    try {
+      globalThis.fetch = async () =>
+        new Response(JSON.stringify({ ok: false, locked: true, error: 'Pass required' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      const lockedResponse = await fetchAuthorizedTestPassPaper(request);
+      assert.equal(lockedResponse.ok, false);
+      assert.equal(lockedResponse.locked, true);
+
+      globalThis.fetch = async () =>
+        new Response('<html>Not found</html>', {
+          status: 404,
+          headers: { 'Content-Type': 'text/html' },
+        });
+      const htmlResponse = await fetchAuthorizedTestPassPaper(request);
+      assert.equal(htmlResponse.ok, false);
+      assert.equal(htmlResponse.code, 'TEST_PASS_UNAVAILABLE');
+      assert.equal(htmlResponse.locked, true);
+
+      globalThis.fetch = async () => {
+        throw new Error('offline');
+      };
+      const networkResponse = await fetchAuthorizedTestPassPaper(request);
+      assert.equal(networkResponse.ok, false);
+      assert.equal(networkResponse.code, 'NETWORK_ERROR');
+      assert.equal(networkResponse.locked, true);
+
+      let receivedAbortSignal = false;
+      globalThis.fetch = async (_input, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          const signal = init?.signal;
+          assert.ok(signal, 'verification request must pass an AbortSignal');
+          receivedAbortSignal = true;
+          signal.addEventListener(
+            'abort',
+            () => reject(new DOMException('Aborted', 'AbortError')),
+            { once: true }
+          );
+        });
+      const timeoutResponse = await fetchAuthorizedTestPassPaper(request, 25);
+      assert.equal(receivedAbortSignal, true);
+      assert.equal(timeoutResponse.ok, false);
+      assert.equal(timeoutResponse.code, 'TIMEOUT');
+      assert.equal(timeoutResponse.locked, true);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+
+    const secretQuestion = 'SECRET_PAID_QUESTION_MUST_NOT_RENDER';
+    const ssrBase = {
+      status: 'published',
+      year: 2024,
+      language: 'Bilingual',
+      totalQuestions: 30,
+      totalMarks: 30,
+      durationMinutes: 30,
+      marksPerCorrect: 1,
+      negativeMarks: 0,
+      optionsCount: 4,
+      optionLabels: ['A', 'B', 'C', 'D'],
+      droppedPolicy: 'bonus_all',
+      sections: [],
+      instructions: [],
+      pdfSourceType: 'none',
+      pdfUrl: '',
+      externalPdfUrl: '',
+      officialSourceUrl: '',
+      sourceAttribution: 'Test',
+      allowPdfDownload: false,
+      pdfFileName: '',
+      pdfPageCount: 0,
+      pdfSizeBytes: 0,
+      answerKey: {},
+      answerKeySourceUrl: '',
+      answerKeyPaperCode: '',
+      hindiTitle: '',
+      englishTitle: '',
+      examDate: '',
+      shift: '',
+      paperCode: '',
+      seoTitle: '',
+      metaDescription: '',
+      tags: [],
+      featuredImage: '',
+      canonicalPath: '',
+      currentVersion: 1,
+      publishedVersionNumber: 1,
+      __catalogSummary: true,
+      versions: [],
+      createdAt: '2025-01-01T00:00:00.000Z',
+      updatedAt: '2025-01-01T00:00:00.000Z',
+    };
+    setCachedPYQPapers([
+      {
+        ...ssrBase,
+        id: 'ssr-paid-secret-pyq',
+        title: 'Paid Secret PYQ',
+        examId: 'exam-ctet',
+        examSlug: 'ctet',
+        examName: 'CTET',
+        categoryId: 'cat-teaching',
+        slug: 'ctet-paid-secret-ssr',
+        paperType: 'pyq',
+        examMode: 'omr',
+        year: 2025,
+        createdAt: '2025-02-01T00:00:00.000Z',
+        isDemonstration: false,
+        isFreeDemo: false,
+        locked: true,
+        requiredPassPlan: 'teaching',
+        questions: [{ id: 'secret-q1', text: secretQuestion }],
+      } as any,
+    ]);
+    setCachedCBTPapers([
+      {
+        ...ssrBase,
+        id: 'ssr-paid-secret-cbt',
+        title: 'Paid Secret CBT',
+        examId: 'exam-ssc-cgl',
+        examSlug: 'ssc-cgl',
+        examName: 'SSC CGL',
+        categoryId: 'cat-ssc',
+        slug: 'ssc-paid-secret-ssr',
+        paperType: 'pyq',
+        examMode: 'cbt',
+        year: 2025,
+        createdAt: '2025-02-01T00:00:00.000Z',
+        isDemonstration: false,
+        isFreeDemo: false,
+        locked: true,
+        requiredPassPlan: 'all-govt',
+        questions: [{ id: 'secret-q1', text: secretQuestion }],
+      } as any,
+      {
+        ...ssrBase,
+        id: 'ssr-free-demo-cbt',
+        title: 'Free CBT Demo',
+        examId: 'exam-ctet',
+        examSlug: 'ctet',
+        examName: 'CTET',
+        categoryId: 'cat-teaching',
+        slug: 'ctet-free-demo-ssr',
+        paperType: 'demonstration',
+        examMode: 'cbt',
+        year: 2024,
+        createdAt: '2025-01-01T00:00:00.000Z',
+        isDemonstration: true,
+        isFreeDemo: true,
+        locked: false,
+        questions: [{ id: 'demo-q1', text: 'FREE_DEMO_QUESTION' }],
+      } as any,
+    ]);
+
+    const pyqWorkspaceHtml = renderToString(
+      React.createElement(PYQPracticeWorkspace, {
+        mode: 'published',
+        examSlug: 'ctet',
+        paperSlug: 'ctet-paid-secret-ssr',
+        onNavigate: () => {},
+        onRecordTestResult: () => {},
+        showToast: () => {},
+      })
+    );
+    const cbtWorkspaceHtml = renderToString(
+      React.createElement(CBTExamWorkspace, {
+        examSlug: 'ssc-cgl',
+        paperSlug: 'ssc-paid-secret-ssr',
+        onNavigate: () => {},
+      })
+    );
+    for (const html of [pyqWorkspaceHtml, cbtWorkspaceHtml]) {
+      assert.match(html, /Test Pass Required/);
+      assert.match(html, /Unlock with Test Pass/);
+      assert.doesNotMatch(html, /Checking Test Pass Access/);
+      assert.doesNotMatch(html, /Verifying your active Test Pass/);
+      assert.doesNotMatch(html, new RegExp(secretQuestion));
+    }
+
+    const freeCbtDemoHtml = renderToString(
+      React.createElement(CBTPaperDetailPage, {
+        examSlug: 'ctet',
+        paperSlug: 'ctet-free-demo-ssr',
+        onNavigate: () => {},
+      })
+    );
+    assert.match(freeCbtDemoHtml, /FREE DEMO/);
+    assert.doesNotMatch(freeCbtDemoHtml, /Test Pass Required/);
+
+    for (const file of [
+      'src/pages/pyq/PYQPracticeWorkspace.tsx',
+      'src/pages/cbt/CBTExamWorkspace.tsx',
+      'src/pages/pyq/PYQPaperDetailPage.tsx',
+      'src/pages/cbt/CBTPaperDetailPage.tsx',
+    ]) {
+      const source = fs.readFileSync(path.resolve(process.cwd(), file), 'utf8');
+      assert.match(source, /passAttemptKeyRef/);
+      assert.doesNotMatch(
+        source,
+        /\[\s*passAttemptKey\s*,\s*setPassAttemptKey\s*\]\s*=\s*useState/
+      );
+      assert.doesNotMatch(
+        source,
+        /\},\s*\[[^\]]*\bpassAttemptKey\b[^\]]*\]\s*\);/s
+      );
+    }
+
+    const samplePdfPath = path.resolve(
+      process.cwd(),
+      'public/free-kit/01-exam-planner-sample.pdf'
+    );
+    const samplePdf = fs.readFileSync(samplePdfPath);
+    assert.equal(samplePdf.subarray(0, 5).toString('ascii'), '%PDF-');
+    assert.ok(samplePdf.byteLength > 100_000);
+
+    const plannerHtml = renderToString(
+      React.createElement(ExamPlannerPage, { onNavigate: () => {} })
+    );
+    assert.match(plannerHtml, /href="\/free-kit\/01-exam-planner-sample\.pdf"/);
+    assert.match(plannerHtml, /download="01-exam-planner-sample\.pdf"/);
+    assert.match(plannerHtml, /Free Sample Download Karo \(12 Page\)/);
+    assert.doesNotMatch(plannerHtml, /Sample Jald Aa Raha Hai/);
+
+    const homeHtml = renderToString(
+      React.createElement(HomePage, {
+        onNavigate: () => {},
+        onSelectTemplate: () => {},
+        onOpenAuth: () => {},
+      })
+    );
+    assert.match(homeHtml, /Free 12-Page Sample Live/);
+    assert.match(homeHtml, /View Details &amp; Free Sample/);
   });
 
   console.log(`\nALL ${passed} TEST PASS VERIFICATION CHECKS PASSED.`);
