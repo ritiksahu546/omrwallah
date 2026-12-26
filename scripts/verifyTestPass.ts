@@ -7,7 +7,11 @@ import {
   toFirestoreFields,
   type ServerProjectConfig,
 } from '../api/_lib/firebaseServerAuth';
-import { sanitizePublicCatalogPayload } from '../api/_lib/publicCatalogSnapshot';
+import {
+  PUBLIC_CATALOG_SNAPSHOT_SCHEMA_VERSION,
+  readPublicCatalogSnapshot,
+  sanitizePublicCatalogPayload,
+} from '../api/_lib/publicCatalogSnapshot';
 import {
   addCalendarMonthsUtc,
   resolvePaidPlanForOrder,
@@ -625,25 +629,47 @@ async function runTests() {
     }
   });
 
-  // (d) Deterministic 1-free-demo-paper-per-exam rule
-  await test('(d) deterministic 1 free demo paper per exam', () => {
+  // (d) Deterministic 1-free-demo-paper-per-exam-and-mode rule
+  await test('(d) deterministic 1 free demo paper per exam and mode', () => {
     const listA = [
-      { id: 'c2', examSlug: 'ctet', year: 2024, createdAt: '2025-02-01T00:00:00Z' },
-      { id: 'c1', examSlug: 'ctet', year: 2023, createdAt: '2025-01-01T00:00:00Z' },
-      { id: 'c3', examSlug: 'ctet', year: 2025, createdAt: '2025-03-01T00:00:00Z', isDemonstration: true },
-      { id: 's2', examSlug: 'ssc-cgl', year: 2024, createdAt: '2025-02-01T00:00:00Z' },
-      { id: 's1', examSlug: 'ssc-cgl', year: 2024, createdAt: '2025-02-01T00:00:00Z' },
-      { id: 'only-one', examSlug: 'reet', year: 2022, createdAt: '2024-01-01T00:00:00Z' },
+      { id: 'ctet-omr-2', examSlug: 'ctet', examMode: 'omr', year: 2024, createdAt: '2025-02-01T00:00:00Z' },
+      { id: 'ctet-omr-demo', examSlug: 'ctet', examMode: 'omr', year: 2025, createdAt: '2025-03-01T00:00:00Z', isDemonstration: true },
+      { id: 'ctet-cbt-demo', examSlug: 'ctet', mode: 'cbt', year: 2024, createdAt: '2025-01-01T00:00:00Z' },
+      { id: 'ctet-cbt-2', examSlug: 'ctet', examMode: 'cbt', year: 2025, createdAt: '2025-02-01T00:00:00Z' },
+      { id: 'mp-police-cbt-demo', examSlug: 'mp-police', examMode: 'cbt', mode: 'cbt', isDemonstration: true },
+      { id: 'mp-police-cbt-2', examSlug: 'mp-police', examMode: 'cbt', mode: 'cbt' },
+      { id: 'mp-police-omr-demo', examSlug: 'mp-police', examMode: 'omr', isDemonstration: true },
+      { id: 'mp-police-omr-2', examSlug: 'mp-police', examMode: 'omr' },
+      { id: 'single-omr', examSlug: 'single-mode-exam', examMode: 'omr' },
+      { id: 'ssc-omr-2', examSlug: 'ssc-cgl', examMode: 'omr', year: 2024, createdAt: '2025-02-01T00:00:00Z' },
+      { id: 'ssc-omr-1', examSlug: 'ssc-cgl', examMode: 'omr', year: 2024, createdAt: '2025-02-01T00:00:00Z' },
+      { id: 'legacy-mode-missing', examSlug: 'legacy-exam' },
+      { id: 'legacy-mode-conflict', examSlug: 'legacy-exam', examMode: 'omr', mode: 'cbt' },
+      { id: 'unpublished-cbt', examSlug: 'unpublished-exam', examMode: 'cbt', status: 'draft' },
     ];
     const demoA = selectFreeDemoPaperIds(listA);
     const demoB = selectFreeDemoPaperIds([...listA].reverse());
     assert.deepEqual([...demoA].sort(), [...demoB].sort(), 'must be order-independent');
-    assert.equal(demoA.has('c3'), true, 'explicit isDemonstration must win');
-    assert.equal(demoA.has('c1'), false);
-    assert.equal(demoA.has('c2'), false);
-    assert.equal(demoA.has('s1'), true, 'tie breaks deterministically by id asc');
-    assert.equal(demoA.has('s2'), false);
-    assert.equal(demoA.has('only-one'), true, 'single-paper exam is always demo');
+    assert.deepEqual([...demoA].sort(), [
+      'ctet-cbt-demo',
+      'ctet-omr-demo',
+      'mp-police-cbt-demo',
+      'mp-police-omr-demo',
+      'single-omr',
+      'ssc-omr-1',
+    ]);
+    assert.equal(demoA.has('ctet-omr-demo'), true, 'explicit demonstration wins within OMR');
+    assert.equal(demoA.has('ctet-cbt-demo'), true, 'CTET-like exam gets a CBT demo too');
+    assert.equal(demoA.has('ctet-cbt-2'), false, 'second CTET CBT paper stays locked');
+    assert.equal(demoA.has('ctet-omr-2'), false, 'second CTET OMR paper stays locked');
+    assert.equal(demoA.has('mp-police-cbt-demo'), true);
+    assert.equal(demoA.has('mp-police-omr-demo'), true);
+    assert.equal(demoA.has('mp-police-cbt-2'), false);
+    assert.equal(demoA.has('mp-police-omr-2'), false);
+    assert.equal(demoA.has('single-omr'), true, 'single-mode exam receives only its available mode');
+    assert.equal(demoA.has('legacy-mode-missing'), false);
+    assert.equal(demoA.has('legacy-mode-conflict'), false);
+    assert.equal(demoA.has('unpublished-cbt'), false);
     assert.equal(selectFreeDemoPaperIds([]).size, 0, '0-paper exam has no demo');
 
     const flaggedLocked = applyTestPassAccessFlagsToSlimPaper(
@@ -667,6 +693,29 @@ async function runTests() {
     assert.equal(flaggedLocked.pdfFileName, undefined);
     assert.equal(flaggedLocked.pdfSizeBytes, undefined);
     assert.equal(flaggedLocked.allowPdfDownload, false);
+  });
+
+  await test('(d2) old public catalog snapshot schema is rejected', async () => {
+    const oldSnapshot = {
+      schemaVersion: 1,
+      snapshotAt: '2026-01-01T00:00:00.000Z',
+      contentHash: 'old-demo-selection',
+      catalogVersion: 1,
+      payload: {},
+    };
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(JSON.stringify(oldSnapshot)));
+        controller.close();
+      },
+    });
+    const snapshot = await readPublicCatalogSnapshot({
+      blobToken: 'test-snapshot-token',
+      getFn: async () => ({ statusCode: 200, stream }),
+      logger: { warn: () => {} },
+    });
+    assert.equal(PUBLIC_CATALOG_SNAPSHOT_SCHEMA_VERSION, 2);
+    assert.equal(snapshot, null);
   });
 
   // (e), (f), (g), (h) Full integration: catalog, snapshot, paper, pdf, expiry, guest recovery, privacy
@@ -730,6 +779,35 @@ async function runTests() {
       answerKey: { '1': 'B' },
       versions: [{ version: 1, answerKey: { '1': 'B' } }],
     };
+    const ctetCbtDemoDoc = {
+      id: 'ctet-cbt-demo',
+      status: 'published',
+      publishedVersionNumber: 1,
+      examMode: 'cbt',
+      examId: 'exam-ctet',
+      examSlug: 'ctet',
+      categoryId: 'cat-teaching',
+      slug: 'ctet-cbt-demo-paper',
+      title: 'CTET Demo CBT',
+      year: 2024,
+      createdAt: '2025-01-01T00:00:00.000Z',
+      isDemonstration: true,
+      questions: [{ id: 'q1', text: 'CTET CBT Demo Q1' }],
+    };
+    const ctetCbtPaidDoc = {
+      id: 'ctet-cbt-paid-2',
+      status: 'published',
+      publishedVersionNumber: 1,
+      examMode: 'cbt',
+      examId: 'exam-ctet',
+      examSlug: 'ctet',
+      categoryId: 'cat-teaching',
+      slug: 'ctet-cbt-paid-paper',
+      title: 'CTET Paid CBT',
+      year: 2025,
+      createdAt: '2025-02-01T00:00:00.000Z',
+      questions: [{ id: 'q1', text: 'CTET CBT Q1' }],
+    };
     const sscDemoDoc = {
       id: 'ssc-demo-1',
       status: 'published',
@@ -770,12 +848,14 @@ async function runTests() {
       categories: [],
       exams: [],
       pyqPapers: [ctetDemoDoc, ctetPaidDoc],
-      cbtPapers: [sscDemoDoc, sscPaidDoc],
+      cbtPapers: [ctetCbtDemoDoc, ctetCbtPaidDoc, sscDemoDoc, sscPaidDoc],
       mockTests: [],
       settings: {},
     });
     const snapCtetDemo = sanitized.pyqPapers.find((p) => p.id === 'ctet-demo-1')!;
     const snapCtetPaid = sanitized.pyqPapers.find((p) => p.id === 'ctet-paid-2')!;
+    const snapCtetCbtDemo = sanitized.cbtPapers.find((p) => p.id === 'ctet-cbt-demo')!;
+    const snapCtetCbtPaid = sanitized.cbtPapers.find((p) => p.id === 'ctet-cbt-paid-2')!;
     assert.equal(snapCtetDemo.isFreeDemo, true);
     assert.equal(snapCtetDemo.locked, false);
     assert.equal(snapCtetDemo.externalPdfUrl, 'https://cdn.example.org/ctet-demo.pdf');
@@ -783,11 +863,17 @@ async function runTests() {
     assert.equal(snapCtetPaid.locked, true);
     assert.equal(snapCtetPaid.pdfUrl, undefined);
     assert.equal(snapCtetPaid.externalPdfUrl, undefined);
+    assert.equal(snapCtetCbtDemo.isFreeDemo, true, 'CTET snapshot has a separate CBT demo');
+    assert.equal(snapCtetCbtDemo.examMode, 'cbt');
+    assert.equal(snapCtetCbtDemo.mode, 'cbt');
+    assert.equal(snapCtetCbtPaid.isFreeDemo, false, 'second CTET CBT paper remains locked');
 
     const backend = createInMemoryBackend({
       initialDocs: {
         [`papers/ctet-demo-1`]: ctetDemoDoc,
         [`papers/ctet-paid-2`]: ctetPaidDoc,
+        [`papers/ctet-cbt-demo`]: ctetCbtDemoDoc,
+        [`papers/ctet-cbt-paid-2`]: ctetCbtPaidDoc,
         [`papers/ssc-demo-1`]: sscDemoDoc,
         [`papers/ssc-paid-2`]: sscPaidDoc,
         [`plannerOrders/${teachingOrderId}`]: {
@@ -891,6 +977,22 @@ async function runTests() {
     assert.equal(catDemo.getStatus(), 200);
     assert.equal(catDemo.getJson().paper.isFreeDemo, true);
 
+    const catCbtDemo = createMockResponse();
+    await publicCatalogHandler(
+      { method: 'GET', query: { resource: 'paper', kind: 'cbt', examSlug: 'ctet', slug: 'ctet-cbt-demo-paper' } },
+      catCbtDemo.res
+    );
+    assert.equal(catCbtDemo.getStatus(), 200);
+    assert.equal(catCbtDemo.getJson().paper.isFreeDemo, true);
+    assert.equal(catCbtDemo.getJson().paper.examMode, 'cbt');
+
+    const catCbtLocked = createMockResponse();
+    await publicCatalogHandler(
+      { method: 'GET', query: { resource: 'paper', kind: 'cbt', examSlug: 'ctet', slug: 'ctet-cbt-paid-paper' } },
+      catCbtLocked.res
+    );
+    assert.equal(catCbtLocked.getStatus(), 403);
+
     const catLocked = createMockResponse();
     await publicCatalogHandler(
       { method: 'GET', query: { resource: 'paper', kind: 'pyq', examSlug: 'ctet', slug: 'ctet-paid-paper' } },
@@ -906,11 +1008,12 @@ async function runTests() {
     assert.equal(catLocked.getJson().paper.externalPdfUrl, undefined);
 
     const loadPaperFromBackend = async ({ kind, examSlug, slug }: { kind: 'pyq' | 'cbt'; examSlug: string; slug: string }) => {
-      const target = [ctetDemoDoc, ctetPaidDoc, sscDemoDoc, sscPaidDoc].find(
+      const allTestPapers = [ctetDemoDoc, ctetPaidDoc, ctetCbtDemoDoc, ctetCbtPaidDoc, sscDemoDoc, sscPaidDoc];
+      const target = allTestPapers.find(
         (d) => d.examSlug === examSlug && d.slug === slug && (kind === 'cbt' ? d.examMode === 'cbt' : d.examMode !== 'cbt')
       );
       if (!target) return { paper: null, isFreeDemo: false, requiredPassPlan: null };
-      const demoIds = selectFreeDemoPaperIds([ctetDemoDoc, ctetPaidDoc, sscDemoDoc, sscPaidDoc]);
+      const demoIds = selectFreeDemoPaperIds(allTestPapers);
       return {
         paper: target,
         isFreeDemo: demoIds.has(target.id),
@@ -1241,16 +1344,24 @@ async function runTests() {
     }
 
     const candidates = [
-      { id: 'c2', examSlug: 'ctet', year: 2024, createdAt: '2025-02-01T00:00:00Z' },
-      { id: 'c1', examSlug: 'ctet', year: 2023, createdAt: '2025-01-01T00:00:00Z' },
-      { id: 'c3', examSlug: 'ctet', year: 2025, createdAt: '2025-03-01T00:00:00Z', isDemonstration: true },
-      { id: 's2', examSlug: 'ssc-cgl', year: 2024, createdAt: '2025-02-01T00:00:00Z' },
-      { id: 's1', examSlug: 'ssc-cgl', year: 2024, createdAt: '2025-02-01T00:00:00Z' },
+      { id: 'ctet-omr-demo', examSlug: 'ctet', examMode: 'omr', isDemonstration: true },
+      { id: 'ctet-omr-2', examSlug: 'ctet', examMode: 'omr' },
+      { id: 'ctet-cbt-demo', examSlug: 'ctet', mode: 'cbt' },
+      { id: 'mp-police-omr-demo', examSlug: 'mp-police', examMode: 'omr' },
+      { id: 'mp-police-cbt-demo', examSlug: 'mp-police', mode: 'cbt' },
+      { id: 'unknown-mode', examSlug: 'legacy-exam' },
+      { id: 'conflicting-mode', examSlug: 'legacy-exam', examMode: 'omr', mode: 'cbt' },
     ];
     assert.deepEqual(
       [...selectFreeDemoPaperIdsClient(candidates)].sort(),
       [...selectFreeDemoPaperIds(candidates)].sort()
     );
+    assert.deepEqual([...selectFreeDemoPaperIdsClient(candidates)].sort(), [
+      'ctet-cbt-demo',
+      'ctet-omr-demo',
+      'mp-police-cbt-demo',
+      'mp-police-omr-demo',
+    ]);
   });
 
   // (l) Guest listing labels SSR (FREE DEMO vs TEACHING PASS vs ALL GOVT PASS, no hardcoded FREE)
@@ -1475,6 +1586,7 @@ async function runTests() {
       id: 'paid-doc-1',
       status: 'published',
       examSlug: 'ctet',
+      examMode: 'omr',
       categoryId: 'cat-teaching',
       title: 'Paid Paper',
       totalQuestions: 150,
@@ -1534,6 +1646,13 @@ async function runTests() {
     assert.equal(metaDemo.isFreeDemo, true);
     assert.equal(metaPaid.isFreeDemo, false);
     assert.equal(metaPaid.locked, true);
+    const legacyMeta = toPublicPaperMetaProjection(
+      { ...sensitiveDoc, examMode: undefined, mode: undefined },
+      true
+    );
+    assert.equal(legacyMeta.isFreeDemo, false, 'legacy paper without mode cannot be projected as free');
+    assert.equal(legacyMeta.examMode, undefined);
+    assert.equal(legacyMeta.mode, undefined);
   });
 
   console.log(`\nALL ${passed} TEST PASS VERIFICATION CHECKS PASSED.`);

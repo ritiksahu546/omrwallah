@@ -2,11 +2,12 @@ import { createHash } from 'node:crypto';
 import { get as blobGet, put as blobPut } from '@vercel/blob';
 import {
   applyTestPassAccessFlagsToSlimPaper,
+  getDemoSelectionMode,
   selectFreeDemoPaperIds,
 } from './testPass.js';
 
 export const PUBLIC_CATALOG_SNAPSHOT_PATHNAME = 'system-cache/public-catalog-snapshot.json';
-export const PUBLIC_CATALOG_SNAPSHOT_SCHEMA_VERSION = 1;
+export const PUBLIC_CATALOG_SNAPSHOT_SCHEMA_VERSION = 2;
 export const DEFAULT_SNAPSHOT_MIN_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes
 const MAX_SNAPSHOT_BYTES = 8 * 1024 * 1024; // 8 MiB safety cap
 
@@ -23,7 +24,7 @@ export interface SanitizedPublicCatalogPayload {
 }
 
 export interface PublicCatalogSnapshotEnvelope {
-  schemaVersion: 1;
+  schemaVersion: 2;
   snapshotAt: string;
   contentHash: string;
   catalogVersion: number;
@@ -127,6 +128,7 @@ const PAPER_SUMMARY_ALLOWED_KEYS = [
   'examName',
   'categoryId',
   'paperType',
+  'mode',
   'examMode',
   'title',
   'hindiTitle',
@@ -368,6 +370,14 @@ export function sanitizePublicSlimPaper(doc: Record<string, any>): Record<string
   const out = pickAllowlisted(doc, PAPER_SUMMARY_ALLOWED_KEYS);
   out.status = 'published';
   out.__catalogSummary = true;
+  const mode = getDemoSelectionMode(out);
+  if (mode) {
+    out.examMode = mode;
+    out.mode = mode;
+  } else {
+    delete out.examMode;
+    delete out.mode;
+  }
   if (out.isFreeDemo === false || out.locked === true || out.accessTier === 'pass') {
     delete out.pdfUrl;
     delete out.externalPdfUrl;

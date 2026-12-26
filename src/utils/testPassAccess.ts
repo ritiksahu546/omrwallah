@@ -59,6 +59,8 @@ export interface ClientDemoSelectionCandidate {
   id?: unknown;
   examId?: unknown;
   examSlug?: unknown;
+  examMode?: unknown;
+  mode?: unknown;
   paperType?: unknown;
   isDemonstration?: unknown;
   status?: unknown;
@@ -73,6 +75,8 @@ export interface ClientDemoSelectionCandidate {
   createdAt?: unknown;
   year?: unknown;
 }
+
+export type ClientDemoSelectionMode = 'omr' | 'cbt';
 
 export interface ClientPaperAccessResult {
   isFreeDemo: boolean;
@@ -145,6 +149,25 @@ function getExamGroupKey(paper: ClientDemoSelectionCandidate): string {
   return '';
 }
 
+export function getDemoSelectionModeClient(
+  paper: ClientDemoSelectionCandidate
+): ClientDemoSelectionMode | null {
+  const readMode = (value: unknown): ClientDemoSelectionMode | null | undefined => {
+    if (value === undefined || value === null || (typeof value === 'string' && !value.trim())) {
+      return null;
+    }
+    if (typeof value !== 'string') return undefined;
+    const mode = value.trim().toLowerCase();
+    return mode === 'omr' || mode === 'cbt' ? mode : undefined;
+  };
+
+  const examMode = readMode(paper.examMode);
+  const mode = readMode(paper.mode);
+  if (examMode === undefined || mode === undefined) return null;
+  if (examMode && mode && examMode !== mode) return null;
+  return examMode || mode;
+}
+
 function parseSortableCreatedAt(raw: unknown): number {
   if (typeof raw !== 'string' || !raw.trim()) return Number.POSITIVE_INFINITY;
   const ms = Date.parse(raw);
@@ -180,14 +203,16 @@ function compareDemoCandidates(
 }
 
 /**
- * Deterministic 1-free-demo-paper-per-exam selector mirroring `api/_lib/testPass.ts`.
+ * Deterministic 1-free-demo-paper-per-exam-and-mode selector mirroring the server.
  */
 export function selectFreeDemoPaperIdsClient(papers: ClientDemoSelectionCandidate[]): Set<string> {
   const groups = new Map<string, ClientDemoSelectionCandidate[]>();
   for (const paper of papers) {
     if (!isEligiblePublicCatalogPaperClient(paper as Record<string, any>)) continue;
-    const key = getExamGroupKey(paper);
-    if (!key) continue;
+    const examKey = getExamGroupKey(paper);
+    const mode = getDemoSelectionModeClient(paper);
+    if (!examKey || !mode) continue;
+    const key = `${examKey}\u0000${mode}`;
     const arr = groups.get(key);
     if (arr) arr.push(paper);
     else groups.set(key, [paper]);
@@ -356,17 +381,15 @@ export function toPublicPaperMetaProjection(
         versions[versions.length - 1]
       : null;
   const source = activeSnap ? { ...paper, ...activeSnap } : paper;
-  const isCbt =
-    paper.examMode === 'cbt' ||
-    (Array.isArray(paper.questions) && paper.questions.length > 0) ||
-    (Array.isArray(source.questions) && source.questions.length > 0);
+  const mode = getDemoSelectionModeClient(paper);
+  const safeIsFreeDemo = isFreeDemo && mode !== null;
   const totalQuestions =
     typeof source.totalQuestions === 'number'
       ? source.totalQuestions
       : Array.isArray(source.questions)
         ? source.questions.length
         : 0;
-  const requiredPassPlan = isFreeDemo ? null : getRequiredPassPlanClient(paper);
+  const requiredPassPlan = safeIsFreeDemo ? null : getRequiredPassPlanClient(paper);
 
   return {
     id: paper.id,
@@ -377,8 +400,7 @@ export function toPublicPaperMetaProjection(
     categoryId: paper.categoryId,
     paperType: paper.paperType,
     isDemonstration: Boolean(paper.isDemonstration || paper.paperType === 'demonstration'),
-    examMode: isCbt ? 'cbt' : 'omr',
-    mode: isCbt ? 'cbt' : 'omr',
+    ...(mode ? { examMode: mode, mode } : {}),
     title: source.title ?? paper.title ?? '',
     hindiTitle: source.hindiTitle ?? paper.hindiTitle ?? '',
     englishTitle: source.englishTitle ?? paper.englishTitle ?? '',
@@ -409,7 +431,7 @@ export function toPublicPaperMetaProjection(
       : Array.isArray(paper.instructions)
         ? paper.instructions
         : [],
-    pdfSourceType: isFreeDemo ? (source.pdfSourceType ?? paper.pdfSourceType ?? 'none') : 'none',
+    pdfSourceType: safeIsFreeDemo ? (source.pdfSourceType ?? paper.pdfSourceType ?? 'none') : 'none',
     officialSourceUrl: source.officialSourceUrl ?? paper.officialSourceUrl ?? '',
     sourceAttribution: source.sourceAttribution ?? paper.sourceAttribution ?? '',
     redistributionPermission:
@@ -427,9 +449,9 @@ export function toPublicPaperMetaProjection(
     publishedVersionNumber: paper.publishedVersionNumber ?? 1,
     createdAt: paper.createdAt ?? '',
     updatedAt: paper.updatedAt ?? '',
-    isFreeDemo: Boolean(isFreeDemo),
-    locked: !isFreeDemo,
-    accessTier: isFreeDemo ? 'free_demo' : 'pass',
+    isFreeDemo: Boolean(safeIsFreeDemo),
+    locked: !safeIsFreeDemo,
+    accessTier: safeIsFreeDemo ? 'free_demo' : 'pass',
     requiredPassPlan,
     __catalogSummary: true,
   };
