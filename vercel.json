@@ -306,6 +306,9 @@
     }
   ],
   "rewrites": [
+    { "source": "/api/test-pass/status", "destination": "/api/public/catalog?__testPass=status" },
+    { "source": "/api/test-pass/paper", "destination": "/api/public/catalog?__testPass=paper" },
+    { "source": "/api/test-pass/paper-pdf", "destination": "/api/public/catalog?__testPass=paper-pdf" },
     { "source": "/scan", "destination": "/api/gone" },
     { "source": "/scan/:path*", "destination": "/api/gone" },
     { "source": "/admin/:path*", "destination": "/admin/index.html" },

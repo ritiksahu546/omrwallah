@@ -1,0 +1,791 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  ArrowRight,
+  BookOpen,
+  CalendarClock,
+  CheckCircle2,
+  FileText,
+  HelpCircle,
+  Loader2,
+  LockOpen,
+  Monitor,
+  Repeat,
+  ShieldCheck,
+} from 'lucide-react';
+import { Breadcrumbs } from '../components/common/Breadcrumbs';
+import { trackOMREvent } from '../utils/analytics';
+import {
+  ActiveTestPassInfo,
+  ExpiredTestPassInfo,
+  RazorpayPaymentFailedPayload,
+  RazorpayPaymentSuccessPayload,
+  TEST_PASS_PLAN_LIST,
+  TestPassPlanId,
+  TestPassPlanMeta,
+  checkTestPassStatus,
+  createTestPassOrder,
+  formatPassExpiryDate,
+  getCurrentBuyerPrefill,
+  isValidTestPassOrderId,
+  isValidTestPassPaymentId,
+  loadRazorpayCheckoutScript,
+  loadTestPassOrderRef,
+  saveTestPassOrderRef,
+  verifyTestPassPayment,
+} from '../services/testPassService';
+
+interface TestPassPageProps {
+  onNavigate: (route: string) => void;
+}
+
+export const TEST_PASS_FAQS = [
+  {
+    question: 'Teaching Pass (₹149) aur All Govt Exam Pass (₹299) mein kya antar hai?',
+    answer:
+      'Teaching Pass (₹149 / 6 months) mein teaching-category exams jaise CTET, UPTET, REET, MPTET aur BPSC TRE ke sabhi papers (PYQ PDF + OMR + CBT) khulte hain. All Govt Exam Pass (₹299 / 6 months) mein Teaching ke saath SSC, Banking, Railway, Police, UPSC, MPPSC, NEET/JEE aur catalog ki sabhi exam categories shamil hain.',
+  },
+  {
+    question: 'Kya har exam mein free demo paper milega?',
+    answer:
+      'Haan. Har exam ka exactly 1 demo paper sabhi students ke liye free hai — OMR mode, CBT mode aur PDF teeno bina login aur bina payment ke istemal kiye ja sakte hain.',
+  },
+  {
+    question: 'Pass ki validity ke dauran naye papers add honge to kya extra pay karna hoga?',
+    answer:
+      'Nahi. Aapka pass category aur expiry date ke hisaab se chalta hai. 6 mahine ki validity ke dauran aapki category mein jo bhi naye papers add honge, woh apne aap include ho jayenge.',
+  },
+  {
+    question: 'Kya yeh subscription hai ya auto-renew hota hai?',
+    answer:
+      'Nahi. Dono passes one-time payment hain aur 6 calendar months tak valid rehte hain. Koi auto-renewal ya recurring debit nahi hota.',
+  },
+  {
+    question: 'Agar maine guest ke roop mein kharida tha to pass wapas kaise check karoon?',
+    answer:
+      'Neeche diye gaye "Already bought? Recover Pass" form mein apna Razorpay Order ID (order_...) aur Payment ID (pay_...) dalein. Server Razorpay aur order record se verify karke aapka pass active dikha dega. Signed-in buyers seedhe apna active pass check kar sakte hain.',
+  },
+  {
+    question: 'Kya blank OMR sheet generator, local PDF practice aur exam guides free rahenge?',
+    answer:
+      'Haan, bilkul. OMR Sheet Creator, Printable Blank OMR PDFs, Local PDF Practice aur sabhi static exam guides 100% free hain. Test Pass sirf paid PYQ/CBT papers ke full access ke liye hai.',
+  },
+];
+
+export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
+  const [checkingOutPlan, setCheckingOutPlan] = useState<TestPassPlanId | null>(null);
+  const [checkoutStage, setCheckoutStage] = useState<'idle' | 'creating' | 'verifying'>('idle');
+  const [feedback, setFeedback] = useState<{
+    type: 'error' | 'info' | 'success';
+    message: string;
+    paymentId?: string;
+  } | null>(null);
+  const [activePass, setActivePass] = useState<ActiveTestPassInfo | null>(null);
+  const [expiredPass, setExpiredPass] = useState<ExpiredTestPassInfo | null>(null);
+
+  // Guest Order ID + Payment ID recovery state
+  const [recoveryOrderId, setRecoveryOrderId] = useState('');
+  const [recoveryPaymentId, setRecoveryPaymentId] = useState('');
+  const [isRecovering, setIsRecovering] = useState(false);
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
+  const [isCheckingAccount, setIsCheckingAccount] = useState(false);
+
+  const checkoutInFlightRef = useRef(false);
+  const hasTrackedViewRef = useRef(false);
+
+  useEffect(() => {
+    if (hasTrackedViewRef.current) return;
+    hasTrackedViewRef.current = true;
+    trackOMREvent('test_pass_viewed', { source_page: 'test-pass' });
+  }, []);
+
+  // On client load, silently check saved non-secret ref or signed-in session
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const saved = loadTestPassOrderRef();
+    if (saved) {
+      setRecoveryOrderId(saved.orderId);
+      setRecoveryPaymentId(saved.paymentId);
+    }
+    let mounted = true;
+    void (async () => {
+      const res = await checkTestPassStatus(
+        saved ? { orderId: saved.orderId, paymentId: saved.paymentId } : undefined
+      );
+      if (!mounted || !res.ok) return;
+      if (res.hasActivePass && res.pass) {
+        setActivePass(res.pass);
+        setExpiredPass(null);
+      } else if (res.expired && res.expiredPass) {
+        setExpiredPass(res.expiredPass);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleBuyPlan = async (plan: TestPassPlanMeta) => {
+    if (checkoutInFlightRef.current) return;
+    checkoutInFlightRef.current = true;
+    setCheckingOutPlan(plan.planId);
+    setCheckoutStage('creating');
+    setFeedback(null);
+
+    const release = () => {
+      checkoutInFlightRef.current = false;
+      setCheckingOutPlan(null);
+      setCheckoutStage('idle');
+    };
+
+    try {
+      const [orderResult, sdkLoaded] = await Promise.all([
+        createTestPassOrder(plan.planId),
+        loadRazorpayCheckoutScript(),
+      ]);
+
+      if (!orderResult.ok) {
+        setFeedback({
+          type: 'error',
+          message:
+            'userMessage' in orderResult
+              ? orderResult.userMessage
+              : 'Payment shuru karne mein dikkat aayi.',
+        });
+        release();
+        return;
+      }
+
+      if (!sdkLoaded || typeof window === 'undefined' || typeof window.Razorpay !== 'function') {
+        setFeedback({
+          type: 'error',
+          message:
+            'Razorpay checkout load nahi ho paaya. Kripya internet/ad-blocker check karke dobara try karein.',
+        });
+        release();
+        return;
+      }
+
+      const prefill = getCurrentBuyerPrefill();
+      const rzp = new window.Razorpay({
+        key: orderResult.keyId,
+        amount: orderResult.amount,
+        currency: orderResult.currency,
+        name: 'OMRWallah',
+        description: orderResult.planName,
+        order_id: orderResult.orderId,
+        prefill,
+        notes: {
+          product: 'test-pass',
+          planId: orderResult.planId,
+        },
+        theme: { color: '#047857' },
+        modal: {
+          ondismiss: () => {
+            setFeedback({
+              type: 'info',
+              message: 'Payment cancel ho gaya hai. Aap jab chahein neeche se dobara try kar sakte hain.',
+            });
+            release();
+          },
+        },
+        handler: (response: RazorpayPaymentSuccessPayload) => {
+          void (async () => {
+            setCheckoutStage('verifying');
+            const verifyRes = await verifyTestPassPayment({
+              payment: response,
+              planId: plan.planId,
+            });
+            if (!verifyRes.ok) {
+              setFeedback({
+                type: 'error',
+                paymentId: response?.razorpay_payment_id,
+                message:
+                  'userMessage' in verifyRes
+                    ? verifyRes.userMessage
+                    : 'Payment verify nahi ho saka.',
+              });
+              release();
+              return;
+            }
+
+            saveTestPassOrderRef({
+              orderId: verifyRes.orderId,
+              paymentId: verifyRes.paymentId,
+              planId: verifyRes.planId,
+            });
+            setRecoveryOrderId(verifyRes.orderId);
+            setRecoveryPaymentId(verifyRes.paymentId);
+            setExpiredPass(null);
+            setActivePass({
+              orderId: verifyRes.orderId,
+              paymentId: verifyRes.paymentId,
+              planId: verifyRes.planId,
+              planName: verifyRes.planName,
+              grantedAt: verifyRes.grantedAt || new Date().toISOString(),
+              expiresAt: verifyRes.expiresAt || '',
+              status: 'active',
+            });
+            setFeedback({
+              type: 'success',
+              message: verifyRes.message,
+            });
+            release();
+          })();
+        },
+      });
+
+      rzp.on('payment.failed', (failure: RazorpayPaymentFailedPayload) => {
+        const reason = failure?.error?.description?.trim();
+        setFeedback({
+          type: 'error',
+          message: reason
+            ? `Payment poora nahi hua: ${reason}. Kripya dobara try karein.`
+            : 'Payment poora nahi ho saka. Kripya dobara koshish karein.',
+        });
+        release();
+      });
+
+      rzp.open();
+    } catch {
+      setFeedback({
+        type: 'error',
+        message: 'Checkout kholne mein dikkat aayi. Kripya thodi der baad dobara try karein.',
+      });
+      release();
+    }
+  };
+
+  const handleRecoverByIds = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isRecovering) return;
+    setRecoveryError(null);
+    setFeedback(null);
+
+    const trimmedOrder = recoveryOrderId.trim();
+    const trimmedPayment = recoveryPaymentId.trim();
+    if (!isValidTestPassOrderId(trimmedOrder) || !isValidTestPassPaymentId(trimmedPayment)) {
+      setRecoveryError('Kripya sahi Razorpay Order ID (order_...) aur Payment ID (pay_...) dalein.');
+      return;
+    }
+
+    setIsRecovering(true);
+    try {
+      const res = await checkTestPassStatus({
+        orderId: trimmedOrder,
+        paymentId: trimmedPayment,
+      });
+      if (!res.ok) {
+        setRecoveryError('userMessage' in res ? res.userMessage : 'Pass verify nahi ho saka.');
+        return;
+      }
+      if (res.hasActivePass && res.pass) {
+        saveTestPassOrderRef({
+          orderId: res.pass.orderId,
+          paymentId: res.pass.paymentId,
+          planId: res.pass.planId,
+        });
+        setActivePass(res.pass);
+        setExpiredPass(null);
+        setFeedback({
+          type: 'success',
+          message: `${res.pass.planName} active hai! Validity: ${formatPassExpiryDate(res.pass.expiresAt) || '6 months'}.`,
+        });
+      } else if (res.expired && res.expiredPass) {
+        setActivePass(null);
+        setExpiredPass(res.expiredPass);
+        setRecoveryError(
+          `Aapka ${res.expiredPass.planName} ${formatPassExpiryDate(res.expiredPass.expiresAt)} ko expire ho chuka hai.`
+        );
+      } else {
+        setRecoveryError('Is Order ID aur Payment ID se koi active Test Pass nahi mila.');
+      }
+    } finally {
+      setIsRecovering(false);
+    }
+  };
+
+  const handleCheckSignedInPass = async () => {
+    if (isCheckingAccount) return;
+    setIsCheckingAccount(true);
+    setRecoveryError(null);
+    setFeedback(null);
+    try {
+      const res = await checkTestPassStatus();
+      if (!res.ok) {
+        setRecoveryError('userMessage' in res ? res.userMessage : 'Account pass check nahi ho saka.');
+        return;
+      }
+      if (res.hasActivePass && res.pass) {
+        setActivePass(res.pass);
+        setExpiredPass(null);
+        setFeedback({
+          type: 'success',
+          message: `${res.pass.planName} aapke account par active hai.`,
+        });
+      } else if (res.expired && res.expiredPass) {
+        setActivePass(null);
+        setExpiredPass(res.expiredPass);
+        setRecoveryError(
+          `Aapka ${res.expiredPass.planName} ${formatPassExpiryDate(res.expiredPass.expiresAt)} ko expire ho chuka hai.`
+        );
+      } else {
+        setRecoveryError('Is account par koi active Test Pass nahi mila.');
+      }
+    } finally {
+      setIsCheckingAccount(false);
+    }
+  };
+
+  const handleInternalLink = (e: React.MouseEvent<HTMLAnchorElement>, route: string) => {
+    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+      e.preventDefault();
+      onNavigate(route);
+    }
+  };
+
+  return (
+    <div className="bg-[#F8FAFC] min-h-screen py-6 sm:py-10 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto space-y-10 sm:space-y-14">
+        <Breadcrumbs
+          items={[
+            { label: 'Home', route: 'home', path: '/' },
+            { label: 'Test Pass' },
+          ]}
+          onNavigate={onNavigate}
+        />
+
+        {/* Hero */}
+        <header className="ow-card bg-white p-6 sm:p-10 text-center space-y-4">
+          <div className="ow-kicker">6-Month One-Time Pass • PYQ PDF + OMR + CBT</div>
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-[1.15]">
+            OMRWallah Test Pass
+          </h1>
+          <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
+            Apni exam category ke sabhi papers ko ek hi pass se unlock karein — PYQ PDF download,
+            Digital OMR mode aur CBT mode teeno shamil. 6 mahine ke dauran judne wale naye papers
+            automatic cover hote hain.
+          </p>
+          <p className="text-xs sm:text-sm font-semibold text-slate-600">
+            Har exam ka <strong>1 demo paper</strong> sabke liye free hai (bina login / payment).
+            One-time payment via Razorpay — koi auto-renewal nahi.
+          </p>
+        </header>
+
+        {/* Active / Expired Pass Status */}
+        {activePass && (
+          <section
+            role="status"
+            className="rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          >
+            <div className="flex items-start gap-3">
+              <LockOpen className="w-6 h-6 text-[#047857] shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-1">
+                <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+                  {activePass.planName} Active Hai
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-700">
+                  Order: <span className="font-mono font-bold">{activePass.orderId}</span> • Valid
+                  till:{' '}
+                  <strong className="text-slate-900">
+                    {formatPassExpiryDate(activePass.expiresAt) || '6 calendar months'}
+                  </strong>
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigate('pyq')}
+                className="px-4 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white text-xs sm:text-sm font-bold rounded-xl transition cursor-pointer"
+              >
+                PYQ Library Kholein
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('cbt')}
+                className="px-4 py-2.5 bg-white hover:bg-emerald-100 text-[#0F172A] border border-emerald-300 text-xs sm:text-sm font-bold rounded-xl transition cursor-pointer"
+              >
+                CBT Library Kholein
+              </button>
+            </div>
+          </section>
+        )}
+
+        {!activePass && expiredPass && (
+          <section
+            role="status"
+            className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-xs sm:text-sm text-amber-950 flex items-start gap-3"
+          >
+            <CalendarClock className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <p className="font-bold">Aapka {expiredPass.planName} expire ho chuka hai</p>
+              <p className="mt-0.5">
+                Validity {formatPassExpiryDate(expiredPass.expiresAt)} ko khatam hui thi. Har exam
+                ka 1 demo paper free hai; baaki papers unlock karne ke liye neeche se naya pass
+                chunein.
+              </p>
+            </div>
+          </section>
+        )}
+
+        {/* Feedback Banner */}
+        {feedback && (
+          <div
+            role="alert"
+            className={`rounded-2xl border p-4 text-xs sm:text-sm flex items-start gap-2.5 ${
+              feedback.type === 'success'
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                : feedback.type === 'error'
+                  ? 'bg-amber-50 border-amber-300 text-amber-950'
+                  : 'bg-slate-50 border-slate-300 text-slate-800'
+            }`}
+          >
+            {feedback.type === 'success' ? (
+              <CheckCircle2 className="w-5 h-5 text-[#047857] shrink-0 mt-0.5" aria-hidden="true" />
+            ) : (
+              <AlertCircle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+            )}
+            <div className="space-y-1">
+              <p className="font-semibold">{feedback.message}</p>
+              {feedback.paymentId && (
+                <p className="font-mono text-xs">Payment ID: {feedback.paymentId}</p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Side-by-Side Comparison */}
+        <section id="plans" className="space-y-6">
+          <div className="text-center max-w-2xl mx-auto space-y-2">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Apna 6-Month Pass Chunein
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600">
+              Seedhi one-time pricing — koi fake discount nahi, koi auto-renewal nahi.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {TEST_PASS_PLAN_LIST.map((plan) => {
+              const isAllGovt = plan.planId === 'all-govt';
+              const isLoading = checkingOutPlan === plan.planId;
+              return (
+                <article
+                  key={plan.planId}
+                  className={`ow-card bg-white p-6 sm:p-8 flex flex-col justify-between gap-6 ${
+                    isAllGovt ? 'border-2 border-[#047857] shadow-sm' : 'border border-slate-200'
+                  }`}
+                >
+                  <div className="space-y-5">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                          {plan.name}
+                        </h3>
+                        <span
+                          className={`text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md ${
+                            isAllGovt
+                              ? 'bg-[#047857] text-white'
+                              : 'bg-slate-100 text-slate-800'
+                          }`}
+                        >
+                          {plan.durationLabel}
+                        </span>
+                      </div>
+                      <p className="text-xs sm:text-sm font-semibold text-slate-500">
+                        {plan.tagline}
+                      </p>
+                      <div className="pt-2 flex items-baseline gap-2 tabular-nums">
+                        <span className="text-4xl font-extrabold text-slate-900">
+                          ₹{plan.priceRupees}
+                        </span>
+                        <span className="text-xs sm:text-sm font-semibold text-slate-500">
+                          for {plan.durationLabel} (one-time)
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs sm:text-sm text-slate-700">
+                      <strong className="text-slate-900 block mb-0.5">Covered Exams:</strong>
+                      {plan.coveredExams}
+                    </div>
+
+                    <ul className="space-y-2.5 text-sm text-slate-700">
+                      {plan.highlights.map((item) => (
+                        <li key={item} className="flex items-start gap-2.5">
+                          <CheckCircle2
+                            className="w-4.5 h-4.5 text-[#047857] shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleBuyPlan(plan)}
+                    disabled={checkingOutPlan !== null}
+                    aria-busy={isLoading}
+                    className={`w-full min-h-[48px] px-5 py-3 text-sm font-bold rounded-xl inline-flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                      isAllGovt
+                        ? 'bg-[#047857] hover:bg-[#065F46] text-white shadow-xs'
+                        : 'bg-[#0F172A] hover:bg-slate-800 text-white'
+                    }`}
+                  >
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                        <span>
+                          {checkoutStage === 'verifying'
+                            ? 'Payment Verify Ho Raha Hai...'
+                            : 'Payment Khul Raha Hai...'}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span>
+                          {plan.name} — ₹{plan.priceRupees} Lein
+                        </span>
+                        <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      </>
+                    )}
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* Comparison Table */}
+          <div className="ow-card bg-white overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
+                    <th className="py-3 px-4 sm:px-6">Feature</th>
+                    <th className="py-3 px-4">Teaching Pass</th>
+                    <th className="py-3 px-4">All Govt Exam Pass</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  <tr>
+                    <td className="py-3 px-4 sm:px-6 font-semibold text-slate-900">Price</td>
+                    <td className="py-3 px-4 font-bold text-slate-900 tabular-nums">₹149</td>
+                    <td className="py-3 px-4 font-bold text-slate-900 tabular-nums">₹299</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 px-4 sm:px-6 font-semibold text-slate-900">Validity</td>
+                    <td className="py-3 px-4 text-slate-700">6 calendar months</td>
+                    <td className="py-3 px-4 text-slate-700">6 calendar months</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 px-4 sm:px-6 font-semibold text-slate-900">Teaching Exams</td>
+                    <td className="py-3 px-4 text-[#047857] font-bold">Included</td>
+                    <td className="py-3 px-4 text-[#047857] font-bold">Included</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 px-4 sm:px-6 font-semibold text-slate-900">
+                      SSC, Banking, Railway, Police, UPSC, MPPSC, NEET/JEE &amp; Others
+                    </td>
+                    <td className="py-3 px-4 text-slate-500">Not included</td>
+                    <td className="py-3 px-4 text-[#047857] font-bold">Included</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 px-4 sm:px-6 font-semibold text-slate-900">
+                      Modes Included
+                    </td>
+                    <td className="py-3 px-4 text-slate-700">PYQ PDF + OMR + CBT</td>
+                    <td className="py-3 px-4 text-slate-700">PYQ PDF + OMR + CBT</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 px-4 sm:px-6 font-semibold text-slate-900">
+                      New Papers Added During 6 Months
+                    </td>
+                    <td className="py-3 px-4 text-slate-700">Teaching category automatic</td>
+                    <td className="py-3 px-4 text-slate-700">All categories automatic</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 px-4 sm:px-6 font-semibold text-slate-900">
+                      Free Demo Paper Per Exam
+                    </td>
+                    <td className="py-3 px-4 text-slate-700">1 paper free (everyone)</td>
+                    <td className="py-3 px-4 text-slate-700">1 paper free (everyone)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        {/* Guest & Signed-in Pass Recovery */}
+        <section id="recover-pass" className="ow-card bg-white p-6 sm:p-8 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Repeat className="w-5 h-5 text-[#047857]" aria-hidden="true" />
+                <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                  Pehle Kharid Chuke Hain? Pass Verify / Recover Karein
+                </h2>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-600">
+                Guest buyers apna Razorpay Order ID aur Payment ID dalein. Signed-in buyers seedhe
+                account se check kar sakte hain.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleCheckSignedInPass()}
+              disabled={isCheckingAccount}
+              className="shrink-0 inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-60 text-slate-900 border border-slate-300 text-xs font-bold rounded-xl transition cursor-pointer"
+            >
+              {isCheckingAccount ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <ShieldCheck className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
+              )}
+              <span>Account Pass Check Karein</span>
+            </button>
+          </div>
+
+          <form onSubmit={(e) => void handleRecoverByIds(e)} className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label
+                htmlFor="tp-recovery-order"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Order ID
+              </label>
+              <input
+                id="tp-recovery-order"
+                type="text"
+                value={recoveryOrderId}
+                onChange={(e) => setRecoveryOrderId(e.target.value)}
+                placeholder="order_..."
+                autoComplete="off"
+                className="w-full px-3.5 py-2.5 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#047857]/30 focus:border-[#047857]"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="tp-recovery-payment"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Payment ID
+              </label>
+              <input
+                id="tp-recovery-payment"
+                type="text"
+                value={recoveryPaymentId}
+                onChange={(e) => setRecoveryPaymentId(e.target.value)}
+                placeholder="pay_..."
+                autoComplete="off"
+                className="w-full px-3.5 py-2.5 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#047857]/30 focus:border-[#047857]"
+              />
+            </div>
+            <div className="flex items-end">
+              <button
+                type="submit"
+                disabled={isRecovering}
+                className="w-full min-h-[44px] px-5 py-2.5 bg-[#047857] hover:bg-[#065F46] disabled:opacity-60 text-white text-sm font-bold rounded-xl inline-flex items-center justify-center gap-2 transition cursor-pointer"
+              >
+                {isRecovering && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                <span>Verify &amp; Recover Pass</span>
+              </button>
+            </div>
+          </form>
+
+          {recoveryError && (
+            <p className="text-xs sm:text-sm font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5">
+              {recoveryError}
+            </p>
+          )}
+        </section>
+
+        {/* Honest Notice */}
+        <section className="ow-card bg-emerald-50/60 border border-emerald-200 p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-white border border-emerald-200 flex items-center justify-center text-[#047857] shrink-0">
+            <FileText className="w-5 h-5" aria-hidden="true" />
+          </div>
+          <div className="space-y-1 text-xs sm:text-sm text-slate-700 leading-relaxed">
+            <h2 className="font-extrabold uppercase tracking-wider text-[#047857]">
+              Saaf aur Imaandar Jankari
+            </h2>
+            <p>
+              OMRWallah par live papers catalog samay ke saath badhta rehta hai, isliye yahan koi
+              fixed paper count ya guarantee nahi likhi gayi hai. Kharidne se pehle har exam ka 1
+              free demo paper zaroor practice karke dekhein. Refund niyam ke liye{' '}
+              <a
+                href="/refund"
+                onClick={(e) => handleInternalLink(e, 'refund')}
+                className="text-[#047857] font-bold hover:underline"
+              >
+                Refund Policy
+              </a>{' '}
+              dekhein.
+            </p>
+          </div>
+        </section>
+
+        {/* FAQs */}
+        <section className="space-y-4">
+          <div className="flex items-center gap-2">
+            <HelpCircle className="w-5 h-5 text-[#047857]" aria-hidden="true" />
+            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+              Aksar Puche Jaane Wale Sawal (FAQ)
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {TEST_PASS_FAQS.map((faq) => (
+              <div key={faq.question} className="ow-card bg-white p-5 space-y-2">
+                <h3 className="font-bold text-slate-900 text-sm sm:text-base">{faq.question}</h3>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{faq.answer}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Explore Free Tools */}
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <a
+            href="/pyq"
+            onClick={(e) => handleInternalLink(e, 'pyq')}
+            className="ow-card bg-white p-5 flex items-center justify-between gap-4 hover:border-emerald-300 transition-colors"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#047857] flex items-center justify-center">
+                <BookOpen className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
+                  PYQ Library Dekhein
+                </h3>
+                <p className="text-xs text-slate-600">Har exam ka 1 free demo paper try karein</p>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-[#047857] shrink-0" aria-hidden="true" />
+          </a>
+          <a
+            href="/cbt"
+            onClick={(e) => handleInternalLink(e, 'cbt')}
+            className="ow-card bg-white p-5 flex items-center justify-between gap-4 hover:border-emerald-300 transition-colors"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#047857] flex items-center justify-center">
+                <Monitor className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
+                  CBT Library Dekhein
+                </h3>
+                <p className="text-xs text-slate-600">Computer-based exam simulator experience</p>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-[#047857] shrink-0" aria-hidden="true" />
+          </a>
+        </section>
+      </div>
+    </div>
+  );
+};

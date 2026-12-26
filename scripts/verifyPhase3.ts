@@ -756,8 +756,9 @@ async function main() {
       // SSR render public CBT Library & Paper Detail
       const libHtml = renderToString(React.createElement(CBTLibraryPage, { onNavigate: () => {} }));
       assert(
-        libHtml.includes('Free Online CBT Practice') && libHtml.includes('100% FREE'),
-        'SSR CBTLibraryPage must render main heading and FREE badge'
+        libHtml.includes('Online CBT Practice') &&
+          (libHtml.includes('FREE DEMO') || libHtml.includes('1 Free Demo Per Exam')),
+        'SSR CBTLibraryPage must render main heading and honest FREE DEMO badge'
       );
 
       const detailHtml = renderToString(
@@ -768,7 +769,7 @@ async function main() {
         })
       );
       assert(
-        detailHtml.includes('Start Free CBT Exam') && detailHtml.includes('Demonstration / Sample'),
+        detailHtml.includes('Start Free Demo CBT') && detailHtml.includes('Demonstration / Sample'),
         'SSR CBTPaperDetailPage must render CTA and Demonstration label'
       );
     }

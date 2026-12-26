@@ -12,18 +12,24 @@ import {
   FileText,
   Info,
   Languages,
+  Loader2,
+  Lock,
   PlayCircle,
   ShieldCheck,
 } from 'lucide-react';
 import { getPublishedPYQPaperBySlug } from '../../services/pyqDataService';
 import {
   fetchPublishedPaperDetailFromCacheOrServer,
+  hydratePaperWithTestPassAuth,
+  isPaperServerAuthorized,
   isPublicCatalogQuotaDegraded,
   subscribeToCMSUpdates,
 } from '../../services/cmsFirestoreService';
+import { downloadAuthorizedTestPassPdf } from '../../services/testPassService';
 import { describeDroppedPolicy } from '../../utils/unifiedScoringEngine';
 import { trackOMREvent } from '../../utils/analytics';
 import { BookmarkButton } from '../../components/common/BookmarkButton';
+import { getRequiredPassPlanClient, isPaperDetailUnlocked } from '../../utils/testPassAccess';
 
 interface PYQPaperDetailPageProps {
   examSlug: string;
@@ -39,6 +45,11 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
   const [cmsVersion, setCmsVersion] = useState<number>(0);
   const [isHydratingPaper, setIsHydratingPaper] = useState<boolean>(false);
   const [retryNonce, setRetryNonce] = useState<number>(0);
+  const [passAttemptKey, setPassAttemptKey] = useState<string>('');
+  const [authorizedForKey, setAuthorizedForKey] = useState<string>('');
+  const [passCheckError, setPassCheckError] = useState<string | null>(null);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState<boolean>(false);
+  const [pdfDownloadError, setPdfDownloadError] = useState<string | null>(null);
 
   useEffect(() => {
     return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
@@ -49,16 +60,70 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
     [examSlug, paperSlug, cmsVersion]
   );
 
+  const attemptKey = `${examSlug}:${paperSlug}:${retryNonce}`;
   const isSummaryOnly = Boolean(
     paper && (paper as unknown as { __catalogSummary?: boolean }).__catalogSummary === true
   );
+  const isServerUnlocked = Boolean(
+    (paper && isPaperServerAuthorized('pyq', examSlug, paperSlug)) ||
+      (authorizedForKey && authorizedForKey === attemptKey)
+  );
+  const isUnlocked = isPaperDetailUnlocked(paper as unknown as Record<string, any>, isServerUnlocked);
+  const isPassLocked = Boolean(paper && !isUnlocked);
 
   useEffect(() => {
     if (!examSlug || !paperSlug) return;
-    if (paper && !isSummaryOnly) return;
+    if (paper && isUnlocked && !isSummaryOnly) return;
+    if (isPassLocked) {
+      if (passAttemptKey === attemptKey) return;
+      let active = true;
+      setPassAttemptKey(attemptKey);
+      setPassCheckError(null);
+      setIsHydratingPaper(true);
+      hydratePaperWithTestPassAuth('pyq', examSlug, paperSlug)
+        .then((res) => {
+          if (!active) return;
+          if (res.ok) {
+            setAuthorizedForKey(attemptKey);
+          } else if (res.code === 'TEST_PASS_UNAVAILABLE' || res.code === 'NETWORK_ERROR') {
+            setPassCheckError(res.userMessage || 'Test Pass verification service is currently unavailable.');
+          }
+        })
+        .catch(() => {
+          if (active) {
+            setPassCheckError('Test Pass verification service is currently unavailable.');
+          }
+        })
+        .finally(() => {
+          if (active) setIsHydratingPaper(false);
+        });
+      return () => {
+        active = false;
+      };
+    }
     let active = true;
     setIsHydratingPaper(true);
     fetchPublishedPaperDetailFromCacheOrServer('pyq', examSlug, paperSlug)
+      .then((ok) => {
+        if (!ok && active && passAttemptKey !== attemptKey) {
+          setPassAttemptKey(attemptKey);
+          return hydratePaperWithTestPassAuth('pyq', examSlug, paperSlug)
+            .then((res) => {
+              if (!active) return;
+              if (res.ok) {
+                setAuthorizedForKey(attemptKey);
+              } else if (res.code === 'TEST_PASS_UNAVAILABLE' || res.code === 'NETWORK_ERROR') {
+                setPassCheckError(res.userMessage || 'Test Pass verification service is currently unavailable.');
+              }
+            })
+            .catch(() => {
+              if (active) {
+                setPassCheckError('Test Pass verification service is currently unavailable.');
+              }
+            });
+        }
+        return null;
+      })
       .catch(() => false)
       .finally(() => {
         if (active) setIsHydratingPaper(false);
@@ -66,7 +131,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
     return () => {
       active = false;
     };
-  }, [examSlug, paperSlug, isSummaryOnly, retryNonce, Boolean(paper)]);
+  }, [examSlug, paperSlug, isSummaryOnly, isUnlocked, isPassLocked, passAttemptKey, attemptKey, retryNonce, Boolean(paper)]);
 
   useEffect(() => {
     if (!paper) return;
@@ -145,6 +210,19 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
   }
 
   const isDemo = paper.isDemonstration || paper.paperType === 'demonstration';
+  const isFreeDemoAccess = (paper as unknown as { isFreeDemo?: boolean }).isFreeDemo === true;
+  const requiredPassPlan =
+    (paper as unknown as { requiredPassPlan?: 'teaching' | 'all-govt' }).requiredPassPlan === 'teaching' ||
+    (paper as unknown as { requiredPassPlan?: 'teaching' | 'all-govt' }).requiredPassPlan === 'all-govt'
+      ? ((paper as unknown as { requiredPassPlan: 'teaching' | 'all-govt' }).requiredPassPlan)
+      : getRequiredPassPlanClient(paper);
+  const requiredPassLabel =
+    requiredPassPlan === 'teaching'
+      ? 'Teaching Pass (₹149 / 6 months)'
+      : 'All Govt Exam Pass (₹299 / 6 months)';
+  const hasAuthorizedPdf = Boolean(
+    (paper as unknown as { hasAuthorizedPdf?: boolean }).hasAuthorizedPdf === true
+  );
   const isMockOrPractice = paper.paperType === 'mock' || paper.paperType === 'practice';
   const isOfficialLinkOnly =
     paper.pdfSourceType === 'none' || paper.redistributionPermission === 'official_link_only';
@@ -154,6 +232,25 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
       : paper.pdfSourceType === 'external'
       ? paper.externalPdfUrl
       : paper.pdfUrl;
+
+  const handleAuthorizedPdfDownload = async () => {
+    if (isDownloadingPdf) return;
+    setPdfDownloadError(null);
+    setIsDownloadingPdf(true);
+    try {
+      const res = await downloadAuthorizedTestPassPdf({
+        kind: 'pyq',
+        examSlug: paper.examSlug,
+        slug: paper.slug,
+        fallbackFileName: paper.pdfFileName || `${paper.slug}.pdf`,
+      });
+      if (!res.ok) {
+        setPdfDownloadError((res as { ok: false; userMessage: string }).userMessage);
+      }
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-20">
@@ -229,9 +326,20 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                   {paper.examName} • {paper.examMode.toUpperCase()} Practice
                 </span>
                 <span className="text-slate-300">|</span>
-                <span className="font-bold text-[#1E1B4B] bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-md">
-                  100% FREE
-                </span>
+                {isPassLocked ? (
+                  <span className="inline-flex items-center gap-1 font-bold text-amber-800 bg-amber-50 border border-amber-300 px-2 py-0.5 rounded-md">
+                    <Lock className="w-3 h-3" />
+                    {requiredPassPlan === 'teaching' ? 'TEACHING PASS' : 'ALL GOVT PASS'}
+                  </span>
+                ) : isFreeDemoAccess ? (
+                  <span className="font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                    FREE DEMO
+                  </span>
+                ) : (
+                  <span className="font-bold text-[#1E1B4B] bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-md">
+                    TEST PASS UNLOCKED
+                  </span>
+                )}
                 {paper.publishedVersionNumber && (
                   <>
                     <span className="text-slate-300">|</span>
@@ -275,39 +383,83 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
 
             {/* Primary Actions */}
             <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0 lg:min-w-[240px]">
-              <button
-                type="button"
-                onClick={() => onNavigate(`pyq/${paper.examSlug}/${paper.slug}/practice`)}
-                className="px-5 py-3 ow-btn-primary text-sm"
-              >
-                <PlayCircle className="w-5 h-5" />
-                Start Free OMR Practice
-              </button>
+              {isPassLocked ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('test-pass')}
+                    className="px-5 py-3 ow-btn-primary text-sm"
+                  >
+                    <Lock className="w-4 h-4" />
+                    Unlock with Test Pass
+                  </button>
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 leading-relaxed">
+                    <strong>{requiredPassLabel}</strong> se is paper ka PYQ PDF + OMR mode + CBT mode unlock karein. Har exam ka 1 paper free demo hai.
+                  </div>
+                  {passCheckError && (
+                    <p className="text-[11px] text-rose-700 font-medium">{passCheckError}</p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(`pyq/${paper.examSlug}/${paper.slug}/practice`)}
+                    className="px-5 py-3 ow-btn-primary text-sm"
+                  >
+                    <PlayCircle className="w-5 h-5" />
+                    {isFreeDemoAccess ? 'Start Free Demo OMR' : 'Start OMR Practice'}
+                  </button>
 
-              {!isOfficialLinkOnly && paper.allowPdfDownload && pdfHref && (
-                <a
-                  href={pdfHref}
-                  download={paper.pdfFileName || `${paper.slug}.pdf`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-4 py-2.5 ow-btn-secondary text-xs"
-                >
-                  <Download className="w-4 h-4 text-[#1E1B4B]" />
-                  Download Question Paper PDF
-                  {paper.pdfPageCount ? ` (${paper.pdfPageCount}p)` : ''}
-                </a>
-              )}
+                  {hasAuthorizedPdf && !isFreeDemoAccess ? (
+                    <button
+                      type="button"
+                      onClick={handleAuthorizedPdfDownload}
+                      disabled={isDownloadingPdf}
+                      className="px-4 py-2.5 ow-btn-secondary text-xs disabled:opacity-60"
+                    >
+                      {isDownloadingPdf ? (
+                        <Loader2 className="w-4 h-4 animate-spin text-[#1E1B4B]" />
+                      ) : (
+                        <Download className="w-4 h-4 text-[#1E1B4B]" />
+                      )}
+                      {isDownloadingPdf ? 'Downloading PDF...' : 'Download Question Paper PDF'}
+                      {paper.pdfPageCount ? ` (${paper.pdfPageCount}p)` : ''}
+                    </button>
+                  ) : (
+                    !isOfficialLinkOnly &&
+                    paper.allowPdfDownload &&
+                    pdfHref && (
+                      <a
+                        href={pdfHref}
+                        download={paper.pdfFileName || `${paper.slug}.pdf`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-4 py-2.5 ow-btn-secondary text-xs"
+                      >
+                        <Download className="w-4 h-4 text-[#1E1B4B]" />
+                        Download Question Paper PDF
+                        {paper.pdfPageCount ? ` (${paper.pdfPageCount}p)` : ''}
+                      </a>
+                    )
+                  )}
 
-              {isOfficialLinkOnly && paper.officialSourceUrl && (
-                <a
-                  href={paper.officialSourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-4 py-2.5 ow-btn-secondary text-xs"
-                >
-                  <ExternalLink className="w-4 h-4 text-[#1E1B4B]" />
-                  Open Official Source Portal
-                </a>
+                  {pdfDownloadError && (
+                    <p className="text-[11px] text-rose-700 font-medium">{pdfDownloadError}</p>
+                  )}
+
+                  {isOfficialLinkOnly && paper.officialSourceUrl && (
+                    <a
+                      href={paper.officialSourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-4 py-2.5 ow-btn-secondary text-xs"
+                    >
+                      <ExternalLink className="w-4 h-4 text-[#1E1B4B]" />
+                      Open Official Source Portal
+                    </a>
+                  )}
+                </>
               )}
 
               <BookmarkButton

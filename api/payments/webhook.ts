@@ -5,12 +5,12 @@ import {
   getServerProjectConfig,
 } from '../_lib/firebaseServerAuth.js';
 import {
-  getPlannerPlanByAmountPaise,
   getRazorpayWebhookSecret,
   isValidHexSignature,
   isValidRazorpayOrderId,
   isValidRazorpayPaymentId,
   recordPlannerEntitlementIdempotent,
+  resolvePaidPlanForOrder,
   sanitizeEmail,
   sanitizePhone,
   verifyRazorpayWebhookSignature,
@@ -214,12 +214,36 @@ export function createRazorpayWebhookHandler(deps: WebhookHandlerDeps = {}) {
       return;
     }
 
-    const plan = getPlannerPlanByAmountPaise(amountPaise, currency);
+    const noteProductRaw =
+      typeof paymentEntity?.notes?.product === 'string'
+        ? paymentEntity.notes.product
+        : typeof orderEntity?.notes?.product === 'string'
+        ? orderEntity.notes.product
+        : '';
+    const notePlanIdRaw =
+      typeof paymentEntity?.notes?.planId === 'string'
+        ? paymentEntity.notes.planId
+        : typeof orderEntity?.notes?.planId === 'string'
+        ? orderEntity.notes.planId
+        : '';
+
+    const plan = resolvePaidPlanForOrder({
+      amountPaise,
+      currency,
+      productFamily: noteProductRaw || undefined,
+      planId: notePlanIdRaw || undefined,
+      strictAmbiguous14900: true,
+    });
     if (!plan) {
       res.status(200).json({
         ok: true,
         ignored: true,
-        reason: 'unrecognized_plan_amount',
+        reason:
+          amountPaise === 14900 && !noteProductRaw && !notePlanIdRaw
+            ? 'ambiguous_14900_missing_product'
+            : noteProductRaw
+              ? 'product_amount_mismatch'
+              : 'unrecognized_plan_amount',
         orderId,
       });
       return;
@@ -275,15 +299,19 @@ export function createRazorpayWebhookHandler(deps: WebhookHandlerDeps = {}) {
       return;
     }
 
+    const isTestPass = plan.productFamily === 'test-pass';
     res.status(200).json({
       ok: true,
       event: eventName,
       orderId,
       paymentId,
       planId: plan.planId,
+      productFamily: plan.productFamily,
       entitlementRecorded: recordRes.recorded,
       alreadyRecorded: recordRes.alreadyRecorded,
-      deliveryStatus: 'pending_assets',
+      deliveryStatus: isTestPass ? 'active' : 'pending_assets',
+      ...(isTestPass && plan.durationMonths ? { durationMonths: plan.durationMonths } : {}),
+      ...(isTestPass && recordRes.existingExpiresAt ? { expiresAt: recordRes.existingExpiresAt } : {}),
     });
   };
 }

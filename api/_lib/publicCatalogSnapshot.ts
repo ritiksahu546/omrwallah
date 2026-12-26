@@ -1,347 +1,706 @@
 import { createHash } from 'node:crypto';
-import { get as vercelBlobGet, put as vercelBlobPut } from '@vercel/blob';
+import { get as blobGet, put as blobPut } from '@vercel/blob';
+import {
+  applyTestPassAccessFlagsToSlimPaper,
+  selectFreeDemoPaperIds,
+} from './testPass.js';
 
 export const PUBLIC_CATALOG_SNAPSHOT_PATHNAME = 'system-cache/public-catalog-snapshot.json';
+export const PUBLIC_CATALOG_SNAPSHOT_SCHEMA_VERSION = 1;
+export const DEFAULT_SNAPSHOT_MIN_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes
+const MAX_SNAPSHOT_BYTES = 8 * 1024 * 1024; // 8 MiB safety cap
 
-export interface PublicCatalogPayloadLike {
-  ok?: boolean;
-  categories?: unknown[];
-  exams?: unknown[];
-  pyqPapers?: unknown[];
-  cbtPapers?: unknown[];
-  mockTests?: unknown[];
-  settings?: Record<string, unknown> | null;
-  catalogVersion?: number;
-  catalogUpdatedAt?: string | null;
-  generatedAt?: string;
-  [key: string]: unknown;
+export interface SanitizedPublicCatalogPayload {
+  categories: Record<string, any>[];
+  exams: Record<string, any>[];
+  pyqPapers: Record<string, any>[];
+  cbtPapers: Record<string, any>[];
+  mockTests: Record<string, any>[];
+  settings: Record<string, any> | null;
+  catalogVersion: number;
+  catalogUpdatedAt: string | null;
+  generatedAt: string;
 }
 
-export interface PublicCatalogSnapshot {
-  version: 1;
-  savedAt: string;
+export interface PublicCatalogSnapshotEnvelope {
+  schemaVersion: 1;
+  snapshotAt: string;
   contentHash: string;
-  payload: PublicCatalogPayloadLike;
+  catalogVersion: number;
+  payload: SanitizedPublicCatalogPayload;
 }
 
-export interface PublicCatalogSnapshotDeps {
+export type BlobGetLike = (
+  pathname: string,
+  options: { access: 'private'; token: string; useCache?: boolean }
+) => Promise<{ statusCode?: number; stream?: ReadableStream<Uint8Array> | null } | null>;
+
+export type BlobPutLike = (
+  pathname: string,
+  body: string,
+  options: {
+    access: 'private';
+    token: string;
+    contentType: string;
+    allowOverwrite: boolean;
+    addRandomSuffix: boolean;
+  }
+) => Promise<unknown>;
+
+export interface PublicCatalogSnapshotOptions {
   blobToken?: string | null;
-  getFn?: (pathname: string, options: {
-    access: 'private';
-    token: string;
-  }) => Promise<{
-    statusCode: number;
-    stream: ReadableStream<Uint8Array> | null;
-  } | null>;
-  putFn?: (pathname: string, body: string, options: {
-    access: 'private';
-    addRandomSuffix: false;
-    allowOverwrite: true;
-    contentType: 'application/json';
-    token: string;
-  }) => Promise<unknown>;
+  getFn?: BlobGetLike;
+  putFn?: BlobPutLike;
   nowFn?: () => number;
   minIntervalMs?: number;
-  logError?: (error: unknown) => void;
+  logger?: { warn: (msg: string) => void };
 }
 
-export type SnapshotWriteResult =
-  | { written: true; savedAt: string; contentHash: string }
-  | { written: false; reason: 'unconfigured' | 'unchanged_recent' | 'throttled' | 'failure' };
-
-const CATEGORY_FIELDS = [
-  'id', 'name', 'hindiName', 'slug', 'description', 'icon', 'color', 'order',
-  'displayOrder', 'seoTitle', 'metaDescription', 'status', 'createdAt', 'updatedAt',
-] as const;
-
-const EXAM_FIELDS = [
-  'id', 'name', 'englishName', 'hindiName', 'shortName', 'slug', 'categoryId',
-  'description', 'status', 'order', 'displayOrder', 'icon', 'featuredImage', 'badge',
-  'tags', 'supportedModes', 'subjects', 'defaultDurationMinutes', 'defaultMarkingCorrect',
-  'defaultMarkingWrong', 'totalQuestions', 'seoTitle', 'metaDescription', 'createdAt', 'updatedAt',
-] as const;
-
-const PAPER_FIELDS = [
-  'id', 'slug', 'examId', 'examSlug', 'examName', 'categoryId', 'paperType', 'examMode',
-  'title', 'hindiTitle', 'englishTitle', 'paperCode', 'year', 'examDate', 'shift', 'language',
-  'totalQuestions', 'totalMarks', 'durationMinutes', 'marksPerCorrect', 'negativeMarks',
-  'optionsCount', 'optionLabels', 'droppedPolicy', 'sections', 'instructions', 'tags',
-  'pdfSourceType', 'pdfUrl', 'externalPdfUrl', 'officialSourceUrl', 'sourceAttribution',
-  'allowPdfDownload', 'pdfFileName', 'pdfPageCount', 'pdfSizeBytes', 'isDemonstration',
-  'competitiveLocked', 'scoringMode', 'status', 'publishedVersionNumber', 'currentVersion',
-  'canonicalPath', 'seoTitle', 'metaDescription', 'createdAt', 'updatedAt', '__catalogSummary',
-] as const;
-
-const MOCK_FIELDS = [
-  'id', 'slug', 'examId', 'examSlug', 'examName', 'categoryId', 'mockType', 'title',
-  'hindiTitle', 'englishTitle', 'subjects', 'chapters', 'topics', 'language', 'questionCount',
-  'totalMarks', 'durationMinutes', 'marksPerCorrect', 'negativeMarks', 'droppedPolicy',
-  'sections', 'visibilityMode', 'publishWindowStart', 'publishWindowEnd', 'officialSourceUrl',
-  'sourceAttribution', 'tags', 'isDemonstration', 'competitiveLocked', 'scoringMode', 'status',
-  'publishedVersionNumber', 'currentVersion', 'seoTitle', 'metaDescription', 'createdAt',
-  'updatedAt', '__catalogSummary',
-] as const;
-
-const SETTINGS_FIELDS = [
-  'siteTitle', 'tagline', 'defaultSeoTitle', 'defaultMetaDescription', 'canonicalBaseUrl',
-  'supportEmail', 'announcementBanner', 'announcementEnabled', 'updatedAt',
-  'catalogVersion', 'catalogUpdatedAt',
-] as const;
-
-const FORBIDDEN_KEYS = [
-  'isPremium', 'premium', 'isPaid', 'paid', 'price', 'private', 'isPrivate',
-  'organizationId', 'answerKey', 'solution', 'explanations',
-  'questions', 'questionList', 'correctAnswer', 'token', 'secret', 'password',
-  'apiKey', 'firebaseKey', 'accessToken', 'refreshToken', 'clientSecret', 'privateKey',
-  'user', 'userId', 'ownerId', 'studentId', 'admin', 'uid', 'email',
-] as const;
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+export interface SnapshotWriteDecision {
+  write: boolean;
+  reason: 'missing' | 'unchanged' | 'version_bumped' | 'interval_elapsed' | 'throttled';
 }
 
-function rejectForbiddenItem(item: Record<string, unknown>, requirePublished: boolean): boolean {
-  if (item.isPremium === true || item.premium === true || item.isPaid === true || item.paid === true) return true;
-  if (item.price !== undefined && item.price !== null && item.price !== 0 && item.price !== '') return true;
-  if (item.private === true || item.isPrivate === true) return true;
-  if (item.visibilityMode === 'private' || item.visibilityMode === 'organization') return true;
-  if (typeof item.organizationId === 'string' && item.organizationId.trim()) return true;
-  if ((requirePublished && item.status !== 'published') || item.status === 'draft' ||
-    item.status === 'unpublished' || item.isPublished === false) return true;
+export interface SnapshotWriteResult {
+  written: boolean;
+  reason:
+    | 'unconfigured'
+    | 'written'
+    | 'missing'
+    | 'unchanged'
+    | 'throttled'
+    | 'write_error';
+  contentHash: string;
+  snapshotAt?: string;
+}
+
+const CATEGORY_ALLOWED_KEYS = [
+  'id',
+  'name',
+  'hindiName',
+  'slug',
+  'description',
+  'icon',
+  'color',
+  'order',
+  'displayOrder',
+  'seoTitle',
+  'metaDescription',
+  'status',
+  'createdAt',
+  'updatedAt',
+] as const;
+
+const EXAM_ALLOWED_KEYS = [
+  'id',
+  'name',
+  'englishName',
+  'hindiName',
+  'shortName',
+  'slug',
+  'categoryId',
+  'description',
+  'status',
+  'order',
+  'displayOrder',
+  'icon',
+  'featuredImage',
+  'badge',
+  'tags',
+  'supportedModes',
+  'subjects',
+  'defaultDurationMinutes',
+  'defaultMarkingCorrect',
+  'defaultMarkingWrong',
+  'totalQuestions',
+  'seoTitle',
+  'metaDescription',
+  'createdAt',
+  'updatedAt',
+] as const;
+
+const PAPER_SUMMARY_ALLOWED_KEYS = [
+  'id',
+  'slug',
+  'examId',
+  'examSlug',
+  'examName',
+  'categoryId',
+  'paperType',
+  'examMode',
+  'title',
+  'hindiTitle',
+  'englishTitle',
+  'paperCode',
+  'year',
+  'examDate',
+  'shift',
+  'language',
+  'totalQuestions',
+  'totalMarks',
+  'durationMinutes',
+  'marksPerCorrect',
+  'negativeMarks',
+  'optionsCount',
+  'optionLabels',
+  'droppedPolicy',
+  'sections',
+  'instructions',
+  'tags',
+  'pdfSourceType',
+  'pdfUrl',
+  'externalPdfUrl',
+  'officialSourceUrl',
+  'sourceAttribution',
+  'allowPdfDownload',
+  'pdfFileName',
+  'pdfPageCount',
+  'pdfSizeBytes',
+  'isDemonstration',
+  'isFreeDemo',
+  'locked',
+  'accessTier',
+  'requiredPassPlan',
+  'competitiveLocked',
+  'scoringMode',
+  'status',
+  'publishedVersionNumber',
+  'currentVersion',
+  'canonicalPath',
+  'seoTitle',
+  'metaDescription',
+  'createdAt',
+  'updatedAt',
+  '__catalogSummary',
+] as const;
+
+const MOCK_SUMMARY_ALLOWED_KEYS = [
+  'id',
+  'slug',
+  'examId',
+  'examSlug',
+  'examName',
+  'categoryId',
+  'mockType',
+  'title',
+  'hindiTitle',
+  'englishTitle',
+  'subjects',
+  'chapters',
+  'topics',
+  'language',
+  'questionCount',
+  'totalMarks',
+  'durationMinutes',
+  'marksPerCorrect',
+  'negativeMarks',
+  'droppedPolicy',
+  'sections',
+  'visibilityMode',
+  'publishWindowStart',
+  'publishWindowEnd',
+  'officialSourceUrl',
+  'sourceAttribution',
+  'tags',
+  'isDemonstration',
+  'competitiveLocked',
+  'scoringMode',
+  'status',
+  'publishedVersionNumber',
+  'currentVersion',
+  'seoTitle',
+  'metaDescription',
+  'createdAt',
+  'updatedAt',
+  '__catalogSummary',
+] as const;
+
+const SETTINGS_ALLOWED_KEYS = [
+  'siteTitle',
+  'tagline',
+  'defaultSeoTitle',
+  'defaultMetaDescription',
+  'canonicalBaseUrl',
+  'supportEmail',
+  'announcementBanner',
+  'announcementEnabled',
+  'catalogVersion',
+  'catalogUpdatedAt',
+  'updatedAt',
+] as const;
+
+const URL_KEYS = new Set([
+  'pdfUrl',
+  'externalPdfUrl',
+  'officialSourceUrl',
+  'canonicalPath',
+  'canonicalBaseUrl',
+  'featuredImage',
+]);
+
+// Defense-in-depth denylist applied to nested objects inside allowlisted arrays (e.g. sections)
+const FORBIDDEN_NESTED_KEY_PATTERNS = [
+  'answerkey',
+  'correctoption',
+  'correctanswer',
+  'explanation',
+  'solution',
+  'questions',
+  'versions',
+  'organizationid',
+  'secret',
+  'token',
+  'apikey',
+  'password',
+  'privatekey',
+  'razorpay',
+  'webhook',
+  'bloburl',
+  'downloadurl',
+  'pathname',
+  'ispremium',
+  'ispaid',
+  'paid',
+  'price',
+  'userid',
+  'owneruid',
+  'adminemail',
+  'serviceaccount',
+  '_internal',
+];
+
+function isForbiddenNestedKey(key: string): boolean {
+  const lower = key.toLowerCase();
+  if (lower.startsWith('_')) return true;
+  return FORBIDDEN_NESTED_KEY_PATTERNS.some((pattern) => lower.includes(pattern));
+}
+
+function sanitizePublicUrlOrPath(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  const lower = trimmed.toLowerCase();
+  if (
+    lower.includes('private.blob.vercel-storage.com') ||
+    lower.includes('blob_read_write_token') ||
+    lower.includes('token=') ||
+    lower.includes('signature=') ||
+    lower.startsWith('javascript:') ||
+    lower.startsWith('data:')
+  ) {
+    return undefined;
+  }
+  if (trimmed.startsWith('/') || /^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  return undefined;
+}
+
+function sanitizeNestedValue(value: unknown, depth = 0): unknown {
+  if (depth > 5) return undefined;
+  if (value === null || typeof value === 'boolean') return value;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => sanitizeNestedValue(item, depth + 1))
+      .filter((item) => item !== undefined);
+  }
+  if (typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (isForbiddenNestedKey(k)) continue;
+      const clean = sanitizeNestedValue(v, depth + 1);
+      if (clean !== undefined) out[k] = clean;
+    }
+    return out;
+  }
+  return undefined;
+}
+
+function pickAllowlisted(
+  doc: Record<string, any>,
+  allowedKeys: readonly string[]
+): Record<string, any> {
+  const out: Record<string, any> = {};
+  for (const key of allowedKeys) {
+    if (!(key in doc)) continue;
+    const raw = doc[key];
+    if (raw === undefined) continue;
+    if (URL_KEYS.has(key)) {
+      const safeUrl = sanitizePublicUrlOrPath(raw);
+      if (safeUrl !== undefined) out[key] = safeUrl;
+      continue;
+    }
+    const clean = sanitizeNestedValue(raw, 0);
+    if (clean !== undefined) out[key] = clean;
+  }
+  return out;
+}
+
+function isDisallowedPaidOrPrivateDoc(doc: Record<string, any>): boolean {
+  if (!doc || typeof doc !== 'object') return true;
+  if (typeof doc.id !== 'string' || !doc.id.trim()) return true;
+  if (doc.organizationId) return true;
+  if (doc.isPremium === true || doc.premium === true) return true;
+  if (doc.isPaid === true || doc.paid === true) return true;
+  if (doc.private === true || doc.isPrivate === true) return true;
+  if (doc.visibilityMode === 'private' || doc.visibilityMode === 'organization') return true;
   return false;
 }
 
-function sanitizeNested(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(sanitizeNested).filter((item) => item !== undefined);
-  if (!isObject(value)) return value;
-  if (value.status === 'draft' || value.status === 'unpublished' ||
-    value.visibilityMode === 'private' || value.visibilityMode === 'organization' ||
-    value.private === true || value.isPrivate === true) return undefined;
-  const forbidden = new Set(FORBIDDEN_KEYS.map((key) => key.toLowerCase()));
-  const clean: Record<string, unknown> = {};
-  for (const [key, nested] of Object.entries(value)) {
-    const normalizedKey = key.toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (forbidden.has(normalizedKey) ||
-      /^(?:user|owner|student|admin|organization|private)/.test(normalizedKey) ||
-      /(?:token|secret|password|apikey|firebasekey|answerkey|correctanswer|solution|explanation|questions?|email|phone)/.test(normalizedKey)) {
-      continue;
-    }
-    const sanitized = sanitizeNested(nested);
-    if (sanitized !== undefined) clean[key] = sanitized;
-  }
-  return clean;
+export function sanitizePublicCategory(doc: Record<string, any>): Record<string, any> | null {
+  if (isDisallowedPaidOrPrivateDoc(doc)) return null;
+  if (doc.status !== 'published') return null;
+  return pickAllowlisted(doc, CATEGORY_ALLOWED_KEYS);
 }
 
-function allowFields(
-  item: unknown,
-  fields: readonly string[],
-  requirePublished = true
-): Record<string, unknown> | null {
-  if (!isObject(item) || rejectForbiddenItem(item, requirePublished)) return null;
-  const out: Record<string, unknown> = {};
-  for (const key of fields) {
-    if (Object.prototype.hasOwnProperty.call(item, key)) out[key] = sanitizeNested(item[key]);
-  }
-  for (const key of FORBIDDEN_KEYS) delete out[key];
-  return out;
+export function sanitizePublicExam(doc: Record<string, any>): Record<string, any> | null {
+  if (isDisallowedPaidOrPrivateDoc(doc)) return null;
+  if (doc.status !== 'published') return null;
+  return pickAllowlisted(doc, EXAM_ALLOWED_KEYS);
 }
 
-function sanitizeList(
-  value: unknown,
-  fields: readonly string[]
-): Record<string, unknown>[] {
-  if (!Array.isArray(value)) return [];
-  const out: Record<string, unknown>[] = [];
-  for (const item of value) {
-    const safe = allowFields(item, fields);
-    if (safe) out.push(safe);
+export function sanitizePublicSlimPaper(doc: Record<string, any>): Record<string, any> | null {
+  if (isDisallowedPaidOrPrivateDoc(doc)) return null;
+  if (doc.status !== 'published') return null;
+  if (!doc.publishedVersionNumber && doc.__catalogSummary !== true) return null;
+  const out = pickAllowlisted(doc, PAPER_SUMMARY_ALLOWED_KEYS);
+  out.status = 'published';
+  out.__catalogSummary = true;
+  if (out.isFreeDemo === false || out.locked === true || out.accessTier === 'pass') {
+    delete out.pdfUrl;
+    delete out.externalPdfUrl;
+    delete out.pdfFileName;
+    delete out.pdfSizeBytes;
+    out.allowPdfDownload = false;
   }
   return out;
 }
 
-export function sanitizePublicCatalogPayload(input: unknown): PublicCatalogPayloadLike {
-  const source = isObject(input) ? input : {};
-  const settings = isObject(source.settings)
-    ? allowFields(source.settings, SETTINGS_FIELDS, false)
-    : null;
+export function sanitizePublicSlimMock(doc: Record<string, any>): Record<string, any> | null {
+  if (isDisallowedPaidOrPrivateDoc(doc)) return null;
+  if (doc.status !== 'published') return null;
+  if (!doc.publishedVersionNumber && doc.__catalogSummary !== true) return null;
+  const out = pickAllowlisted(doc, MOCK_SUMMARY_ALLOWED_KEYS);
+  out.status = 'published';
+  out.__catalogSummary = true;
+  return out;
+}
+
+export function sanitizePublicPlatformSettings(
+  doc: Record<string, any> | null | undefined
+): Record<string, any> | null {
+  if (!doc || typeof doc !== 'object') return null;
+  const out = pickAllowlisted(doc, SETTINGS_ALLOWED_KEYS);
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+export function sanitizePublicCatalogPayload(
+  payload: Partial<SanitizedPublicCatalogPayload> & Record<string, any>
+): SanitizedPublicCatalogPayload {
+  const categories = Array.isArray(payload.categories)
+    ? payload.categories.map(sanitizePublicCategory).filter((x): x is Record<string, any> => x !== null)
+    : [];
+  const exams = Array.isArray(payload.exams)
+    ? payload.exams.map(sanitizePublicExam).filter((x): x is Record<string, any> => x !== null)
+    : [];
+  const rawPyqPapers = Array.isArray(payload.pyqPapers)
+    ? payload.pyqPapers.map(sanitizePublicSlimPaper).filter((x): x is Record<string, any> => x !== null)
+    : [];
+  const rawCbtPapers = Array.isArray(payload.cbtPapers)
+    ? payload.cbtPapers.map(sanitizePublicSlimPaper).filter((x): x is Record<string, any> => x !== null)
+    : [];
+  const demoIds = selectFreeDemoPaperIds([...rawPyqPapers, ...rawCbtPapers]);
+  const pyqPapers = rawPyqPapers.map((p) =>
+    applyTestPassAccessFlagsToSlimPaper(p, demoIds.has(String(p.id || '')))
+  );
+  const cbtPapers = rawCbtPapers.map((p) =>
+    applyTestPassAccessFlagsToSlimPaper(p, demoIds.has(String(p.id || '')))
+  );
+  const mockTests = Array.isArray(payload.mockTests)
+    ? payload.mockTests.map(sanitizePublicSlimMock).filter((x): x is Record<string, any> => x !== null)
+    : [];
+  const settings = sanitizePublicPlatformSettings(payload.settings);
+  const catalogVersion =
+    typeof payload.catalogVersion === 'number' && Number.isFinite(payload.catalogVersion)
+      ? payload.catalogVersion
+      : 0;
+  const catalogUpdatedAt =
+    typeof payload.catalogUpdatedAt === 'string' && payload.catalogUpdatedAt
+      ? payload.catalogUpdatedAt
+      : null;
+  const generatedAt =
+    typeof payload.generatedAt === 'string' && payload.generatedAt
+      ? payload.generatedAt
+      : new Date().toISOString();
 
   return {
-    ok: true,
-    categories: sanitizeList(source.categories, CATEGORY_FIELDS),
-    exams: sanitizeList(source.exams, EXAM_FIELDS),
-    pyqPapers: sanitizeList(source.pyqPapers, PAPER_FIELDS),
-    cbtPapers: sanitizeList(source.cbtPapers, PAPER_FIELDS),
-    mockTests: sanitizeList(source.mockTests, MOCK_FIELDS),
+    categories,
+    exams,
+    pyqPapers,
+    cbtPapers,
+    mockTests,
     settings,
-    catalogVersion: typeof source.catalogVersion === 'number' ? source.catalogVersion : 0,
-    catalogUpdatedAt: typeof source.catalogUpdatedAt === 'string' ? source.catalogUpdatedAt : null,
-    generatedAt: typeof source.generatedAt === 'string' ? source.generatedAt : new Date(0).toISOString(),
+    catalogVersion,
+    catalogUpdatedAt,
+    generatedAt,
   };
 }
 
-function canonicalize(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(canonicalize);
-  if (!isObject(value)) return value;
-  const out: Record<string, unknown> = {};
-  for (const key of Object.keys(value).sort()) out[key] = canonicalize(value[key]);
-  return out;
+function stableStringify(value: unknown): string {
+  if (value === null || typeof value !== 'object') {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map(stableStringify).join(',')}]`;
+  }
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${stableStringify(obj[k])}`).join(',')}}`;
 }
 
-export function computePublicCatalogContentHash(payload: unknown): string {
-  const sanitized = sanitizePublicCatalogPayload(payload);
-  return createHash('sha256').update(JSON.stringify(canonicalize(sanitized))).digest('hex');
+export function computeCatalogContentHash(payload: SanitizedPublicCatalogPayload): string {
+  const hashable = {
+    categories: payload.categories,
+    exams: payload.exams,
+    pyqPapers: payload.pyqPapers,
+    cbtPapers: payload.cbtPapers,
+    mockTests: payload.mockTests,
+    settings: payload.settings,
+    catalogVersion: payload.catalogVersion,
+    catalogUpdatedAt: payload.catalogUpdatedAt,
+  };
+  return createHash('sha256').update(stableStringify(hashable)).digest('hex');
 }
 
-export function shouldUpdateCatalogSnapshot(
-  previous: PublicCatalogSnapshot | null,
-  payload: unknown,
-  nowMs: number,
-  minIntervalMs = 30 * 60 * 1000
-): boolean {
-  if (!previous) return true;
-  const previousTime = Date.parse(previous.savedAt);
-  if (!Number.isFinite(previousTime)) return true;
-  const hash = computePublicCatalogContentHash(payload);
-  const unchangedAndRecent = hash === previous.contentHash && nowMs - previousTime < minIntervalMs;
-  if (unchangedAndRecent) return false;
-  return nowMs - previousTime >= minIntervalMs;
+export function shouldUpdateCatalogSnapshot(params: {
+  existing: { contentHash: string; catalogVersion: number; snapshotAt: string } | null;
+  incomingHash: string;
+  incomingVersion: number;
+  nowMs: number;
+  minIntervalMs?: number;
+}): SnapshotWriteDecision {
+  const minIntervalMs = params.minIntervalMs ?? DEFAULT_SNAPSHOT_MIN_INTERVAL_MS;
+  if (!params.existing) {
+    return { write: true, reason: 'missing' };
+  }
+  if (params.existing.contentHash === params.incomingHash) {
+    return { write: false, reason: 'unchanged' };
+  }
+  if (params.incomingVersion > params.existing.catalogVersion) {
+    return { write: true, reason: 'version_bumped' };
+  }
+  const existingMs = Date.parse(params.existing.snapshotAt);
+  if (!Number.isFinite(existingMs) || params.nowMs - existingMs >= minIntervalMs) {
+    return { write: true, reason: 'interval_elapsed' };
+  }
+  return { write: false, reason: 'throttled' };
 }
 
-let memoizedSnapshotHash: string | null = null;
-let memoizedSnapshotTime = 0;
-let memoizedSnapshotLoaded = false;
+interface SnapshotMemo {
+  contentHash: string;
+  catalogVersion: number;
+  snapshotAt: string;
+}
+
+let lastSnapshotMemo: SnapshotMemo | null = null;
 
 export function resetPublicCatalogSnapshotMemoForTests(): void {
-  memoizedSnapshotHash = null;
-  memoizedSnapshotTime = 0;
-  memoizedSnapshotLoaded = false;
+  lastSnapshotMemo = null;
 }
 
-export function isCatalogQuotaError(errorOrStatus: unknown, bodyText?: unknown): boolean {
-  if (typeof errorOrStatus === 'number' && errorOrStatus === 429) return true;
-  const status = typeof errorOrStatus === 'number' ? errorOrStatus : 0;
-  const extra = typeof bodyText === 'string' ? bodyText : '';
-  const source = errorOrStatus && typeof errorOrStatus === 'object'
-    ? `${String((errorOrStatus as { code?: unknown }).code || '')} ${String((errorOrStatus as { message?: unknown }).message || '')}`
-    : typeof errorOrStatus === 'string'
-      ? errorOrStatus
-      : '';
-  const text = `${status ? `status ${status}` : ''} ${source} ${extra}`.toLowerCase();
-  return text.includes('429') ||
-    text.includes('resource-exhausted') ||
-    text.includes('resource_exhausted') ||
-    text.includes('quota exceeded') ||
-    text.includes('quota limit exceeded') ||
-    text.includes('free daily read units');
+function resolveBlobToken(explicit?: string | null): string | null {
+  if (explicit === null) return null;
+  const raw = explicit !== undefined ? explicit : process.env.BLOB_READ_WRITE_TOKEN;
+  const trimmed = typeof raw === 'string' ? raw.trim() : '';
+  return trimmed || null;
 }
 
+async function readStreamTextBounded(
+  stream: ReadableStream<Uint8Array>,
+  maxBytes: number
+): Promise<string | null> {
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    merged.set(c, offset);
+    offset += c.byteLength;
+  }
+  return new TextDecoder('utf-8').decode(merged);
+}
+
+/**
+ * Reads and re-sanitizes the permanent private public-catalog snapshot from Vercel Blob.
+ * Never returns blob URL, pathname, downloadUrl, or token. Returns null on any error/miss.
+ */
 export async function readPublicCatalogSnapshot(
-  deps: PublicCatalogSnapshotDeps = {}
-): Promise<PublicCatalogSnapshot | null> {
-  const token = deps.blobToken !== undefined
-    ? deps.blobToken
-    : (process.env.BLOB_READ_WRITE_TOKEN || '').trim();
+  options: PublicCatalogSnapshotOptions = {}
+): Promise<PublicCatalogSnapshotEnvelope | null> {
+  const token = resolveBlobToken(options.blobToken);
   if (!token) return null;
-  const getFn = deps.getFn || vercelBlobGet as unknown as NonNullable<PublicCatalogSnapshotDeps['getFn']>;
+
+  const getFn: BlobGetLike = options.getFn || (blobGet as unknown as BlobGetLike);
+  const logger = options.logger || console;
+
   try {
     const result = await getFn(PUBLIC_CATALOG_SNAPSHOT_PATHNAME, {
       access: 'private',
       token,
+      useCache: false,
     });
-    if (!result || result.statusCode !== 200 || !result.stream) return null;
-    const reader = result.stream.getReader();
-    const chunks: Uint8Array[] = [];
-    let done = false;
-    while (!done) {
-      const next = await reader.read();
-      done = next.done;
-      if (next.value) chunks.push(next.value);
+    if (!result || result.statusCode === 304 || !result.stream) {
+      return null;
     }
-    const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
-    const bytes = new Uint8Array(total);
-    let offset = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset);
-      offset += chunk.length;
+    const text = await readStreamTextBounded(result.stream, MAX_SNAPSHOT_BYTES);
+    if (!text) return null;
+
+    const parsed = JSON.parse(text) as Partial<PublicCatalogSnapshotEnvelope>;
+    if (
+      !parsed ||
+      parsed.schemaVersion !== PUBLIC_CATALOG_SNAPSHOT_SCHEMA_VERSION ||
+      typeof parsed.snapshotAt !== 'string' ||
+      !parsed.snapshotAt ||
+      typeof parsed.contentHash !== 'string' ||
+      !parsed.contentHash ||
+      !parsed.payload ||
+      typeof parsed.payload !== 'object'
+    ) {
+      return null;
     }
-    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as unknown;
-    if (!isObject(parsed) || parsed.version !== 1 || typeof parsed.savedAt !== 'string' ||
-      typeof parsed.contentHash !== 'string' || !isObject(parsed.payload)) return null;
-    const payload = sanitizePublicCatalogPayload(parsed.payload);
-    const expectedHash = computePublicCatalogContentHash(payload);
-    if (parsed.contentHash !== expectedHash) return null;
-    if (!Number.isFinite(Date.parse(parsed.savedAt))) return null;
-    return {
-      version: 1,
-      savedAt: parsed.savedAt,
-      contentHash: expectedHash,
-      payload,
+
+    const sanitizedPayload = sanitizePublicCatalogPayload(parsed.payload);
+    const catalogVersion =
+      typeof parsed.catalogVersion === 'number' && Number.isFinite(parsed.catalogVersion)
+        ? parsed.catalogVersion
+        : sanitizedPayload.catalogVersion;
+
+    const envelope: PublicCatalogSnapshotEnvelope = {
+      schemaVersion: PUBLIC_CATALOG_SNAPSHOT_SCHEMA_VERSION,
+      snapshotAt: parsed.snapshotAt,
+      contentHash: parsed.contentHash,
+      catalogVersion,
+      payload: sanitizedPayload,
     };
+
+    lastSnapshotMemo = {
+      contentHash: envelope.contentHash,
+      catalogVersion: envelope.catalogVersion,
+      snapshotAt: envelope.snapshotAt,
+    };
+
+    return envelope;
   } catch {
+    logger.warn('Public catalog snapshot read failed; continuing without snapshot.');
     return null;
   }
 }
 
+/**
+ * Throttled private snapshot writer. Never throws and never fails caller requests.
+ */
 export async function writePublicCatalogSnapshotIfNeeded(
-  payload: unknown,
-  deps: PublicCatalogSnapshotDeps = {}
+  payload: SanitizedPublicCatalogPayload,
+  options: PublicCatalogSnapshotOptions = {}
 ): Promise<SnapshotWriteResult> {
-  const token = deps.blobToken !== undefined
-    ? deps.blobToken
-    : (process.env.BLOB_READ_WRITE_TOKEN || '').trim();
-  if (!token) return { written: false, reason: 'unconfigured' };
-
-  const nowFn = deps.nowFn || (() => Date.now());
-  const nowMs = nowFn();
-  const minIntervalMs = deps.minIntervalMs ?? 30 * 60 * 1000;
   const sanitized = sanitizePublicCatalogPayload(payload);
-  const contentHash = computePublicCatalogContentHash(sanitized);
+  const contentHash = computeCatalogContentHash(sanitized);
 
-  if (!memoizedSnapshotLoaded) {
-    const previous = await readPublicCatalogSnapshot(deps);
-    memoizedSnapshotHash = previous?.contentHash || null;
-    memoizedSnapshotTime = previous ? Date.parse(previous.savedAt) : 0;
-    memoizedSnapshotLoaded = true;
+  const token = resolveBlobToken(options.blobToken);
+  if (!token) {
+    return { written: false, reason: 'unconfigured', contentHash };
   }
 
-  const previous = memoizedSnapshotHash && memoizedSnapshotTime > 0
-    ? {
-        version: 1 as const,
-        savedAt: new Date(memoizedSnapshotTime).toISOString(),
-        contentHash: memoizedSnapshotHash,
-        payload: {},
-      }
-    : null;
-  if (!shouldUpdateCatalogSnapshot(previous, sanitized, nowMs, minIntervalMs)) {
-    return {
-      written: false,
-      reason: memoizedSnapshotHash === contentHash ? 'unchanged_recent' : 'throttled',
-    };
-  }
+  const nowFn = options.nowFn || (() => Date.now());
+  const nowMs = nowFn();
+  const minIntervalMs = options.minIntervalMs ?? DEFAULT_SNAPSHOT_MIN_INTERVAL_MS;
+  const putFn: BlobPutLike = options.putFn || (blobPut as unknown as BlobPutLike);
+  const logger = options.logger || console;
 
-  const putFn = deps.putFn || vercelBlobPut as unknown as NonNullable<PublicCatalogSnapshotDeps['putFn']>;
-  const savedAt = new Date(nowMs).toISOString();
-  const envelope: PublicCatalogSnapshot = {
-    version: 1,
-    savedAt,
-    contentHash,
-    payload: sanitized,
-  };
   try {
-    await putFn(PUBLIC_CATALOG_SNAPSHOT_PATHNAME, JSON.stringify(envelope), {
-      access: 'private',
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: 'application/json',
-      token,
+    let existingMeta: SnapshotMemo | null = lastSnapshotMemo;
+    if (!existingMeta) {
+      const existing = await readPublicCatalogSnapshot(options);
+      if (existing) {
+        existingMeta = {
+          contentHash: existing.contentHash,
+          catalogVersion: existing.catalogVersion,
+          snapshotAt: existing.snapshotAt,
+        };
+      }
+    }
+
+    const decision = shouldUpdateCatalogSnapshot({
+      existing: existingMeta,
+      incomingHash: contentHash,
+      incomingVersion: sanitized.catalogVersion,
+      nowMs,
+      minIntervalMs,
     });
-    memoizedSnapshotHash = contentHash;
-    memoizedSnapshotTime = nowMs;
-    memoizedSnapshotLoaded = true;
-    return { written: true, savedAt, contentHash };
-  } catch (error) {
-    if (deps.logError) deps.logError(error);
-    else console.error('Public catalog snapshot write failed:', error instanceof Error ? error.message : 'unknown error');
-    return { written: false, reason: 'failure' };
+
+    if (!decision.write) {
+      return {
+        written: false,
+        reason: decision.reason === 'unchanged' ? 'unchanged' : 'throttled',
+        contentHash,
+        snapshotAt: existingMeta?.snapshotAt,
+      };
+    }
+
+    const snapshotAt = new Date(nowMs).toISOString();
+    const envelope: PublicCatalogSnapshotEnvelope = {
+      schemaVersion: PUBLIC_CATALOG_SNAPSHOT_SCHEMA_VERSION,
+      snapshotAt,
+      contentHash,
+      catalogVersion: sanitized.catalogVersion,
+      payload: sanitized,
+    };
+
+    const body = JSON.stringify(envelope);
+    if (Buffer.byteLength(body, 'utf8') > MAX_SNAPSHOT_BYTES) {
+      logger.warn('Public catalog snapshot skipped: payload exceeds size cap.');
+      return { written: false, reason: 'write_error', contentHash };
+    }
+
+    await putFn(PUBLIC_CATALOG_SNAPSHOT_PATHNAME, body, {
+      access: 'private',
+      token,
+      contentType: 'application/json',
+      allowOverwrite: true,
+      addRandomSuffix: false,
+    });
+
+    lastSnapshotMemo = {
+      contentHash,
+      catalogVersion: sanitized.catalogVersion,
+      snapshotAt,
+    };
+
+    return {
+      written: true,
+      reason: 'written',
+      contentHash,
+      snapshotAt,
+    };
+  } catch {
+    logger.warn('Public catalog snapshot write failed; serving live response normally.');
+    return { written: false, reason: 'write_error', contentHash };
   }
 }

@@ -42,6 +42,12 @@ import {
   DEMO_SSC_QUESTION_BANK_SEED,
 } from '../data/demoCbtPaper';
 import { DEMO_FULL_LENGTH_MOCK_RECORD } from '../data/demoMockTest';
+import { fetchAuthorizedTestPassPaper } from './testPassService';
+import {
+  selectFreeDemoPaperIdsClient,
+  stripNonDemoPaperPayload,
+  toPublicPaperMetaProjection,
+} from '../utils/testPassAccess';
 
 export const VALID_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
 
@@ -368,11 +374,59 @@ let cachedExams: ExamRecord[] = (() => {
   );
   return loaded.length > 0 ? loaded : SEED_EXAMS;
 })();
+const BUNDLED_DEMO_PYQ_PAPER: PYQPaperRecord = {
+  ...DEMO_CTET_PAPER_RECORD,
+  ...( { isFreeDemo: true, locked: false, accessTier: 'free_demo', requiredPassPlan: null } as Record<string, any> ),
+};
+const BUNDLED_DEMO_CBT_PAPER: CBTPaperRecord = {
+  ...DEMO_SSC_CBT_PAPER_RECORD,
+  ...( { isFreeDemo: true, locked: false, accessTier: 'free_demo', requiredPassPlan: null } as Record<string, any> ),
+};
+
+/**
+ * Memory-only registry of PYQ/CBT papers explicitly authorized by the server Test Pass API
+ * in the current browser session. Never persisted to localStorage or IndexedDB.
+ */
+const authorizedPaperKeys = new Set<string>();
+
+function getAuthorizedPaperKey(kind: 'pyq' | 'cbt', examSlug: string, paperSlug: string): string {
+  return `${kind}:${String(examSlug || '').trim().toLowerCase()}:${String(paperSlug || '').trim().toLowerCase()}`;
+}
+
+export function isPaperServerAuthorized(
+  kind: 'pyq' | 'cbt',
+  examSlug: string,
+  paperSlug: string
+): boolean {
+  if (!examSlug || !paperSlug) return false;
+  return authorizedPaperKeys.has(getAuthorizedPaperKey(kind, examSlug, paperSlug));
+}
+
+function sanitizeStartupPapers<T extends Record<string, any>>(
+  rawList: T[],
+  bundledDemo: T
+): T[] {
+  const safeInput = Array.isArray(rawList) ? rawList.filter((p) => p && typeof p === 'object' && p.id) : [];
+  if (safeInput.length === 0) return [bundledDemo];
+  const combined = safeInput.map((p) => {
+    const isBundledDemo = p.id === bundledDemo.id && p.slug === bundledDemo.slug;
+    const isExplicitFreeDemo = p.isFreeDemo === true || isBundledDemo;
+    return stripNonDemoPaperPayload(p, isExplicitFreeDemo) as T;
+  });
+  return combined;
+}
+
 let cachedPYQPapers: PYQPaperRecord[] = normalizePYQPaperList(
-  readStorage<PYQPaperRecord[]>(CMS_STORAGE_KEYS.pyqPapers, [DEMO_CTET_PAPER_RECORD])
+  sanitizeStartupPapers(
+    readStorage<PYQPaperRecord[]>(CMS_STORAGE_KEYS.pyqPapers, [BUNDLED_DEMO_PYQ_PAPER]),
+    BUNDLED_DEMO_PYQ_PAPER
+  )
 );
 let cachedCBTPapers: CBTPaperRecord[] = normalizeCBTPaperList(
-  readStorage<CBTPaperRecord[]>(CMS_STORAGE_KEYS.cbtPapers, [DEMO_SSC_CBT_PAPER_RECORD])
+  sanitizeStartupPapers(
+    readStorage<CBTPaperRecord[]>(CMS_STORAGE_KEYS.cbtPapers, [BUNDLED_DEMO_CBT_PAPER]),
+    BUNDLED_DEMO_CBT_PAPER
+  )
 );
 let cachedQuestions: QuestionBankRecord[] = (() => {
   const raw = readStorage<QuestionBankRecord[]>(
@@ -552,6 +606,7 @@ let publicCatalogVersionMem: number = (() => {
   }
 })();
 let lastCatalogQuotaDegraded = false;
+let lastCatalogSnapshotFallback = false;
 let lastCatalogSnapshotAt: string | null = null;
 let hasHydratedPublicIdb = false;
 let serverCatalogEndpointUnavailable = false;
@@ -560,8 +615,16 @@ export function isPublicCatalogQuotaDegraded(): boolean {
   return lastCatalogQuotaDegraded || isFirestoreQuotaCooldownActive();
 }
 
-export function getLastCatalogSnapshotAt(): string | null {
-  return lastCatalogSnapshotAt;
+export function getPublicCatalogSnapshotMeta(): {
+  quotaDegraded: boolean;
+  snapshotFallback: boolean;
+  snapshotAt: string | null;
+} {
+  return {
+    quotaDegraded: isPublicCatalogQuotaDegraded(),
+    snapshotFallback: lastCatalogSnapshotFallback,
+    snapshotAt: lastCatalogSnapshotAt,
+  };
 }
 
 export function getLocalPublicCatalogVersion(): number {
@@ -673,12 +736,29 @@ function recordBrowserPublicSyncTime(tsKey = CMS_PUBLIC_SYNC_TS_KEY): void {
 
 async function fetchJsonFromPublicCatalogApi<T>(
   queryString: string
-): Promise<{ status: 'ok'; data: T } | { status: 'unavailable' } | { status: 'not_found' } | { status: 'quota' } | { status: 'error' }> {
+): Promise<
+  | { status: 'ok'; data: T }
+  | { status: 'locked'; data: T }
+  | { status: 'unavailable' }
+  | { status: 'not_found' }
+  | { status: 'quota' }
+  | { status: 'error' }
+> {
   if (typeof window === 'undefined' || typeof fetch === 'undefined' || serverCatalogEndpointUnavailable) {
     return { status: 'unavailable' };
   }
   try {
     const res = await fetch(`/api/public/catalog?${queryString}`, { method: 'GET' });
+    if (res.status === 403) {
+      const ct = res.headers.get('content-type') || '';
+      if (ct.includes('application/json')) {
+        const body = (await res.json().catch(() => ({}))) as T & { locked?: boolean };
+        if (body && typeof body === 'object' && body.locked) {
+          return { status: 'locked', data: body };
+        }
+      }
+      return { status: 'error' };
+    }
     if (res.status === 404) {
       // Distinguish genuine missing paper from missing serverless route (non-JSON Vite HTML fallback)
       const ct = res.headers.get('content-type') || '';
@@ -702,20 +782,20 @@ async function fetchJsonFromPublicCatalogApi<T>(
       serverCatalogEndpointUnavailable = true;
       return { status: 'unavailable' };
     }
-    const data = (await res.json()) as T & { quotaFallback?: boolean; stale?: boolean; snapshotAt?: string };
+    const data = (await res.json()) as T & {
+      quotaFallback?: boolean;
+      snapshotFallback?: boolean;
+      snapshotAt?: string;
+    };
     if (data && typeof data === 'object' && data.quotaFallback) {
       lastCatalogQuotaDegraded = true;
-    } else if (data && typeof data === 'object' && data.stale) {
-      lastCatalogQuotaDegraded = true;
+      lastCatalogSnapshotFallback = Boolean(data.snapshotFallback);
+      lastCatalogSnapshotAt =
+        typeof data.snapshotAt === 'string' && data.snapshotAt ? data.snapshotAt : null;
     } else if (res.ok) {
       lastCatalogQuotaDegraded = false;
-    }
-    if (data && typeof data === 'object') {
-      const snapshotAt =
-        typeof data.snapshotAt === 'string'
-          ? data.snapshotAt
-          : res.headers.get('x-catalog-snapshot-at');
-      if (snapshotAt) lastCatalogSnapshotAt = snapshotAt;
+      lastCatalogSnapshotFallback = false;
+      lastCatalogSnapshotAt = null;
     }
     return res.ok ? { status: 'ok', data } : { status: 'error' };
   } catch {
@@ -799,7 +879,15 @@ export async function fetchPublishedPaperDetailFromCacheOrServer(
         ? cachedCBTPapers.find((p) => p.examSlug === examSlug && p.slug === paperSlug)
         : cachedPYQPapers.find((p) => p.examSlug === examSlug && p.slug === paperSlug);
 
-  if (memMatch && isFullRecord(memMatch)) return true;
+  if (
+    memMatch &&
+    isFullRecord(memMatch) &&
+    (kind === 'mock' ||
+      (memMatch as any).isFreeDemo === true ||
+      isPaperServerAuthorized(kind, examSlug, paperSlug))
+  ) {
+    return true;
+  }
 
   const cacheKey = `paper:${kind}:${examSlug}:${paperSlug}`;
   if (inFlightPaperFetches.has(cacheKey)) {
@@ -807,9 +895,12 @@ export async function fetchPublishedPaperDetailFromCacheOrServer(
   }
 
   const run = async (): Promise<boolean> => {
-    // 1. Check IndexedDB persistent cache first (matching version if known)
+    // 1. Check IndexedDB persistent cache first (matching version if known).
+    // Security: for PYQ/CBT, NEVER serve a non-demo full payload from public IndexedDB.
     const cachedEntry = await readPublicCacheEntry<Record<string, any>>(cacheKey);
-    if (cachedEntry?.value && isFullRecord(cachedEntry.value)) {
+    const cacheAllowed =
+      kind === 'mock' || cachedEntry?.value?.isFreeDemo === true;
+    if (cachedEntry?.value && isFullRecord(cachedEntry.value) && cacheAllowed) {
       const stale = Date.now() - cachedEntry.syncedAt > CMS_PUBLIC_CACHE_TTL_MS;
       const versionOutdated =
         publicCatalogVersionMem > 0 && cachedEntry.version < publicCatalogVersionMem;
@@ -865,16 +956,46 @@ export async function fetchPublishedPaperDetailFromCacheOrServer(
           cachedPYQPapers = normalizePYQPaperList(upsertFullPaperInMemory(cachedPYQPapers, normalized));
         }
       }
-      await writePublicCacheEntry(cacheKey, paper, ver);
+      if (kind === 'mock' || paper.isFreeDemo === true) {
+        await writePublicCacheEntry(cacheKey, paper, ver);
+      }
       notifyCMSListeners();
       return true;
+    }
+
+    if (apiRes.status === 'locked') {
+      // Store ONLY the redacted locked metadata in memory — do NOT cache in public IndexedDB
+      // and NEVER fall through to a direct unauthenticated Firestore read.
+      const lockedPaper = apiRes.data?.paper;
+      if (lockedPaper && typeof lockedPaper === 'object') {
+        const redacted = {
+          ...lockedPaper,
+          __catalogSummary: true,
+          locked: true,
+          isFreeDemo: false,
+        };
+        if (kind === 'cbt') {
+          const normalized = normalizeCBTPaperRecord(redacted as unknown as CBTPaperRecord);
+          if (normalized) {
+            cachedCBTPapers = normalizeCBTPaperList(upsertFullPaperInMemory(cachedCBTPapers, normalized));
+          }
+        } else if (kind === 'pyq') {
+          const normalized = normalizePYQPaperRecord(redacted as unknown as PYQPaperRecord);
+          if (normalized) {
+            cachedPYQPapers = normalizePYQPaperList(upsertFullPaperInMemory(cachedPYQPapers, normalized));
+          }
+        }
+        notifyCMSListeners();
+      }
+      return false;
     }
 
     if (apiRes.status === 'not_found') return false;
     if (apiRes.status === 'quota') return Boolean(cachedEntry?.value);
 
-    // 3. Direct Firestore single-doc fallback (local Vite dev when /api is unmounted)
-    if (isFirestoreQuotaCooldownActive()) return Boolean(cachedEntry?.value);
+    // 3. Direct Firestore single-doc fallback (local Vite dev when /api is unmounted).
+    // Security: NEVER deliver a non-demo paper's questions, answerKey, versions, or PDF fields.
+    if (isFirestoreQuotaCooldownActive()) return Boolean(cachedEntry?.value && cacheAllowed);
     try {
       const colName = kind === 'mock' ? 'mockTests' : 'papers';
       const q = query(
@@ -885,34 +1006,46 @@ export async function fetchPublishedPaperDetailFromCacheOrServer(
         limit(1)
       );
       const snap = await getDocs(q);
-      if (snap.empty) return Boolean(cachedEntry?.value);
+      if (snap.empty) return Boolean(cachedEntry?.value && cacheAllowed);
       const data = snap.docs[0].data() as Record<string, any>;
       if (kind === 'mock') {
         const normalized = normalizeMockTestRecord(data as MockTestRecord);
         if (normalized) {
           cachedMockTests = normalizeMockTestList(upsertFullPaperInMemory(cachedMockTests, normalized));
         }
-      } else if (kind === 'cbt') {
-        const normalized = normalizeCBTPaperRecord(data as CBTPaperRecord);
+        await writePublicCacheEntry(cacheKey, data, publicCatalogVersionMem);
+        notifyCMSListeners();
+        return true;
+      }
+
+      const isExplicitDemoDoc = data.isFreeDemo === true;
+      const safePaper = stripNonDemoPaperPayload(data, isExplicitDemoDoc);
+      if (kind === 'cbt') {
+        const normalized = normalizeCBTPaperRecord(safePaper as unknown as CBTPaperRecord);
         if (normalized) {
           cachedCBTPapers = normalizeCBTPaperList(upsertFullPaperInMemory(cachedCBTPapers, normalized));
         }
       } else {
-        const normalized = normalizePYQPaperRecord(data as PYQPaperRecord);
+        const normalized = normalizePYQPaperRecord(safePaper as unknown as PYQPaperRecord);
         if (normalized) {
           cachedPYQPapers = normalizePYQPaperList(upsertFullPaperInMemory(cachedPYQPapers, normalized));
         }
       }
-      await writePublicCacheEntry(cacheKey, data, publicCatalogVersionMem);
+      if (isExplicitDemoDoc) {
+        await writePublicCacheEntry(cacheKey, safePaper, publicCatalogVersionMem);
+        notifyCMSListeners();
+        return true;
+      }
+      // Non-demo: stripped metadata ONLY in memory, never cached in IndexedDB, return false (locked)
       notifyCMSListeners();
-      return true;
+      return false;
     } catch (e) {
       handleFirestoreError(e, OperationType.LIST, kind === 'mock' ? 'mockTests' : 'papers');
       if (isQuotaExceededError(e)) {
         markFirestoreQuotaExceeded();
         lastCatalogQuotaDegraded = true;
       }
-      return Boolean(cachedEntry?.value);
+      return Boolean(cachedEntry?.value && cacheAllowed);
     }
   };
 
@@ -921,6 +1054,66 @@ export async function fetchPublishedPaperDetailFromCacheOrServer(
   });
   inFlightPaperFetches.set(cacheKey, p);
   return p;
+}
+
+/**
+ * Hydrates a pass-locked PYQ/CBT paper using the server-verified Test Pass endpoint.
+ * Stores the authorized full paper ONLY in memory (never in public IndexedDB cache).
+ */
+export async function hydratePaperWithTestPassAuth(
+  kind: 'pyq' | 'cbt',
+  examSlug: string,
+  paperSlug: string
+): Promise<{
+  ok: boolean;
+  locked?: boolean;
+  requiredPassPlan?: 'teaching' | 'all-govt';
+  code?: string;
+  userMessage?: string;
+}> {
+  if (!examSlug || !paperSlug || typeof window === 'undefined') {
+    return { ok: false, locked: true };
+  }
+  const authKey = getAuthorizedPaperKey(kind, examSlug, paperSlug);
+  const res = await fetchAuthorizedTestPassPaper({ kind, examSlug, slug: paperSlug });
+  if (!res.ok || !res.paper) {
+    authorizedPaperKeys.delete(authKey);
+    const failure = res as {
+      ok: false;
+      locked?: boolean;
+      requiredPassPlan?: 'teaching' | 'all-govt';
+      code?: string;
+      userMessage?: string;
+    };
+    return {
+      ok: false,
+      locked: failure.locked,
+      requiredPassPlan: failure.requiredPassPlan,
+      code: failure.code,
+      userMessage: failure.userMessage,
+    };
+  }
+  authorizedPaperKeys.add(authKey);
+  const hydrated = {
+    ...res.paper,
+    __catalogSummary: false,
+    locked: false,
+    isFreeDemo: Boolean(res.isFreeDemo),
+    hasAuthorizedPdf: Boolean(res.hasAuthorizedPdf),
+  };
+  if (kind === 'cbt') {
+    const normalized = normalizeCBTPaperRecord(hydrated as unknown as CBTPaperRecord);
+    if (normalized) {
+      cachedCBTPapers = normalizeCBTPaperList(upsertFullPaperInMemory(cachedCBTPapers, normalized));
+    }
+  } else {
+    const normalized = normalizePYQPaperRecord(hydrated as unknown as PYQPaperRecord);
+    if (normalized) {
+      cachedPYQPapers = normalizePYQPaperList(upsertFullPaperInMemory(cachedPYQPapers, normalized));
+    }
+  }
+  notifyCMSListeners();
+  return { ok: true };
 }
 
 /**
@@ -1048,8 +1241,6 @@ export async function fetchPublishedCMSFromFirestore(options?: {
         settings?: PlatformSettingsRecord | null;
         catalogVersion?: number;
         quotaFallback?: boolean;
-        stale?: boolean;
-        snapshotAt?: string;
       }>(`resource=catalog&limit=200${vParam}`);
 
       if (apiRes.status === 'ok' && apiRes.data) {
@@ -1071,16 +1262,24 @@ export async function fetchPublishedCMSFromFirestore(options?: {
           }
         }
         if (Array.isArray(d.pyqPapers)) {
-          const pyqList = normalizePYQPaperList(d.pyqPapers);
-          if (!pyqList.some((p) => p.id === DEMO_CTET_PAPER_RECORD.id || p.slug === DEMO_CTET_PAPER_RECORD.slug)) {
-            pyqList.push(DEMO_CTET_PAPER_RECORD);
+          const pyqList = normalizePYQPaperList(
+            d.pyqPapers.map((p) =>
+              stripNonDemoPaperPayload(p as Record<string, any>, (p as any).isFreeDemo === true) as PYQPaperRecord
+            )
+          );
+          if (!pyqList.some((p) => p.id === BUNDLED_DEMO_PYQ_PAPER.id || p.slug === BUNDLED_DEMO_PYQ_PAPER.slug)) {
+            pyqList.push(BUNDLED_DEMO_PYQ_PAPER);
           }
           setCachedPYQPapers(pyqList);
         }
         if (Array.isArray(d.cbtPapers)) {
-          const cbtList = normalizeCBTPaperList(d.cbtPapers);
-          if (!cbtList.some((p) => p.id === DEMO_SSC_CBT_PAPER_RECORD.id || p.slug === DEMO_SSC_CBT_PAPER_RECORD.slug)) {
-            cbtList.push(DEMO_SSC_CBT_PAPER_RECORD);
+          const cbtList = normalizeCBTPaperList(
+            d.cbtPapers.map((p) =>
+              stripNonDemoPaperPayload(p as Record<string, any>, (p as any).isFreeDemo === true) as CBTPaperRecord
+            )
+          );
+          if (!cbtList.some((p) => p.id === BUNDLED_DEMO_CBT_PAPER.id || p.slug === BUNDLED_DEMO_CBT_PAPER.slug)) {
+            cbtList.push(BUNDLED_DEMO_CBT_PAPER);
           }
           setCachedCBTPapers(cbtList);
         }
@@ -1163,31 +1362,62 @@ export async function fetchPublishedCMSFromFirestore(options?: {
         }
       }
 
-      // 3. Papers (PYQ and CBT)
+      // 3. Papers (PYQ and CBT) — prefer slim `publicPaperMeta` projection first;
+      //    if falling back to `papers` (pre-backfill/dev), ALWAYS strip non-demo payloads
+      //    immediately inside this mapping before entering memory or cache.
       try {
-        const q = query(collection(db, 'papers'), where('status', '==', 'published'), limit(200));
-        const snap = await getDocs(q);
+        let rawDocs: Array<Record<string, any>> = [];
+        let loadedFromPublicMeta = false;
+        try {
+          const metaSnap = await getDocs(
+            query(collection(db, 'publicPaperMeta'), where('status', '==', 'published'), limit(200))
+          );
+          if (!metaSnap.empty) {
+            loadedFromPublicMeta = true;
+            metaSnap.forEach((d) => rawDocs.push(d.data() as Record<string, any>));
+          }
+        } catch (metaErr) {
+          if (isQuotaExceededError(metaErr)) throw metaErr;
+          // publicPaperMeta not yet deployed/backfilled; fall back below with strict stripping
+        }
+
+        if (!loadedFromPublicMeta) {
+          const q = query(collection(db, 'papers'), where('status', '==', 'published'), limit(200));
+          const snap = await getDocs(q);
+          snap.forEach((d) => rawDocs.push(d.data() as Record<string, any>));
+        }
+
         fetchedAnyLive = true;
+
+        // Ensure bundled free demo papers are included in deterministic demo selection
+        const combinedForSelection: Array<Record<string, any>> = [...rawDocs];
+        if (!combinedForSelection.some((p) => p.id === BUNDLED_DEMO_PYQ_PAPER.id || p.slug === BUNDLED_DEMO_PYQ_PAPER.slug)) {
+          combinedForSelection.push(BUNDLED_DEMO_PYQ_PAPER as unknown as Record<string, any>);
+        }
+        if (!combinedForSelection.some((p) => p.id === BUNDLED_DEMO_CBT_PAPER.id || p.slug === BUNDLED_DEMO_CBT_PAPER.slug)) {
+          combinedForSelection.push(BUNDLED_DEMO_CBT_PAPER as unknown as Record<string, any>);
+        }
+        const demoIds = selectFreeDemoPaperIdsClient(combinedForSelection);
+
         const pyqList: PYQPaperRecord[] = [];
         const cbtList: CBTPaperRecord[] = [];
 
-        snap.forEach((d) => {
-          const data = d.data() as any;
-          if (data.examMode === 'cbt' || (Array.isArray(data.questions) && data.questions.length > 0)) {
-            cbtList.push(data as CBTPaperRecord);
+        for (const data of combinedForSelection) {
+          const isDemo = loadedFromPublicMeta
+            ? data.isFreeDemo === true || demoIds.has(String(data.id || ''))
+            : demoIds.has(String(data.id || ''));
+          const safe = stripNonDemoPaperPayload(data, isDemo);
+          const isCbt =
+            data.examMode === 'cbt' ||
+            (Array.isArray(data.questions) && data.questions.length > 0);
+          if (isCbt) {
+            cbtList.push(safe as unknown as CBTPaperRecord);
           } else {
-            pyqList.push(data as PYQPaperRecord);
+            pyqList.push(safe as unknown as PYQPaperRecord);
           }
-        });
-
-        if (!pyqList.some((p) => p.id === DEMO_CTET_PAPER_RECORD.id || p.slug === DEMO_CTET_PAPER_RECORD.slug)) {
-          pyqList.push(DEMO_CTET_PAPER_RECORD);
         }
+
         setCachedPYQPapers(pyqList);
-
-        if (!cbtList.some((p) => p.id === DEMO_SSC_CBT_PAPER_RECORD.id || p.slug === DEMO_SSC_CBT_PAPER_RECORD.slug)) {
-          cbtList.push(DEMO_SSC_CBT_PAPER_RECORD);
-        }
         setCachedCBTPapers(cbtList);
       } catch (e) {
         handleFirestoreError(e, OperationType.LIST, 'papers');
@@ -1593,7 +1823,11 @@ export async function seedBundledContentToFirestore(actor: {
     if (!ctetDoc.exists()) {
       await setDoc(
         doc(db, 'papers', DEMO_CTET_PAPER_RECORD.id),
-        cleanForFirestore(DEMO_CTET_PAPER_RECORD)
+        cleanForFirestore({ ...DEMO_CTET_PAPER_RECORD, isFreeDemo: true })
+      );
+      await setDoc(
+        doc(db, 'publicPaperMeta', DEMO_CTET_PAPER_RECORD.id),
+        cleanForFirestore(toPublicPaperMetaProjection(DEMO_CTET_PAPER_RECORD as unknown as Record<string, any>, true))
       );
       seededCount++;
       papersSeeded++;
@@ -1634,7 +1868,11 @@ export async function seedBundledContentToFirestore(actor: {
     if (!sscDoc.exists()) {
       await setDoc(
         doc(db, 'papers', DEMO_SSC_CBT_PAPER_RECORD.id),
-        cleanForFirestore(DEMO_SSC_CBT_PAPER_RECORD)
+        cleanForFirestore({ ...DEMO_SSC_CBT_PAPER_RECORD, isFreeDemo: true })
+      );
+      await setDoc(
+        doc(db, 'publicPaperMeta', DEMO_SSC_CBT_PAPER_RECORD.id),
+        cleanForFirestore(toPublicPaperMetaProjection(DEMO_SSC_CBT_PAPER_RECORD as unknown as Record<string, any>, true))
       );
       seededCount++;
       papersSeeded++;
@@ -2256,6 +2494,17 @@ export async function writePaperToFirestore(
   try {
     await setDoc(doc(db, 'papers', safeId), payload);
 
+    // Sync slim public metadata projection (zero questions/answerKey/versions/PDF URLs)
+    const combinedPublished = [...cachedPYQPapers, ...cachedCBTPapers]
+      .filter((p) => p.status === 'published' && p.id !== safeId)
+      .concat(paper.status === 'published' ? [paper as any] : []);
+    const demoIds = selectFreeDemoPaperIdsClient(combinedPublished);
+    const isFreeDemo = paper.status === 'published' && demoIds.has(safeId);
+    await setDoc(
+      doc(db, 'publicPaperMeta', safeId),
+      cleanForFirestore(toPublicPaperMetaProjection({ ...paper, id: safeId }, isFreeDemo))
+    );
+
     // If published and has versions, store immutable version snapshot in paperVersions
     if (
       paper.status === 'published' &&
@@ -2295,6 +2544,11 @@ export async function deletePaperFromFirestore(paperId: string): Promise<void> {
   const safeId = sanitizeFirestoreId(paperId, 'paper');
   try {
     await deleteDoc(doc(db, 'papers', safeId));
+    try {
+      await deleteDoc(doc(db, 'publicPaperMeta', safeId));
+    } catch {
+      // Non-fatal if projection doc didn't exist yet
+    }
     void bumpPublicCatalogVersion();
   } catch (err) {
     reportFirestoreAdminError('DELETE', `papers/${safeId}`, err);

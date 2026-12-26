@@ -255,7 +255,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               </h1>
 
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-xl">
-                Solve authentic previous year papers, practice your own coaching PDF locally with synchronized OMR bubbles, or take timed online CBT simulations — 100% free with no login required.
+                Practice your own coaching PDF locally with synchronized OMR bubbles, create printable A4 OMR sheets free, or try 1 free demo PYQ/CBT paper per exam — full library via Test Pass.
               </p>
 
               {/* Primary & Secondary Hero CTAs */}
@@ -842,7 +842,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               Start Your Preparation
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-              Pick the study mode that fits your routine — 100% free with zero registration barriers.
+              Pick the study mode that fits your routine — OMR tools &amp; 1 demo paper per exam free, full PYQ/CBT library via Test Pass.
             </p>
           </div>
 
@@ -1191,7 +1191,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   Exam Planner — Padhai Ka Naksha (Printable A4 PDF)
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
-                  Roz kya padhna hai, dohrai kab karni hai, aur mock test ki galtiyan kahan likhni hain — sab ek jagah. All OMR, PYQ &amp; CBT tools on this site stay 100% free.
+                  Roz kya padhna hai, dohrai kab karni hai, aur mock test ki galtiyan kahan likhni hain — sab ek jagah. OMR tools, Local PDF practice &amp; 1 demo paper per exam stay free.
                 </p>
               </div>
 
@@ -1929,6 +1929,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               { label: 'Blank OMR Sheet PDF (25–200 Qs)', route: 'blank-omr-sheet-pdf', href: '/blank-omr-sheet-pdf' },
               { label: 'Free Exam Kit (5 PDFs)', route: 'free-kit', href: '/free-kit' },
               { label: 'Exam Planner PDF', route: 'exam-planner', href: '/exam-planner' },
+              { label: 'PYQ Bundle PDF (₹99)', route: 'pyq-bundle', href: '/pyq-bundle' },
               { label: 'CTET OMR Sheet', route: 'ctet-omr-sheet', href: '/ctet-omr-sheet' },
               { label: 'सीटेट ओएमआर शीट (हिंदी)', route: 'hindi/ctet-omr-sheet', href: '/hindi/ctet-omr-sheet' },
               { label: 'REET OMR Sheet', route: 'reet-omr-sheet', href: '/reet-omr-sheet' },

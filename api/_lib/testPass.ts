@@ -1,0 +1,1276 @@
+import {
+  DecodedFirebaseIdToken,
+  FetchLike,
+  ServerProjectConfig,
+  extractBearerToken,
+  firestoreRequest,
+  fromFirestoreDoc,
+  verifyFirebaseIdToken,
+} from './firebaseServerAuth.js';
+import {
+  RazorpayConfigResult,
+  TEST_PASS_PLANS,
+  TestPassPlanId,
+  addCalendarMonthsUtc,
+  buildRazorpayBasicAuthHeader,
+  getRazorpayConfig,
+  getTestPassPlan,
+  getTestPassPlanByAmountPaise,
+  isValidHexSignature,
+  isValidRazorpayOrderId,
+  isValidRazorpayPaymentId,
+  verifyRazorpayPaymentSignature,
+} from './razorpay.js';
+
+export { addCalendarMonthsUtc };
+
+export const TEST_PASS_DURATION_MONTHS = 6;
+
+export const TEACHING_CATEGORY_IDS = new Set<string>(['cat-teaching']);
+
+export const NON_TEACHING_CATEGORY_IDS = new Set<string>([
+  'cat-ssc',
+  'cat-railway',
+  'cat-medical-engineering',
+  'cat-state-government',
+  'cat-other',
+  'cat-banking',
+  'cat-police',
+  'cat-upsc',
+  'cat-mppsc',
+  'cat-neet-jee',
+  'cat-defence',
+]);
+
+/**
+ * Fallback allowlist used ONLY when a paper document lacks a recognized categoryId.
+ * Never matches loose substrings like "state" or "exam".
+ */
+export const TEACHING_EXAM_SLUGS = new Set<string>([
+  'ctet',
+  'uptet',
+  'mp-tet',
+  'mptet',
+  'mptet-varg-1',
+  'mptet-varg-2',
+  'mptet-varg-3',
+  'reet',
+  'bpsc-tre',
+  'htet',
+  'btet',
+  'stet',
+  'super-tet',
+  'kvs',
+  'nvs',
+  'dsssb-prt',
+  'dsssb-tgt',
+]);
+
+/**
+ * Strict expiry check: access is valid strictly before the expiry instant (`nowMs < expiresAtMs`).
+ */
+export function isTestPassActiveAt(expiresAtIso: unknown, nowMs: number): boolean {
+  if (typeof expiresAtIso !== 'string' || !expiresAtIso.trim()) return false;
+  const expiresAtMs = Date.parse(expiresAtIso);
+  if (!Number.isFinite(expiresAtMs)) return false;
+  return nowMs < expiresAtMs;
+}
+
+export interface PaperClassificationInput {
+  id?: unknown;
+  examId?: unknown;
+  examSlug?: unknown;
+  categoryId?: unknown;
+}
+
+function normalizeSlug(raw: unknown): string {
+  return typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+}
+
+function normalizeExamIdToSlug(raw: unknown): string {
+  const id = normalizeSlug(raw);
+  if (!id) return '';
+  return id.startsWith('exam-') ? id.slice(5) : id;
+}
+
+/**
+ * Single authoritative teaching vs non-teaching classifier for Test Pass isolation.
+ * Primary source: `categoryId === 'cat-teaching'` (from seedCatalog.ts / Firestore categories).
+ * Fallback (only when categoryId is missing/unrecognized): exact `TEACHING_EXAM_SLUGS` allowlist.
+ */
+export function isTeachingPaper(paper: PaperClassificationInput | null | undefined): boolean {
+  if (!paper) return false;
+  const cat = normalizeSlug(paper.categoryId);
+  if (TEACHING_CATEGORY_IDS.has(cat)) return true;
+  if (NON_TEACHING_CATEGORY_IDS.has(cat)) return false;
+
+  const slug = normalizeSlug(paper.examSlug);
+  if (slug && TEACHING_EXAM_SLUGS.has(slug)) return true;
+
+  const examIdSlug = normalizeExamIdToSlug(paper.examId);
+  if (examIdSlug && TEACHING_EXAM_SLUGS.has(examIdSlug)) return true;
+
+  return false;
+}
+
+export function getRequiredPassPlanForPaper(paper: PaperClassificationInput | null | undefined): TestPassPlanId {
+  return isTeachingPaper(paper) ? 'teaching' : 'all-govt';
+}
+
+export function doesPlanCoverPaper(
+  planId: TestPassPlanId | null | undefined,
+  paper: PaperClassificationInput | null | undefined
+): boolean {
+  if (!planId || !paper) return false;
+  if (planId === 'all-govt') return true;
+  if (planId === 'teaching') return isTeachingPaper(paper);
+  return false;
+}
+
+export interface DemoSelectionCandidate {
+  id?: unknown;
+  examId?: unknown;
+  examSlug?: unknown;
+  paperType?: unknown;
+  isDemonstration?: unknown;
+  status?: unknown;
+  organizationId?: unknown;
+  isPremium?: unknown;
+  premium?: unknown;
+  isPaid?: unknown;
+  paid?: unknown;
+  private?: unknown;
+  isPrivate?: unknown;
+  visibilityMode?: unknown;
+  createdAt?: unknown;
+  year?: unknown;
+}
+
+export function isEligiblePublicCatalogPaper(doc: Record<string, any> | null | undefined): boolean {
+  if (!doc || typeof doc !== 'object') return false;
+  if (typeof doc.id !== 'string' || !doc.id.trim()) return false;
+  if (doc.status !== undefined && doc.status !== 'published') return false;
+  if (doc.organizationId) return false;
+  if (
+    doc.isPremium === true ||
+    doc.premium === true ||
+    doc.isPaid === true ||
+    doc.paid === true ||
+    doc.private === true ||
+    doc.isPrivate === true ||
+    doc.visibilityMode === 'private' ||
+    doc.visibilityMode === 'organization'
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function getExamGroupKey(paper: DemoSelectionCandidate): string {
+  const slug = normalizeSlug(paper.examSlug);
+  if (slug) return slug;
+  const examId = normalizeSlug(paper.examId);
+  if (examId) return examId;
+  return '';
+}
+
+function parseSortableCreatedAt(raw: unknown): number {
+  if (typeof raw !== 'string' || !raw.trim()) return Number.POSITIVE_INFINITY;
+  const ms = Date.parse(raw);
+  return Number.isFinite(ms) ? ms : Number.POSITIVE_INFINITY;
+}
+
+function parseSortableYear(raw: unknown): number {
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : Number.POSITIVE_INFINITY;
+}
+
+function compareDemoCandidates(a: DemoSelectionCandidate, b: DemoSelectionCandidate): number {
+  const aExplicitDemo = a.isDemonstration === true || a.paperType === 'demonstration';
+  const bExplicitDemo = b.isDemonstration === true || b.paperType === 'demonstration';
+  if (aExplicitDemo !== bExplicitDemo) return aExplicitDemo ? -1 : 1;
+
+  const aCreated = parseSortableCreatedAt(a.createdAt);
+  const bCreated = parseSortableCreatedAt(b.createdAt);
+  if (aCreated !== bCreated) return aCreated - bCreated;
+
+  const aYear = parseSortableYear(a.year);
+  const bYear = parseSortableYear(b.year);
+  if (aYear !== bYear) return aYear - bYear;
+
+  const aId = typeof a.id === 'string' ? a.id : '';
+  const bId = typeof b.id === 'string' ? b.id : '';
+  if (aId < bId) return -1;
+  if (aId > bId) return 1;
+  return 0;
+}
+
+/**
+ * Deterministic 1-free-demo-paper-per-exam selector.
+ * Rules (independent of pass ownership, request headers, or current time):
+ *  1. Group all eligible published PYQ+CBT papers by normalized examSlug || examId.
+ *  2. Within each exam group, choose EXACTLY 1 paper:
+ *     - Prefer explicit demonstration papers (`isDemonstration === true || paperType === 'demonstration'`).
+ *     - Then earliest valid `createdAt` timestamp (missing timestamps sort last).
+ *     - Then earliest `year` (missing/0 sorts last).
+ *     - Finally lexicographical `id` ascending tie-breaker.
+ *  3. If an exam has 1 paper, that paper is the free demo. If 0 papers, none.
+ */
+export function selectFreeDemoPaperIds(papers: DemoSelectionCandidate[]): Set<string> {
+  const groups = new Map<string, DemoSelectionCandidate[]>();
+  for (const paper of papers) {
+    if (!isEligiblePublicCatalogPaper(paper as Record<string, any>)) continue;
+    const key = getExamGroupKey(paper);
+    if (!key) continue;
+    const arr = groups.get(key);
+    if (arr) arr.push(paper);
+    else groups.set(key, [paper]);
+  }
+
+  const demoIds = new Set<string>();
+  for (const candidates of groups.values()) {
+    if (candidates.length === 0) continue;
+    candidates.sort(compareDemoCandidates);
+    const winnerId = typeof candidates[0]?.id === 'string' ? candidates[0].id.trim() : '';
+    if (winnerId) demoIds.add(winnerId);
+  }
+  return demoIds;
+}
+
+export function applyTestPassAccessFlagsToSlimPaper(
+  summary: Record<string, any>,
+  isFreeDemo: boolean
+): Record<string, any> {
+  const requiredPassPlan = getRequiredPassPlanForPaper(summary);
+  if (isFreeDemo) {
+    return {
+      ...summary,
+      isFreeDemo: true,
+      locked: false,
+      accessTier: 'free_demo',
+      requiredPassPlan: null,
+    };
+  }
+
+  const redacted = { ...summary };
+  delete redacted.pdfUrl;
+  delete redacted.externalPdfUrl;
+  delete redacted.pdfFileName;
+  delete redacted.pdfSizeBytes;
+  return {
+    ...redacted,
+    allowPdfDownload: false,
+    isFreeDemo: false,
+    locked: true,
+    accessTier: 'pass',
+    requiredPassPlan,
+  };
+}
+
+/**
+ * Returns metadata-only payload when an unentitled caller requests a locked paper.
+ * Strictly omits questions, versions, answerKey, and PDF URLs/filenames.
+ */
+export function toLockedPaperMetadata(
+  doc: Record<string, any>,
+  isCbt: boolean
+): Record<string, any> {
+  const versions = Array.isArray(doc.versions) ? doc.versions : [];
+  const activeSnap =
+    doc.publishedVersionNumber && versions.length > 0
+      ? versions.find((v: any) => v?.versionNumber === doc.publishedVersionNumber) ||
+        versions[versions.length - 1]
+      : null;
+  const source = activeSnap ? { ...doc, ...activeSnap } : doc;
+  const totalQuestions =
+    typeof source.totalQuestions === 'number'
+      ? source.totalQuestions
+      : Array.isArray(source.questions)
+        ? source.questions.length
+        : 0;
+  const requiredPassPlan = getRequiredPassPlanForPaper(doc);
+
+  return {
+    id: doc.id,
+    slug: doc.slug,
+    examId: doc.examId,
+    examSlug: doc.examSlug,
+    examName: doc.examName,
+    categoryId: doc.categoryId,
+    paperType: doc.paperType,
+    examMode: isCbt ? 'cbt' : 'omr',
+    title: source.title,
+    hindiTitle: source.hindiTitle,
+    englishTitle: source.englishTitle,
+    paperCode: source.paperCode,
+    year: source.year,
+    examDate: source.examDate,
+    shift: source.shift,
+    language: source.language,
+    totalQuestions,
+    totalMarks: source.totalMarks,
+    durationMinutes: source.durationMinutes,
+    marksPerCorrect: source.marksPerCorrect,
+    negativeMarks: source.negativeMarks,
+    optionsCount: source.optionsCount === 5 ? 5 : 4,
+    optionLabels: Array.isArray(source.optionLabels)
+      ? source.optionLabels
+      : source.optionsCount === 5
+        ? ['A', 'B', 'C', 'D', 'E']
+        : ['A', 'B', 'C', 'D'],
+    droppedPolicy: source.droppedPolicy,
+    sections: Array.isArray(source.sections) ? source.sections : [],
+    instructions: Array.isArray(source.instructions) ? source.instructions : [],
+    tags: Array.isArray(doc.tags) ? doc.tags : [],
+    officialSourceUrl: source.officialSourceUrl,
+    sourceAttribution: typeof source.sourceAttribution === 'string' ? source.sourceAttribution : '',
+    allowPdfDownload: false,
+    isDemonstration: Boolean(doc.isDemonstration),
+    competitiveLocked: Boolean(doc.competitiveLocked),
+    scoringMode: doc.scoringMode,
+    status: 'published',
+    publishedVersionNumber: doc.publishedVersionNumber,
+    currentVersion: doc.currentVersion,
+    canonicalPath: doc.canonicalPath,
+    seoTitle: doc.seoTitle,
+    metaDescription: doc.metaDescription,
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
+    isFreeDemo: false,
+    locked: true,
+    accessTier: 'pass',
+    requiredPassPlan,
+    __catalogSummary: true,
+  };
+}
+
+export interface TestPassEntitlement {
+  orderId: string;
+  paymentId: string;
+  planId: TestPassPlanId;
+  planName: string;
+  userId: string | null;
+  grantedAt: string;
+  expiresAt: string;
+  status: 'active';
+}
+
+export interface ExpiredTestPassInfo {
+  orderId: string;
+  paymentId: string;
+  planId: TestPassPlanId;
+  planName: string;
+  grantedAt: string;
+  expiresAt: string;
+}
+
+export type TestPassAuthResult =
+  | { ok: true; hasActivePass: true; entitlement: TestPassEntitlement; authMethod: 'firebase_token' | 'hmac_proof' | 'order_payment_recovery' }
+  | {
+      ok: false;
+      status: number;
+      code: string;
+      error: string;
+      expiredPass?: ExpiredTestPassInfo;
+    };
+
+export interface TestPassAuthBody {
+  orderId?: unknown;
+  paymentId?: unknown;
+  razorpay_order_id?: unknown;
+  razorpay_payment_id?: unknown;
+  razorpay_signature?: unknown;
+}
+
+export function isTestPassRecoveryRequest(body: TestPassAuthBody | null | undefined): boolean {
+  if (!body || typeof body !== 'object') return false;
+  const hasSig = typeof body.razorpay_signature === 'string' && body.razorpay_signature.trim().length > 0;
+  if (hasSig) return false;
+  const hasOrderId = typeof body.orderId === 'string' && body.orderId.trim().length > 0;
+  const hasPaymentId = typeof body.paymentId === 'string' && body.paymentId.trim().length > 0;
+  return hasOrderId && hasPaymentId;
+}
+
+function readOptionalNoteString(notes: unknown, key: string): string | null {
+  if (!notes || typeof notes !== 'object' || Array.isArray(notes)) return null;
+  const val = (notes as Record<string, unknown>)[key];
+  if (typeof val !== 'string') return null;
+  const trimmed = val.trim();
+  return trimmed ? trimmed : null;
+}
+
+function pickBestPass(
+  passes: Array<{ ent: TestPassEntitlement; active: boolean }>
+): { active: TestPassEntitlement | null; latestExpired: ExpiredTestPassInfo | null } {
+  const activePasses = passes.filter((p) => p.active).map((p) => p.ent);
+  if (activePasses.length > 0) {
+    activePasses.sort((a, b) => {
+      if (a.planId !== b.planId) {
+        return a.planId === 'all-govt' ? -1 : 1;
+      }
+      return Date.parse(b.expiresAt) - Date.parse(a.expiresAt);
+    });
+    return { active: activePasses[0], latestExpired: null };
+  }
+
+  const expiredPasses = passes.filter((p) => !p.active).map((p) => p.ent);
+  if (expiredPasses.length > 0) {
+    expiredPasses.sort((a, b) => Date.parse(b.expiresAt) - Date.parse(a.expiresAt));
+    const latest = expiredPasses[0];
+    return {
+      active: null,
+      latestExpired: {
+        orderId: latest.orderId,
+        paymentId: latest.paymentId,
+        planId: latest.planId,
+        planName: latest.planName,
+        grantedAt: latest.grantedAt,
+        expiresAt: latest.expiresAt,
+      },
+    };
+  }
+
+  return { active: null, latestExpired: null };
+}
+
+function normalizeFirestoreTestPassDoc(
+  doc: Record<string, any>
+): { ent: TestPassEntitlement; ok: true } | { ok: false; revoked: boolean } {
+  const productFamily =
+    typeof doc.productFamily === 'string' ? doc.productFamily.trim().toLowerCase() : '';
+  if (productFamily !== 'test-pass') return { ok: false, revoked: false };
+
+  const status = typeof doc.status === 'string' ? doc.status.trim().toLowerCase() : '';
+  const isRevoked =
+    status === 'refunded' ||
+    status === 'partially_refunded' ||
+    status === 'revoked' ||
+    status === 'cancelled' ||
+    status === 'canceled' ||
+    status === 'disputed' ||
+    status === 'chargeback' ||
+    status === 'failed';
+  if (isRevoked) return { ok: false, revoked: true };
+  if (status && status !== 'active' && status !== 'paid' && status !== 'captured') {
+    return { ok: false, revoked: false };
+  }
+
+  const plan = getTestPassPlan(doc.planId);
+  if (!plan) return { ok: false, revoked: false };
+
+  const orderId = typeof doc.orderId === 'string' ? doc.orderId.trim() : typeof doc.id === 'string' ? doc.id.trim() : '';
+  const paymentId = typeof doc.paymentId === 'string' ? doc.paymentId.trim() : '';
+  const grantedAt = typeof doc.grantedAt === 'string' && doc.grantedAt.trim() ? doc.grantedAt.trim() : '';
+  if (!orderId || !paymentId || !grantedAt) return { ok: false, revoked: false };
+
+  const expiresAt =
+    typeof doc.expiresAt === 'string' && doc.expiresAt.trim()
+      ? doc.expiresAt.trim()
+      : addCalendarMonthsUtc(grantedAt, TEST_PASS_DURATION_MONTHS);
+
+  return {
+    ok: true,
+    ent: {
+      orderId,
+      paymentId,
+      planId: plan.planId,
+      planName: typeof doc.planName === 'string' && doc.planName ? doc.planName : plan.name,
+      userId: typeof doc.userId === 'string' && doc.userId.trim() ? doc.userId.trim() : null,
+      grantedAt,
+      expiresAt,
+      status: 'active',
+    },
+  };
+}
+
+async function fetchRazorpayJson(
+  url: string,
+  authHeader: string,
+  fetchFn: FetchLike
+): Promise<{ ok: true; data: Record<string, any> } | { ok: false; status: number }> {
+  const res = await fetchFn(url, {
+    method: 'GET',
+    headers: { Authorization: authHeader },
+  });
+  if (!res.ok) return { ok: false, status: res.status };
+  const data = (await res.json().catch(() => null)) as Record<string, any> | null;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return { ok: false, status: 502 };
+  }
+  return { ok: true, data };
+}
+
+async function crossCheckFirestoreTestPassRecord(params: {
+  config: ServerProjectConfig;
+  accessToken: string;
+  orderId: string;
+  paymentId: string;
+  planId: TestPassPlanId;
+  amountPaise: number;
+  verifiedUid: string | null;
+  fetchFn: FetchLike;
+}): Promise<
+  | { state: 'ok'; userId: string | null; grantedAt?: string; expiresAt?: string }
+  | { state: 'not_found' }
+  | { state: 'denied'; code: string; error: string }
+  | { state: 'error' }
+> {
+  const paths = [
+    `documents/plannerEntitlements/${encodeURIComponent(params.orderId)}`,
+    `documents/plannerOrders/${encodeURIComponent(params.orderId)}`,
+  ];
+
+  let matchedUserId: string | null = null;
+  let matchedGrantedAt: string | undefined;
+  let matchedExpiresAt: string | undefined;
+  let sawAnyDoc = false;
+
+  for (const relPath of paths) {
+    let res: Response;
+    try {
+      res = await firestoreRequest(
+        params.config,
+        params.accessToken,
+        relPath,
+        { method: 'GET' },
+        params.fetchFn
+      );
+    } catch {
+      return { state: 'error' };
+    }
+
+    if (res.status === 404) continue;
+    if (!res.ok) return { state: 'error' };
+
+    sawAnyDoc = true;
+    const doc = fromFirestoreDoc(await res.json());
+
+    if (typeof doc.productFamily === 'string' && doc.productFamily.trim().toLowerCase() !== 'test-pass') {
+      return {
+        state: 'denied',
+        code: 'PRODUCT_MISMATCH',
+        error: 'Yeh order Test Pass product ka nahi hai.',
+      };
+    }
+
+    const status = typeof doc.status === 'string' ? doc.status.trim().toLowerCase() : '';
+    const isEntDoc = relPath.startsWith('documents/plannerEntitlements/');
+    const isActiveOrPaid = status === 'active' || status === 'paid' || status === 'captured';
+    const isRevoked =
+      status === 'refunded' ||
+      status === 'partially_refunded' ||
+      status === 'revoked' ||
+      status === 'cancelled' ||
+      status === 'canceled' ||
+      status === 'disputed' ||
+      status === 'chargeback' ||
+      status === 'failed';
+    if (isRevoked || (isEntDoc && status && !isActiveOrPaid)) {
+      return {
+        state: 'denied',
+        code: 'ORDER_NOT_ACTIVE',
+        error: 'Yeh Test Pass order ab active nahi hai (refund ya cancel ho chuka ho sakta hai).',
+      };
+    }
+
+    if (typeof doc.paymentId === 'string' && doc.paymentId.trim() && doc.paymentId.trim() !== params.paymentId) {
+      return {
+        state: 'denied',
+        code: 'PAYMENT_PROOF_MISMATCH',
+        error: 'Payment ID is order ke record se match nahi hua.',
+      };
+    }
+
+    if (doc.planId !== undefined && doc.planId !== null && doc.planId !== '') {
+      const docPlan = getTestPassPlan(doc.planId);
+      if (!docPlan || docPlan.planId !== params.planId) {
+        return {
+          state: 'denied',
+          code: 'PLAN_ACCESS_DENIED',
+          error: 'Order ka plan record payment se match nahi karta.',
+        };
+      }
+    }
+
+    const docAmount = Number(doc.amountPaise);
+    if (Number.isFinite(docAmount) && docAmount > 0 && docAmount !== params.amountPaise) {
+      return {
+        state: 'denied',
+        code: 'PAYMENT_AMOUNT_MISMATCH',
+        error: 'Order ka amount record payment se match nahi karta.',
+      };
+    }
+
+    if (typeof doc.userId === 'string' && doc.userId.trim()) {
+      const docUid = doc.userId.trim();
+      if (!params.verifiedUid || docUid !== params.verifiedUid) {
+        return {
+          state: 'denied',
+          code: 'ORDER_OWNERSHIP_MISMATCH',
+          error: 'Yeh Test Pass order ek signed-in account se juda hai. Kripya usi account se sign in karein.',
+        };
+      }
+      matchedUserId = docUid;
+    }
+
+    if (isEntDoc && typeof doc.grantedAt === 'string' && doc.grantedAt.trim()) {
+      matchedGrantedAt = doc.grantedAt.trim();
+      matchedExpiresAt =
+        typeof doc.expiresAt === 'string' && doc.expiresAt.trim()
+          ? doc.expiresAt.trim()
+          : addCalendarMonthsUtc(matchedGrantedAt, TEST_PASS_DURATION_MONTHS);
+    }
+  }
+
+  if (!sawAnyDoc) return { state: 'not_found' };
+  return {
+    state: 'ok',
+    userId: matchedUserId,
+    grantedAt: matchedGrantedAt,
+    expiresAt: matchedExpiresAt,
+  };
+}
+
+function unixSecondsToIso(val: unknown, fallbackIso: string): string {
+  const num = Number(val);
+  if (Number.isFinite(num) && num > 0) {
+    return new Date(num * 1000).toISOString();
+  }
+  return fallbackIso;
+}
+
+/**
+ * Authorizes a Test Pass request via:
+ *  1. Guest Order ID + Payment ID recovery (validated against Razorpay Orders/Payments APIs + Firestore cross-check)
+ *  2. Guest HMAC proof (razorpay_order_id, razorpay_payment_id, razorpay_signature)
+ *  3. Signed-in Firebase ID token (queries active test-pass entitlements for uid)
+ *
+ * Guest-to-signed-in policy:
+ *  - If a signed-in user recovers an unowned guest order (no userId on record), access is allowed for the request
+ *    without silently mutating ownership.
+ *  - If an order already belongs to another userId, recovery/access is strictly rejected (403 ORDER_OWNERSHIP_MISMATCH).
+ */
+export async function authorizeTestPassRequest(params: {
+  headers: Record<string, string | string[] | undefined>;
+  body: TestPassAuthBody;
+  projectConfig: ServerProjectConfig;
+  getRazorpayConfig?: () => RazorpayConfigResult;
+  getAccessToken: () => Promise<string | null>;
+  verifyIdToken?: (token: string, projectId: string) => Promise<DecodedFirebaseIdToken>;
+  fetchFn: FetchLike;
+  nowMs?: number;
+}): Promise<TestPassAuthResult> {
+  const nowMs = params.nowMs ?? Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const body = params.body || {};
+
+  // Optional Firebase ID token verification
+  let verifiedUid: string | null = null;
+  const rawBearer = extractBearerToken(params.headers?.authorization ?? params.headers?.Authorization);
+  if (rawBearer) {
+    try {
+      const decoded = params.verifyIdToken
+        ? await params.verifyIdToken(rawBearer, params.projectConfig.projectId)
+        : await verifyFirebaseIdToken(rawBearer, params.projectConfig.projectId, { fetchFn: params.fetchFn });
+      verifiedUid = decoded.uid;
+    } catch {
+      return {
+        ok: false,
+        status: 401,
+        code: 'INVALID_AUTH_TOKEN',
+        error: 'Aapka login session expire ho gaya hai. Kripya dobara sign in karein.',
+      };
+    }
+  }
+
+  let accessToken: string | null = null;
+  try {
+    accessToken = await params.getAccessToken();
+  } catch {
+    accessToken = null;
+  }
+
+  const rawProofOrderId = body.razorpay_order_id;
+  const rawProofPaymentId = body.razorpay_payment_id;
+  const rawProofSignature = body.razorpay_signature;
+  const hasAnyHmacField =
+    rawProofOrderId !== undefined || rawProofPaymentId !== undefined || rawProofSignature !== undefined;
+
+  // Path A: HMAC proof
+  if (hasAnyHmacField) {
+    if (
+      !isValidRazorpayOrderId(rawProofOrderId) ||
+      !isValidRazorpayPaymentId(rawProofPaymentId) ||
+      !isValidHexSignature(rawProofSignature)
+    ) {
+      return {
+        ok: false,
+        status: 400,
+        code: 'INVALID_PAYMENT_PROOF',
+        error: 'Payment proof format sahi nahi hai.',
+      };
+    }
+
+    const rzpConfig = params.getRazorpayConfig ? params.getRazorpayConfig() : getRazorpayConfig();
+    if (!rzpConfig.configured || !rzpConfig.keySecret) {
+      return {
+        ok: false,
+        status: 503,
+        code: 'PAYMENTS_NOT_CONFIGURED',
+        error: 'Payment verification abhi uplabdh nahi hai.',
+      };
+    }
+
+    const sigOk = verifyRazorpayPaymentSignature({
+      orderId: rawProofOrderId,
+      paymentId: rawProofPaymentId,
+      signature: rawProofSignature,
+      keySecret: rzpConfig.keySecret,
+    });
+    if (!sigOk) {
+      return {
+        ok: false,
+        status: 403,
+        code: 'INVALID_PAYMENT_SIGNATURE',
+        error: 'Payment signature verify nahi ho saka.',
+      };
+    }
+
+    // Look up authoritative entitlement in Firestore first
+    if (accessToken) {
+      try {
+        const res = await firestoreRequest(
+          params.projectConfig,
+          accessToken,
+          `documents/plannerEntitlements/${encodeURIComponent(rawProofOrderId)}`,
+          { method: 'GET' },
+          params.fetchFn
+        );
+        if (res.ok) {
+          const doc = fromFirestoreDoc(await res.json());
+          const normalized = normalizeFirestoreTestPassDoc(doc);
+          if (!normalized.ok) {
+            const fail = normalized as { ok: false; revoked: boolean };
+            return {
+              ok: false,
+              status: 403,
+              code: fail.revoked ? 'ORDER_NOT_ACTIVE' : 'PRODUCT_MISMATCH',
+              error: 'Yeh order ek active Test Pass se match nahi karta.',
+            };
+          }
+          if (normalized.ent.paymentId !== rawProofPaymentId.trim()) {
+            return {
+              ok: false,
+              status: 403,
+              code: 'PAYMENT_PROOF_MISMATCH',
+              error: 'Payment ID is order ke record se match nahi hua.',
+            };
+          }
+          if (normalized.ent.userId && (!verifiedUid || normalized.ent.userId !== verifiedUid)) {
+            return {
+              ok: false,
+              status: 403,
+              code: 'ORDER_OWNERSHIP_MISMATCH',
+              error: 'Yeh Test Pass order ek signed-in account se juda hai. Kripya usi account se sign in karein.',
+            };
+          }
+          if (!isTestPassActiveAt(normalized.ent.expiresAt, nowMs)) {
+            return {
+              ok: false,
+              status: 403,
+              code: 'TEST_PASS_EXPIRED',
+              error: 'Aapka Test Pass expire ho chuka hai. Naye papers unlock karne ke liye renew karein.',
+              expiredPass: {
+                orderId: normalized.ent.orderId,
+                paymentId: normalized.ent.paymentId,
+                planId: normalized.ent.planId,
+                planName: normalized.ent.planName,
+                grantedAt: normalized.ent.grantedAt,
+                expiresAt: normalized.ent.expiresAt,
+              },
+            };
+          }
+          return { ok: true, hasActivePass: true, entitlement: normalized.ent, authMethod: 'hmac_proof' };
+        }
+      } catch {
+        // Fall through to Razorpay check below if keyId exists
+      }
+    }
+
+    // Fallback to Razorpay authoritative check when Firestore record isn't present yet
+    if (rzpConfig.keyId) {
+      const recovered = await verifyOrderAndPaymentWithRazorpay({
+        orderId: rawProofOrderId.trim(),
+        paymentId: rawProofPaymentId.trim(),
+        keyId: rzpConfig.keyId,
+        keySecret: rzpConfig.keySecret,
+        projectConfig: params.projectConfig,
+        accessToken,
+        verifiedUid,
+        fetchFn: params.fetchFn,
+        nowMs,
+        nowIso,
+      });
+      if (recovered.ok) {
+        return {
+          ok: true,
+          hasActivePass: true,
+          entitlement: recovered.entitlement,
+          authMethod: 'hmac_proof',
+        };
+      }
+      return recovered as Exclude<TestPassAuthResult, { ok: true }>;
+    }
+
+    return {
+      ok: false,
+      status: 403,
+      code: 'ENTITLEMENT_NOT_FOUND',
+      error: 'Test Pass record verify nahi ho saka.',
+    };
+  }
+
+  // Path B: Guest Order ID + Payment ID recovery
+  const hasOrderIdField = body.orderId !== undefined && body.orderId !== null && String(body.orderId).trim() !== '';
+  const hasPaymentIdField = body.paymentId !== undefined && body.paymentId !== null && String(body.paymentId).trim() !== '';
+
+  if (hasPaymentIdField || (hasOrderIdField && !verifiedUid)) {
+    if (!isValidRazorpayOrderId(body.orderId) || !isValidRazorpayPaymentId(body.paymentId)) {
+      return {
+        ok: false,
+        status: 400,
+        code: 'INVALID_RECOVERY_IDS',
+        error: 'Kripya sahi Order ID (order_...) aur Payment ID (pay_...) dono dalein.',
+      };
+    }
+
+    const rzpConfig = params.getRazorpayConfig ? params.getRazorpayConfig() : getRazorpayConfig();
+    if (!rzpConfig.configured || !rzpConfig.keyId || !rzpConfig.keySecret) {
+      return {
+        ok: false,
+        status: 503,
+        code: 'PAYMENTS_NOT_CONFIGURED',
+        error: 'Order verification abhi uplabdh nahi hai. Madad ke liye omrwallah@gmail.com par sampark karein.',
+      };
+    }
+
+    const recovered = await verifyOrderAndPaymentWithRazorpay({
+      orderId: body.orderId.trim(),
+      paymentId: body.paymentId.trim(),
+      keyId: rzpConfig.keyId,
+      keySecret: rzpConfig.keySecret,
+      projectConfig: params.projectConfig,
+      accessToken,
+      verifiedUid,
+      fetchFn: params.fetchFn,
+      nowMs,
+      nowIso,
+    });
+    if (recovered.ok) {
+      return {
+        ok: true,
+        hasActivePass: true,
+        entitlement: recovered.entitlement,
+        authMethod: 'order_payment_recovery',
+      };
+    }
+    return recovered as Exclude<TestPassAuthResult, { ok: true }>;
+  }
+
+  // Path C: Signed-in Firebase ID token lookup
+  if (verifiedUid) {
+    if (!accessToken) {
+      return {
+        ok: false,
+        status: 503,
+        code: 'ENTITLEMENT_STORE_UNAVAILABLE',
+        error: 'Pass record abhi check nahi ho paa raha. Kripya thodi der baad dobara try karein.',
+      };
+    }
+
+    const requestedOrderId = hasOrderIdField && isValidRazorpayOrderId(body.orderId) ? body.orderId.trim() : null;
+    if (requestedOrderId) {
+      try {
+        const res = await firestoreRequest(
+          params.projectConfig,
+          accessToken,
+          `documents/plannerEntitlements/${encodeURIComponent(requestedOrderId)}`,
+          { method: 'GET' },
+          params.fetchFn
+        );
+        if (res.ok) {
+          const doc = fromFirestoreDoc(await res.json());
+          const normalized = normalizeFirestoreTestPassDoc(doc);
+          if (!normalized.ok) {
+            const fail = normalized as { ok: false; revoked: boolean };
+            return {
+              ok: false,
+              status: 403,
+              code: fail.revoked ? 'ORDER_NOT_ACTIVE' : 'PRODUCT_MISMATCH',
+              error: 'Yeh order ek active Test Pass se match nahi karta.',
+            };
+          }
+          if (!normalized.ent.userId || normalized.ent.userId !== verifiedUid) {
+            return {
+              ok: false,
+              status: 403,
+              code: 'ORDER_OWNERSHIP_MISMATCH',
+              error: 'Yeh Test Pass order kisi aur account se juda hai.',
+            };
+          }
+          if (!isTestPassActiveAt(normalized.ent.expiresAt, nowMs)) {
+            return {
+              ok: false,
+              status: 403,
+              code: 'TEST_PASS_EXPIRED',
+              error: 'Aapka Test Pass expire ho chuka hai.',
+              expiredPass: {
+                orderId: normalized.ent.orderId,
+                paymentId: normalized.ent.paymentId,
+                planId: normalized.ent.planId,
+                planName: normalized.ent.planName,
+                grantedAt: normalized.ent.grantedAt,
+                expiresAt: normalized.ent.expiresAt,
+              },
+            };
+          }
+          return { ok: true, hasActivePass: true, entitlement: normalized.ent, authMethod: 'firebase_token' };
+        }
+      } catch {
+        // Fall through to structured query below
+      }
+    }
+
+    try {
+      const queryRes = await firestoreRequest(
+        params.projectConfig,
+        accessToken,
+        'documents:runQuery',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            structuredQuery: {
+              from: [{ collectionId: 'plannerEntitlements' }],
+              where: {
+                compositeFilter: {
+                  op: 'AND',
+                  filters: [
+                    {
+                      fieldFilter: {
+                        field: { fieldPath: 'userId' },
+                        op: 'EQUAL',
+                        value: { stringValue: verifiedUid },
+                      },
+                    },
+                    {
+                      fieldFilter: {
+                        field: { fieldPath: 'productFamily' },
+                        op: 'EQUAL',
+                        value: { stringValue: 'test-pass' },
+                      },
+                    },
+                  ],
+                },
+              },
+              limit: 25,
+            },
+          }),
+        },
+        params.fetchFn
+      );
+      if (!queryRes.ok) {
+        return {
+          ok: false,
+          status: 503,
+          code: 'ENTITLEMENT_STORE_UNAVAILABLE',
+          error: 'Pass record check karne mein dikkat aayi.',
+        };
+      }
+
+      const rows = (await queryRes.json().catch(() => [])) as Array<{ document?: Record<string, any> }>;
+      const candidates: Array<{ ent: TestPassEntitlement; active: boolean }> = [];
+      for (const row of Array.isArray(rows) ? rows : []) {
+        if (!row?.document) continue;
+        const parsed = fromFirestoreDoc(row.document);
+        const normalized = normalizeFirestoreTestPassDoc(parsed);
+        if (!normalized.ok) continue;
+        if (normalized.ent.userId !== verifiedUid) continue;
+        candidates.push({
+          ent: normalized.ent,
+          active: isTestPassActiveAt(normalized.ent.expiresAt, nowMs),
+        });
+      }
+
+      const { active, latestExpired } = pickBestPass(candidates);
+      if (active) {
+        return { ok: true, hasActivePass: true, entitlement: active, authMethod: 'firebase_token' };
+      }
+      if (latestExpired) {
+        return {
+          ok: false,
+          status: 403,
+          code: 'TEST_PASS_EXPIRED',
+          error: 'Aapka Test Pass expire ho chuka hai. Dobara access ke liye naya pass lein.',
+          expiredPass: latestExpired,
+        };
+      }
+      return {
+        ok: false,
+        status: 403,
+        code: 'TEST_PASS_REQUIRED',
+        error: 'Is paper ke liye active Test Pass zaroori hai.',
+      };
+    } catch {
+      return {
+        ok: false,
+        status: 503,
+        code: 'ENTITLEMENT_STORE_UNAVAILABLE',
+        error: 'Pass record check karne mein dikkat aayi.',
+      };
+    }
+  }
+
+  return {
+    ok: false,
+    status: 401,
+    code: 'AUTH_REQUIRED',
+    error: 'Kripya sign in karein ya apna Order ID aur Payment ID daal kar Test Pass verify karein.',
+  };
+}
+
+async function verifyOrderAndPaymentWithRazorpay(params: {
+  orderId: string;
+  paymentId: string;
+  keyId: string;
+  keySecret: string;
+  projectConfig: ServerProjectConfig;
+  accessToken: string | null;
+  verifiedUid: string | null;
+  fetchFn: FetchLike;
+  nowMs: number;
+  nowIso: string;
+}): Promise<
+  | { ok: true; entitlement: TestPassEntitlement }
+  | { ok: false; status: number; code: string; error: string; expiredPass?: ExpiredTestPassInfo }
+> {
+  const authHeader = buildRazorpayBasicAuthHeader(params.keyId, params.keySecret);
+
+  let orderRes: { ok: true; data: Record<string, any> } | { ok: false; status: number };
+  let paymentRes: { ok: true; data: Record<string, any> } | { ok: false; status: number };
+  try {
+    [orderRes, paymentRes] = await Promise.all([
+      fetchRazorpayJson(
+        `https://api.razorpay.com/v1/orders/${encodeURIComponent(params.orderId)}`,
+        authHeader,
+        params.fetchFn
+      ),
+      fetchRazorpayJson(
+        `https://api.razorpay.com/v1/payments/${encodeURIComponent(params.paymentId)}`,
+        authHeader,
+        params.fetchFn
+      ),
+    ]);
+  } catch {
+    return {
+      ok: false,
+      status: 502,
+      code: 'GATEWAY_UNAVAILABLE',
+      error: 'Razorpay se order verify nahi ho saka. Kripya thodi der baad dobara try karein.',
+    };
+  }
+
+  if (!orderRes.ok || !paymentRes.ok) {
+    const orderFail = orderRes as { ok: false; status: number };
+    const paymentFail = paymentRes as { ok: false; status: number };
+    if (
+      (!orderRes.ok && (orderFail.status === 400 || orderFail.status === 404)) ||
+      (!paymentRes.ok && (paymentFail.status === 400 || paymentFail.status === 404))
+    ) {
+      return {
+        ok: false,
+        status: 403,
+        code: 'PAYMENT_RECOVERY_NOT_FOUND',
+        error: 'Diya gaya Order ID ya Payment ID verify nahi hua. Kripya dono IDs sahi check karein.',
+      };
+    }
+    return {
+      ok: false,
+      status: 502,
+      code: 'GATEWAY_UNAVAILABLE',
+      error: 'Razorpay se order verify nahi ho saka. Kripya thodi der baad dobara try karein.',
+    };
+  }
+
+  const order = orderRes.data;
+  const payment = paymentRes.data;
+
+  if (String(order.id || '').trim() !== params.orderId || String(payment.id || '').trim() !== params.paymentId) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'PAYMENT_RECOVERY_MISMATCH',
+      error: 'Order ID aur Payment ID match nahi hue.',
+    };
+  }
+
+  if (String(payment.order_id || '').trim() !== params.orderId) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'PAYMENT_ORDER_MISMATCH',
+      error: 'Yeh Payment ID is Order ID se nahi juda hai.',
+    };
+  }
+
+  if (String(payment.status || '').trim().toLowerCase() !== 'captured') {
+    return {
+      ok: false,
+      status: 403,
+      code: 'PAYMENT_NOT_CAPTURED',
+      error: 'Yeh payment abhi captured/completed nahi hai (ya refund ho chuka hai).',
+    };
+  }
+
+  const paymentCurrency = String(payment.currency || '').trim().toUpperCase();
+  const orderCurrency = String(order.currency || '').trim().toUpperCase();
+  const paymentAmount = Number(payment.amount);
+  const orderAmount = Number(order.amount);
+
+  if (
+    paymentCurrency !== 'INR' ||
+    orderCurrency !== 'INR' ||
+    !Number.isInteger(paymentAmount) ||
+    !Number.isInteger(orderAmount) ||
+    paymentAmount !== orderAmount
+  ) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'PAYMENT_AMOUNT_MISMATCH',
+      error: 'Payment amount ya currency order se match nahi karta.',
+    };
+  }
+
+  // Strictly require notes.product === 'test-pass' so ₹149 Exam Planner orders NEVER unlock Teaching Pass!
+  const orderProductNote = readOptionalNoteString(order.notes, 'product');
+  const paymentProductNote = readOptionalNoteString(payment.notes, 'product');
+  if (
+    (orderProductNote && orderProductNote.toLowerCase() !== 'test-pass') ||
+    (paymentProductNote && paymentProductNote.toLowerCase() !== 'test-pass') ||
+    (!orderProductNote && !paymentProductNote)
+  ) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'PRODUCT_MISMATCH',
+      error: 'Yeh order Test Pass product ka nahi hai.',
+    };
+  }
+
+  const plan = getTestPassPlanByAmountPaise(paymentAmount, 'INR');
+  if (!plan) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'NOT_TEST_PASS_ORDER',
+      error: 'Yeh payment Test Pass plans (₹149 / ₹299) se match nahi karta.',
+    };
+  }
+
+  const orderPlanNote = readOptionalNoteString(order.notes, 'planId');
+  const paymentPlanNote = readOptionalNoteString(payment.notes, 'planId');
+  if (orderPlanNote) {
+    const np = getTestPassPlan(orderPlanNote);
+    if (!np || np.planId !== plan.planId) {
+      return {
+        ok: false,
+        status: 403,
+        code: 'PLAN_ACCESS_DENIED',
+        error: 'Order ka plan payment amount se match nahi karta.',
+      };
+    }
+  }
+  if (paymentPlanNote) {
+    const np = getTestPassPlan(paymentPlanNote);
+    if (!np || np.planId !== plan.planId) {
+      return {
+        ok: false,
+        status: 403,
+        code: 'PLAN_ACCESS_DENIED',
+        error: 'Payment ka plan amount se match nahi karta.',
+      };
+    }
+  }
+
+  const noteUserId =
+    readOptionalNoteString(order.notes, 'userId') || readOptionalNoteString(payment.notes, 'userId');
+  if (noteUserId && (!params.verifiedUid || noteUserId !== params.verifiedUid)) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'ORDER_OWNERSHIP_MISMATCH',
+      error: 'Yeh Test Pass order ek signed-in account se juda hai. Kripya usi account se sign in karein.',
+    };
+  }
+
+  let grantedAt = unixSecondsToIso(payment.created_at ?? order.created_at, params.nowIso);
+  let expiresAt = addCalendarMonthsUtc(grantedAt, TEST_PASS_DURATION_MONTHS);
+  let effectiveUserId = noteUserId;
+
+  if (params.accessToken) {
+    const crossCheck = await crossCheckFirestoreTestPassRecord({
+      config: params.projectConfig,
+      accessToken: params.accessToken,
+      orderId: params.orderId,
+      paymentId: params.paymentId,
+      planId: plan.planId,
+      amountPaise: paymentAmount,
+      verifiedUid: params.verifiedUid,
+      fetchFn: params.fetchFn,
+    });
+    if (crossCheck.state === 'denied') {
+      return {
+        ok: false,
+        status: 403,
+        code: crossCheck.code,
+        error: crossCheck.error,
+      };
+    }
+    if (crossCheck.state === 'ok') {
+      effectiveUserId = crossCheck.userId || effectiveUserId;
+      if (crossCheck.grantedAt) grantedAt = crossCheck.grantedAt;
+      if (crossCheck.expiresAt) expiresAt = crossCheck.expiresAt;
+    }
+  }
+
+  if (!isTestPassActiveAt(expiresAt, params.nowMs)) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'TEST_PASS_EXPIRED',
+      error: 'Aapka Test Pass expire ho chuka hai. Dobara access ke liye naya pass lein.',
+      expiredPass: {
+        orderId: params.orderId,
+        paymentId: params.paymentId,
+        planId: plan.planId,
+        planName: TEST_PASS_PLANS[plan.planId].name,
+        grantedAt,
+        expiresAt,
+      },
+    };
+  }
+
+  return {
+    ok: true,
+    entitlement: {
+      orderId: params.orderId,
+      paymentId: params.paymentId,
+      planId: plan.planId,
+      planName: plan.name,
+      userId: effectiveUserId || null,
+      grantedAt,
+      expiresAt,
+      status: 'active',
+    },
+  };
+}
