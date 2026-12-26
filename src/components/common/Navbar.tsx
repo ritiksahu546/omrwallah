@@ -89,11 +89,12 @@ export const Navbar: React.FC<NavbarProps> = ({
     {
       id: 'exam',
       label: 'Exams & Kits',
-      routes: ['free-kit', 'exam-planner', 'pyq', 'pyq/local-practice', 'cbt', 'mock-tests', 'omr-exams', 'ctet-omr-sheet', 'neet-omr-sheet', 'hindi/ctet-omr-sheet'],
+      routes: ['free-kit', 'exam-planner', 'pyq-bundle', 'pyq', 'pyq/local-practice', 'cbt', 'mock-tests', 'omr-exams', 'ctet-omr-sheet', 'neet-omr-sheet', 'hindi/ctet-omr-sheet'],
       items: [
         { label: 'Upload PDF & Start Practice', route: 'pyq/local-practice', href: '/pyq/local-practice', desc: 'Apna question paper PDF + digital OMR' },
         { label: 'Free Exam Kit (5 PDFs)', route: 'free-kit', href: '/free-kit', desc: 'Planner, CDP sheet & topics' },
         { label: 'Exam Planner PDF', route: 'exam-planner', href: '/exam-planner', desc: '30/60/90 din padhai ka naksha' },
+        { label: 'PYQ Bundle PDF (₹99)', route: 'pyq-bundle', href: '/pyq-bundle', desc: 'Digital PDF bundle (one-time)' },
         { label: 'PYQ Library', route: 'pyq', href: '/pyq', desc: 'Previous year question papers' },
         { label: 'CBT Practice', route: 'cbt', href: '/cbt', desc: 'Computer-based mock simulator' },
         { label: 'Mock Tests', route: 'mock-tests', href: '/mock-tests', desc: 'Timed full & mini mocks' },
@@ -133,6 +134,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { label: 'Upload PDF & Start Practice', route: 'pyq/local-practice', href: '/pyq/local-practice' },
     { label: 'Free Exam Kit (5 PDFs)', route: 'free-kit', href: '/free-kit' },
     { label: 'Exam Planner PDF', route: 'exam-planner', href: '/exam-planner' },
+    { label: 'PYQ Bundle PDF (₹99)', route: 'pyq-bundle', href: '/pyq-bundle' },
     { label: 'PYQ Library', route: 'pyq', href: '/pyq' },
     { label: 'CBT Practice', route: 'cbt', href: '/cbt' },
     { label: 'Mock Tests', route: 'mock-tests', href: '/mock-tests' },
@@ -340,7 +342,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         </p>
                         <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
                         <p className="mt-1 text-[10px] font-bold text-[#047857]">
-                          100% Free Student Access
+                          Free OMR Tools • Test Pass
                         </p>
                       </div>
 
@@ -512,7 +514,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <div className="text-[11px] text-slate-500 truncate">{user.email}</div>
                   </div>
                   <span className="text-[10px] text-[#064E3B] font-bold shrink-0">
-                    100% Free
+                    Free Tools
                   </span>
                 </div>
                 {isVerifiedAdmin && (

@@ -11,10 +11,16 @@ import {
   ChevronRight,
   Layers,
   Filter,
+  Lock,
 } from 'lucide-react';
 import { listExams } from '../../services/adminDataService';
 import { listPublishedCBTPapers } from '../../services/cbtDataService';
+import { listPublishedPYQPapers } from '../../services/pyqDataService';
 import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
+import {
+  resolvePaperAccessBadge,
+  selectFreeDemoPaperIdsClient,
+} from '../../utils/testPassAccess';
 
 interface CBTLibraryPageProps {
   examSlug?: string;
@@ -53,6 +59,11 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
   const activeExamSlug = examSlug || (selectedExamSlug === 'all' ? undefined : selectedExamSlug);
 
   const allPublishedPapers = useMemo(() => listPublishedCBTPapers(), [cmsVersion]);
+  const allPublishedPYQ = useMemo(() => listPublishedPYQPapers(), [cmsVersion]);
+  const demoIds = useMemo(
+    () => selectFreeDemoPaperIdsClient([...allPublishedPYQ, ...allPublishedPapers]),
+    [allPublishedPYQ, allPublishedPapers]
+  );
   const exams = useMemo(
     () => listExams().filter((e) => e.status === 'published'),
     [cmsVersion]
@@ -119,17 +130,17 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
           <div className="max-w-3xl">
             <div className="hidden sm:inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B] mb-1.5">
               <Monitor size={14} className="text-[#C2410C]" />
-              <span>Authentic Indian CBT Simulator • 100% FREE</span>
+              <span>Authentic Indian CBT Simulator • 1 Free Demo Per Exam</span>
             </div>
             <h1 className="text-lg sm:text-3xl font-extrabold text-slate-900 tracking-normal leading-tight">
               {currentExam
                 ? `${currentExam.name} Online CBT Practice Tests`
-                : 'Free Online CBT Practice & Exam Simulator'}
+                : 'Online CBT Practice & Exam Simulator'}
             </h1>
             <p className="text-slate-600 text-xs sm:text-sm mt-1 sm:mt-1.5 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
               {currentExam
-                ? `Practice ${currentExam.name} with a 5-state Question Palette, bilingual EN/HI toggle, live countdown, and instant scorecard.`
-                : 'Experience SSC, Banking, Railway, and Defence CBT tests with 5-state palette navigation, bilingual switching, auto-save resume, and PDF scorecards — 100% free.'}
+                ? `Practice ${currentExam.name} with a 5-state Question Palette, bilingual EN/HI toggle, live countdown, and instant scorecard. 1 paper per exam is a free demo; remaining papers unlock with Test Pass.`
+                : 'Experience SSC, Banking, Railway, and Teaching CBT tests with 5-state palette navigation, bilingual switching, auto-save resume, and PDF scorecards. 1 paper per exam is a free demo; full library unlocks with Test Pass.'}
             </p>
           </div>
         </div>
@@ -252,6 +263,10 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {pagedPapers.map((paper) => {
               const isDemo = paper.isDemonstration || paper.paperType === 'demonstration';
+              const access = resolvePaperAccessBadge(
+                paper as unknown as Record<string, any>,
+                demoIds
+              );
               return (
                 <article
                   key={paper.id}
@@ -264,9 +279,16 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
                         <span aria-hidden="true">•</span>
                         <span>{paper.year}</span>
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-indigo-50 text-[#1E1B4B] border border-indigo-200/80 text-[10px] font-extrabold uppercase">
-                        100% FREE
-                      </span>
+                      {access.locked ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-300 text-[10px] font-extrabold uppercase">
+                          <Lock size={11} />
+                          {access.badgeLabel}
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold uppercase">
+                          {access.badgeLabel}
+                        </span>
+                      )}
                     </div>
 
                     {isDemo ? (
@@ -332,13 +354,23 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
                     >
                       Paper Details
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate(`cbt/${paper.examSlug}/${paper.slug}/attempt`)}
-                      className="flex-1 ow-btn-primary px-3 py-2 text-xs"
-                    >
-                      Start CBT <ArrowRight size={13} />
-                    </button>
+                    {access.locked ? (
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('test-pass')}
+                        className="flex-1 ow-btn-primary px-3 py-2 text-xs"
+                      >
+                        <Lock size={13} /> Unlock with Test Pass
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onNavigate(`cbt/${paper.examSlug}/${paper.slug}/attempt`)}
+                        className="flex-1 ow-btn-primary px-3 py-2 text-xs"
+                      >
+                        Start Free Demo CBT <ArrowRight size={13} />
+                      </button>
+                    )}
                   </div>
                 </article>
               );
@@ -409,8 +441,9 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
           <div className="px-4 pb-3.5 pt-1 border-t border-amber-200/80">
             OMRWallah is an independent educational platform not affiliated with CBSE, NTA, SSC,
             UPSC, IBPS, RRB, or any government body. Original practice mocks and demonstration sets
-            are clearly distinguished from official previous year papers. All CBT tests are 100%
-            free with no paywalls or ads.{' '}
+            are clearly distinguished from official previous year papers. Every exam includes 1
+            free demo CBT test without login or payment; full access to all CBT papers is available
+            via Test Pass.{' '}
             <button
               type="button"
               onClick={() => onNavigate('copyright-policy')}

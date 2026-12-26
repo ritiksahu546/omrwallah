@@ -11,15 +11,22 @@ import {
   Filter,
   FolderUp,
   Languages,
+  Lock,
   PlayCircle,
   Search,
   ShieldCheck,
 } from 'lucide-react';
 import { listExams } from '../../services/adminDataService';
 import { listPublishedPYQPapers } from '../../services/pyqDataService';
+import { listPublishedCBTPapers } from '../../services/cbtDataService';
 import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
 import { PYQPaperRecord } from '../../types/pyq';
 import { trackOMREvent } from '../../utils/analytics';
+import {
+  ClientPaperAccessResult,
+  resolvePaperAccessBadge,
+  selectFreeDemoPaperIdsClient,
+} from '../../utils/testPassAccess';
 
 interface PYQLibraryPageProps {
   examSlug?: string;
@@ -65,6 +72,12 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
   );
 
   // Strictly read ONLY published papers resolved to immutable snapshots
+  const allPublishedGlobalPYQ = useMemo(() => listPublishedPYQPapers(), [cmsVersion]);
+  const allPublishedGlobalCBT = useMemo(() => listPublishedCBTPapers(), [cmsVersion]);
+  const demoIds = useMemo(
+    () => selectFreeDemoPaperIdsClient([...allPublishedGlobalPYQ, ...allPublishedGlobalCBT]),
+    [allPublishedGlobalPYQ, allPublishedGlobalCBT]
+  );
   const allPublished = useMemo(
     () => listPublishedPYQPapers(examSlug ? { examSlug } : undefined),
     [examSlug, cmsVersion]
@@ -152,7 +165,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
           <div className="max-w-3xl">
             <div className="hidden sm:inline-flex items-center gap-2 ow-kicker mb-1.5">
               <BookOpen className="w-3.5 h-3.5" />
-              <span>100% Free Student Practice</span>
+              <span>1 Free Demo Per Exam • Test Pass</span>
             </div>
             <h1 className="text-lg sm:text-3xl font-extrabold text-slate-900 tracking-normal leading-tight">
               {activeExam
@@ -161,8 +174,8 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 mt-1 sm:mt-1.5 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
               {activeExam
-                ? `${activeExam.englishName} — Practice published question papers side by side with a timed Digital OMR bubble sheet, instant scoring, and downloadable Result PDF.`
-                : 'Read question paper PDFs side by side with a realistic Digital OMR sheet, exam timer, section-wise scorecards, and PDF result downloads — 100% free.'}
+                ? `${activeExam.englishName} — Practice published question papers side by side with a timed Digital OMR bubble sheet, instant scoring, and downloadable Result PDF. 1 paper per exam is a free demo; remaining papers unlock with Test Pass.`
+                : 'Read question paper PDFs side by side with a realistic Digital OMR sheet, exam timer, section-wise scorecards, and PDF result downloads. 1 paper per exam is a free demo; full library unlocks with Test Pass.'}
             </p>
           </div>
 
@@ -184,12 +197,12 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
               <div className="bg-slate-50 border border-slate-200/90 rounded-xl px-4 py-3">
                 <div className="text-slate-500">Published Papers Here</div>
                 <div className="font-bold text-[#1E1B4B] tabular-nums mt-0.5">
-                  {`${allPublished.length} Free Paper${allPublished.length === 1 ? '' : 's'}`}
+                  {`${allPublished.length} Paper${allPublished.length === 1 ? '' : 's'}`}
                 </div>
               </div>
               <div className="bg-slate-50 border border-slate-200/90 rounded-xl px-4 py-3">
-                <div className="text-slate-500">Access Fee</div>
-                <div className="font-bold text-[#1E1B4B] mt-0.5">FREE (No Login Required)</div>
+                <div className="text-slate-500">Access</div>
+                <div className="font-bold text-[#1E1B4B] mt-0.5">1 Free Demo • Rest Test Pass</div>
               </div>
             </div>
           )}
@@ -279,6 +292,37 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
           )}
         </div>
 
+        {/* Optional Paid PYQ Bundle Strip (keeps free PYQ Library primary) */}
+        {!activeExam && (
+          <div className="ow-card p-3.5 sm:p-4 bg-gradient-to-r from-amber-50/60 via-white to-emerald-50/40 border border-amber-300/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">
+                Optional Paid Digital PDF • ₹99 One-Time
+              </div>
+              <p className="text-xs sm:text-sm font-bold text-slate-900">
+                PYQ Bundle PDF — Online PYQ Library mein har exam ka 1 paper free demo hai (baaki Test Pass se); alag bundle PDF chahiye to details dekhein.
+              </p>
+            </div>
+            <a
+              href="/pyq-bundle"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  trackOMREvent('pyq_bundle_cta_clicked', {
+                    source_page: 'pyq',
+                    section_name: 'library_strip',
+                  });
+                  onNavigate('pyq-bundle');
+                }
+              }}
+              className="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer"
+            >
+              <span>PYQ Bundle (₹99)</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
+          </div>
+        )}
+
         {/* Paper Cards Grid OR Helpful Empty State */}
         {paginatedPapers.length === 0 ? (
           <div className="ow-card p-8 sm:p-10 text-center max-w-2xl mx-auto">
@@ -331,7 +375,12 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {paginatedPapers.map((paper) => (
-              <PaperCard key={paper.id} paper={paper} onNavigate={onNavigate} />
+              <PaperCard
+                key={paper.id}
+                paper={paper}
+                access={resolvePaperAccessBadge(paper as unknown as Record<string, any>, demoIds)}
+                onNavigate={onNavigate}
+              />
             ))}
           </div>
         )}
@@ -407,7 +456,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
             </div>
             <div className="inline-flex items-center gap-1.5 text-xs text-[#1E1B4B] font-bold">
               <ShieldCheck className="w-4 h-4 text-[#C2410C]" />
-              All Student Tools 100% Free
+              OMR Tools &amp; Local PDF Free
             </div>
           </div>
 
@@ -463,8 +512,9 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
 
 const PaperCard: React.FC<{
   paper: PYQPaperRecord;
+  access: ClientPaperAccessResult;
   onNavigate: (route: string) => void;
-}> = ({ paper, onNavigate }) => {
+}> = ({ paper, access, onNavigate }) => {
   const isDemo = paper.isDemonstration || paper.paperType === 'demonstration';
   const isMock = !isDemo && paper.paperType === 'mock';
   const isOfficialLinkOnly =
@@ -510,9 +560,16 @@ const PaperCard: React.FC<{
             <span aria-hidden="true">•</span>
             <span>{paper.examMode.toUpperCase()}</span>
           </span>
-          <span className="font-bold text-[#1E1B4B] bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-md text-[11px]">
-            FREE
-          </span>
+          {access.locked ? (
+            <span className="inline-flex items-center gap-1 font-bold text-amber-800 bg-amber-50 border border-amber-300 px-2 py-0.5 rounded-md text-[11px]">
+              <Lock className="w-3 h-3 shrink-0" />
+              {access.badgeLabel}
+            </span>
+          ) : (
+            <span className="font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md text-[11px]">
+              {access.badgeLabel}
+            </span>
+          )}
         </div>
 
         <h2 className="text-[15px] sm:text-base font-extrabold text-slate-900 leading-snug tracking-normal">
@@ -560,14 +617,25 @@ const PaperCard: React.FC<{
         </div>
 
         <div className="mt-3 sm:mt-5 pt-2.5 sm:pt-3.5 border-t border-slate-100 flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => onNavigate(practiceRoute)}
-            className="flex-1 px-3.5 py-2.5 min-h-[44px] ow-btn-primary text-xs"
-          >
-            <PlayCircle className="w-4 h-4" />
-            Start Free Practice
-          </button>
+          {access.locked ? (
+            <button
+              type="button"
+              onClick={() => onNavigate('test-pass')}
+              className="flex-1 px-3.5 py-2.5 min-h-[44px] ow-btn-primary text-xs"
+            >
+              <Lock className="w-4 h-4" />
+              Unlock with Test Pass
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onNavigate(practiceRoute)}
+              className="flex-1 px-3.5 py-2.5 min-h-[44px] ow-btn-primary text-xs"
+            >
+              <PlayCircle className="w-4 h-4" />
+              Start Free Demo
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onNavigate(detailRoute)}

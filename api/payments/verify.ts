@@ -20,16 +20,21 @@ import {
   getEntitledAssetsForPlan,
 } from '../_lib/plannerDelivery.js';
 import {
-  PlannerPlan,
+  checkPyqBundleAssetsAvailability,
+  getPyqBundleEntitledAssets,
+} from '../_lib/pyqBundleDelivery.js';
+import {
+  PaidPlan,
+  PlannerPlanId,
   RazorpayConfigResult,
   buildRazorpayBasicAuthHeader,
-  getPlannerPlan,
-  getPlannerPlanByAmountPaise,
+  getPaidPlan,
   getRazorpayConfig,
   isValidHexSignature,
   isValidRazorpayOrderId,
   isValidRazorpayPaymentId,
   recordPlannerEntitlementIdempotent,
+  resolvePaidPlanForOrder,
   sanitizeEmail,
   sanitizePhone,
   verifyRazorpayPaymentSignature,
@@ -184,7 +189,7 @@ export function createVerifyRazorpayPaymentHandler(deps: VerifyPaymentHandlerDep
 
     // Resolve authoritative plan from server-stored plannerOrders/{orderId} first,
     // never trusting a client-supplied planId or amount.
-    let authoritativePlan: PlannerPlan | null = null;
+    let authoritativePlan: PaidPlan | null = null;
     let orderOwnerUid: string | null = null;
     let storedEmail: string | null = null;
     let storedPhone: string | null = null;
@@ -205,9 +210,15 @@ export function createVerifyRazorpayPaymentHandler(deps: VerifyPaymentHandlerDep
           storedPhone = sanitizePhone(orderDoc.buyerPhone);
           const storedAmount = Number(orderDoc.amountPaise);
           const storedCurrency = String(orderDoc.currency || 'INR');
-          authoritativePlan =
-            getPlannerPlanByAmountPaise(storedAmount, storedCurrency) ||
-            getPlannerPlan(orderDoc.planId);
+          const storedFamily =
+            typeof orderDoc.productFamily === 'string' ? orderDoc.productFamily.trim().toLowerCase() : '';
+          authoritativePlan = resolvePaidPlanForOrder({
+            amountPaise: storedAmount,
+            currency: storedCurrency,
+            productFamily: storedFamily || undefined,
+            planId: orderDoc.planId,
+            strictAmbiguous14900: true,
+          });
         }
       } catch {
         // Fall through to Razorpay authoritative order lookup below
@@ -243,7 +254,21 @@ export function createVerifyRazorpayPaymentHandler(deps: VerifyPaymentHandlerDep
           };
           const amountPaise = Number(rzpOrder?.amount);
           const currency = String(rzpOrder?.currency || '');
-          authoritativePlan = getPlannerPlanByAmountPaise(amountPaise, currency);
+          const noteProduct =
+            typeof rzpOrder?.notes?.product === 'string'
+              ? rzpOrder.notes.product.trim().toLowerCase()
+              : '';
+          const notePlanId =
+            typeof rzpOrder?.notes?.planId === 'string'
+              ? rzpOrder.notes.planId.trim().toLowerCase()
+              : undefined;
+          authoritativePlan = resolvePaidPlanForOrder({
+            amountPaise,
+            currency,
+            productFamily: noteProduct || undefined,
+            planId: notePlanId,
+            strictAmbiguous14900: false,
+          });
           const noteUid = rzpOrder?.notes?.userId;
           if (!orderOwnerUid && typeof noteUid === 'string' && noteUid) {
             orderOwnerUid = noteUid;
@@ -271,10 +296,10 @@ export function createVerifyRazorpayPaymentHandler(deps: VerifyPaymentHandlerDep
       return;
     }
 
-    // Reject if client claims a different plan than the authoritative order amount
-    if (parsedBody.data.planId !== undefined) {
-      const claimedPlan = getPlannerPlan(parsedBody.data.planId);
-      if (claimedPlan && claimedPlan.planId !== authoritativePlan.planId) {
+    // Reject if client claims a different or unrecognized plan than the authoritative order amount
+    if (parsedBody.data.planId !== undefined && parsedBody.data.planId !== null && parsedBody.data.planId !== '') {
+      const claimedPlan = getPaidPlan(parsedBody.data.planId);
+      if (!claimedPlan || claimedPlan.planId !== authoritativePlan.planId) {
         res.status(400).json({
           ok: false,
           code: 'PLAN_MISMATCH',
@@ -308,14 +333,42 @@ export function createVerifyRazorpayPaymentHandler(deps: VerifyPaymentHandlerDep
       return;
     }
 
+    if (authoritativePlan.productFamily === 'test-pass') {
+      res.status(200).json({
+        ok: true,
+        verified: true,
+        alreadyRecorded: recordRes.alreadyRecorded,
+        entitlementRecorded: recordRes.recorded,
+        orderId,
+        paymentId: recordRes.existingPaymentId || paymentId,
+        planId: authoritativePlan.planId,
+        productFamily: authoritativePlan.productFamily,
+        planName: authoritativePlan.name,
+        amount: authoritativePlan.amountPaise,
+        currency: authoritativePlan.currency,
+        durationMonths: authoritativePlan.durationMonths || 6,
+        ...(recordRes.existingGrantedAt ? { grantedAt: recordRes.existingGrantedAt } : {}),
+        ...(recordRes.existingExpiresAt ? { expiresAt: recordRes.existingExpiresAt } : {}),
+        deliveryStatus: 'active',
+        message: 'Aapka Test Pass active ho gaya hai! Ab aap covered exams ke sabhi papers (PYQ PDF + OMR + CBT) 6 mahine tak istemal kar sakte hain.',
+      });
+      return;
+    }
+
     // Only check private Vercel Blob availability when payment entitlement is actually recorded.
-    const delivery = recordRes.recorded
-      ? await checkPlannerAssetsAvailability({
-          assets: getEntitledAssetsForPlan(authoritativePlan.planId),
+    const delivery = !recordRes.recorded
+      ? ({ ok: false, deliveryStatus: 'pending_assets', reason: 'blob_not_configured' } as const)
+      : authoritativePlan.productFamily === 'pyq-bundle'
+      ? await checkPyqBundleAssetsAvailability({
+          assets: getPyqBundleEntitledAssets(),
           blobToken: deps.getBlobToken ? deps.getBlobToken() : undefined,
           headFn: deps.headBlob,
         })
-      : ({ ok: false, deliveryStatus: 'pending_assets', reason: 'blob_not_configured' } as const);
+      : await checkPlannerAssetsAvailability({
+          assets: getEntitledAssetsForPlan(authoritativePlan.planId as PlannerPlanId),
+          blobToken: deps.getBlobToken ? deps.getBlobToken() : undefined,
+          headFn: deps.headBlob,
+        });
 
     res.status(200).json({
       ok: true,
@@ -325,6 +378,7 @@ export function createVerifyRazorpayPaymentHandler(deps: VerifyPaymentHandlerDep
       orderId,
       paymentId: recordRes.existingPaymentId || paymentId,
       planId: authoritativePlan.planId,
+      productFamily: authoritativePlan.productFamily,
       planName: authoritativePlan.name,
       amount: authoritativePlan.amountPaise,
       currency: authoritativePlan.currency,

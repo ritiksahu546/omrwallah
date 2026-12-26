@@ -10,19 +10,30 @@ import {
   toFirestoreFields,
 } from './firebaseServerAuth.js';
 
+export type ProductFamily = 'exam-planner' | 'pyq-bundle' | 'test-pass';
 export type PlannerPlanId = 'basic' | 'complete';
+export type PyqBundlePlanId = 'pyq-bundle';
+export type TestPassPlanId = 'teaching' | 'all-govt';
+export type PaidPlanId = PlannerPlanId | PyqBundlePlanId | TestPassPlanId;
 
-export interface PlannerPlan {
-  planId: PlannerPlanId;
+export interface PaidPlan<TPlanId extends PaidPlanId = PaidPlanId> {
+  planId: TPlanId;
+  productFamily: ProductFamily;
   name: string;
   shortName: string;
   amountPaise: number;
   amountRupees: number;
   currency: 'INR';
   description: string;
-  /** Internal asset keys only — NOT public URLs (paid PDFs await private storage upload). */
+  /** Internal asset keys only — NOT public URLs (paid PDFs live in private Vercel Blob storage). */
   assetKeys: string[];
+  /** Present on subscription/pass plans (e.g. 6 calendar months for Test Pass). */
+  durationMonths?: number;
 }
+
+export type PlannerPlan = PaidPlan<PlannerPlanId>;
+export type PyqBundlePlan = PaidPlan<PyqBundlePlanId>;
+export type TestPassPlan = PaidPlan<TestPassPlanId>;
 
 /**
  * Single server-authoritative price catalog for Exam Planner digital PDFs.
@@ -31,6 +42,7 @@ export interface PlannerPlan {
 export const PLANNER_PLANS: Record<PlannerPlanId, PlannerPlan> = {
   basic: {
     planId: 'basic',
+    productFamily: 'exam-planner',
     name: 'Exam Planner — Basic (47 Pages)',
     shortName: 'Basic',
     amountPaise: 7900,
@@ -41,6 +53,7 @@ export const PLANNER_PLANS: Record<PlannerPlanId, PlannerPlan> = {
   },
   complete: {
     planId: 'complete',
+    productFamily: 'exam-planner',
     name: 'Exam Planner — Complete Bundle (97 Pages + CDP Sheet)',
     shortName: 'Complete Bundle',
     amountPaise: 14900,
@@ -50,6 +63,89 @@ export const PLANNER_PLANS: Record<PlannerPlanId, PlannerPlan> = {
     assetKeys: ['exam-planner-complete-97p', 'cdp-one-liner-30p'],
   },
 };
+
+/**
+ * Single server-authoritative price definition for PYQ Bundle digital PDF.
+ * Client-supplied amounts or currencies are NEVER trusted.
+ */
+export const PYQ_BUNDLE_PLAN: PyqBundlePlan = {
+  planId: 'pyq-bundle',
+  productFamily: 'pyq-bundle',
+  name: 'PYQ Bundle (Digital PDF)',
+  shortName: 'PYQ Bundle',
+  amountPaise: 9900,
+  amountRupees: 99,
+  currency: 'INR',
+  description: 'Previous Year Question Papers Bundle (Digital PDF)',
+  assetKeys: ['pyq-bundle-pdf'],
+};
+
+/**
+ * Single server-authoritative price catalog for Test Pass (6 calendar months).
+ * IMPORTANT: `teaching` shares ₹149 (14900 paise) with Exam Planner `complete`.
+ * Always use `resolvePaidPlanForOrder()` with `productFamily`/`planId` in verify/webhook!
+ */
+export const TEST_PASS_PLANS: Record<TestPassPlanId, TestPassPlan> = {
+  teaching: {
+    planId: 'teaching',
+    productFamily: 'test-pass',
+    name: 'Teaching Pass (6 Months)',
+    shortName: 'Teaching Pass',
+    amountPaise: 14900,
+    amountRupees: 149,
+    currency: 'INR',
+    description: 'Teaching exams pass (6 months): PYQ PDF + OMR mode + CBT mode',
+    assetKeys: [],
+    durationMonths: 6,
+  },
+  'all-govt': {
+    planId: 'all-govt',
+    productFamily: 'test-pass',
+    name: 'All Govt Exam Pass (6 Months)',
+    shortName: 'All Govt Pass',
+    amountPaise: 29900,
+    amountRupees: 299,
+    currency: 'INR',
+    description: 'All govt exam categories pass (6 months): PYQ PDF + OMR mode + CBT mode',
+    assetKeys: [],
+    durationMonths: 6,
+  },
+};
+
+export const ALL_PAID_PLANS: Record<PaidPlanId, PaidPlan> = {
+  basic: PLANNER_PLANS.basic,
+  complete: PLANNER_PLANS.complete,
+  'pyq-bundle': PYQ_BUNDLE_PLAN,
+  teaching: TEST_PASS_PLANS.teaching,
+  'all-govt': TEST_PASS_PLANS['all-govt'],
+};
+
+/**
+ * Adds exact calendar months in UTC, clamping to the last valid day of the target month
+ * (e.g. Aug 31 + 6 months -> Feb 28 / Feb 29 UTC).
+ */
+export function addCalendarMonthsUtc(input: string | number | Date, months = 6): string {
+  const baseDate = input instanceof Date ? new Date(input.getTime()) : new Date(input);
+  if (!Number.isFinite(baseDate.getTime())) {
+    throw new Error('Invalid date supplied to addCalendarMonthsUtc.');
+  }
+  const totalMonths = baseDate.getUTCMonth() + months;
+  const targetYear = baseDate.getUTCFullYear() + Math.floor(totalMonths / 12);
+  const targetMonth = ((totalMonths % 12) + 12) % 12;
+  const daysInTargetMonth = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+  const targetDay = Math.min(baseDate.getUTCDate(), daysInTargetMonth);
+  return new Date(
+    Date.UTC(
+      targetYear,
+      targetMonth,
+      targetDay,
+      baseDate.getUTCHours(),
+      baseDate.getUTCMinutes(),
+      baseDate.getUTCSeconds(),
+      baseDate.getUTCMilliseconds()
+    )
+  ).toISOString();
+}
 
 export function getPlannerPlan(rawPlanId: unknown): PlannerPlan | null {
   if (typeof rawPlanId !== 'string') return null;
@@ -65,6 +161,106 @@ export function getPlannerPlanByAmountPaise(amountPaise: number, currency: strin
   if (amountPaise === PLANNER_PLANS.basic.amountPaise) return PLANNER_PLANS.basic;
   if (amountPaise === PLANNER_PLANS.complete.amountPaise) return PLANNER_PLANS.complete;
   return null;
+}
+
+export function getPyqBundlePlan(rawPlanId: unknown): PyqBundlePlan | null {
+  if (typeof rawPlanId !== 'string') return null;
+  const normalized = rawPlanId.trim().toLowerCase();
+  if (normalized === 'pyq-bundle') return PYQ_BUNDLE_PLAN;
+  return null;
+}
+
+export function getPyqBundlePlanByAmountPaise(amountPaise: number, currency: string): PyqBundlePlan | null {
+  if (typeof currency !== 'string' || currency.toUpperCase() !== 'INR') return null;
+  if (!Number.isInteger(amountPaise)) return null;
+  if (amountPaise === PYQ_BUNDLE_PLAN.amountPaise) return PYQ_BUNDLE_PLAN;
+  return null;
+}
+
+export function getTestPassPlan(rawPlanId: unknown): TestPassPlan | null {
+  if (typeof rawPlanId !== 'string') return null;
+  const normalized = rawPlanId.trim().toLowerCase();
+  if (normalized === 'teaching') return TEST_PASS_PLANS.teaching;
+  if (normalized === 'all-govt') return TEST_PASS_PLANS['all-govt'];
+  return null;
+}
+
+export function getTestPassPlanByAmountPaise(amountPaise: number, currency: string): TestPassPlan | null {
+  if (typeof currency !== 'string' || currency.toUpperCase() !== 'INR') return null;
+  if (!Number.isInteger(amountPaise)) return null;
+  if (amountPaise === TEST_PASS_PLANS.teaching.amountPaise) return TEST_PASS_PLANS.teaching;
+  if (amountPaise === TEST_PASS_PLANS['all-govt'].amountPaise) return TEST_PASS_PLANS['all-govt'];
+  return null;
+}
+
+export function getPaidPlan(rawPlanId: unknown): PaidPlan | null {
+  return getPlannerPlan(rawPlanId) || getPyqBundlePlan(rawPlanId) || getTestPassPlan(rawPlanId);
+}
+
+/**
+ * Legacy amount-only resolver (returns Exam Planner `complete` for 14900 paise).
+ * For verify/webhook where 14900 paise can be EITHER Exam Planner `complete` OR
+ * Test Pass `teaching`, ALWAYS prefer `resolvePaidPlanForOrder()`.
+ */
+export function getPaidPlanByAmountPaise(amountPaise: number, currency: string): PaidPlan | null {
+  if (typeof currency !== 'string' || currency.toUpperCase() !== 'INR') return null;
+  if (!Number.isInteger(amountPaise)) return null;
+  if (amountPaise === PLANNER_PLANS.basic.amountPaise) return PLANNER_PLANS.basic;
+  if (amountPaise === PLANNER_PLANS.complete.amountPaise) return PLANNER_PLANS.complete;
+  if (amountPaise === PYQ_BUNDLE_PLAN.amountPaise) return PYQ_BUNDLE_PLAN;
+  if (amountPaise === TEST_PASS_PLANS['all-govt'].amountPaise) return TEST_PASS_PLANS['all-govt'];
+  return null;
+}
+
+/**
+ * Resolves the authoritative PaidPlan from amount + currency + productFamily/planId hints,
+ * strictly disambiguating the ₹149 (14900 paise) collision between Exam Planner `complete`
+ * and Test Pass `teaching`.
+ */
+export function resolvePaidPlanForOrder(params: {
+  amountPaise: number;
+  currency: string;
+  productFamily?: unknown;
+  planId?: unknown;
+  /** When true, an ambiguous 14900 paise order with NO productFamily/planId hint is rejected (null). */
+  strictAmbiguous14900?: boolean;
+}): PaidPlan | null {
+  const { amountPaise, currency } = params;
+  if (typeof currency !== 'string' || currency.toUpperCase() !== 'INR') return null;
+  if (!Number.isInteger(amountPaise) || amountPaise <= 0) return null;
+
+  const rawFamily =
+    typeof params.productFamily === 'string' ? params.productFamily.trim().toLowerCase() : '';
+  const planById =
+    params.planId !== undefined && params.planId !== null && params.planId !== ''
+      ? getPaidPlan(params.planId)
+      : null;
+
+  if (params.planId !== undefined && params.planId !== null && params.planId !== '' && !planById) {
+    return null;
+  }
+
+  let candidate: PaidPlan | null = null;
+  if (rawFamily === 'test-pass') {
+    candidate = getTestPassPlanByAmountPaise(amountPaise, currency);
+  } else if (rawFamily === 'exam-planner') {
+    candidate = getPlannerPlanByAmountPaise(amountPaise, currency);
+  } else if (rawFamily === 'pyq-bundle') {
+    candidate = getPyqBundlePlanByAmountPaise(amountPaise, currency);
+  } else if (rawFamily) {
+    return null;
+  } else if (planById) {
+    candidate = planById.amountPaise === amountPaise ? planById : null;
+  } else if (amountPaise === 14900 && params.strictAmbiguous14900) {
+    return null;
+  } else {
+    candidate = getPaidPlanByAmountPaise(amountPaise, currency);
+  }
+
+  if (!candidate) return null;
+  if (planById && planById.planId !== candidate.planId) return null;
+  if (rawFamily && rawFamily !== candidate.productFamily) return null;
+  return candidate;
 }
 
 export interface RazorpayConfigResult {
@@ -185,7 +381,7 @@ export interface RecordEntitlementInput {
   fetchFn: FetchLike;
   orderId: string;
   paymentId: string;
-  plan: PlannerPlan;
+  plan: PaidPlan;
   userId: string | null;
   buyerEmail: string | null;
   buyerPhone: string | null;
@@ -200,6 +396,7 @@ export interface RecordEntitlementResult {
   existingPaymentId?: string;
   existingPlanId?: string;
   existingGrantedAt?: string;
+  existingExpiresAt?: string;
   reason?: 'store_not_configured' | 'tx_error' | 'conflict';
 }
 
@@ -256,6 +453,16 @@ export async function recordPlannerEntitlementIdempotent(
           existingPaymentId: prevPaymentId,
         };
       }
+      const existingGrantedAt =
+        typeof existingEnt.data.grantedAt === 'string'
+          ? existingEnt.data.grantedAt
+          : input.nowIso;
+      const existingExpiresAt =
+        typeof existingEnt.data.expiresAt === 'string' && existingEnt.data.expiresAt
+          ? existingEnt.data.expiresAt
+          : input.plan.durationMonths
+            ? addCalendarMonthsUtc(existingGrantedAt, input.plan.durationMonths)
+            : undefined;
       return {
         recorded: true,
         alreadyRecorded: true,
@@ -264,10 +471,8 @@ export async function recordPlannerEntitlementIdempotent(
           typeof existingEnt.data.planId === 'string'
             ? existingEnt.data.planId
             : input.plan.planId,
-        existingGrantedAt:
-          typeof existingEnt.data.grantedAt === 'string'
-            ? existingEnt.data.grantedAt
-            : input.nowIso,
+        existingGrantedAt,
+        ...(existingExpiresAt ? { existingExpiresAt } : {}),
       };
     }
 
@@ -301,10 +506,18 @@ export async function recordPlannerEntitlementIdempotent(
         ? existingOrder.data.createdAt
         : input.nowIso;
 
+    const isTestPass = input.plan.productFamily === 'test-pass';
+    const computedExpiresAt =
+      isTestPass && input.plan.durationMonths
+        ? addCalendarMonthsUtc(input.nowIso, input.plan.durationMonths)
+        : undefined;
+    const deliveryStatus = isTestPass ? 'active' : 'pending_assets';
+
     const entitlementFields = toFirestoreFields({
       id: input.orderId,
       orderId: input.orderId,
       paymentId: input.paymentId,
+      productFamily: input.plan.productFamily,
       planId: input.plan.planId,
       planName: input.plan.name,
       amountPaise: input.plan.amountPaise,
@@ -314,9 +527,10 @@ export async function recordPlannerEntitlementIdempotent(
       buyerEmail: resolvedEmail || null,
       buyerPhone: resolvedPhone || null,
       verifiedSource: input.source,
-      deliveryStatus: 'pending_assets',
+      deliveryStatus,
       status: 'active',
       grantedAt: input.nowIso,
+      ...(computedExpiresAt ? { durationMonths: input.plan.durationMonths, expiresAt: computedExpiresAt } : {}),
       updatedAt: input.nowIso,
     });
 
@@ -324,6 +538,7 @@ export async function recordPlannerEntitlementIdempotent(
       id: input.orderId,
       orderId: input.orderId,
       paymentId: input.paymentId,
+      productFamily: input.plan.productFamily,
       planId: input.plan.planId,
       planName: input.plan.name,
       amountPaise: input.plan.amountPaise,
@@ -333,9 +548,10 @@ export async function recordPlannerEntitlementIdempotent(
       buyerPhone: resolvedPhone || null,
       status: 'paid',
       verifiedSource: input.source,
-      deliveryStatus: 'pending_assets',
+      deliveryStatus,
       createdAt,
       paidAt: input.nowIso,
+      ...(computedExpiresAt ? { durationMonths: input.plan.durationMonths, expiresAt: computedExpiresAt } : {}),
       updatedAt: input.nowIso,
     });
 
@@ -368,6 +584,7 @@ export async function recordPlannerEntitlementIdempotent(
         existingPaymentId: input.paymentId,
         existingPlanId: input.plan.planId,
         existingGrantedAt: input.nowIso,
+        ...(computedExpiresAt ? { existingExpiresAt: computedExpiresAt } : {}),
       };
     }
 

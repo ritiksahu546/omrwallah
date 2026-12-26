@@ -103,6 +103,12 @@ const HindiCtetOMRPage = lazy(() =>
 const ExamPlannerPage = lazy(() =>
   import('./pages/ExamPlannerPage').then((m) => ({ default: m.ExamPlannerPage }))
 );
+const PyqBundlePage = lazy(() =>
+  import('./pages/PyqBundlePage').then((m) => ({ default: m.PyqBundlePage }))
+);
+const TestPassPage = lazy(() =>
+  import('./pages/TestPassPage').then((m) => ({ default: m.TestPassPage }))
+);
 const FreeKitPage = lazy(() =>
   import('./pages/FreeKitPage').then((m) => ({ default: m.FreeKitPage }))
 );
@@ -273,6 +279,8 @@ const VALID_PUBLIC_ROUTES = [
   'omr-sheet-pdf',
   'blank-omr-sheet-pdf',
   'exam-planner',
+  'pyq-bundle',
+  'test-pass',
   'free-kit',
   'online-omr-sheet',
   'omr-sheet-for-coaching',
@@ -288,11 +296,11 @@ const VALID_PUBLIC_ROUTES = [
   'reet-omr-sheet',
   'uptet-omr-sheet',
   'mptet-varg-2-omr-sheet',
-   'mptet-varg-3-omr-sheet',
-   'sainik-school-omr-sheet',
-   'upsc-omr-sheet',
-   'mppsc-omr-sheet',
-   'navodaya-omr-sheet',
+  'mptet-varg-3-omr-sheet',
+  'sainik-school-omr-sheet',
+  'upsc-omr-sheet',
+  'mppsc-omr-sheet',
+  'navodaya-omr-sheet',
   'about',
   'contact',
   'privacy-policy',
@@ -1766,6 +1774,14 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
             <ExamPlannerPage onNavigate={handleNavigate} />
           )}
 
+          {currentRoute === 'pyq-bundle' && (
+            <PyqBundlePage onNavigate={handleNavigate} />
+          )}
+
+          {currentRoute === 'test-pass' && (
+            <TestPassPage onNavigate={handleNavigate} />
+          )}
+
           {currentRoute === 'free-kit' && (
             <FreeKitPage onNavigate={handleNavigate} showToast={showToast} />
           )}
@@ -1869,6 +1885,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
               showToast={showToast}
             />
           )}
+
           {currentRoute === 'mptet-varg-2-omr-sheet' && (
             <MptetVarg2OMRGuidePage
               onNavigate={handleNavigate}
@@ -1914,7 +1931,6 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
               onSelectTemplate={handleSelectTemplate}
             />
           )}
-
 
           {currentRoute === 'student-tools' && (
             <StudentToolsHub onNavigate={handleNavigate} routeSearch={routeSearch} />

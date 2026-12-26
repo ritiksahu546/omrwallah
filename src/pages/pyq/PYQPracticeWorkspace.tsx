@@ -40,9 +40,12 @@ import {
 } from '../../services/pyqDataService';
 import {
   fetchPublishedPaperDetailFromCacheOrServer,
+  hydratePaperWithTestPassAuth,
+  isPaperServerAuthorized,
   isPublicCatalogQuotaDegraded,
   subscribeToCMSUpdates,
 } from '../../services/cmsFirestoreService';
+import { getRequiredPassPlanClient, isPaperDetailUnlocked } from '../../utils/testPassAccess';
 import {
   evaluatePaperAttempt,
   formatDurationSeconds,
@@ -90,6 +93,9 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
   const [cmsVersion, setCmsVersion] = useState<number>(0);
   const [isHydratingPaper, setIsHydratingPaper] = useState<boolean>(false);
   const [retryNonce, setRetryNonce] = useState<number>(0);
+  const [passAttemptKey, setPassAttemptKey] = useState<string>('');
+  const [authorizedForKey, setAuthorizedForKey] = useState<string>('');
+  const [passCheckError, setPassCheckError] = useState<string | null>(null);
 
   useEffect(() => {
     return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
@@ -101,17 +107,76 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
     [mode, examSlug, paperSlug, cmsVersion]
   );
 
+  const attemptKey = `${examSlug || ''}:${paperSlug || ''}:${retryNonce}`;
   const isPublishedSummaryOnly = Boolean(
     publishedPaper &&
       (publishedPaper as unknown as { __catalogSummary?: boolean }).__catalogSummary === true
   );
+  const isPublishedServerUnlocked = Boolean(
+    (mode === 'published' &&
+      examSlug &&
+      paperSlug &&
+      isPaperServerAuthorized('pyq', examSlug, paperSlug)) ||
+      (authorizedForKey && authorizedForKey === attemptKey)
+  );
+  const isPublishedUnlocked =
+    mode !== 'published' ||
+    isPaperDetailUnlocked(publishedPaper as unknown as Record<string, any>, isPublishedServerUnlocked);
+  const isPublishedPassLocked = Boolean(mode === 'published' && publishedPaper && !isPublishedUnlocked);
 
   useEffect(() => {
     if (mode !== 'published' || !examSlug || !paperSlug) return;
-    if (publishedPaper && !isPublishedSummaryOnly) return;
+    if (publishedPaper && isPublishedUnlocked && !isPublishedSummaryOnly) return;
+    if (isPublishedPassLocked) {
+      if (passAttemptKey === attemptKey) return;
+      let active = true;
+      setPassAttemptKey(attemptKey);
+      setPassCheckError(null);
+      setIsHydratingPaper(true);
+      hydratePaperWithTestPassAuth('pyq', examSlug, paperSlug)
+        .then((res) => {
+          if (!active) return;
+          if (res.ok) {
+            setAuthorizedForKey(attemptKey);
+          } else if (res.code === 'TEST_PASS_UNAVAILABLE' || res.code === 'NETWORK_ERROR') {
+            setPassCheckError(res.userMessage || 'Test Pass verification service is currently unavailable.');
+          }
+        })
+        .catch(() => {
+          if (active) {
+            setPassCheckError('Test Pass verification service is currently unavailable.');
+          }
+        })
+        .finally(() => {
+          if (active) setIsHydratingPaper(false);
+        });
+      return () => {
+        active = false;
+      };
+    }
     let active = true;
     setIsHydratingPaper(true);
     fetchPublishedPaperDetailFromCacheOrServer('pyq', examSlug, paperSlug)
+      .then((ok) => {
+        if (!ok && active && passAttemptKey !== attemptKey) {
+          setPassAttemptKey(attemptKey);
+          return hydratePaperWithTestPassAuth('pyq', examSlug, paperSlug)
+            .then((res) => {
+              if (!active) return;
+              if (res.ok) {
+                setAuthorizedForKey(attemptKey);
+              } else if (res.code === 'TEST_PASS_UNAVAILABLE' || res.code === 'NETWORK_ERROR') {
+                setPassCheckError(res.userMessage || 'Test Pass verification service is currently unavailable.');
+              }
+            })
+            .catch(() => {
+              if (active) {
+                setPassCheckError('Test Pass verification service is currently unavailable.');
+              }
+            });
+        }
+        return null;
+      })
       .catch(() => false)
       .finally(() => {
         if (active) setIsHydratingPaper(false);
@@ -119,7 +184,7 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
     return () => {
       active = false;
     };
-  }, [mode, examSlug, paperSlug, isPublishedSummaryOnly, retryNonce, Boolean(publishedPaper)]);
+  }, [mode, examSlug, paperSlug, isPublishedSummaryOnly, isPublishedUnlocked, isPublishedPassLocked, passAttemptKey, attemptKey, retryNonce, Boolean(publishedPaper)]);
 
   // Student-Owned Local PDF Practice state (strictly in-memory — NEVER uploaded)
   const [localPdfBytes, setLocalPdfBytes] = useState<Uint8Array | null>(null);
@@ -928,6 +993,64 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
               className="ow-btn-secondary px-4 py-2 text-xs"
             >
               Local PDF Practice
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 1b. Fail-closed pass-locked published paper gate (blocks missing flags & API-down fallbacks)
+  if (mode === 'published' && publishedPaper && isPublishedPassLocked) {
+    if (isHydratingPaper) {
+      return (
+        <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
+          <div className="max-w-md w-full ow-card p-7 text-center">
+            <div className="w-8 h-8 border-2 border-[#1E1B4B]/20 border-t-[#1E1B4B] rounded-full animate-spin mx-auto mb-3" />
+            <h1 className="text-lg font-bold text-slate-900">Checking Test Pass Access...</h1>
+            <p className="text-xs sm:text-sm text-slate-600 mt-1.5">
+              Verifying your active Test Pass with the server.
+            </p>
+          </div>
+        </div>
+      );
+    }
+    const rawReqPlan = (publishedPaper as unknown as { requiredPassPlan?: 'teaching' | 'all-govt' }).requiredPassPlan;
+    const reqPlanId =
+      rawReqPlan === 'teaching' || rawReqPlan === 'all-govt'
+        ? rawReqPlan
+        : getRequiredPassPlanClient(publishedPaper);
+    const reqPlan =
+      reqPlanId === 'teaching'
+        ? 'Teaching Pass (₹149 / 6 months)'
+        : 'All Govt Exam Pass (₹299 / 6 months)';
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
+        <div className="max-w-md w-full ow-card p-7 text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto">
+            <Lock className="w-6 h-6 text-amber-700" />
+          </div>
+          <h1 className="text-xl font-extrabold text-slate-900">Test Pass Required</h1>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            <strong>{publishedPaper.title}</strong> ke liye <strong>{reqPlan}</strong> zaroori hai. Har exam ka 1 paper free demo hai — bina login/payment ke practice karein.
+          </p>
+          {passCheckError && (
+            <p className="text-xs text-rose-700 font-medium">{passCheckError}</p>
+          )}
+          <div className="flex flex-wrap justify-center gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => onNavigate('test-pass')}
+              className="ow-btn-primary px-5 py-2.5 text-sm"
+            >
+              View Test Pass
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('pyq')}
+              className="ow-btn-secondary px-4 py-2.5 text-sm"
+            >
+              <ArrowLeft className="w-4 h-4" /> Back to PYQ Library
             </button>
           </div>
         </div>

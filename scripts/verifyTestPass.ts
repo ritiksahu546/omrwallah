@@ -1,0 +1,1545 @@
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import React from 'react';
+import { renderToString } from 'react-dom/server';
+import {
+  fromFirestoreDoc,
+  toFirestoreFields,
+  type ServerProjectConfig,
+} from '../api/_lib/firebaseServerAuth';
+import { sanitizePublicCatalogPayload } from '../api/_lib/publicCatalogSnapshot';
+import {
+  addCalendarMonthsUtc,
+  resolvePaidPlanForOrder,
+} from '../api/_lib/razorpay';
+import {
+  applyTestPassAccessFlagsToSlimPaper,
+  doesPlanCoverPaper,
+  getRequiredPassPlanForPaper,
+  isTeachingPaper,
+  isTestPassActiveAt,
+  selectFreeDemoPaperIds,
+} from '../api/_lib/testPass';
+import { createRazorpayOrderHandler } from '../api/payments/create-order';
+import { createVerifyRazorpayPaymentHandler } from '../api/payments/verify';
+import { createRazorpayWebhookHandler } from '../api/payments/webhook';
+import {
+  createPublicCatalogHandler,
+  resetPublicCatalogServerCacheForTests,
+} from '../api/public/catalog';
+import { createTestPassPaperPdfHandler } from '../api/test-pass/paper-pdf';
+import { createTestPassPaperHandler } from '../api/test-pass/paper';
+import { createTestPassStatusHandler } from '../api/test-pass/status';
+import { TEST_PASS_FAQS, TestPassPage } from '../src/pages/TestPassPage';
+import { PYQLibraryPage } from '../src/pages/pyq/PYQLibraryPage';
+import { CBTLibraryPage } from '../src/pages/cbt/CBTLibraryPage';
+import { PYQPaperDetailPage } from '../src/pages/pyq/PYQPaperDetailPage';
+import { CBTPaperDetailPage } from '../src/pages/cbt/CBTPaperDetailPage';
+import { PYQPracticeWorkspace } from '../src/pages/pyq/PYQPracticeWorkspace';
+import { CBTExamWorkspace } from '../src/pages/cbt/CBTExamWorkspace';
+import {
+  setCachedCBTPapers,
+  setCachedPYQPapers,
+} from '../src/services/cmsFirestoreService';
+import {
+  TEACHING_CATEGORY_IDS,
+  NON_TEACHING_CATEGORY_IDS,
+  TEACHING_EXAM_SLUGS,
+} from '../api/_lib/testPass';
+import {
+  TEST_PASS_NON_TEACHING_CATEGORY_IDS,
+  TEST_PASS_TEACHING_CATEGORY_IDS,
+  TEST_PASS_TEACHING_EXAM_SLUGS,
+  getRequiredPassPlanClient,
+  isPaperDetailUnlocked,
+  isTeachingPaperClient,
+  resolvePaperAccessBadge,
+  selectFreeDemoPaperIdsClient,
+  stripNonDemoPaperPayload,
+  toPublicPaperMetaProjection,
+} from '../src/utils/testPassAccess';
+
+const TEST_PROJECT: ServerProjectConfig = {
+  projectId: 'omrwallah-test',
+  projectNumber: '1234567890',
+  firestoreDatabaseId: '(default)',
+  storageBucket: 'omrwallah-test.appspot.com',
+};
+const TEST_RZP = {
+  configured: true as const,
+  keyId: 'rzp_test_tp_key',
+  keySecret: 'rzp_test_tp_secret',
+};
+const TEST_WEBHOOK_SECRET = 'whsec_test_pass_123';
+const TEST_BLOB_TOKEN = 'vercel_blob_rw_test_pass_token';
+const SAMPLE_PDF_BYTES = Buffer.from('%PDF-1.4\n% OMRWallah test pass pdf\n%%EOF\n', 'utf8');
+const EXTERNAL_PDF_BYTES = Buffer.from('%PDF-1.4\n% OMRWallah external https pdf\n%%EOF\n', 'utf8');
+
+function signPayment(orderId: string, paymentId: string): string {
+  return crypto
+    .createHmac('sha256', TEST_RZP.keySecret)
+    .update(`${orderId}|${paymentId}`)
+    .digest('hex');
+}
+
+function signWebhook(rawBody: string, secret = TEST_WEBHOOK_SECRET): string {
+  return crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+}
+
+function createMockResponse() {
+  let statusCode = 200;
+  let jsonBody: any = null;
+  let ended = false;
+  const headers: Record<string, string> = {};
+  const chunks: Buffer[] = [];
+  const res = {
+    status(code: number) {
+      statusCode = code;
+      return res;
+    },
+    setHeader(name: string, value: string) {
+      headers[name.toLowerCase()] = value;
+    },
+    json(body: unknown) {
+      jsonBody = body;
+      ended = true;
+    },
+    send(body: string) {
+      chunks.push(Buffer.from(body, 'utf8'));
+      ended = true;
+    },
+    write(chunk: Buffer | Uint8Array) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      return true;
+    },
+    end(chunk?: Buffer | Uint8Array) {
+      if (chunk) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      ended = true;
+    },
+  };
+  return {
+    getStatus: () => statusCode,
+    getJson: () => jsonBody,
+    getHeaders: () => headers,
+    getRawBytes: () => Buffer.concat(chunks),
+    ended: () => ended,
+    res,
+  };
+}
+
+function makePdfReadableStream(bytes: Buffer): ReadableStream<Uint8Array> {
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new Uint8Array(bytes));
+      controller.close();
+    },
+  });
+}
+
+function toFsDoc(pathSuffix: string, data: Record<string, any>) {
+  return {
+    name: `projects/${TEST_PROJECT.projectId}/databases/(default)/documents/${pathSuffix}`,
+    fields: toFirestoreFields(data),
+    createTime: '2026-01-01T00:00:00.000Z',
+    updateTime: '2026-01-01T00:00:00.000Z',
+  };
+}
+
+function parseFirestorePath(url: string): string {
+  const marker = '/documents/';
+  const idx = url.indexOf(marker);
+  if (idx < 0) return '';
+  return url.slice(idx + marker.length).split('?')[0];
+}
+
+function createInMemoryBackend(options?: {
+  initialDocs?: Record<string, Record<string, any>>;
+  rzpOrders?: Record<string, Record<string, any>>;
+  rzpPayments?: Record<string, Record<string, any>>;
+  externalPdfUrls?: Record<string, Buffer>;
+}) {
+  const docs = new Map<string, Record<string, any>>();
+  for (const [k, v] of Object.entries(options?.initialDocs || {})) {
+    docs.set(k, { ...v });
+  }
+  const rzpOrders = new Map<string, Record<string, any>>(
+    Object.entries(options?.rzpOrders || {})
+  );
+  const rzpPayments = new Map<string, Record<string, any>>(
+    Object.entries(options?.rzpPayments || {})
+  );
+  let createdOrderSeq = 0;
+
+  const fetchFn: typeof fetch = async (input, init) => {
+    const url = String(input);
+    const method = String(init?.method || 'GET').toUpperCase();
+
+    // External HTTPS PDF fixture
+    if (options?.externalPdfUrls && options.externalPdfUrls[url]) {
+      return new Response(new Uint8Array(options.externalPdfUrls[url]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/pdf' },
+      });
+    }
+
+    // Razorpay create order
+    if (url === 'https://api.razorpay.com/v1/orders' && method === 'POST') {
+      const body = JSON.parse(String(init?.body || '{}'));
+      createdOrderSeq += 1;
+      const id = `order_TpMock${String(createdOrderSeq).padStart(8, '0')}`;
+      const created = {
+        id,
+        entity: 'order',
+        amount: body.amount,
+        currency: body.currency,
+        receipt: body.receipt,
+        notes: body.notes || {},
+        status: 'created',
+      };
+      rzpOrders.set(id, created);
+      return new Response(JSON.stringify(created), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Razorpay fetch order
+    if (url.startsWith('https://api.razorpay.com/v1/orders/') && method === 'GET') {
+      const id = decodeURIComponent(url.split('/').pop() || '');
+      const rec = rzpOrders.get(id);
+      if (!rec) return new Response(JSON.stringify({ error: { description: 'Not found' } }), { status: 404 });
+      return new Response(JSON.stringify(rec), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Razorpay fetch payment
+    if (url.startsWith('https://api.razorpay.com/v1/payments/') && method === 'GET') {
+      const id = decodeURIComponent(url.split('/').pop() || '');
+      const rec = rzpPayments.get(id);
+      if (!rec) return new Response(JSON.stringify({ error: { description: 'Not found' } }), { status: 404 });
+      return new Response(JSON.stringify(rec), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Firestore runQuery
+    if (url.includes(':runQuery') && method === 'POST') {
+      const reqBody = JSON.parse(String(init?.body || '{}'));
+      const sq = reqBody.structuredQuery || {};
+      const collectionId = sq.from?.[0]?.collectionId;
+      const where = sq.where;
+      const results: any[] = [];
+      const matchesFilter = (doc: Record<string, any>, filter: any): boolean => {
+        if (!filter) return true;
+        if (filter.compositeFilter) {
+          const filters = filter.compositeFilter.filters || [];
+          return filters.every((f: any) => matchesFilter(doc, f));
+        }
+        if (filter.fieldFilter) {
+          const field = filter.fieldFilter.field?.fieldPath;
+          const valObj = filter.fieldFilter.value || {};
+          const expected =
+            valObj.stringValue ??
+            valObj.integerValue ??
+            valObj.booleanValue ??
+            valObj.doubleValue;
+          return doc[field] === expected;
+        }
+        return true;
+      };
+
+      for (const [docPath, data] of docs.entries()) {
+        const parts = docPath.split('/');
+        if (parts.length !== 2 || parts[0] !== collectionId) continue;
+        if (matchesFilter(data, where)) {
+          results.push({ document: toFsDoc(docPath, data) });
+        }
+      }
+      return new Response(JSON.stringify(results), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Firestore REST transaction begin/rollback
+    if (url.includes(':beginTransaction') && method === 'POST') {
+      return new Response(JSON.stringify({ transaction: 'tx_mock_1' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    if (url.includes(':rollback') && method === 'POST') {
+      return new Response(JSON.stringify({}), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Firestore REST atomic commit
+    if (url.includes(':commit') && method === 'POST') {
+      const body = JSON.parse(String(init?.body || '{}'));
+      const writes: any[] = Array.isArray(body.writes) ? body.writes : [];
+      for (const w of writes) {
+        if (!w?.update?.name) continue;
+        const relPath = parseFirestorePath(String(w.update.name));
+        const exists = docs.has(relPath);
+        if (w.currentDocument?.exists === false && exists) {
+          return new Response(
+            JSON.stringify({ error: { status: 'ALREADY_EXISTS', code: 409 } }),
+            { status: 409, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        if (w.currentDocument?.exists === true && !exists) {
+          return new Response(
+            JSON.stringify({ error: { status: 'FAILED_PRECONDITION', code: 400 } }),
+            { status: 400, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+      }
+      const writeResults: any[] = [];
+      for (const w of writes) {
+        if (w?.update?.name) {
+          const relPath = parseFirestorePath(String(w.update.name));
+          const decoded = fromFirestoreDoc({ fields: w.update.fields || {} }) || {};
+          const prev = docs.get(relPath) || {};
+          const maskFields: string[] | undefined = w.updateMask?.fieldPaths;
+          if (Array.isArray(maskFields) && maskFields.length > 0) {
+            const next = { ...prev };
+            for (const f of maskFields) {
+              if (Object.prototype.hasOwnProperty.call(decoded, f)) {
+                next[f] = decoded[f];
+              }
+            }
+            docs.set(relPath, next);
+          } else {
+            docs.set(relPath, { ...prev, ...decoded });
+          }
+          writeResults.push({ updateTime: '2026-01-01T00:00:00.000Z' });
+        }
+      }
+      return new Response(JSON.stringify({ writeResults, commitTime: '2026-01-01T00:00:00.000Z' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Firestore REST document operations
+    if (url.includes('firestore.googleapis.com')) {
+      const docPath = parseFirestorePath(url);
+      if (method === 'GET') {
+        const existing = docs.get(docPath);
+        if (!existing) {
+          return new Response(JSON.stringify({ error: { code: 404, message: 'NOT_FOUND' } }), { status: 404 });
+        }
+        return new Response(JSON.stringify(toFsDoc(docPath, existing)), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      if (method === 'PATCH') {
+        const parsed = JSON.parse(String(init?.body || '{}'));
+        const decoded = fromFirestoreDoc({ fields: parsed.fields || {} }) || {};
+        const prev = docs.get(docPath) || {};
+        const merged = { ...prev, ...decoded };
+        docs.set(docPath, merged);
+        return new Response(JSON.stringify(toFsDoc(docPath, merged)), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      if (method === 'POST') {
+        const parsed = JSON.parse(String(init?.body || '{}'));
+        const decoded = fromFirestoreDoc({ fields: parsed.fields || {} }) || {};
+        const qsIdx = url.indexOf('?');
+        const qs = qsIdx >= 0 ? new URLSearchParams(url.slice(qsIdx + 1)) : null;
+        const explicitId = qs?.get('documentId');
+        const docId = explicitId || decoded.id || `doc_${docs.size + 1}`;
+        const fullPath = docPath.includes('/') ? docPath : `${docPath}/${docId}`;
+        if (url.includes('exists=false') && docs.has(fullPath)) {
+          return new Response(JSON.stringify({ error: { status: 'ALREADY_EXISTS' } }), { status: 409 });
+        }
+        docs.set(fullPath, decoded);
+        return new Response(JSON.stringify(toFsDoc(fullPath, decoded)), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+    }
+
+    throw new Error(`Unexpected mock fetch URL: ${method} ${url}`);
+  };
+
+  return { docs, rzpOrders, rzpPayments, fetchFn };
+}
+
+async function runTests() {
+  let passed = 0;
+  async function test(name: string, fn: () => Promise<void> | void) {
+    await fn();
+    passed += 1;
+    console.log(`PASS ${passed}: ${name}`);
+  }
+
+  // (a) Server-side pricing
+  await test('(a) server-side pricing: teaching=14900, all-govt=29900, client tampering ignored, invalid plan rejected', async () => {
+    const backend = createInMemoryBackend();
+    const createOrder = createRazorpayOrderHandler({
+      getConfig: () => TEST_PROJECT,
+      getRazorpayConfig: () => TEST_RZP,
+      getAccessToken: async () => 'mock-access-token',
+      fetchFn: backend.fetchFn,
+      nowMs: () => Date.parse('2026-08-01T10:00:00.000Z'),
+    });
+
+    // Teaching Pass with tampered client amount/currency
+    const r1 = createMockResponse();
+    await createOrder(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '1.1.1.1' },
+        body: { planId: 'teaching', amount: 100, currency: 'USD', userId: 'attacker' },
+      },
+      r1.res
+    );
+    assert.equal(r1.getStatus(), 200);
+    assert.equal(r1.getJson().amount, 14900);
+    assert.equal(r1.getJson().currency, 'INR');
+    assert.equal(r1.getJson().durationMonths, 6);
+    const createdTeachingOrder = backend.rzpOrders.get(r1.getJson().orderId)!;
+    assert.equal(createdTeachingOrder.amount, 14900);
+    assert.equal(createdTeachingOrder.notes.product, 'test-pass');
+    assert.equal(createdTeachingOrder.notes.planId, 'teaching');
+    assert.ok(!createdTeachingOrder.notes.userId, 'client-supplied userId must be ignored');
+
+    // All Govt Exam Pass
+    const r2 = createMockResponse();
+    await createOrder(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '1.1.1.2' },
+        body: { planId: 'all-govt', amount: 1 },
+      },
+      r2.res
+    );
+    assert.equal(r2.getStatus(), 200);
+    assert.equal(r2.getJson().amount, 29900);
+    assert.equal(r2.getJson().durationMonths, 6);
+    assert.equal(backend.rzpOrders.get(r2.getJson().orderId)!.notes.product, 'test-pass');
+
+    // Invalid plan rejected
+    const r3 = createMockResponse();
+    await createOrder(
+      { method: 'POST', headers: { 'x-forwarded-for': '1.1.1.3' }, body: { planId: 'vip-free' } },
+      r3.res
+    );
+    assert.equal(r3.getStatus(), 400);
+  });
+
+  // (b) ₹149 collision disambiguation
+  await test('(b) ₹149 collision disambiguation in resolver, verify, and webhook', async () => {
+    assert.equal(
+      resolvePaidPlanForOrder({ amountPaise: 14900, currency: 'INR', productFamily: 'exam-planner' })?.planId,
+      'complete'
+    );
+    assert.equal(
+      resolvePaidPlanForOrder({ amountPaise: 14900, currency: 'INR', productFamily: 'test-pass' })?.planId,
+      'teaching'
+    );
+    assert.equal(
+      resolvePaidPlanForOrder({
+        amountPaise: 14900,
+        currency: 'INR',
+        strictAmbiguous14900: true,
+      }),
+      null
+    );
+
+    const plannerOrderId = 'order_Planner14901';
+    const plannerPayId = 'pay_Planner14901';
+    const tpOrderId = 'order_TeachPass149';
+    const tpPayId = 'pay_TeachPass149';
+    const ambigOrderId = 'order_Ambiguous149';
+    const ambigPayId = 'pay_Ambiguous149';
+    const nowIso = '2026-08-01T10:00:00.000Z';
+
+    const backend = createInMemoryBackend({
+      initialDocs: {
+        [`plannerOrders/${plannerOrderId}`]: {
+          orderId: plannerOrderId,
+          planId: 'complete',
+          productFamily: 'exam-planner',
+          amountPaise: 14900,
+          currency: 'INR',
+          status: 'created',
+        },
+        [`plannerOrders/${tpOrderId}`]: {
+          orderId: tpOrderId,
+          planId: 'teaching',
+          productFamily: 'test-pass',
+          amountPaise: 14900,
+          currency: 'INR',
+          status: 'created',
+        },
+      },
+      rzpOrders: {
+        [plannerOrderId]: {
+          id: plannerOrderId,
+          amount: 14900,
+          currency: 'INR',
+          notes: { product: 'exam-planner', planId: 'complete' },
+        },
+        [tpOrderId]: {
+          id: tpOrderId,
+          amount: 14900,
+          currency: 'INR',
+          notes: { product: 'test-pass', planId: 'teaching' },
+        },
+      },
+      rzpPayments: {
+        [plannerPayId]: { id: plannerPayId, order_id: plannerOrderId, amount: 14900, currency: 'INR', status: 'captured' },
+        [tpPayId]: { id: tpPayId, order_id: tpOrderId, amount: 14900, currency: 'INR', status: 'captured' },
+      },
+    });
+
+    const verify = createVerifyRazorpayPaymentHandler({
+      getConfig: () => TEST_PROJECT,
+      getRazorpayConfig: () => TEST_RZP,
+      getAccessToken: async () => 'mock-access-token',
+      fetchFn: backend.fetchFn,
+      nowMs: () => Date.parse(nowIso),
+      getBlobToken: () => null,
+    });
+
+    // Verify planner complete ₹149 -> productFamily exam-planner, no expiresAt
+    const vp = createMockResponse();
+    await verify(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '2.2.2.1' },
+        body: {
+          razorpay_order_id: plannerOrderId,
+          razorpay_payment_id: plannerPayId,
+          razorpay_signature: signPayment(plannerOrderId, plannerPayId),
+        },
+      },
+      vp.res
+    );
+    assert.equal(vp.getStatus(), 200);
+    assert.equal(vp.getJson().planId, 'complete');
+    assert.equal(backend.docs.get(`plannerEntitlements/${plannerOrderId}`)!.productFamily, 'exam-planner');
+    assert.equal(backend.docs.get(`plannerEntitlements/${plannerOrderId}`)!.expiresAt, undefined);
+
+    // Verify teaching pass ₹149 -> productFamily test-pass, expiresAt = +6 months
+    const vt = createMockResponse();
+    await verify(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '2.2.2.2' },
+        body: {
+          razorpay_order_id: tpOrderId,
+          razorpay_payment_id: tpPayId,
+          razorpay_signature: signPayment(tpOrderId, tpPayId),
+        },
+      },
+      vt.res
+    );
+    assert.equal(vt.getStatus(), 200);
+    assert.equal(vt.getJson().planId, 'teaching');
+    assert.equal(vt.getJson().durationMonths, 6);
+    assert.equal(vt.getJson().expiresAt, addCalendarMonthsUtc(nowIso, 6));
+    assert.equal(backend.docs.get(`plannerEntitlements/${tpOrderId}`)!.productFamily, 'test-pass');
+
+    // Ambiguous ₹149 webhook (missing product/planId notes) ignored safely
+    const webhook = createRazorpayWebhookHandler({
+      getConfig: () => TEST_PROJECT,
+      getWebhookSecret: () => TEST_WEBHOOK_SECRET,
+      getAccessToken: async () => 'mock-access-token',
+      fetchFn: backend.fetchFn,
+      nowMs: () => Date.parse(nowIso),
+    });
+    const ambigPayload = JSON.stringify({
+      event: 'payment.captured',
+      payload: {
+        payment: {
+          entity: {
+            id: ambigPayId,
+            order_id: ambigOrderId,
+            amount: 14900,
+            currency: 'INR',
+            status: 'captured',
+            notes: {},
+          },
+        },
+      },
+    });
+    const rw = createMockResponse();
+    await webhook(
+      {
+        method: 'POST',
+        headers: { 'x-razorpay-signature': signWebhook(ambigPayload) },
+        body: ambigPayload,
+      },
+      rw.res
+    );
+    assert.equal(rw.getStatus(), 200);
+    assert.equal(rw.getJson().ignored, true);
+    assert.equal(backend.docs.has(`plannerEntitlements/${ambigOrderId}`), false);
+  });
+
+  // (c) Teaching vs All Govt isolation
+  await test('(c) teaching vs all-govt exam classification & isolation', async () => {
+    const teachingSamples = [
+      { categoryId: 'cat-teaching', examSlug: 'ctet' },
+      { categoryId: 'cat-teaching', examSlug: 'uptet' },
+      { categoryId: 'cat-teaching', examSlug: 'reet' },
+      { categoryId: '', examSlug: 'mptet' },
+      { categoryId: '', examSlug: 'bpsc-tre' },
+    ];
+    for (const s of teachingSamples) {
+      assert.equal(isTeachingPaper(s), true, `expected teaching for ${s.examSlug}`);
+      assert.equal(getRequiredPassPlanForPaper(s), 'teaching');
+      assert.equal(doesPlanCoverPaper('teaching', s), true);
+      assert.equal(doesPlanCoverPaper('all-govt', s), true);
+    }
+
+    const nonTeachingSamples = [
+      { categoryId: 'cat-ssc', examSlug: 'ssc-cgl' },
+      { categoryId: 'cat-railway', examSlug: 'rrb-ntpc' },
+      { categoryId: 'cat-state-government', examSlug: 'mp-police' },
+      { categoryId: 'cat-state-government', examSlug: 'mppsc' },
+      { categoryId: 'cat-state-government', examSlug: 'upsc' },
+      { categoryId: 'cat-medical-engineering', examSlug: 'neet' },
+      { categoryId: 'cat-medical-engineering', examSlug: 'jee-main' },
+      { categoryId: 'cat-other', examSlug: 'banking' },
+    ];
+    for (const s of nonTeachingSamples) {
+      assert.equal(isTeachingPaper(s), false, `expected non-teaching for ${s.examSlug}`);
+      assert.equal(getRequiredPassPlanForPaper(s), 'all-govt');
+      assert.equal(doesPlanCoverPaper('teaching', s), false);
+      assert.equal(doesPlanCoverPaper('all-govt', s), true);
+    }
+  });
+
+  // (d) Deterministic 1-free-demo-paper-per-exam rule
+  await test('(d) deterministic 1 free demo paper per exam', () => {
+    const listA = [
+      { id: 'c2', examSlug: 'ctet', year: 2024, createdAt: '2025-02-01T00:00:00Z' },
+      { id: 'c1', examSlug: 'ctet', year: 2023, createdAt: '2025-01-01T00:00:00Z' },
+      { id: 'c3', examSlug: 'ctet', year: 2025, createdAt: '2025-03-01T00:00:00Z', isDemonstration: true },
+      { id: 's2', examSlug: 'ssc-cgl', year: 2024, createdAt: '2025-02-01T00:00:00Z' },
+      { id: 's1', examSlug: 'ssc-cgl', year: 2024, createdAt: '2025-02-01T00:00:00Z' },
+      { id: 'only-one', examSlug: 'reet', year: 2022, createdAt: '2024-01-01T00:00:00Z' },
+    ];
+    const demoA = selectFreeDemoPaperIds(listA);
+    const demoB = selectFreeDemoPaperIds([...listA].reverse());
+    assert.deepEqual([...demoA].sort(), [...demoB].sort(), 'must be order-independent');
+    assert.equal(demoA.has('c3'), true, 'explicit isDemonstration must win');
+    assert.equal(demoA.has('c1'), false);
+    assert.equal(demoA.has('c2'), false);
+    assert.equal(demoA.has('s1'), true, 'tie breaks deterministically by id asc');
+    assert.equal(demoA.has('s2'), false);
+    assert.equal(demoA.has('only-one'), true, 'single-paper exam is always demo');
+    assert.equal(selectFreeDemoPaperIds([]).size, 0, '0-paper exam has no demo');
+
+    const flaggedLocked = applyTestPassAccessFlagsToSlimPaper(
+      {
+        id: 's2',
+        examSlug: 'ssc-cgl',
+        categoryId: 'cat-ssc',
+        pdfUrl: '/secret.pdf',
+        externalPdfUrl: 'https://example.com/secret.pdf',
+        pdfFileName: 'secret.pdf',
+        pdfSizeBytes: 12345,
+        allowPdfDownload: true,
+      },
+      false
+    );
+    assert.equal(flaggedLocked.isFreeDemo, false);
+    assert.equal(flaggedLocked.locked, true);
+    assert.equal(flaggedLocked.requiredPassPlan, 'all-govt');
+    assert.equal(flaggedLocked.pdfUrl, undefined);
+    assert.equal(flaggedLocked.externalPdfUrl, undefined);
+    assert.equal(flaggedLocked.pdfFileName, undefined);
+    assert.equal(flaggedLocked.pdfSizeBytes, undefined);
+    assert.equal(flaggedLocked.allowPdfDownload, false);
+  });
+
+  // (e), (f), (g), (h) Full integration: catalog, snapshot, paper, pdf, expiry, guest recovery, privacy
+  await test('(e)(f)(g)(h) demo open, locked redacted, PDF streaming, Teaching vs All Govt 403, expiry boundary, guest recovery', async () => {
+    const grantedAt = '2026-08-31T12:00:00.000Z';
+    const expiresAt = addCalendarMonthsUtc(grantedAt, 6);
+    assert.equal(expiresAt, '2027-02-28T12:00:00.000Z', 'Aug 31 + 6 months clamps to Feb 28 non-leap');
+    assert.equal(addCalendarMonthsUtc('2027-08-31T12:00:00.000Z', 6), '2028-02-29T12:00:00.000Z', 'leap year clamps to Feb 29');
+    const expiresMs = Date.parse(expiresAt);
+    assert.equal(isTestPassActiveAt(expiresAt, expiresMs - 1), true);
+    assert.equal(isTestPassActiveAt(expiresAt, expiresMs), false);
+
+    const teachingOrderId = 'order_TpTeach100001';
+    const teachingPayId = 'pay_TpTeach100001';
+    const allGovtOrderId = 'order_TpAllGv100001';
+    const allGovtPayId = 'pay_TpAllGv100001';
+    const plannerOrderId = 'order_EpWrong100001';
+    const plannerPayId = 'pay_EpWrong100001';
+    const ownedOrderId = 'order_TpOwned100001';
+    const ownedPayId = 'pay_TpOwned100001';
+    const refundedOrderId = 'order_TpRefund10001';
+    const refundedPayId = 'pay_TpRefund10001';
+
+    const ctetDemoDoc = {
+      id: 'ctet-demo-1',
+      status: 'published',
+      publishedVersionNumber: 1,
+      examMode: 'omr',
+      examId: 'exam-ctet',
+      examSlug: 'ctet',
+      categoryId: 'cat-teaching',
+      slug: 'ctet-demo-paper',
+      title: 'CTET Demo Paper',
+      year: 2024,
+      createdAt: '2025-01-01T00:00:00.000Z',
+      isDemonstration: true,
+      allowPdfDownload: true,
+      pdfSourceType: 'external',
+      externalPdfUrl: 'https://cdn.example.org/ctet-demo.pdf',
+      questions: [{ id: 'q1', text: 'Demo Q1' }],
+      answerKey: { '1': 'A' },
+    };
+    const ctetPaidDoc = {
+      id: 'ctet-paid-2',
+      status: 'published',
+      publishedVersionNumber: 1,
+      examMode: 'omr',
+      examId: 'exam-ctet',
+      examSlug: 'ctet',
+      categoryId: 'cat-teaching',
+      slug: 'ctet-paid-paper',
+      title: 'CTET Paid Paper',
+      year: 2025,
+      createdAt: '2025-02-01T00:00:00.000Z',
+      isDemonstration: false,
+      allowPdfDownload: true,
+      pdfSourceType: 'private_blob',
+      privatePdfPathname: 'private-papers/ctet-paid-2.pdf',
+      pdfUrl: 'https://secret.blob.vercel-storage.com/ctet-paid-2.pdf',
+      questions: [{ id: 'q1', text: 'Secret CTET Q1' }],
+      answerKey: { '1': 'B' },
+      versions: [{ version: 1, answerKey: { '1': 'B' } }],
+    };
+    const sscDemoDoc = {
+      id: 'ssc-demo-1',
+      status: 'published',
+      publishedVersionNumber: 1,
+      examMode: 'cbt',
+      examId: 'exam-ssc-cgl',
+      examSlug: 'ssc-cgl',
+      categoryId: 'cat-ssc',
+      slug: 'ssc-demo-paper',
+      title: 'SSC CGL Demo CBT',
+      year: 2024,
+      createdAt: '2025-01-01T00:00:00.000Z',
+      isDemonstration: true,
+      questions: [{ id: 'q1', text: 'SSC Demo Q1' }],
+    };
+    const sscPaidDoc = {
+      id: 'ssc-paid-2',
+      status: 'published',
+      publishedVersionNumber: 1,
+      examMode: 'cbt',
+      examId: 'exam-ssc-cgl',
+      examSlug: 'ssc-cgl',
+      categoryId: 'cat-ssc',
+      slug: 'ssc-paid-paper',
+      title: 'SSC CGL Paid CBT',
+      year: 2025,
+      createdAt: '2025-02-01T00:00:00.000Z',
+      isDemonstration: false,
+      allowPdfDownload: true,
+      pdfSourceType: 'external',
+      externalPdfUrl: 'https://cdn.example.org/ssc-paid.pdf',
+      questions: [{ id: 'q1', text: 'Secret SSC Q1' }],
+      answerKey: { '1': 'C' },
+    };
+
+    // Snapshot sanitization strips paid PDF URLs and marks locked
+    const sanitized = sanitizePublicCatalogPayload({
+      categories: [],
+      exams: [],
+      pyqPapers: [ctetDemoDoc, ctetPaidDoc],
+      cbtPapers: [sscDemoDoc, sscPaidDoc],
+      mockTests: [],
+      settings: {},
+    });
+    const snapCtetDemo = sanitized.pyqPapers.find((p) => p.id === 'ctet-demo-1')!;
+    const snapCtetPaid = sanitized.pyqPapers.find((p) => p.id === 'ctet-paid-2')!;
+    assert.equal(snapCtetDemo.isFreeDemo, true);
+    assert.equal(snapCtetDemo.locked, false);
+    assert.equal(snapCtetDemo.externalPdfUrl, 'https://cdn.example.org/ctet-demo.pdf');
+    assert.equal(snapCtetPaid.isFreeDemo, false);
+    assert.equal(snapCtetPaid.locked, true);
+    assert.equal(snapCtetPaid.pdfUrl, undefined);
+    assert.equal(snapCtetPaid.externalPdfUrl, undefined);
+
+    const backend = createInMemoryBackend({
+      initialDocs: {
+        [`papers/ctet-demo-1`]: ctetDemoDoc,
+        [`papers/ctet-paid-2`]: ctetPaidDoc,
+        [`papers/ssc-demo-1`]: sscDemoDoc,
+        [`papers/ssc-paid-2`]: sscPaidDoc,
+        [`plannerOrders/${teachingOrderId}`]: {
+          orderId: teachingOrderId,
+          planId: 'teaching',
+          productFamily: 'test-pass',
+          amountPaise: 14900,
+          currency: 'INR',
+          status: 'paid',
+          paymentId: teachingPayId,
+          userId: null,
+        },
+        [`plannerEntitlements/${teachingOrderId}`]: {
+          orderId: teachingOrderId,
+          paymentId: teachingPayId,
+          planId: 'teaching',
+          planName: 'Teaching Pass',
+          productFamily: 'test-pass',
+          durationMonths: 6,
+          grantedAt,
+          expiresAt,
+          deliveryStatus: 'active',
+          userId: null,
+        },
+        [`plannerOrders/${allGovtOrderId}`]: {
+          orderId: allGovtOrderId,
+          planId: 'all-govt',
+          productFamily: 'test-pass',
+          amountPaise: 29900,
+          currency: 'INR',
+          status: 'paid',
+          paymentId: allGovtPayId,
+          userId: null,
+        },
+        [`plannerEntitlements/${allGovtOrderId}`]: {
+          orderId: allGovtOrderId,
+          paymentId: allGovtPayId,
+          planId: 'all-govt',
+          planName: 'All Govt Exam Pass',
+          productFamily: 'test-pass',
+          durationMonths: 6,
+          grantedAt,
+          expiresAt,
+          deliveryStatus: 'active',
+          userId: null,
+        },
+        [`plannerOrders/${ownedOrderId}`]: {
+          orderId: ownedOrderId,
+          planId: 'all-govt',
+          productFamily: 'test-pass',
+          amountPaise: 29900,
+          currency: 'INR',
+          status: 'paid',
+          paymentId: ownedPayId,
+          userId: 'user-owner-1',
+        },
+        [`plannerEntitlements/${ownedOrderId}`]: {
+          orderId: ownedOrderId,
+          paymentId: ownedPayId,
+          planId: 'all-govt',
+          planName: 'All Govt Exam Pass',
+          productFamily: 'test-pass',
+          durationMonths: 6,
+          grantedAt,
+          expiresAt,
+          deliveryStatus: 'active',
+          userId: 'user-owner-1',
+        },
+      },
+      rzpOrders: {
+        [teachingOrderId]: { id: teachingOrderId, amount: 14900, currency: 'INR', notes: { product: 'test-pass', planId: 'teaching' } },
+        [allGovtOrderId]: { id: allGovtOrderId, amount: 29900, currency: 'INR', notes: { product: 'test-pass', planId: 'all-govt' } },
+        [plannerOrderId]: { id: plannerOrderId, amount: 14900, currency: 'INR', notes: { product: 'exam-planner', planId: 'complete' } },
+        [ownedOrderId]: { id: ownedOrderId, amount: 29900, currency: 'INR', notes: { product: 'test-pass', planId: 'all-govt', userId: 'user-owner-1' } },
+        [refundedOrderId]: { id: refundedOrderId, amount: 14900, currency: 'INR', notes: { product: 'test-pass', planId: 'teaching' } },
+      },
+      rzpPayments: {
+        [teachingPayId]: { id: teachingPayId, order_id: teachingOrderId, amount: 14900, currency: 'INR', status: 'captured' },
+        [allGovtPayId]: { id: allGovtPayId, order_id: allGovtOrderId, amount: 29900, currency: 'INR', status: 'captured' },
+        [plannerPayId]: { id: plannerPayId, order_id: plannerOrderId, amount: 14900, currency: 'INR', status: 'captured' },
+        [ownedPayId]: { id: ownedPayId, order_id: ownedOrderId, amount: 29900, currency: 'INR', status: 'captured' },
+        [refundedPayId]: { id: refundedPayId, order_id: refundedOrderId, amount: 14900, currency: 'INR', status: 'refunded' },
+      },
+      externalPdfUrls: {
+        'https://cdn.example.org/ctet-demo.pdf': SAMPLE_PDF_BYTES,
+        'https://cdn.example.org/ssc-paid.pdf': EXTERNAL_PDF_BYTES,
+      },
+    });
+
+    // Public catalog endpoint: demo returns 200, paid returns 403 redacted
+    resetPublicCatalogServerCacheForTests();
+    const publicCatalogHandler = createPublicCatalogHandler({
+      fetchFn: backend.fetchFn,
+      config: TEST_PROJECT,
+    });
+    const catDemo = createMockResponse();
+    await publicCatalogHandler(
+      { method: 'GET', query: { resource: 'paper', kind: 'pyq', examSlug: 'ctet', slug: 'ctet-demo-paper' } },
+      catDemo.res
+    );
+    assert.equal(catDemo.getStatus(), 200);
+    assert.equal(catDemo.getJson().paper.isFreeDemo, true);
+
+    const catLocked = createMockResponse();
+    await publicCatalogHandler(
+      { method: 'GET', query: { resource: 'paper', kind: 'pyq', examSlug: 'ctet', slug: 'ctet-paid-paper' } },
+      catLocked.res
+    );
+    assert.equal(catLocked.getStatus(), 403);
+    assert.equal(catLocked.getJson().locked, true);
+    assert.equal(catLocked.getJson().code, 'TEST_PASS_REQUIRED');
+    assert.equal(catLocked.getJson().paper.questions, undefined);
+    assert.equal(catLocked.getJson().paper.answerKey, undefined);
+    assert.equal(catLocked.getJson().paper.versions, undefined);
+    assert.equal(catLocked.getJson().paper.pdfUrl, undefined);
+    assert.equal(catLocked.getJson().paper.externalPdfUrl, undefined);
+
+    const loadPaperFromBackend = async ({ kind, examSlug, slug }: { kind: 'pyq' | 'cbt'; examSlug: string; slug: string }) => {
+      const target = [ctetDemoDoc, ctetPaidDoc, sscDemoDoc, sscPaidDoc].find(
+        (d) => d.examSlug === examSlug && d.slug === slug && (kind === 'cbt' ? d.examMode === 'cbt' : d.examMode !== 'cbt')
+      );
+      if (!target) return { paper: null, isFreeDemo: false, requiredPassPlan: null };
+      const demoIds = selectFreeDemoPaperIds([ctetDemoDoc, ctetPaidDoc, sscDemoDoc, sscPaidDoc]);
+      return {
+        paper: target,
+        isFreeDemo: demoIds.has(target.id),
+        requiredPassPlan: getRequiredPassPlanForPaper(target),
+      };
+    };
+
+    let activeNowMs = expiresMs - 1;
+    const paperHandler = createTestPassPaperHandler({
+      getConfig: () => TEST_PROJECT,
+      getRazorpayConfig: () => TEST_RZP,
+      getAccessToken: async () => 'mock-access-token',
+      fetchFn: backend.fetchFn,
+      nowMs: () => activeNowMs,
+      loadPaper: loadPaperFromBackend,
+    });
+    const pdfHandler = createTestPassPaperPdfHandler({
+      getConfig: () => TEST_PROJECT,
+      getRazorpayConfig: () => TEST_RZP,
+      getAccessToken: async () => 'mock-access-token',
+      getBlobToken: () => TEST_BLOB_TOKEN,
+      getPrivateBlob: async (pathname) => {
+        if (pathname === 'private-papers/ctet-paid-2.pdf') {
+          return {
+            statusCode: 200,
+            stream: makePdfReadableStream(SAMPLE_PDF_BYTES),
+            blob: { contentType: 'application/pdf', size: SAMPLE_PDF_BYTES.length },
+          };
+        }
+        return null;
+      },
+      fetchFn: backend.fetchFn,
+      nowMs: () => activeNowMs,
+      loadPaper: loadPaperFromBackend,
+    });
+    const statusHandler = createTestPassStatusHandler({
+      getConfig: () => TEST_PROJECT,
+      getRazorpayConfig: () => TEST_RZP,
+      getAccessToken: async () => 'mock-access-token',
+      fetchFn: backend.fetchFn,
+      nowMs: () => activeNowMs,
+    });
+
+    // Demo paper open without auth (both paper JSON and PDF stream)
+    const pd = createMockResponse();
+    await paperHandler(
+      { method: 'POST', headers: { 'x-forwarded-for': '3.3.3.1' }, body: { kind: 'pyq', examSlug: 'ctet', slug: 'ctet-demo-paper' } },
+      pd.res
+    );
+    assert.equal(pd.getStatus(), 200);
+    assert.equal(pd.getJson().isFreeDemo, true);
+
+    const pdd = createMockResponse();
+    await pdfHandler(
+      { method: 'POST', headers: { 'x-forwarded-for': '3.3.3.1' }, body: { kind: 'pyq', examSlug: 'ctet', slug: 'ctet-demo-paper' } },
+      pdd.res
+    );
+    assert.equal(pdd.getStatus(), 200);
+    assert.deepEqual(pdd.getRawBytes(), SAMPLE_PDF_BYTES);
+
+    // GET rejected with 405 on paper-pdf
+    const gPdf = createMockResponse();
+    await pdfHandler({ method: 'GET', headers: {}, body: {} }, gPdf.res);
+    assert.equal(gPdf.getStatus(), 405);
+
+    // Teaching Pass unlocks CTET paid paper at expiresMs - 1 and strips raw URLs
+    const tpOk = createMockResponse();
+    await paperHandler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '3.3.3.2' },
+        body: { kind: 'pyq', examSlug: 'ctet', slug: 'ctet-paid-paper', orderId: teachingOrderId, paymentId: teachingPayId },
+      },
+      tpOk.res
+    );
+    assert.equal(tpOk.getStatus(), 200);
+    assert.equal(tpOk.getJson().hasAuthorizedPdf, true);
+    assert.equal(tpOk.getJson().paper.pdfUrl, undefined);
+    assert.equal(tpOk.getJson().paper.privatePdfPathname, undefined);
+
+    // Private Blob PDF streams with private, no-store
+    const tpPdf = createMockResponse();
+    await pdfHandler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '3.3.3.2' },
+        body: { kind: 'pyq', examSlug: 'ctet', slug: 'ctet-paid-paper', orderId: teachingOrderId, paymentId: teachingPayId },
+      },
+      tpPdf.res
+    );
+    assert.equal(tpPdf.getStatus(), 200);
+    assert.equal(tpPdf.getHeaders()['content-type'], 'application/pdf');
+    assert.match(tpPdf.getHeaders()['cache-control'], /private,\s*no-store/i);
+    assert.deepEqual(tpPdf.getRawBytes(), SAMPLE_PDF_BYTES);
+
+    // Teaching Pass BLOCKED on SSC paid paper (403 PLAN_DOES_NOT_COVER_EXAM)
+    const tpBlock = createMockResponse();
+    await paperHandler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '3.3.3.3' },
+        body: { kind: 'cbt', examSlug: 'ssc-cgl', slug: 'ssc-paid-paper', orderId: teachingOrderId, paymentId: teachingPayId },
+      },
+      tpBlock.res
+    );
+    assert.equal(tpBlock.getStatus(), 403);
+    assert.equal(tpBlock.getJson().code, 'PLAN_DOES_NOT_COVER_EXAM');
+
+    // All Govt Pass UNLOCKS SSC paid paper + external HTTPS PDF streaming
+    const agOk = createMockResponse();
+    await paperHandler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '3.3.3.4' },
+        body: { kind: 'cbt', examSlug: 'ssc-cgl', slug: 'ssc-paid-paper', orderId: allGovtOrderId, paymentId: allGovtPayId },
+      },
+      agOk.res
+    );
+    assert.equal(agOk.getStatus(), 200);
+    assert.equal(agOk.getJson().hasAuthorizedPdf, true);
+
+    const agPdf = createMockResponse();
+    await pdfHandler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '3.3.3.4' },
+        body: { kind: 'cbt', examSlug: 'ssc-cgl', slug: 'ssc-paid-paper', orderId: allGovtOrderId, paymentId: allGovtPayId },
+      },
+      agPdf.res
+    );
+    assert.equal(agPdf.getStatus(), 200);
+    assert.deepEqual(agPdf.getRawBytes(), EXTERNAL_PDF_BYTES);
+
+    // Wrong product (₹149 Exam Planner order), mismatched pair, refunded, and wrong userId rejected with 403
+    for (const bad of [
+      { orderId: plannerOrderId, paymentId: plannerPayId },
+      { orderId: teachingOrderId, paymentId: allGovtPayId },
+      { orderId: refundedOrderId, paymentId: refundedPayId },
+      { orderId: ownedOrderId, paymentId: ownedPayId },
+    ]) {
+      const br = createMockResponse();
+      await statusHandler(
+        { method: 'POST', headers: { 'x-forwarded-for': '3.3.3.5' }, body: bad },
+        br.res
+      );
+      assert.equal(br.getStatus(), 403, `expected 403 for ${JSON.stringify(bad)}`);
+    }
+
+    // Expired pass boundary: nowMs === expiresMs MUST be locked!
+    activeNowMs = expiresMs;
+    const expPaper = createMockResponse();
+    await paperHandler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '3.3.3.6' },
+        body: { kind: 'pyq', examSlug: 'ctet', slug: 'ctet-paid-paper', orderId: teachingOrderId, paymentId: teachingPayId },
+      },
+      expPaper.res
+    );
+    assert.equal(expPaper.getStatus(), 403);
+    assert.equal(expPaper.getJson().code, 'TEST_PASS_EXPIRED');
+
+    const expPdf = createMockResponse();
+    await pdfHandler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '3.3.3.6' },
+        body: { kind: 'pyq', examSlug: 'ctet', slug: 'ctet-paid-paper', orderId: teachingOrderId, paymentId: teachingPayId },
+      },
+      expPdf.res
+    );
+    assert.equal(expPdf.getStatus(), 403);
+
+    const expStatus = createMockResponse();
+    await statusHandler(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '3.3.3.6' },
+        body: { orderId: teachingOrderId, paymentId: teachingPayId },
+      },
+      expStatus.res
+    );
+    assert.equal(expStatus.getStatus(), 200);
+    assert.equal(expStatus.getJson().hasActivePass, false);
+    assert.equal(expStatus.getJson().expired, true);
+  });
+
+  // (i) Idempotent verify & webhook
+  await test('(i) idempotent verify + webhook does not double-extend expiresAt', async () => {
+    const orderId = 'order_TpIdem100001';
+    const paymentId = 'pay_TpIdem100001';
+    const t0 = '2026-09-01T00:00:00.000Z';
+    const tLater = '2026-10-15T00:00:00.000Z';
+    const expectedExpiry = addCalendarMonthsUtc(t0, 6);
+
+    const backend = createInMemoryBackend({
+      initialDocs: {
+        [`plannerOrders/${orderId}`]: {
+          orderId,
+          planId: 'all-govt',
+          productFamily: 'test-pass',
+          amountPaise: 29900,
+          currency: 'INR',
+          status: 'created',
+        },
+      },
+      rzpOrders: {
+        [orderId]: { id: orderId, amount: 29900, currency: 'INR', notes: { product: 'test-pass', planId: 'all-govt' } },
+      },
+      rzpPayments: {
+        [paymentId]: { id: paymentId, order_id: orderId, amount: 29900, currency: 'INR', status: 'captured' },
+      },
+    });
+
+    const verify1 = createVerifyRazorpayPaymentHandler({
+      getConfig: () => TEST_PROJECT,
+      getRazorpayConfig: () => TEST_RZP,
+      getAccessToken: async () => 'mock-access-token',
+      fetchFn: backend.fetchFn,
+      nowMs: () => Date.parse(t0),
+    });
+    const r1 = createMockResponse();
+    await verify1(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '4.4.4.1' },
+        body: { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: signPayment(orderId, paymentId) },
+      },
+      r1.res
+    );
+    assert.equal(r1.getStatus(), 200);
+    assert.equal(r1.getJson().expiresAt, expectedExpiry);
+
+    // Second verify later does NOT extend expiresAt
+    const verify2 = createVerifyRazorpayPaymentHandler({
+      getConfig: () => TEST_PROJECT,
+      getRazorpayConfig: () => TEST_RZP,
+      getAccessToken: async () => 'mock-access-token',
+      fetchFn: backend.fetchFn,
+      nowMs: () => Date.parse(tLater),
+    });
+    const r2 = createMockResponse();
+    await verify2(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '4.4.4.2' },
+        body: { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: signPayment(orderId, paymentId) },
+      },
+      r2.res
+    );
+    assert.equal(r2.getStatus(), 200);
+    assert.equal(backend.docs.get(`plannerEntitlements/${orderId}`)!.expiresAt, expectedExpiry);
+
+    // Webhook replay later does NOT extend expiresAt
+    const webhook = createRazorpayWebhookHandler({
+      getConfig: () => TEST_PROJECT,
+      getWebhookSecret: () => TEST_WEBHOOK_SECRET,
+      getAccessToken: async () => 'mock-access-token',
+      fetchFn: backend.fetchFn,
+      nowMs: () => Date.parse(tLater),
+    });
+    const payload = JSON.stringify({
+      event: 'payment.captured',
+      payload: {
+        payment: {
+          entity: {
+            id: paymentId,
+            order_id: orderId,
+            amount: 29900,
+            currency: 'INR',
+            status: 'captured',
+            notes: { product: 'test-pass', planId: 'all-govt' },
+          },
+        },
+      },
+    });
+    const rw = createMockResponse();
+    await webhook(
+      { method: 'POST', headers: { 'x-razorpay-signature': signWebhook(payload) }, body: payload },
+      rw.res
+    );
+    assert.equal(rw.getStatus(), 200);
+    assert.equal(backend.docs.get(`plannerEntitlements/${orderId}`)!.expiresAt, expectedExpiry);
+  });
+
+  // (j) SSR render check of TestPassPage
+  await test('(j) SSR render of TestPassPage has honest pricing, recovery form, and no fake hype', () => {
+    const html = renderToString(React.createElement(TestPassPage, { onNavigate: () => {} }));
+    assert.match(html, /₹149/);
+    assert.match(html, /₹299/);
+    assert.match(html, /6\s*months/i);
+    assert.match(html, /Teaching Pass/);
+    assert.match(html, /All Govt Exam Pass/);
+    assert.match(html, /Recover Pass/i);
+    assert.doesNotMatch(html, /line-through/i, 'must not show fake strikethrough discounts');
+    assert.doesNotMatch(html, /100%\s*selection|guaranteed\s*rank|only\s*\d+\s*seats/i, 'must not show fake guarantees/urgency');
+    assert.ok(TEST_PASS_FAQS.length >= 6);
+  });
+
+  // (k) Shared client helper parity with server api/_lib/testPass.ts
+  await test('(k) client testPassAccess helper matches api/_lib/testPass.ts rules verbatim', () => {
+    assert.deepEqual(
+      [...TEST_PASS_TEACHING_CATEGORY_IDS].sort(),
+      [...TEACHING_CATEGORY_IDS].sort()
+    );
+    assert.deepEqual(
+      [...TEST_PASS_NON_TEACHING_CATEGORY_IDS].sort(),
+      [...NON_TEACHING_CATEGORY_IDS].sort()
+    );
+    assert.deepEqual(
+      [...TEST_PASS_TEACHING_EXAM_SLUGS].sort(),
+      [...TEACHING_EXAM_SLUGS].sort()
+    );
+    assert.equal(TEST_PASS_TEACHING_EXAM_SLUGS.has('mp-tet'), true);
+
+    const samples = [
+      { categoryId: 'cat-teaching', examSlug: 'ctet' },
+      { categoryId: '', examSlug: 'mp-tet' },
+      { categoryId: '', examSlug: 'mptet-varg-2' },
+      { categoryId: 'cat-other', examSlug: 'banking' },
+      { categoryId: 'cat-state-government', examSlug: 'mp-police' },
+      { categoryId: 'cat-ssc', examSlug: 'ssc-cgl' },
+      { categoryId: 'cat-unknown-future', examSlug: 'mystery-exam' },
+    ];
+    for (const s of samples) {
+      assert.equal(isTeachingPaperClient(s), isTeachingPaper(s), `parity mismatch for ${s.examSlug}`);
+      assert.equal(getRequiredPassPlanClient(s), getRequiredPassPlanForPaper(s));
+    }
+
+    const candidates = [
+      { id: 'c2', examSlug: 'ctet', year: 2024, createdAt: '2025-02-01T00:00:00Z' },
+      { id: 'c1', examSlug: 'ctet', year: 2023, createdAt: '2025-01-01T00:00:00Z' },
+      { id: 'c3', examSlug: 'ctet', year: 2025, createdAt: '2025-03-01T00:00:00Z', isDemonstration: true },
+      { id: 's2', examSlug: 'ssc-cgl', year: 2024, createdAt: '2025-02-01T00:00:00Z' },
+      { id: 's1', examSlug: 'ssc-cgl', year: 2024, createdAt: '2025-02-01T00:00:00Z' },
+    ];
+    assert.deepEqual(
+      [...selectFreeDemoPaperIdsClient(candidates)].sort(),
+      [...selectFreeDemoPaperIds(candidates)].sort()
+    );
+  });
+
+  // (l) Guest listing labels SSR (FREE DEMO vs TEACHING PASS vs ALL GOVT PASS, no hardcoded FREE)
+  await test('(l) guest PYQ & CBT listing SSR show FREE DEMO / TEACHING PASS / ALL GOVT PASS and Unlock CTA', () => {
+    const baseCommon = {
+      status: 'published' as const,
+      year: 2024,
+      language: 'Bilingual' as const,
+      totalQuestions: 30,
+      totalMarks: 30,
+      durationMinutes: 30,
+      marksPerCorrect: 1,
+      negativeMarks: 0,
+      optionsCount: 4 as const,
+      optionLabels: ['A', 'B', 'C', 'D'],
+      droppedPolicy: 'bonus_all' as const,
+      sections: [],
+      instructions: [],
+      pdfSourceType: 'none' as const,
+      pdfUrl: '',
+      externalPdfUrl: '',
+      officialSourceUrl: '',
+      sourceAttribution: 'Test',
+      allowPdfDownload: false,
+      pdfFileName: '',
+      pdfPageCount: 0,
+      pdfSizeBytes: 0,
+      answerKey: {},
+      answerKeySourceUrl: '',
+      answerKeyPaperCode: '',
+      hindiTitle: '',
+      englishTitle: '',
+      examDate: '',
+      shift: '',
+      paperCode: '',
+      seoTitle: '',
+      metaDescription: '',
+      tags: [],
+      featuredImage: '',
+      canonicalPath: '',
+      currentVersion: 1,
+      publishedVersionNumber: 1,
+      __catalogSummary: true,
+      versions: [],
+      createdAt: '2025-01-01T00:00:00.000Z',
+      updatedAt: '2025-01-01T00:00:00.000Z',
+    };
+
+    const pyqDemo = {
+      ...baseCommon,
+      id: 'ctet-demo-ssr',
+      title: 'CTET Demo Sample Paper',
+      categoryId: 'cat-teaching',
+      examId: 'exam-ctet',
+      examSlug: 'ctet',
+      examName: 'CTET',
+      paperType: 'demonstration' as const,
+      isDemonstration: true,
+      examMode: 'omr' as const,
+      slug: 'ctet-demo-ssr',
+      isFreeDemo: true,
+      locked: false,
+    };
+    const pyqLockedMissingFlags = {
+      ...baseCommon,
+      id: 'ctet-2019-ssr',
+      title: 'CTET Dec 2019 Paper 2 Locked',
+      categoryId: 'cat-teaching',
+      examId: 'exam-ctet',
+      examSlug: 'ctet',
+      examName: 'CTET',
+      paperType: 'pyq' as const,
+      isDemonstration: false,
+      examMode: 'omr' as const,
+      slug: 'ctet-2019-ssr',
+      createdAt: '2025-02-01T00:00:00.000Z',
+      // Intentionally OMIT isFreeDemo and locked flags to simulate preview/fallback!
+    };
+    const pyqNonTeachingLocked = {
+      ...baseCommon,
+      id: 'ssc-2023-ssr',
+      title: 'SSC CGL 2023 Tier 1 Locked',
+      categoryId: 'cat-ssc',
+      examId: 'exam-ssc-cgl',
+      examSlug: 'ssc-cgl',
+      examName: 'SSC CGL',
+      paperType: 'pyq' as const,
+      isDemonstration: false,
+      examMode: 'omr' as const,
+      slug: 'ssc-2023-ssr',
+      isFreeDemo: false,
+      locked: true,
+      requiredPassPlan: 'all-govt',
+      createdAt: '2025-02-01T00:00:00.000Z',
+    };
+    const cbtDemo = {
+      ...baseCommon,
+      id: 'ssc-cbt-demo-ssr',
+      title: 'SSC Demo CBT Paper',
+      categoryId: 'cat-ssc',
+      examId: 'exam-ssc-cgl',
+      examSlug: 'ssc-cgl',
+      examName: 'SSC CGL',
+      paperType: 'demonstration' as const,
+      isDemonstration: true,
+      examMode: 'cbt' as const,
+      slug: 'ssc-cbt-demo-ssr',
+      questions: [],
+      isFreeDemo: true,
+      locked: false,
+    };
+    const cbtLocked = {
+      ...baseCommon,
+      id: 'ssc-cbt-paid-ssr',
+      title: 'SSC Paid CBT Paper',
+      categoryId: 'cat-ssc',
+      examId: 'exam-ssc-cgl',
+      examSlug: 'ssc-cgl',
+      examName: 'SSC CGL',
+      paperType: 'pyq' as const,
+      isDemonstration: false,
+      examMode: 'cbt' as const,
+      slug: 'ssc-cbt-paid-ssr',
+      questions: [],
+      // Intentionally omit flags to verify fail-closed label
+      createdAt: '2025-03-01T00:00:00.000Z',
+    };
+
+    // Missing flags without demoIds MUST fail closed to locked pass label
+    const missingBadge = resolvePaperAccessBadge(pyqLockedMissingFlags as any);
+    assert.equal(missingBadge.locked, true);
+    assert.equal(missingBadge.isFreeDemo, false);
+    assert.equal(missingBadge.badgeLabel, 'TEACHING PASS');
+
+    setCachedPYQPapers([pyqDemo as any, pyqLockedMissingFlags as any, pyqNonTeachingLocked as any]);
+    setCachedCBTPapers([cbtDemo as any, cbtLocked as any]);
+
+    const pyqHtml = renderToString(React.createElement(PYQLibraryPage, { onNavigate: () => {} }));
+    assert.match(pyqHtml, /FREE DEMO/);
+    assert.match(pyqHtml, /TEACHING PASS/);
+    assert.match(pyqHtml, /ALL GOVT PASS/);
+    assert.match(pyqHtml, /Unlock with Test Pass/);
+    assert.doesNotMatch(pyqHtml, /Start Free Practice/);
+    assert.doesNotMatch(pyqHtml, /100% Free Student Practice/);
+    assert.doesNotMatch(pyqHtml, /Online PYQ Library free rahegi/);
+
+    const cbtHtml = renderToString(React.createElement(CBTLibraryPage, { onNavigate: () => {} }));
+    assert.match(cbtHtml, /FREE DEMO/);
+    assert.match(cbtHtml, /ALL GOVT PASS/);
+    assert.match(cbtHtml, /Unlock with Test Pass/);
+    assert.doesNotMatch(cbtHtml, /100% FREE/);
+    assert.doesNotMatch(cbtHtml, /All CBT tests are 100% free/);
+
+    // (m) Fail-closed detail + workspace SSR when flags are missing / API unavailable
+    assert.equal(isPaperDetailUnlocked({ id: 'x' }, false), false);
+    assert.equal(isPaperDetailUnlocked({ id: 'x', locked: false }, false), false);
+    assert.equal(isPaperDetailUnlocked({ id: 'x', isFreeDemo: true }, false), true);
+    assert.equal(isPaperDetailUnlocked({ id: 'x', locked: true }, true), true);
+
+    const pyqDetailLockedHtml = renderToString(
+      React.createElement(PYQPaperDetailPage, {
+        examSlug: 'ctet',
+        paperSlug: 'ctet-2019-ssr',
+        onNavigate: () => {},
+      })
+    );
+    assert.doesNotMatch(pyqDetailLockedHtml, /TEST PASS UNLOCKED/);
+    assert.match(pyqDetailLockedHtml, /TEACHING PASS/);
+    assert.match(pyqDetailLockedHtml, /Unlock with Test Pass/);
+    assert.doesNotMatch(pyqDetailLockedHtml, /Start OMR Practice/);
+
+    const cbtDetailLockedHtml = renderToString(
+      React.createElement(CBTPaperDetailPage, {
+        examSlug: 'ssc-cgl',
+        paperSlug: 'ssc-cbt-paid-ssr',
+        onNavigate: () => {},
+      })
+    );
+    assert.doesNotMatch(cbtDetailLockedHtml, /TEST PASS UNLOCKED/);
+    assert.match(cbtDetailLockedHtml, /ALL GOVT PASS/);
+    assert.match(cbtDetailLockedHtml, /Unlock with Test Pass/);
+    assert.doesNotMatch(cbtDetailLockedHtml, /Start CBT Exam/);
+
+    const pyqWsLockedHtml = renderToString(
+      React.createElement(PYQPracticeWorkspace, {
+        mode: 'published',
+        examSlug: 'ctet',
+        paperSlug: 'ctet-2019-ssr',
+        onNavigate: () => {},
+        onRecordTestResult: () => {},
+        showToast: () => {},
+      })
+    );
+    assert.match(pyqWsLockedHtml, /Test Pass Required/);
+    assert.match(pyqWsLockedHtml, /View Test Pass/);
+
+    const cbtWsLockedHtml = renderToString(
+      React.createElement(CBTExamWorkspace, {
+        examSlug: 'ssc-cgl',
+        paperSlug: 'ssc-cbt-paid-ssr',
+        onNavigate: () => {},
+      })
+    );
+    assert.match(cbtWsLockedHtml, /Test Pass Required/);
+    assert.match(cbtWsLockedHtml, /View Test Pass/);
+
+    // Demo paper detail STILL opens free
+    const pyqDemoDetailHtml = renderToString(
+      React.createElement(PYQPaperDetailPage, {
+        examSlug: 'ctet',
+        paperSlug: 'ctet-demo-ssr',
+        onNavigate: () => {},
+      })
+    );
+    assert.match(pyqDemoDetailHtml, /FREE DEMO/);
+    assert.match(pyqDemoDetailHtml, /Start Free Demo OMR/);
+  });
+
+  // (n) Direct-Firestore fallback stripping & publicPaperMeta projection safety
+  await test('(n) stripNonDemoPaperPayload & toPublicPaperMetaProjection strip all sensitive fields', () => {
+    const sensitiveDoc = {
+      id: 'paid-doc-1',
+      status: 'published',
+      examSlug: 'ctet',
+      categoryId: 'cat-teaching',
+      title: 'Paid Paper',
+      totalQuestions: 150,
+      questions: [{ id: 'q1', stem: 'Secret Question' }],
+      answerKey: { '1': 'A' },
+      versions: [{ versionNumber: 1, answerKey: { '1': 'A' } }],
+      pdfUrl: 'https://secret.example/paper.pdf',
+      externalPdfUrl: 'https://cdn.example/secret.pdf',
+      privatePdfUrl: 'https://blob.private/secret.pdf',
+      privatePdfPathname: 'private-papers/paid-doc-1.pdf',
+      pdfFileName: 'secret.pdf',
+      pdfSizeBytes: 500000,
+      allowPdfDownload: true,
+    };
+
+    const stripped = stripNonDemoPaperPayload(sensitiveDoc, false);
+    assert.equal(stripped.isFreeDemo, false);
+    assert.equal(stripped.locked, true);
+    assert.equal(stripped.__catalogSummary, true);
+    assert.equal(stripped.requiredPassPlan, 'teaching');
+    assert.equal(stripped.allowPdfDownload, false);
+    for (const field of [
+      'questions',
+      'answerKey',
+      'versions',
+      'pdfUrl',
+      'externalPdfUrl',
+      'privatePdfUrl',
+      'privatePdfPathname',
+      'pdfFileName',
+      'pdfSizeBytes',
+    ]) {
+      assert.equal(stripped[field], undefined, `expected ${field} to be stripped`);
+    }
+
+    const demoKept = stripNonDemoPaperPayload(sensitiveDoc, true);
+    assert.equal(demoKept.isFreeDemo, true);
+    assert.equal(demoKept.locked, false);
+    assert.equal(Array.isArray(demoKept.questions), true);
+
+    // publicPaperMeta projection NEVER contains payload fields even for demo
+    const metaDemo = toPublicPaperMetaProjection(sensitiveDoc, true);
+    const metaPaid = toPublicPaperMetaProjection(sensitiveDoc, false);
+    for (const meta of [metaDemo, metaPaid]) {
+      for (const forbidden of [
+        'questions',
+        'answerKey',
+        'versions',
+        'pdfUrl',
+        'externalPdfUrl',
+        'privatePdfUrl',
+        'privatePdfPathname',
+      ]) {
+        assert.equal(forbidden in meta, false, `publicPaperMeta must not contain ${forbidden}`);
+      }
+    }
+    assert.equal(metaDemo.isFreeDemo, true);
+    assert.equal(metaPaid.isFreeDemo, false);
+    assert.equal(metaPaid.locked, true);
+  });
+
+  console.log(`\nALL ${passed} TEST PASS VERIFICATION CHECKS PASSED.`);
+}
+
+runTests().catch((err) => {
+  console.error('TEST PASS VERIFICATION FAILED:', err);
+  process.exit(1);
+});

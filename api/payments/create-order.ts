@@ -16,7 +16,7 @@ import {
 import {
   RazorpayConfigResult,
   buildRazorpayBasicAuthHeader,
-  getPlannerPlan,
+  getPaidPlan,
   getRazorpayConfig,
   isValidRazorpayOrderId,
   sanitizeEmail,
@@ -54,8 +54,10 @@ export interface CreateOrderHandlerDeps {
 
 /**
  * POST /api/payments/create-order
- * Creates a Razorpay order for Exam Planner using strictly server-defined pricing
- * (basic = 7900 paise, complete = 14900 paise, INR). Never trusts client amounts.
+ * Creates a Razorpay order using strictly server-defined pricing
+ * (basic = 7900 paise, complete = 14900 paise, pyq-bundle = 9900 paise,
+ * teaching = 14900 paise [6m], all-govt = 29900 paise [6m], INR).
+ * Never trusts client amounts or currencies.
  */
 export function createRazorpayOrderHandler(deps: CreateOrderHandlerDeps = {}) {
   const fetchFn = deps.fetchFn || fetch;
@@ -94,12 +96,12 @@ export function createRazorpayOrderHandler(deps: CreateOrderHandlerDeps = {}) {
       return;
     }
 
-    const plan = getPlannerPlan(parsedBody.data.planId);
+    const plan = getPaidPlan(parsedBody.data.planId);
     if (!plan) {
       res.status(400).json({
         ok: false,
         code: 'INVALID_PLAN',
-        error: 'Please select a valid Exam Planner plan (basic or complete).',
+        error: 'Please select a valid plan (basic, complete, pyq-bundle, teaching, or all-govt).',
       });
       return;
     }
@@ -140,10 +142,16 @@ export function createRazorpayOrderHandler(deps: CreateOrderHandlerDeps = {}) {
 
     const buyerEmail = verifiedEmail || sanitizeEmail(parsedBody.data.buyerEmail);
     const buyerPhone = sanitizePhone(parsedBody.data.buyerPhone);
-    const receipt = `ep_${plan.planId}_${nowMs}_${crypto.randomBytes(4).toString('hex')}`.slice(0, 40);
+    const receiptPrefix =
+      plan.productFamily === 'pyq-bundle'
+        ? 'pb'
+        : plan.productFamily === 'test-pass'
+          ? 'tp'
+          : 'ep';
+    const receipt = `${receiptPrefix}_${plan.planId}_${nowMs}_${crypto.randomBytes(4).toString('hex')}`.slice(0, 40);
 
     const notes: Record<string, string> = {
-      product: 'exam-planner',
+      product: plan.productFamily,
       planId: plan.planId,
     };
     if (verifiedUid) {
@@ -225,6 +233,7 @@ export function createRazorpayOrderHandler(deps: CreateOrderHandlerDeps = {}) {
                 id: orderId,
                 orderId,
                 receipt,
+                productFamily: plan.productFamily,
                 planId: plan.planId,
                 planName: plan.name,
                 amountPaise: plan.amountPaise,
@@ -253,8 +262,10 @@ export function createRazorpayOrderHandler(deps: CreateOrderHandlerDeps = {}) {
       currency: plan.currency,
       keyId: rzpConfig.keyId,
       planId: plan.planId,
+      productFamily: plan.productFamily,
       planName: plan.name,
       description: plan.description,
+      ...(plan.durationMonths ? { durationMonths: plan.durationMonths } : {}),
     });
   };
 }

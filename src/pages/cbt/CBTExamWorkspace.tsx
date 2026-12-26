@@ -13,6 +13,7 @@ import {
   Grid,
   Info,
   Languages,
+  Lock,
   Play,
   RotateCcw,
   Send,
@@ -41,9 +42,12 @@ import {
 } from '../../services/cbtDataService';
 import {
   fetchPublishedPaperDetailFromCacheOrServer,
+  hydratePaperWithTestPassAuth,
+  isPaperServerAuthorized,
   isPublicCatalogQuotaDegraded,
   subscribeToCMSUpdates,
 } from '../../services/cmsFirestoreService';
+import { getRequiredPassPlanClient, isPaperDetailUnlocked } from '../../utils/testPassAccess';
 import {
   evaluateCBTAttempt,
   formatDurationSeconds,
@@ -222,18 +226,79 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
     [overridePaper, examSlug, paperSlug, cmsVersion]
   );
 
+  const [passAttemptKey, setPassAttemptKey] = useState<string>('');
+  const [authorizedForKey, setAuthorizedForKey] = useState<string>('');
+  const [passCheckError, setPassCheckError] = useState<string | null>(null);
+  const attemptKey = `${examSlug}:${paperSlug}:${retryNonce}`;
   const isSummaryOnly = Boolean(
     overridePaper === undefined &&
       paper &&
       (paper as unknown as { __catalogSummary?: boolean }).__catalogSummary === true
   );
+  const isServerUnlocked = Boolean(
+    (overridePaper === undefined &&
+      paper &&
+      isPaperServerAuthorized('cbt', examSlug, paperSlug)) ||
+      (authorizedForKey && authorizedForKey === attemptKey)
+  );
+  const isUnlocked =
+    overridePaper !== undefined ||
+    isPaperDetailUnlocked(paper as unknown as Record<string, any>, isServerUnlocked);
+  const isPassLocked = Boolean(overridePaper === undefined && paper && !isUnlocked);
 
   useEffect(() => {
     if (overridePaper !== undefined || !examSlug || !paperSlug) return;
-    if (paper && !isSummaryOnly) return;
+    if (paper && isUnlocked && !isSummaryOnly) return;
+    if (isPassLocked) {
+      if (passAttemptKey === attemptKey) return;
+      let active = true;
+      setPassAttemptKey(attemptKey);
+      setPassCheckError(null);
+      setIsHydratingPaper(true);
+      hydratePaperWithTestPassAuth('cbt', examSlug, paperSlug)
+        .then((res) => {
+          if (!active) return;
+          if (res.ok) {
+            setAuthorizedForKey(attemptKey);
+          } else if (res.code === 'TEST_PASS_UNAVAILABLE' || res.code === 'NETWORK_ERROR') {
+            setPassCheckError(res.userMessage || 'Test Pass verification service is currently unavailable.');
+          }
+        })
+        .catch(() => {
+          if (active) {
+            setPassCheckError('Test Pass verification service is currently unavailable.');
+          }
+        })
+        .finally(() => {
+          if (active) setIsHydratingPaper(false);
+        });
+      return () => {
+        active = false;
+      };
+    }
     let active = true;
     setIsHydratingPaper(true);
     fetchPublishedPaperDetailFromCacheOrServer('cbt', examSlug, paperSlug)
+      .then((ok) => {
+        if (!ok && active && passAttemptKey !== attemptKey) {
+          setPassAttemptKey(attemptKey);
+          return hydratePaperWithTestPassAuth('cbt', examSlug, paperSlug)
+            .then((res) => {
+              if (!active) return;
+              if (res.ok) {
+                setAuthorizedForKey(attemptKey);
+              } else if (res.code === 'TEST_PASS_UNAVAILABLE' || res.code === 'NETWORK_ERROR') {
+                setPassCheckError(res.userMessage || 'Test Pass verification service is currently unavailable.');
+              }
+            })
+            .catch(() => {
+              if (active) {
+                setPassCheckError('Test Pass verification service is currently unavailable.');
+              }
+            });
+        }
+        return null;
+      })
       .catch(() => false)
       .finally(() => {
         if (active) setIsHydratingPaper(false);
@@ -241,7 +306,7 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
     return () => {
       active = false;
     };
-  }, [overridePaper, examSlug, paperSlug, isSummaryOnly, retryNonce, Boolean(paper)]);
+  }, [overridePaper, examSlug, paperSlug, isSummaryOnly, isPassLocked, passAttemptKey, retryNonce, Boolean(paper)]);
 
   // Stage: resume_prompt | instructions | active | result
   const [stage, setStage] = useState<'resume_prompt' | 'instructions' | 'active' | 'result'>(
@@ -755,6 +820,61 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
               type="button"
               onClick={() => onNavigate(resolvedLibraryRoute)}
               className={`px-5 py-2.5 text-sm ${quotaDegraded && overridePaper === undefined ? 'ow-btn-secondary' : 'ow-btn-primary'}`}
+            >
+              <ArrowLeft size={15} /> {resolvedLibraryLabel}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (overridePaper === undefined && paper && isPassLocked) {
+    if (isHydratingPaper) {
+      return (
+        <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
+          <div className="max-w-md w-full ow-card p-8 text-center space-y-3">
+            <div className="w-8 h-8 border-2 border-[#1E1B4B]/20 border-t-[#1E1B4B] rounded-full animate-spin mx-auto" />
+            <h1 className="text-lg font-extrabold text-slate-900">Checking Test Pass Access...</h1>
+            <p className="text-sm text-slate-600">Verifying your active Test Pass with the server.</p>
+          </div>
+        </div>
+      );
+    }
+    const rawReqPlan = (paper as unknown as { requiredPassPlan?: 'teaching' | 'all-govt' }).requiredPassPlan;
+    const reqPlanId =
+      rawReqPlan === 'teaching' || rawReqPlan === 'all-govt'
+        ? rawReqPlan
+        : getRequiredPassPlanClient(paper);
+    const reqPlan =
+      reqPlanId === 'teaching'
+        ? 'Teaching Pass (₹149 / 6 months)'
+        : 'All Govt Exam Pass (₹299 / 6 months)';
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
+        <div className="max-w-md w-full ow-card p-8 text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto">
+            <Lock className="w-6 h-6 text-amber-700" />
+          </div>
+          <h1 className="text-xl font-extrabold text-slate-900">Test Pass Required</h1>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            <strong>{paper.title}</strong> ke liye <strong>{reqPlan}</strong> zaroori hai. Har exam ka 1 paper free demo hai — bina login/payment ke practice karein.
+          </p>
+          {passCheckError && (
+            <p className="text-xs text-rose-700 font-medium">{passCheckError}</p>
+          )}
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => onNavigate('test-pass')}
+              className="ow-btn-primary px-5 py-2.5 text-sm"
+            >
+              View Test Pass
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate(resolvedLibraryRoute)}
+              className="ow-btn-secondary px-5 py-2.5 text-sm"
             >
               <ArrowLeft size={15} /> {resolvedLibraryLabel}
             </button>

@@ -258,9 +258,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
           <div className="space-y-3 text-xs">
             <div className="p-3 rounded-lg bg-indigo-50/70 border border-indigo-200/80">
-              <div className="font-bold text-[#1E1B4B]">100% Free Student Access</div>
+              <div className="font-bold text-[#1E1B4B]">Free OMR Tools + Test Pass</div>
               <div className="text-[11px] text-slate-600 mt-0.5">
-                Active — all student tools, templates, and practice tests are unlocked without paywalls.
+                Active — OMR tools, Local PDF practice, and 1 demo paper per exam are free; remaining PYQ/CBT papers require Test Pass.
               </div>
             </div>
 

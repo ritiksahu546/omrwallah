@@ -130,7 +130,7 @@ export const HomeBelowFoldDetails: React.FC<HomeBelowFoldDetailsProps> = ({
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
               Whether you are preparing for CTET, NEET, SSC, Railway, Banking, or State PSC exams,
-              OMRWallah combines offline bubbling practice and online CBT simulations — 100% free with no paywalls.
+              OMRWallah combines free OMR tools, Local PDF practice, and 1 free demo paper per exam across OMR and CBT modes — with full PYQ/CBT library access via Test Pass.
             </p>
           </div>
 
@@ -163,7 +163,7 @@ export const HomeBelowFoldDetails: React.FC<HomeBelowFoldDetailsProps> = ({
           <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-200/80">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-700">
               <span className="inline-flex items-center gap-1 font-bold text-slate-900">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> 100% Free Access
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> Free OMR Tools &amp; Demo Papers
               </span>
               <span className="inline-flex items-center gap-1 font-bold text-slate-900">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> Real Exam Marking Schemes

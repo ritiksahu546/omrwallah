@@ -137,16 +137,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3.5 space-y-1.5">
             <div className="flex items-center gap-2 text-[#047857] font-bold text-xs">
               <ShieldCheck className="w-4 h-4 shrink-0 text-[#047857]" />
-              <span>100% Free Student Access</span>
+              <span>Free Tools &amp; 1 Free Demo</span>
             </div>
             <p className="text-[11px] text-slate-600 leading-relaxed">
-              All OMR sheet creation, A4 PDF downloads, and online practice features are completely free.
+              OMR Sheet Creator, A4 PDFs, and Local PDF Practice are free. Every exam includes 1 free demo paper; full PYQ/CBT access uses Test Pass.
             </p>
           </div>
         ) : (
           <div
             className="w-full p-2.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-[#047857] flex items-center justify-center"
-            title="100% Free Student Access"
+            title="Free OMR Tools & 1 Free Demo Per Exam"
           >
             <ShieldCheck className="w-5 h-5" />
           </div>

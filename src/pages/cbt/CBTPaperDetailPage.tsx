@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Languages,
   Layers,
+  Lock,
   Monitor,
   Play,
   ShieldCheck,
@@ -16,12 +17,15 @@ import {
 import { getPublishedCBTPaperBySlug } from '../../services/cbtDataService';
 import {
   fetchPublishedPaperDetailFromCacheOrServer,
+  hydratePaperWithTestPassAuth,
+  isPaperServerAuthorized,
   isPublicCatalogQuotaDegraded,
   subscribeToCMSUpdates,
 } from '../../services/cmsFirestoreService';
 import { describeDroppedPolicy } from '../../utils/unifiedScoringEngine';
 import { trackEvent } from '../../utils/analytics';
 import { BookmarkButton } from '../../components/common/BookmarkButton';
+import { getRequiredPassPlanClient, isPaperDetailUnlocked } from '../../utils/testPassAccess';
 
 interface CBTPaperDetailPageProps {
   examSlug: string;
@@ -37,6 +41,9 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
   const [cmsVersion, setCmsVersion] = useState<number>(0);
   const [isHydratingPaper, setIsHydratingPaper] = useState<boolean>(false);
   const [retryNonce, setRetryNonce] = useState<number>(0);
+  const [passAttemptKey, setPassAttemptKey] = useState<string>('');
+  const [authorizedForKey, setAuthorizedForKey] = useState<string>('');
+  const [passCheckError, setPassCheckError] = useState<string | null>(null);
 
   useEffect(() => {
     return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
@@ -47,16 +54,70 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
     [examSlug, paperSlug, cmsVersion]
   );
 
+  const attemptKey = `${examSlug}:${paperSlug}:${retryNonce}`;
   const isSummaryOnly = Boolean(
     paper && (paper as unknown as { __catalogSummary?: boolean }).__catalogSummary === true
   );
+  const isServerUnlocked = Boolean(
+    (paper && isPaperServerAuthorized('cbt', examSlug, paperSlug)) ||
+      (authorizedForKey && authorizedForKey === attemptKey)
+  );
+  const isUnlocked = isPaperDetailUnlocked(paper as unknown as Record<string, any>, isServerUnlocked);
+  const isPassLocked = Boolean(paper && !isUnlocked);
 
   useEffect(() => {
     if (!examSlug || !paperSlug) return;
-    if (paper && !isSummaryOnly) return;
+    if (paper && isUnlocked && !isSummaryOnly) return;
+    if (isPassLocked) {
+      if (passAttemptKey === attemptKey) return;
+      let active = true;
+      setPassAttemptKey(attemptKey);
+      setPassCheckError(null);
+      setIsHydratingPaper(true);
+      hydratePaperWithTestPassAuth('cbt', examSlug, paperSlug)
+        .then((res) => {
+          if (!active) return;
+          if (res.ok) {
+            setAuthorizedForKey(attemptKey);
+          } else if (res.code === 'TEST_PASS_UNAVAILABLE' || res.code === 'NETWORK_ERROR') {
+            setPassCheckError(res.userMessage || 'Test Pass verification service is currently unavailable.');
+          }
+        })
+        .catch(() => {
+          if (active) {
+            setPassCheckError('Test Pass verification service is currently unavailable.');
+          }
+        })
+        .finally(() => {
+          if (active) setIsHydratingPaper(false);
+        });
+      return () => {
+        active = false;
+      };
+    }
     let active = true;
     setIsHydratingPaper(true);
     fetchPublishedPaperDetailFromCacheOrServer('cbt', examSlug, paperSlug)
+      .then((ok) => {
+        if (!ok && active && passAttemptKey !== attemptKey) {
+          setPassAttemptKey(attemptKey);
+          return hydratePaperWithTestPassAuth('cbt', examSlug, paperSlug)
+            .then((res) => {
+              if (!active) return;
+              if (res.ok) {
+                setAuthorizedForKey(attemptKey);
+              } else if (res.code === 'TEST_PASS_UNAVAILABLE' || res.code === 'NETWORK_ERROR') {
+                setPassCheckError(res.userMessage || 'Test Pass verification service is currently unavailable.');
+              }
+            })
+            .catch(() => {
+              if (active) {
+                setPassCheckError('Test Pass verification service is currently unavailable.');
+              }
+            });
+        }
+        return null;
+      })
       .catch(() => false)
       .finally(() => {
         if (active) setIsHydratingPaper(false);
@@ -64,7 +125,7 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
     return () => {
       active = false;
     };
-  }, [examSlug, paperSlug, isSummaryOnly, retryNonce, Boolean(paper)]);
+  }, [examSlug, paperSlug, isSummaryOnly, isUnlocked, isPassLocked, passAttemptKey, attemptKey, retryNonce, Boolean(paper)]);
 
   useEffect(() => {
     if (!paper) return;
@@ -133,6 +194,16 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
   }
 
   const isDemo = paper.isDemonstration || paper.paperType === 'demonstration';
+  const isFreeDemoAccess = (paper as unknown as { isFreeDemo?: boolean }).isFreeDemo === true;
+  const requiredPassPlan =
+    (paper as unknown as { requiredPassPlan?: 'teaching' | 'all-govt' }).requiredPassPlan === 'teaching' ||
+    (paper as unknown as { requiredPassPlan?: 'teaching' | 'all-govt' }).requiredPassPlan === 'all-govt'
+      ? ((paper as unknown as { requiredPassPlan: 'teaching' | 'all-govt' }).requiredPassPlan)
+      : getRequiredPassPlanClient(paper);
+  const requiredPassLabel =
+    requiredPassPlan === 'teaching'
+      ? 'Teaching Pass (₹149 / 6 months)'
+      : 'All Govt Exam Pass (₹299 / 6 months)';
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-20">
@@ -197,9 +268,20 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
                     <span className="font-mono text-slate-600">{paper.paperCode}</span>
                   </>
                 )}
-                <span className="px-2 py-0.5 rounded bg-indigo-50 text-[#1E1B4B] border border-indigo-200/80">
-                  100% FREE
-                </span>
+                {isPassLocked ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-300">
+                    <Lock size={11} />
+                    {requiredPassPlan === 'teaching' ? 'TEACHING PASS' : 'ALL GOVT PASS'}
+                  </span>
+                ) : isFreeDemoAccess ? (
+                  <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    FREE DEMO
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded bg-indigo-50 text-[#1E1B4B] border border-indigo-200/80">
+                    TEST PASS UNLOCKED
+                  </span>
+                )}
               </div>
 
               <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -222,15 +304,34 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
               </div>
             </div>
 
-            <div className="shrink-0 flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => onNavigate(`cbt/${paper.examSlug}/${paper.slug}/attempt`)}
-                className="w-full sm:w-auto ow-btn-primary px-6 py-3.5 text-sm shadow-sm"
-              >
-                <Play size={16} />
-                Start Free CBT Exam
-              </button>
+            <div className="shrink-0 flex flex-col gap-2 max-w-[260px]">
+              {isPassLocked ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('test-pass')}
+                    className="w-full sm:w-auto ow-btn-primary px-6 py-3.5 text-sm shadow-sm"
+                  >
+                    <Lock size={15} />
+                    Unlock with Test Pass
+                  </button>
+                  <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 leading-relaxed">
+                    <strong>{requiredPassLabel}</strong> required for this CBT paper. Har exam ka 1 paper free demo hai.
+                  </p>
+                  {passCheckError && (
+                    <p className="text-[11px] text-rose-700 font-medium">{passCheckError}</p>
+                  )}
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onNavigate(`cbt/${paper.examSlug}/${paper.slug}/attempt`)}
+                  className="w-full sm:w-auto ow-btn-primary px-6 py-3.5 text-sm shadow-sm"
+                >
+                  <Play size={16} />
+                  {isFreeDemoAccess ? 'Start Free Demo CBT' : 'Start CBT Exam'}
+                </button>
+              )}
               <BookmarkButton
                 itemType="cbt"
                 itemId={paper.id}

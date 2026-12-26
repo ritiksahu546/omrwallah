@@ -8,13 +8,13 @@ import {
   UPTET_GUIDE_FAQS,
 } from '../data/creatorSeoData';
 import {
-   MPTET_VARG2_FAQS,
-   MPTET_VARG3_FAQS,
-   SAINIK_SCHOOL_FAQS,
-   UPSC_OMR_FAQS,
-   MPPSC_OMR_FAQS,
-   NAVODAYA_FAQS,
- } from '../data/examGuideFaqs';
+  MPTET_VARG2_FAQS,
+  MPTET_VARG3_FAQS,
+  SAINIK_SCHOOL_FAQS,
+  UPSC_OMR_FAQS,
+  MPPSC_OMR_FAQS,
+  NAVODAYA_FAQS,
+} from '../data/examGuideFaqs';
 import { listExams } from '../services/adminDataService';
 import { getPublishedPYQPaperBySlug, listPublishedPYQPapers } from '../services/pyqDataService';
 import { getPublishedCBTPaperBySlug, listPublishedCBTPapers } from '../services/cbtDataService';
@@ -465,6 +465,94 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
         question: 'Basic (₹79) aur Complete Bundle (₹149) mein kya antar hai?',
         answer:
           'Basic (₹79) mein 47 page ka printable planner milta hai — 30 din plan, Revision tracker (1-7-30 din), 20 mock record, galti diary aur last-7-day plan. Complete Bundle (₹149) mein 97 page ka planner (Basic sab + 60/90 din plan, PYQ tracker, 40 mock record, last-15-day plan aur exam-day checklist) aur 30 page ki alag CDP One-Liner Sheet PDF shamil hai.',
+      },
+    ],
+  },
+
+  'pyq-bundle': {
+    title: 'PYQ Bundle (PDF) — ₹99 One-Time | OMRWallah',
+    description:
+      'Previous-year question papers ka digital PDF bundle (₹99 one-time). Razorpay checkout aur verified private PDF download. Free PYQ Library /pyq par bhi uplabdh hai.',
+    canonicalPath: '/pyq-bundle',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'PYQ Bundle', path: '/pyq-bundle' },
+    ],
+    faqs: [
+      {
+        question: 'PYQ Bundle mein kya milega?',
+        answer:
+          'PYQ Bundle ek one-time digital PDF product hai jisme previous-year question papers ek jagah bundle ke roop mein diye jaate hain. Exact paper list aur final contents launch se pehle yahan saaf roop se update kiye jayenge.',
+      },
+      {
+        question: 'Kya iske liye ₹99 one-time payment hai?',
+        answer:
+          'Haan. PYQ Bundle ki keemat ₹99 one-time hai — koi subscription ya auto-renewal nahi hai. Payment Razorpay ke surakshit checkout se UPI, Debit/Credit Card, Net Banking ya Wallet dwara hota hai.',
+      },
+      {
+        question: 'Payment ke baad PDF kaise download hoga?',
+        answer:
+          'Payment verification ke baad aap apna private PDF seedhe is page ke surakshit download button se download kar sakte hain — har download server par verify hota hai. Agar file abhi setup ho rahi ho to aapka payment record surakshit rehta hai aur aap baad mein dobara check kar sakte hain.',
+      },
+      {
+        question: 'Pehle kharid chuke buyers dobara download kaise karein?',
+        answer:
+          'Agar aapne sign in karke kharida tha to usi account se sign in karke "Pehle Kharid Chuke Hain? Dobara Download Karein" button dabayein. Guest buyers apne Order ID aur Payment ID ke saath omrwallah@gmail.com par sampark kar sakte hain.',
+      },
+      {
+        question: 'Kya OMRWallah ki PYQ Library abhi bhi free hai?',
+        answer:
+          'Haan, bilkul. OMRWallah par /pyq Library, online OMR practice, local PDF practice aur CBT simulator sabhi 100% free hain. PYQ Bundle ek alag optional paid PDF bundle hai.',
+      },
+      {
+        question: 'Refund ya payment issue ho to kya karein?',
+        answer:
+          'Refund aur cancellation niyam ke liye /refund page dekhein. Kisi bhi payment ya download samasya ke liye apna Order ID aur Payment ID lekar omrwallah@gmail.com par sampark karein.',
+      },
+    ],
+  },
+
+  'test-pass': {
+    title: 'OMRWallah Test Pass — Teaching (₹149) & All Govt Exam Pass (₹299)',
+    description:
+      '6 months ke liye Teaching Pass (₹149) ya All Govt Exam Pass (₹299). Har covered paper ka PYQ PDF + OMR mode + CBT mode. Har exam ka 1 paper free demo hai.',
+    canonicalPath: '/test-pass',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Test Pass', path: '/test-pass' },
+    ],
+    faqs: [
+      {
+        question: 'Teaching Pass (₹149) aur All Govt Exam Pass (₹299) mein kya antar hai?',
+        answer:
+          'Teaching Pass (₹149 / 6 months) mein teaching-category exams jaise CTET, UPTET, REET, MPTET aur BPSC TRE ke sabhi papers (PYQ PDF + OMR + CBT) khulte hain. All Govt Exam Pass (₹299 / 6 months) mein Teaching ke saath SSC, Banking, Railway, Police, UPSC, MPPSC, NEET/JEE aur catalog ki sabhi exam categories shamil hain.',
+      },
+      {
+        question: 'Kya har exam mein free demo paper milega?',
+        answer:
+          'Haan. Har exam ka exactly 1 demo paper sabhi students ke liye free hai — OMR mode, CBT mode aur PDF teeno bina login aur bina payment ke istemal kiye ja sakte hain.',
+      },
+      {
+        question: 'Pass ki validity ke dauran naye papers add honge to kya extra pay karna hoga?',
+        answer:
+          'Nahi. Aapka pass category aur expiry date ke hisaab se chalta hai. 6 mahine ki validity ke dauran aapki category mein jo bhi naye papers add honge, woh apne aap include ho jayenge.',
+      },
+      {
+        question: 'Kya yeh subscription hai ya auto-renew hota hai?',
+        answer:
+          'Nahi. Dono passes one-time payment hain aur 6 calendar months tak valid rehte hain. Koi auto-renewal ya recurring debit nahi hota.',
+      },
+      {
+        question: 'Agar maine guest ke roop mein kharida tha to pass wapas kaise check karoon?',
+        answer:
+          'Neeche diye gaye "Already bought? Recover Pass" form mein apna Razorpay Order ID (order_...) aur Payment ID (pay_...) dalein. Server Razorpay aur order record se verify karke aapka pass active dikha dega. Signed-in buyers seedhe apna active pass check kar sakte hain.',
+      },
+      {
+        question: 'Kya blank OMR sheet generator, local PDF practice aur exam guides free rahenge?',
+        answer:
+          'Haan, bilkul. OMR Sheet Creator, Printable Blank OMR PDFs, Local PDF Practice aur sabhi static exam guides 100% free hain. Test Pass sirf paid PYQ/CBT papers ke full access ke liye hai.',
       },
     ],
   },
@@ -992,96 +1080,96 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     ],
     faqs: UPTET_GUIDE_FAQS,
   },
-   'mptet-varg-2-omr-sheet': {
-     title: 'MPTET Varg 2 OMR Sheet PDF – Free Download & Practice | OMRWallah',
-     description:
-       'Free printable A4 blank OMR sheet PDF for MPTET Varg 2 offline mock practice. Customize question count in OMR Creator or practice bubbling online with no login.',
-     canonicalPath: '/mptet-varg-2-omr-sheet',
-     type: 'website',
-     image: 'https://omrwallah.in/images/omr/omr-sheet-150-questions-preview.png',
-     breadcrumbs: [
-       { name: 'Home', path: '/' },
-       { name: 'Exam Guides', path: '/omr-exams' },
-       { name: 'MPTET Varg 2 OMR Sheet', path: '/mptet-varg-2-omr-sheet' },
-     ],
-     faqs: MPTET_VARG2_FAQS,
-   },
- 
-   'mptet-varg-3-omr-sheet': {
-     title: 'MPTET Varg 3 OMR Sheet PDF – Free Printable Practice | OMRWallah',
-     description:
-       'Free printable blank A4 OMR sheets (25Q, 50Q, 150Q) for MPTET Varg 3 self-study mock practice. Customize layouts in Creator or use the online OMR timer with no signup.',
-     canonicalPath: '/mptet-varg-3-omr-sheet',
-     type: 'website',
-     image: 'https://omrwallah.in/images/omr/omr-sheet-150-questions-preview.png',
-     breadcrumbs: [
-       { name: 'Home', path: '/' },
-       { name: 'Exam Guides', path: '/omr-exams' },
-       { name: 'MPTET Varg 3 OMR Sheet', path: '/mptet-varg-3-omr-sheet' },
-     ],
-     faqs: MPTET_VARG3_FAQS,
-   },
- 
-   'sainik-school-omr-sheet': {
-     title: 'Sainik School OMR Sheet PDF – Free Blank Practice Sheets | OMRWallah',
-     description:
-       'Download unofficial blank A4 OMR sheet PDFs (50, 100, 150 Qs) for Sainik School entrance (AISSEE) mock practice. Customize any question count in the OMR Creator with no login.',
-     canonicalPath: '/sainik-school-omr-sheet',
-     type: 'website',
-     image: 'https://omrwallah.in/images/omr/omr-sheet-100-questions-preview.png',
-     breadcrumbs: [
-       { name: 'Home', path: '/' },
-       { name: 'Exam Guides', path: '/omr-exams' },
-       { name: 'Sainik School OMR Sheet', path: '/sainik-school-omr-sheet' },
-     ],
-     faqs: SAINIK_SCHOOL_FAQS,
-   },
- 
-   'upsc-omr-sheet': {
-     title: 'UPSC Prelims OMR Sheet PDF – GS I (100Q) & CSAT (80Q) | OMRWallah',
-     description:
-       'Free unofficial UPSC Prelims OMR sheet PDF (100 Qs, 4-column A–D, 120 mins) and 80Q CSAT practice template. Black ballpoint pen bubbling tips and timed online practice.',
-     canonicalPath: '/upsc-omr-sheet',
-     type: 'website',
-     image: 'https://omrwallah.in/images/omr/omr-sheet-100-questions-preview.png',
-     breadcrumbs: [
-       { name: 'Home', path: '/' },
-       { name: 'Exam Guides', path: '/omr-exams' },
-       { name: 'UPSC OMR Sheet', path: '/upsc-omr-sheet' },
-     ],
-     faqs: UPSC_OMR_FAQS,
-   },
- 
-   'mppsc-omr-sheet': {
-     title: 'MPPSC Prelims OMR Sheet PDF – Free 100Q Practice & Guide | OMRWallah',
-     description:
-       'Free unofficial 100-question 4-column A–D A4 OMR sheet PDF for MPPSC Prelims Paper I & II mock practice (120 mins). Customize in Creator or practice online without login.',
-     canonicalPath: '/mppsc-omr-sheet',
-     type: 'website',
-     image: 'https://omrwallah.in/images/omr/omr-sheet-100-questions-preview.png',
-     breadcrumbs: [
-       { name: 'Home', path: '/' },
-       { name: 'Exam Guides', path: '/omr-exams' },
-       { name: 'MPPSC OMR Sheet', path: '/mppsc-omr-sheet' },
-     ],
-     faqs: MPPSC_OMR_FAQS,
-   },
- 
-   'navodaya-omr-sheet': {
-     title: 'Navodaya (JNVST) OMR Sheet PDF – Free Blank Practice | OMRWallah',
-     description:
-       'Download unofficial blank A4 OMR sheet PDFs (50Q & 100Q) for Navodaya (JNVST) mock practice. Calm bubbling steps, custom OMR Creator, and no login required.',
-     canonicalPath: '/navodaya-omr-sheet',
-     type: 'website',
-     image: 'https://omrwallah.in/images/omr/omr-sheet-100-questions-preview.png',
-     breadcrumbs: [
-       { name: 'Home', path: '/' },
-       { name: 'Exam Guides', path: '/omr-exams' },
-       { name: 'Navodaya OMR Sheet', path: '/navodaya-omr-sheet' },
-     ],
-     faqs: NAVODAYA_FAQS,
-   },
- 
+
+  'mptet-varg-2-omr-sheet': {
+    title: 'MPTET Varg 2 OMR Sheet PDF – Free Download & Practice | OMRWallah',
+    description:
+      'Free printable A4 blank OMR sheet PDF for MPTET Varg 2 offline mock practice. Customize question count in OMR Creator or practice bubbling online with no login.',
+    canonicalPath: '/mptet-varg-2-omr-sheet',
+    type: 'website',
+    image: 'https://omrwallah.in/images/omr/omr-sheet-150-questions-preview.png',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Exam Guides', path: '/omr-exams' },
+      { name: 'MPTET Varg 2 OMR Sheet', path: '/mptet-varg-2-omr-sheet' },
+    ],
+    faqs: MPTET_VARG2_FAQS,
+  },
+
+  'mptet-varg-3-omr-sheet': {
+    title: 'MPTET Varg 3 OMR Sheet PDF – Free Printable Practice | OMRWallah',
+    description:
+      'Free printable blank A4 OMR sheets (25Q, 50Q, 150Q) for MPTET Varg 3 self-study mock practice. Customize layouts in Creator or use the online OMR timer with no signup.',
+    canonicalPath: '/mptet-varg-3-omr-sheet',
+    type: 'website',
+    image: 'https://omrwallah.in/images/omr/omr-sheet-150-questions-preview.png',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Exam Guides', path: '/omr-exams' },
+      { name: 'MPTET Varg 3 OMR Sheet', path: '/mptet-varg-3-omr-sheet' },
+    ],
+    faqs: MPTET_VARG3_FAQS,
+  },
+
+  'sainik-school-omr-sheet': {
+    title: 'Sainik School OMR Sheet PDF – Free Blank Practice Sheets | OMRWallah',
+    description:
+      'Download unofficial blank A4 OMR sheet PDFs (50, 100, 150 Qs) for Sainik School entrance (AISSEE) mock practice. Customize any question count in the OMR Creator with no login.',
+    canonicalPath: '/sainik-school-omr-sheet',
+    type: 'website',
+    image: 'https://omrwallah.in/images/omr/omr-sheet-100-questions-preview.png',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Exam Guides', path: '/omr-exams' },
+      { name: 'Sainik School OMR Sheet', path: '/sainik-school-omr-sheet' },
+    ],
+    faqs: SAINIK_SCHOOL_FAQS,
+  },
+
+  'upsc-omr-sheet': {
+    title: 'UPSC Prelims OMR Sheet PDF – GS I (100Q) & CSAT (80Q) | OMRWallah',
+    description:
+      'Free unofficial UPSC Prelims OMR sheet PDF (100 Qs, 4-column A–D, 120 mins) and 80Q CSAT practice template. Black ballpoint pen bubbling tips and timed online practice.',
+    canonicalPath: '/upsc-omr-sheet',
+    type: 'website',
+    image: 'https://omrwallah.in/images/omr/omr-sheet-100-questions-preview.png',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Exam Guides', path: '/omr-exams' },
+      { name: 'UPSC OMR Sheet', path: '/upsc-omr-sheet' },
+    ],
+    faqs: UPSC_OMR_FAQS,
+  },
+
+  'mppsc-omr-sheet': {
+    title: 'MPPSC Prelims OMR Sheet PDF – Free 100Q Practice & Guide | OMRWallah',
+    description:
+      'Free unofficial 100-question 4-column A–D A4 OMR sheet PDF for MPPSC Prelims Paper I & II mock practice (120 mins). Customize in Creator or practice online without login.',
+    canonicalPath: '/mppsc-omr-sheet',
+    type: 'website',
+    image: 'https://omrwallah.in/images/omr/omr-sheet-100-questions-preview.png',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Exam Guides', path: '/omr-exams' },
+      { name: 'MPPSC OMR Sheet', path: '/mppsc-omr-sheet' },
+    ],
+    faqs: MPPSC_OMR_FAQS,
+  },
+
+  'navodaya-omr-sheet': {
+    title: 'Navodaya (JNVST) OMR Sheet PDF – Free Blank Practice | OMRWallah',
+    description:
+      'Download unofficial blank A4 OMR sheet PDFs (50Q & 100Q) for Navodaya (JNVST) mock practice. Calm bubbling steps, custom OMR Creator, and no login required.',
+    canonicalPath: '/navodaya-omr-sheet',
+    type: 'website',
+    image: 'https://omrwallah.in/images/omr/omr-sheet-100-questions-preview.png',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Exam Guides', path: '/omr-exams' },
+      { name: 'Navodaya OMR Sheet', path: '/navodaya-omr-sheet' },
+    ],
+    faqs: NAVODAYA_FAQS,
+  },
 
   // ================= Educational Platform Expansion Hubs =================
   'student-tools': {
