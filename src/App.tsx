@@ -1769,7 +1769,6 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
             <ExamPlannerPage onNavigate={handleNavigate} />
           )}
 
-          )}
 
           {currentRoute === 'test-pass' && (
             <TestPassPage onNavigate={handleNavigate} />
