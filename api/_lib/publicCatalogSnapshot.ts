@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { get as blobGet, put as blobPut } from '@vercel/blob';
 import {
   applyTestPassAccessFlagsToSlimPaper,
+  getDemoSelectionMode,
   selectFreeDemoPaperIds,
 } from './testPass.js';
 
@@ -369,6 +370,14 @@ export function sanitizePublicSlimPaper(doc: Record<string, any>): Record<string
   const out = pickAllowlisted(doc, PAPER_SUMMARY_ALLOWED_KEYS);
   out.status = 'published';
   out.__catalogSummary = true;
+  const mode = getDemoSelectionMode(out);
+  if (mode) {
+    out.examMode = mode;
+    out.mode = mode;
+  } else {
+    delete out.examMode;
+    delete out.mode;
+  }
   if (out.isFreeDemo === false || out.locked === true || out.accessTier === 'pass') {
     delete out.pdfUrl;
     delete out.externalPdfUrl;
