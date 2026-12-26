@@ -10,6 +10,7 @@ export type { RazorpayPaymentFailedPayload, RazorpayPaymentSuccessPayload };
 export { getCurrentBuyerPrefill, loadRazorpayCheckoutScript };
 
 export type TestPassPlanId = 'teaching' | 'all-govt';
+export const TEST_PASS_VERIFY_TIMEOUT_MS = 10_000;
 
 export interface TestPassPlanMeta {
   planId: TestPassPlanId;
@@ -348,13 +349,21 @@ export async function fetchAuthorizedTestPassPaper(params: {
   slug: string;
   orderId?: string;
   paymentId?: string;
-}): Promise<
+}, timeoutMs = TEST_PASS_VERIFY_TIMEOUT_MS): Promise<
   | { ok: true; paper: Record<string, any>; isFreeDemo: boolean; hasAuthorizedPdf?: boolean }
   | { ok: false; code?: string; locked?: boolean; requiredPassPlan?: TestPassPlanId; userMessage: string }
 > {
   if (typeof fetch === 'undefined') {
-    return { ok: false, userMessage: 'Browser environment required.' };
+    return {
+      ok: false,
+      code: 'TEST_PASS_UNAVAILABLE',
+      locked: true,
+      userMessage: 'Browser environment required.',
+    };
   }
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  let timedOut = false;
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
   try {
     const savedRef = loadTestPassOrderRef();
     const orderId = params.orderId || savedRef?.orderId;
@@ -370,21 +379,34 @@ export async function fetchAuthorizedTestPassPaper(params: {
       payload.paymentId = paymentId;
     }
 
+    timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller?.abort();
+    }, timeoutMs);
     const res = await fetch('/api/test-pass/paper', {
       method: 'POST',
       headers,
       body: JSON.stringify(payload),
+      ...(controller ? { signal: controller.signal } : {}),
     });
     const ct = (res.headers.get('content-type') || '').toLowerCase();
     if (!ct.includes('application/json')) {
-      return { ok: false, userMessage: mapError(undefined, res.status) };
+      return {
+        ok: false,
+        code: 'TEST_PASS_UNAVAILABLE',
+        locked: true,
+        userMessage: mapError(undefined, res.status),
+      };
     }
     const data = (await res.json().catch(() => ({}))) as Record<string, any>;
     if (!res.ok || !data.ok || !data.paper) {
       return {
         ok: false,
-        code: typeof data.code === 'string' ? data.code : undefined,
-        locked: Boolean(data.locked),
+        code:
+          typeof data.code === 'string' && data.code
+            ? data.code
+            : 'TEST_PASS_UNAVAILABLE',
+        locked: typeof data.locked === 'boolean' ? data.locked : true,
         requiredPassPlan:
           data.requiredPassPlan === 'teaching' || data.requiredPassPlan === 'all-govt'
             ? data.requiredPassPlan
@@ -398,8 +420,23 @@ export async function fetchAuthorizedTestPassPaper(params: {
       isFreeDemo: Boolean(data.isFreeDemo),
       hasAuthorizedPdf: Boolean(data.hasAuthorizedPdf),
     };
-  } catch {
-    return { ok: false, userMessage: 'Paper load karne mein network error aaya.' };
+  } catch (error) {
+    if (timedOut || (error instanceof Error && error.name === 'AbortError')) {
+      return {
+        ok: false,
+        code: 'TIMEOUT',
+        locked: true,
+        userMessage: 'Test Pass verification timed out. Kripya dobara koshish karein ya Test Pass page check karein.',
+      };
+    }
+    return {
+      ok: false,
+      code: 'NETWORK_ERROR',
+      locked: true,
+      userMessage: 'Paper load karne mein network error aaya.',
+    };
+  } finally {
+    if (timeoutId !== undefined) clearTimeout(timeoutId);
   }
 }
 

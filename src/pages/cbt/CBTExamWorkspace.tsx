@@ -226,10 +226,13 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
     [overridePaper, examSlug, paperSlug, cmsVersion]
   );
 
-  const [passAttemptKey, setPassAttemptKey] = useState<string>('');
+  const passAttemptKeyRef = useRef<string>('');
+  const isMountedRef = useRef(true);
+  const activeAttemptKeyRef = useRef('');
   const [authorizedForKey, setAuthorizedForKey] = useState<string>('');
   const [passCheckError, setPassCheckError] = useState<string | null>(null);
   const attemptKey = `${examSlug}:${paperSlug}:${retryNonce}`;
+  activeAttemptKeyRef.current = attemptKey;
   const isSummaryOnly = Boolean(
     overridePaper === undefined &&
       paper &&
@@ -247,52 +250,85 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
   const isPassLocked = Boolean(overridePaper === undefined && paper && !isUnlocked);
 
   useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (overridePaper !== undefined || !examSlug || !paperSlug) return;
     if (paper && isUnlocked && !isSummaryOnly) return;
     if (isPassLocked) {
-      if (passAttemptKey === attemptKey) return;
-      let active = true;
-      setPassAttemptKey(attemptKey);
+      if (passAttemptKeyRef.current === attemptKey) return;
+      passAttemptKeyRef.current = attemptKey;
       setPassCheckError(null);
       setIsHydratingPaper(true);
+      let settled = false;
+      const isCurrent = () =>
+        !settled && isMountedRef.current && activeAttemptKeyRef.current === attemptKey;
+      const timeoutId = window.setTimeout(() => {
+        if (!isCurrent()) return;
+        settled = true;
+        setPassCheckError('Test Pass verification timed out. Kripya dobara koshish karein.');
+        setIsHydratingPaper(false);
+      }, 12_000);
       hydratePaperWithTestPassAuth('cbt', examSlug, paperSlug)
         .then((res) => {
-          if (!active) return;
+          if (!isCurrent()) return;
           if (res.ok) {
             setAuthorizedForKey(attemptKey);
-          } else if (res.code === 'TEST_PASS_UNAVAILABLE' || res.code === 'NETWORK_ERROR') {
+          } else if (
+            res.code === 'TEST_PASS_UNAVAILABLE' ||
+            res.code === 'NETWORK_ERROR' ||
+            res.code === 'TIMEOUT'
+          ) {
             setPassCheckError(res.userMessage || 'Test Pass verification service is currently unavailable.');
           }
         })
         .catch(() => {
-          if (active) {
+          if (isCurrent()) {
             setPassCheckError('Test Pass verification service is currently unavailable.');
           }
         })
         .finally(() => {
-          if (active) setIsHydratingPaper(false);
+          window.clearTimeout(timeoutId);
+          if (isCurrent()) {
+            settled = true;
+            setIsHydratingPaper(false);
+          }
         });
-      return () => {
-        active = false;
-      };
+      return;
     }
-    let active = true;
     setIsHydratingPaper(true);
+    let settled = false;
+    const isCurrent = () =>
+      !settled && isMountedRef.current && activeAttemptKeyRef.current === attemptKey;
+    const timeoutId = window.setTimeout(() => {
+      if (!isCurrent()) return;
+      settled = true;
+      setPassCheckError('Paper load timed out. Kripya dobara koshish karein.');
+      setIsHydratingPaper(false);
+    }, 12_000);
     fetchPublishedPaperDetailFromCacheOrServer('cbt', examSlug, paperSlug)
       .then((ok) => {
-        if (!ok && active && passAttemptKey !== attemptKey) {
-          setPassAttemptKey(attemptKey);
+        if (!ok && isCurrent() && passAttemptKeyRef.current !== attemptKey) {
+          passAttemptKeyRef.current = attemptKey;
           return hydratePaperWithTestPassAuth('cbt', examSlug, paperSlug)
             .then((res) => {
-              if (!active) return;
+              if (!isCurrent()) return;
               if (res.ok) {
                 setAuthorizedForKey(attemptKey);
-              } else if (res.code === 'TEST_PASS_UNAVAILABLE' || res.code === 'NETWORK_ERROR') {
+              } else if (
+                res.code === 'TEST_PASS_UNAVAILABLE' ||
+                res.code === 'NETWORK_ERROR' ||
+                res.code === 'TIMEOUT'
+              ) {
                 setPassCheckError(res.userMessage || 'Test Pass verification service is currently unavailable.');
               }
             })
             .catch(() => {
-              if (active) {
+              if (isCurrent()) {
                 setPassCheckError('Test Pass verification service is currently unavailable.');
               }
             });
@@ -301,12 +337,13 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
       })
       .catch(() => false)
       .finally(() => {
-        if (active) setIsHydratingPaper(false);
+        window.clearTimeout(timeoutId);
+        if (isCurrent()) {
+          settled = true;
+          setIsHydratingPaper(false);
+        }
       });
-    return () => {
-      active = false;
-    };
-  }, [overridePaper, examSlug, paperSlug, isSummaryOnly, isPassLocked, passAttemptKey, retryNonce, Boolean(paper)]);
+  }, [overridePaper, examSlug, paperSlug, isSummaryOnly, isUnlocked, isPassLocked, attemptKey, retryNonce, Boolean(paper)]);
 
   // Stage: resume_prompt | instructions | active | result
   const [stage, setStage] = useState<'resume_prompt' | 'instructions' | 'active' | 'result'>(
@@ -869,7 +906,8 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
               onClick={() => onNavigate('test-pass')}
               className="ow-btn-primary px-5 py-2.5 text-sm"
             >
-              View Test Pass
+              <Lock className="w-4 h-4" />
+              Unlock with Test Pass
             </button>
             <button
               type="button"

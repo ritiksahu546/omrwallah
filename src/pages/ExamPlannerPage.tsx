@@ -224,7 +224,7 @@ const INTERNAL_PRACTICE_LINKS = [
 ];
 
 export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) => {
-  const [sampleAvailable, setSampleAvailable] = useState<boolean>(false);
+  const [sampleAvailable, setSampleAvailable] = useState<boolean>(true);
   const [failedPreviews, setFailedPreviews] = useState<Record<string, boolean>>({});
   const [activePlan, setActivePlan] = useState<ExamPlannerPlanId | null>(null);
   const [checkoutStage, setCheckoutStage] = useState<'idle' | 'creating' | 'verifying'>('idle');
@@ -263,7 +263,7 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
     }
   }, [verifiedOrder]);
 
-  // Check once on client mount whether the free sample PDF actually exists (avoid broken download button)
+  // Keep the bundled free sample enabled unless the server definitively reports it missing.
   useEffect(() => {
     let cancelled = false;
 
@@ -271,11 +271,16 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
       try {
         const res = await fetch(SAMPLE_PDF_PATH, { method: 'HEAD' });
         const contentType = (res.headers.get('content-type') || '').toLowerCase();
-        if (!cancelled && res.ok && contentType.includes('pdf')) {
-          setSampleAvailable(true);
+        if (
+          !cancelled &&
+          (res.status === 404 ||
+            res.status === 410 ||
+            (res.ok && contentType.includes('text/html')))
+        ) {
+          setSampleAvailable(false);
         }
       } catch {
-        // Keep disabled fallback when sample file is not yet uploaded
+        // Transient HEAD failures must not disable the bundled sample link.
       }
     };
 

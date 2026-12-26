@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -45,7 +45,9 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
   const [cmsVersion, setCmsVersion] = useState<number>(0);
   const [isHydratingPaper, setIsHydratingPaper] = useState<boolean>(false);
   const [retryNonce, setRetryNonce] = useState<number>(0);
-  const [passAttemptKey, setPassAttemptKey] = useState<string>('');
+  const passAttemptKeyRef = useRef<string>('');
+  const isMountedRef = useRef(true);
+  const activeAttemptKeyRef = useRef('');
   const [authorizedForKey, setAuthorizedForKey] = useState<string>('');
   const [passCheckError, setPassCheckError] = useState<string | null>(null);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState<boolean>(false);
@@ -54,6 +56,12 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
   useEffect(() => {
     return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
   }, []);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const paper = useMemo(
     () => getPublishedPYQPaperBySlug(examSlug, paperSlug),
@@ -61,6 +69,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
   );
 
   const attemptKey = `${examSlug}:${paperSlug}:${retryNonce}`;
+  activeAttemptKeyRef.current = attemptKey;
   const isSummaryOnly = Boolean(
     paper && (paper as unknown as { __catalogSummary?: boolean }).__catalogSummary === true
   );
@@ -75,49 +84,75 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
     if (!examSlug || !paperSlug) return;
     if (paper && isUnlocked && !isSummaryOnly) return;
     if (isPassLocked) {
-      if (passAttemptKey === attemptKey) return;
-      let active = true;
-      setPassAttemptKey(attemptKey);
+      if (passAttemptKeyRef.current === attemptKey) return;
+      passAttemptKeyRef.current = attemptKey;
       setPassCheckError(null);
       setIsHydratingPaper(true);
+      let settled = false;
+      const isCurrent = () =>
+        !settled && isMountedRef.current && activeAttemptKeyRef.current === attemptKey;
+      const timeoutId = window.setTimeout(() => {
+        if (!isCurrent()) return;
+        settled = true;
+        setPassCheckError('Test Pass verification timed out. Kripya dobara koshish karein.');
+        setIsHydratingPaper(false);
+      }, 12_000);
       hydratePaperWithTestPassAuth('pyq', examSlug, paperSlug)
         .then((res) => {
-          if (!active) return;
+          if (!isCurrent()) return;
           if (res.ok) {
             setAuthorizedForKey(attemptKey);
-          } else if (res.code === 'TEST_PASS_UNAVAILABLE' || res.code === 'NETWORK_ERROR') {
+          } else if (
+            res.code === 'TEST_PASS_UNAVAILABLE' ||
+            res.code === 'NETWORK_ERROR' ||
+            res.code === 'TIMEOUT'
+          ) {
             setPassCheckError(res.userMessage || 'Test Pass verification service is currently unavailable.');
           }
         })
         .catch(() => {
-          if (active) {
+          if (isCurrent()) {
             setPassCheckError('Test Pass verification service is currently unavailable.');
           }
         })
         .finally(() => {
-          if (active) setIsHydratingPaper(false);
+          window.clearTimeout(timeoutId);
+          if (isCurrent()) {
+            settled = true;
+            setIsHydratingPaper(false);
+          }
         });
-      return () => {
-        active = false;
-      };
+      return;
     }
-    let active = true;
     setIsHydratingPaper(true);
+    let settled = false;
+    const isCurrent = () =>
+      !settled && isMountedRef.current && activeAttemptKeyRef.current === attemptKey;
+    const timeoutId = window.setTimeout(() => {
+      if (!isCurrent()) return;
+      settled = true;
+      setPassCheckError('Paper load timed out. Kripya dobara koshish karein.');
+      setIsHydratingPaper(false);
+    }, 12_000);
     fetchPublishedPaperDetailFromCacheOrServer('pyq', examSlug, paperSlug)
       .then((ok) => {
-        if (!ok && active && passAttemptKey !== attemptKey) {
-          setPassAttemptKey(attemptKey);
+        if (!ok && isCurrent() && passAttemptKeyRef.current !== attemptKey) {
+          passAttemptKeyRef.current = attemptKey;
           return hydratePaperWithTestPassAuth('pyq', examSlug, paperSlug)
             .then((res) => {
-              if (!active) return;
+              if (!isCurrent()) return;
               if (res.ok) {
                 setAuthorizedForKey(attemptKey);
-              } else if (res.code === 'TEST_PASS_UNAVAILABLE' || res.code === 'NETWORK_ERROR') {
+              } else if (
+                res.code === 'TEST_PASS_UNAVAILABLE' ||
+                res.code === 'NETWORK_ERROR' ||
+                res.code === 'TIMEOUT'
+              ) {
                 setPassCheckError(res.userMessage || 'Test Pass verification service is currently unavailable.');
               }
             })
             .catch(() => {
-              if (active) {
+              if (isCurrent()) {
                 setPassCheckError('Test Pass verification service is currently unavailable.');
               }
             });
@@ -126,12 +161,13 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
       })
       .catch(() => false)
       .finally(() => {
-        if (active) setIsHydratingPaper(false);
+        window.clearTimeout(timeoutId);
+        if (isCurrent()) {
+          settled = true;
+          setIsHydratingPaper(false);
+        }
       });
-    return () => {
-      active = false;
-    };
-  }, [examSlug, paperSlug, isSummaryOnly, isUnlocked, isPassLocked, passAttemptKey, attemptKey, retryNonce, Boolean(paper)]);
+  }, [examSlug, paperSlug, isSummaryOnly, isUnlocked, isPassLocked, attemptKey, retryNonce, Boolean(paper)]);
 
   useEffect(() => {
     if (!paper) return;

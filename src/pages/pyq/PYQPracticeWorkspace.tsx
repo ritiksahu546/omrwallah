@@ -93,12 +93,20 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
   const [cmsVersion, setCmsVersion] = useState<number>(0);
   const [isHydratingPaper, setIsHydratingPaper] = useState<boolean>(false);
   const [retryNonce, setRetryNonce] = useState<number>(0);
-  const [passAttemptKey, setPassAttemptKey] = useState<string>('');
+  const passAttemptKeyRef = useRef<string>('');
+  const isMountedRef = useRef(true);
+  const activeAttemptKeyRef = useRef('');
   const [authorizedForKey, setAuthorizedForKey] = useState<string>('');
   const [passCheckError, setPassCheckError] = useState<string | null>(null);
 
   useEffect(() => {
     return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
+  }, []);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
   }, []);
 
   // Published paper resolved strictly to immutable published snapshot
@@ -108,6 +116,7 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
   );
 
   const attemptKey = `${examSlug || ''}:${paperSlug || ''}:${retryNonce}`;
+  activeAttemptKeyRef.current = attemptKey;
   const isPublishedSummaryOnly = Boolean(
     publishedPaper &&
       (publishedPaper as unknown as { __catalogSummary?: boolean }).__catalogSummary === true
@@ -128,49 +137,75 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
     if (mode !== 'published' || !examSlug || !paperSlug) return;
     if (publishedPaper && isPublishedUnlocked && !isPublishedSummaryOnly) return;
     if (isPublishedPassLocked) {
-      if (passAttemptKey === attemptKey) return;
-      let active = true;
-      setPassAttemptKey(attemptKey);
+      if (passAttemptKeyRef.current === attemptKey) return;
+      passAttemptKeyRef.current = attemptKey;
       setPassCheckError(null);
       setIsHydratingPaper(true);
+      let settled = false;
+      const isCurrent = () =>
+        !settled && isMountedRef.current && activeAttemptKeyRef.current === attemptKey;
+      const timeoutId = window.setTimeout(() => {
+        if (!isCurrent()) return;
+        settled = true;
+        setPassCheckError('Test Pass verification timed out. Kripya dobara koshish karein.');
+        setIsHydratingPaper(false);
+      }, 12_000);
       hydratePaperWithTestPassAuth('pyq', examSlug, paperSlug)
         .then((res) => {
-          if (!active) return;
+          if (!isCurrent()) return;
           if (res.ok) {
             setAuthorizedForKey(attemptKey);
-          } else if (res.code === 'TEST_PASS_UNAVAILABLE' || res.code === 'NETWORK_ERROR') {
+          } else if (
+            res.code === 'TEST_PASS_UNAVAILABLE' ||
+            res.code === 'NETWORK_ERROR' ||
+            res.code === 'TIMEOUT'
+          ) {
             setPassCheckError(res.userMessage || 'Test Pass verification service is currently unavailable.');
           }
         })
         .catch(() => {
-          if (active) {
+          if (isCurrent()) {
             setPassCheckError('Test Pass verification service is currently unavailable.');
           }
         })
         .finally(() => {
-          if (active) setIsHydratingPaper(false);
+          window.clearTimeout(timeoutId);
+          if (isCurrent()) {
+            settled = true;
+            setIsHydratingPaper(false);
+          }
         });
-      return () => {
-        active = false;
-      };
+      return;
     }
-    let active = true;
     setIsHydratingPaper(true);
+    let settled = false;
+    const isCurrent = () =>
+      !settled && isMountedRef.current && activeAttemptKeyRef.current === attemptKey;
+    const timeoutId = window.setTimeout(() => {
+      if (!isCurrent()) return;
+      settled = true;
+      setPassCheckError('Paper load timed out. Kripya dobara koshish karein.');
+      setIsHydratingPaper(false);
+    }, 12_000);
     fetchPublishedPaperDetailFromCacheOrServer('pyq', examSlug, paperSlug)
       .then((ok) => {
-        if (!ok && active && passAttemptKey !== attemptKey) {
-          setPassAttemptKey(attemptKey);
+        if (!ok && isCurrent() && passAttemptKeyRef.current !== attemptKey) {
+          passAttemptKeyRef.current = attemptKey;
           return hydratePaperWithTestPassAuth('pyq', examSlug, paperSlug)
             .then((res) => {
-              if (!active) return;
+              if (!isCurrent()) return;
               if (res.ok) {
                 setAuthorizedForKey(attemptKey);
-              } else if (res.code === 'TEST_PASS_UNAVAILABLE' || res.code === 'NETWORK_ERROR') {
+              } else if (
+                res.code === 'TEST_PASS_UNAVAILABLE' ||
+                res.code === 'NETWORK_ERROR' ||
+                res.code === 'TIMEOUT'
+              ) {
                 setPassCheckError(res.userMessage || 'Test Pass verification service is currently unavailable.');
               }
             })
             .catch(() => {
-              if (active) {
+              if (isCurrent()) {
                 setPassCheckError('Test Pass verification service is currently unavailable.');
               }
             });
@@ -179,12 +214,13 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
       })
       .catch(() => false)
       .finally(() => {
-        if (active) setIsHydratingPaper(false);
+        window.clearTimeout(timeoutId);
+        if (isCurrent()) {
+          settled = true;
+          setIsHydratingPaper(false);
+        }
       });
-    return () => {
-      active = false;
-    };
-  }, [mode, examSlug, paperSlug, isPublishedSummaryOnly, isPublishedUnlocked, isPublishedPassLocked, passAttemptKey, attemptKey, retryNonce, Boolean(publishedPaper)]);
+  }, [mode, examSlug, paperSlug, isPublishedSummaryOnly, isPublishedUnlocked, isPublishedPassLocked, attemptKey, retryNonce, Boolean(publishedPaper)]);
 
   // Student-Owned Local PDF Practice state (strictly in-memory — NEVER uploaded)
   const [localPdfBytes, setLocalPdfBytes] = useState<Uint8Array | null>(null);
@@ -1043,7 +1079,8 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
               onClick={() => onNavigate('test-pass')}
               className="ow-btn-primary px-5 py-2.5 text-sm"
             >
-              View Test Pass
+              <Lock className="w-4 h-4" />
+              Unlock with Test Pass
             </button>
             <button
               type="button"
