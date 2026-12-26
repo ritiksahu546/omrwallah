@@ -18,6 +18,7 @@ import {
 } from '../_lib/publicCatalogSnapshot.js';
 import {
   getRequiredPassPlanForPaper,
+  getDemoSelectionMode,
   selectFreeDemoPaperIds,
   toLockedPaperMetadata,
 } from '../_lib/testPass.js';
@@ -276,7 +277,7 @@ async function getPublicDocument(
  * Strips heavy question/version/key payloads after resolving published metadata
  * so list endpoints stay tiny (massive Enterprise 4 KiB read-unit + bandwidth savings).
  */
-function toSlimPaperSummary(doc: Record<string, any>, isCbt: boolean): Record<string, any> | null {
+function toSlimPaperSummary(doc: Record<string, any>): Record<string, any> | null {
   if (doc.status !== 'published') return null;
   // Never surface organization-private, private, or paid/premium papers publicly
   if (doc.organizationId) return null;
@@ -305,6 +306,7 @@ function toSlimPaperSummary(doc: Record<string, any>, isCbt: boolean): Record<st
   }
 
   const source = activeSnap ? { ...doc, ...activeSnap } : doc;
+  const mode = getDemoSelectionMode(doc);
   const totalQuestions =
     typeof source.totalQuestions === 'number'
       ? source.totalQuestions
@@ -320,7 +322,7 @@ function toSlimPaperSummary(doc: Record<string, any>, isCbt: boolean): Record<st
     examName: doc.examName,
     categoryId: doc.categoryId,
     paperType: doc.paperType,
-    examMode: isCbt ? 'cbt' : 'omr',
+    ...(mode ? { examMode: mode, mode } : {}),
     title: source.title,
     hindiTitle: source.hindiTitle,
     englishTitle: source.englishTitle,
@@ -594,6 +596,8 @@ export async function loadPublishedPaperWithDemoStatus(params: {
           'examId',
           'examSlug',
           'paperType',
+          'mode',
+          'examMode',
           'isDemonstration',
           'status',
           'organizationId',
@@ -618,11 +622,8 @@ export async function loadPublishedPaperWithDemoStatus(params: {
         staleUntil: now + swrWindowMs,
       });
     } catch {
-      // Fail closed when sibling paper listing cannot be confirmed (only explicit demo stays free).
-      demoIds =
-        doc.isDemonstration === true || doc.paperType === 'demonstration'
-          ? new Set([String(doc.id || '')])
-          : new Set<string>();
+      // Fail closed when sibling listing cannot be confirmed; selection still requires a known mode.
+      demoIds = selectFreeDemoPaperIds([doc]);
     }
   }
 
@@ -805,6 +806,7 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
           'examName',
           'categoryId',
           'paperType',
+          'mode',
           'examMode',
           'title',
           'hindiTitle',
@@ -915,8 +917,8 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
     const pyqPapers: Record<string, any>[] = [];
     const cbtPapers: Record<string, any>[] = [];
     for (const p of papersRaw) {
-      const isCbt = p.examMode === 'cbt';
-      const slim = toSlimPaperSummary(p, isCbt);
+      const isCbt = getDemoSelectionMode(p) === 'cbt';
+      const slim = toSlimPaperSummary(p);
       if (!slim) continue;
       if (isCbt) cbtPapers.push(slim);
       else pyqPapers.push(slim);
@@ -1339,6 +1341,8 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
                 'examId',
                 'examSlug',
                 'paperType',
+                'mode',
+                'examMode',
                 'isDemonstration',
                 'status',
                 'organizationId',
@@ -1364,8 +1368,8 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
             });
             return ids.has(paperId);
           } catch {
-            // Fail closed if exam paper list fails: only explicit demonstration paper remains free.
-            return paperDoc.isDemonstration === true || paperDoc.paperType === 'demonstration';
+            // Fail closed if siblings cannot be listed; mode must still be explicit.
+            return selectFreeDemoPaperIds([paperDoc]).has(paperId);
           }
         };
 

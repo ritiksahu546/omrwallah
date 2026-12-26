@@ -6,7 +6,7 @@ import {
 } from './testPass.js';
 
 export const PUBLIC_CATALOG_SNAPSHOT_PATHNAME = 'system-cache/public-catalog-snapshot.json';
-export const PUBLIC_CATALOG_SNAPSHOT_SCHEMA_VERSION = 1;
+export const PUBLIC_CATALOG_SNAPSHOT_SCHEMA_VERSION = 2;
 export const DEFAULT_SNAPSHOT_MIN_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes
 const MAX_SNAPSHOT_BYTES = 8 * 1024 * 1024; // 8 MiB safety cap
 
@@ -23,7 +23,7 @@ export interface SanitizedPublicCatalogPayload {
 }
 
 export interface PublicCatalogSnapshotEnvelope {
-  schemaVersion: 1;
+  schemaVersion: 2;
   snapshotAt: string;
   contentHash: string;
   catalogVersion: number;
@@ -127,6 +127,7 @@ const PAPER_SUMMARY_ALLOWED_KEYS = [
   'examName',
   'categoryId',
   'paperType',
+  'mode',
   'examMode',
   'title',
   'hindiTitle',

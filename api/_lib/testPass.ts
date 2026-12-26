@@ -131,6 +131,8 @@ export interface DemoSelectionCandidate {
   id?: unknown;
   examId?: unknown;
   examSlug?: unknown;
+  examMode?: unknown;
+  mode?: unknown;
   paperType?: unknown;
   isDemonstration?: unknown;
   status?: unknown;
@@ -144,6 +146,29 @@ export interface DemoSelectionCandidate {
   visibilityMode?: unknown;
   createdAt?: unknown;
   year?: unknown;
+}
+
+export type DemoSelectionMode = 'omr' | 'cbt';
+
+/**
+ * Only explicit, unambiguous mode metadata may qualify a paper for a free demo.
+ * `paperType` describes paper kind (PYQ/mock/demonstration), not exam mode.
+ */
+export function getDemoSelectionMode(paper: DemoSelectionCandidate): DemoSelectionMode | null {
+  const readMode = (value: unknown): DemoSelectionMode | null | undefined => {
+    if (value === undefined || value === null || (typeof value === 'string' && !value.trim())) {
+      return null;
+    }
+    if (typeof value !== 'string') return undefined;
+    const mode = value.trim().toLowerCase();
+    return mode === 'omr' || mode === 'cbt' ? mode : undefined;
+  };
+
+  const examMode = readMode(paper.examMode);
+  const mode = readMode(paper.mode);
+  if (examMode === undefined || mode === undefined) return null;
+  if (examMode && mode && examMode !== mode) return null;
+  return examMode || mode;
 }
 
 export function isEligiblePublicCatalogPaper(doc: Record<string, any> | null | undefined): boolean {
@@ -206,22 +231,24 @@ function compareDemoCandidates(a: DemoSelectionCandidate, b: DemoSelectionCandid
 }
 
 /**
- * Deterministic 1-free-demo-paper-per-exam selector.
+ * Deterministic 1-free-demo-paper-per-exam-and-mode selector.
  * Rules (independent of pass ownership, request headers, or current time):
- *  1. Group all eligible published PYQ+CBT papers by normalized examSlug || examId.
- *  2. Within each exam group, choose EXACTLY 1 paper:
+ *  1. Group eligible published PYQ+CBT papers by normalized examSlug || examId and explicit mode.
+ *  2. Within each exam+mode group, choose EXACTLY 1 paper:
  *     - Prefer explicit demonstration papers (`isDemonstration === true || paperType === 'demonstration'`).
  *     - Then earliest valid `createdAt` timestamp (missing timestamps sort last).
  *     - Then earliest `year` (missing/0 sorts last).
  *     - Finally lexicographical `id` ascending tie-breaker.
- *  3. If an exam has 1 paper, that paper is the free demo. If 0 papers, none.
+ *  3. Papers with missing or conflicting mode metadata are not eligible for a free demo.
  */
 export function selectFreeDemoPaperIds(papers: DemoSelectionCandidate[]): Set<string> {
   const groups = new Map<string, DemoSelectionCandidate[]>();
   for (const paper of papers) {
     if (!isEligiblePublicCatalogPaper(paper as Record<string, any>)) continue;
-    const key = getExamGroupKey(paper);
-    if (!key) continue;
+    const examKey = getExamGroupKey(paper);
+    const mode = getDemoSelectionMode(paper);
+    if (!examKey || !mode) continue;
+    const key = `${examKey}\u0000${mode}`;
     const arr = groups.get(key);
     if (arr) arr.push(paper);
     else groups.set(key, [paper]);
@@ -299,6 +326,7 @@ export function toLockedPaperMetadata(
     categoryId: doc.categoryId,
     paperType: doc.paperType,
     examMode: isCbt ? 'cbt' : 'omr',
+    mode: isCbt ? 'cbt' : 'omr',
     title: source.title,
     hindiTitle: source.hindiTitle,
     englishTitle: source.englishTitle,

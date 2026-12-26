@@ -2,7 +2,7 @@
  * One-time backfill helper (DRY-RUN by default!) to prepare Firestore for the tightened
  * Test Pass `firestore.rules`:
  *  1. Reads all `papers` via Admin/service-account REST credentials.
- *  2. Computes deterministic 1-free-demo-paper-per-exam via `selectFreeDemoPaperIds`.
+ *  2. Computes deterministic 1-free-demo-paper-per-exam-and-mode via `selectFreeDemoPaperIds`.
  *  3. Writes slim `publicPaperMeta/{paperId}` projection (zero questions/answerKey/versions/PDF URLs).
  *  4. Patches `isFreeDemo: true | false` onto `papers/{paperId}` so demo papers remain directly readable
  *     while non-demo papers stay strictly locked.
