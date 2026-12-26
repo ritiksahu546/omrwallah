@@ -21,6 +21,9 @@ import {
   selectFreeDemoPaperIds,
   toLockedPaperMetadata,
 } from '../_lib/testPass.js';
+import testPassStatusHandler from '../_lib/testPassStatus.js';
+import testPassPaperHandler from '../_lib/testPassPaper.js';
+import testPassPaperPdfHandler from '../_lib/testPassPaperPdf.js';
 
 export interface VercelLikeRequest {
   method?: string;
@@ -35,6 +38,9 @@ export interface VercelLikeResponse {
   setHeader: (name: string, value: string) => void;
   json: (body: unknown) => void;
   send?: (body: string) => void;
+  write?: (chunk: Buffer | Uint8Array) => unknown;
+  end?: (chunk?: Buffer | Uint8Array) => unknown;
+  on?: (event: string, listener: (...args: any[]) => void) => unknown;
 }
 
 interface CacheEntry<T> {
@@ -1027,6 +1033,26 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
   };
 
   return async function handler(req: VercelLikeRequest, res: VercelLikeResponse) {
+    let testPassAction = getQueryParam(req, '__testPass');
+    if (!testPassAction && req.url) {
+      const pathname = new URL(req.url, 'https://omrwallah.in').pathname;
+      if (pathname === '/api/test-pass/status') testPassAction = 'status';
+      if (pathname === '/api/test-pass/paper') testPassAction = 'paper';
+      if (pathname === '/api/test-pass/paper-pdf') testPassAction = 'paper-pdf';
+    }
+    if (testPassAction) {
+      const testPassReq = { ...req, headers: req.headers || {} };
+      if (testPassAction === 'status') {
+        return testPassStatusHandler(testPassReq, res);
+      }
+      if (testPassAction === 'paper') {
+        return testPassPaperHandler(testPassReq, res);
+      }
+      if (testPassAction === 'paper-pdf') {
+        return testPassPaperPdfHandler(testPassReq, res);
+      }
+    }
+
     const method = String(req.method || 'GET').toUpperCase();
 
     // Admin-authenticated immediate cache invalidation endpoint

@@ -27,9 +27,9 @@ import {
   createPublicCatalogHandler,
   resetPublicCatalogServerCacheForTests,
 } from '../api/public/catalog';
-import { createTestPassPaperPdfHandler } from '../api/test-pass/paper-pdf';
-import { createTestPassPaperHandler } from '../api/test-pass/paper';
-import { createTestPassStatusHandler } from '../api/test-pass/status';
+import { createTestPassPaperPdfHandler } from '../api/_lib/testPassPaperPdf';
+import { createTestPassPaperHandler } from '../api/_lib/testPassPaper';
+import { createTestPassStatusHandler } from '../api/_lib/testPassStatus';
 import { TEST_PASS_FAQS, TestPassPage } from '../src/pages/TestPassPage';
 import { PYQLibraryPage } from '../src/pages/pyq/PYQLibraryPage';
 import { CBTLibraryPage } from '../src/pages/cbt/CBTLibraryPage';

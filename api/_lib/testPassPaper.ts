@@ -7,15 +7,15 @@ import {
   getServerAccessToken,
   getServerProjectConfig,
   parseJsonBodySafe,
-} from '../_lib/firebaseServerAuth.js';
-import { RazorpayConfigResult } from '../_lib/razorpay.js';
+} from './firebaseServerAuth.js';
+import { RazorpayConfigResult } from './razorpay.js';
 import {
   TestPassAuthBody,
   authorizeTestPassRequest,
   doesPlanCoverPaper,
   getRequiredPassPlanForPaper,
   toLockedPaperMetadata,
-} from '../_lib/testPass.js';
+} from './testPass.js';
 import { loadPublishedPaperWithDemoStatus } from '../public/catalog.js';
 
 export interface VercelLikeRequest {

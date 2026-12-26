@@ -7,13 +7,13 @@ import {
   getServerAccessToken,
   getServerProjectConfig,
   parseJsonBodySafe,
-} from '../_lib/firebaseServerAuth.js';
-import { RazorpayConfigResult } from '../_lib/razorpay.js';
+} from './firebaseServerAuth.js';
+import { RazorpayConfigResult } from './razorpay.js';
 import {
   TestPassAuthBody,
   authorizeTestPassRequest,
   isTestPassRecoveryRequest,
-} from '../_lib/testPass.js';
+} from './testPass.js';
 
 export interface VercelLikeRequest {
   method?: string;
