@@ -103,8 +103,6 @@ const HindiCtetOMRPage = lazy(() =>
 const ExamPlannerPage = lazy(() =>
   import('./pages/ExamPlannerPage').then((m) => ({ default: m.ExamPlannerPage }))
 );
-const PyqBundlePage = lazy(() =>
-  import('./pages/PyqBundlePage').then((m) => ({ default: m.PyqBundlePage }))
 );
 const TestPassPage = lazy(() =>
   import('./pages/TestPassPage').then((m) => ({ default: m.TestPassPage }))
@@ -216,7 +214,6 @@ const CustomMockBuilderPage = lazy(() =>
   import('./pages/mock/CustomMockBuilderPage').then((m) => ({ default: m.CustomMockBuilderPage }))
 );
 
-// Educational Platform Expansion Hubs (lazy chunks — keeps initial homepage bundle lean)
 const StudentToolsHub = lazy(() =>
   import('./pages/tools/StudentToolsHub').then((m) => ({ default: m.StudentToolsHub }))
 );
@@ -279,7 +276,6 @@ const VALID_PUBLIC_ROUTES = [
   'omr-sheet-pdf',
   'blank-omr-sheet-pdf',
   'exam-planner',
-  'pyq-bundle',
   'test-pass',
   'free-kit',
   'online-omr-sheet',
@@ -1774,8 +1770,6 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
             <ExamPlannerPage onNavigate={handleNavigate} />
           )}
 
-          {currentRoute === 'pyq-bundle' && (
-            <PyqBundlePage onNavigate={handleNavigate} />
           )}
 
           {currentRoute === 'test-pass' && (
