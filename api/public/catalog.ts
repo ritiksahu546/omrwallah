@@ -301,7 +301,7 @@ function toSlimPaperSummary(doc: Record<string, any>): Record<string, any> | nul
         versions[versions.length - 1]
       : null;
 
-  if (!activeSnap && !doc.publishedVersionNumber) {
+  if (!activeSnap && !doc.publishedVersionNumber && doc.isFreeDemo === undefined) {
     return null;
   }
 
@@ -366,7 +366,7 @@ function toSlimPaperSummary(doc: Record<string, any>): Record<string, any> | nul
     metaDescription: doc.metaDescription,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
-    __catalogSummary: true,
+    __catalogSummary: true, isFreeDemo: Boolean(doc.isFreeDemo), locked: !doc.isFreeDemo, examMode: doc.examMode || doc.mode,
   };
 }
 
@@ -392,7 +392,7 @@ function toSlimMockSummary(doc: Record<string, any>): Record<string, any> | null
         versions[versions.length - 1]
       : null;
 
-  if (!activeSnap && !doc.publishedVersionNumber) {
+  if (!activeSnap && !doc.publishedVersionNumber && doc.isFreeDemo === undefined) {
     return null;
   }
 
@@ -442,7 +442,7 @@ function toSlimMockSummary(doc: Record<string, any>): Record<string, any> | null
     metaDescription: doc.metaDescription,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
-    __catalogSummary: true,
+    __catalogSummary: true, isFreeDemo: Boolean(doc.isFreeDemo), locked: !doc.isFreeDemo, examMode: doc.examMode || doc.mode,
   };
 }
 
@@ -558,7 +558,7 @@ export async function loadPublishedPaperWithDemoStatus(params: {
   const docs = await runPublicStructuredQuery({
     config,
     fetchFn,
-    collectionId: 'papers',
+    collectionId: 'publicPaperMeta',
     whereField: 'status',
     whereValue: 'published',
     extraFilters: [
@@ -587,7 +587,7 @@ export async function loadPublishedPaperWithDemoStatus(params: {
       const examPapers = await runPublicStructuredQuery({
         config,
         fetchFn,
-        collectionId: 'papers',
+        collectionId: 'publicPaperMeta',
         whereField: 'status',
         whereValue: 'published',
         extraFilters: [{ field: 'examSlug', value: params.examSlug }],
@@ -600,7 +600,7 @@ export async function loadPublishedPaperWithDemoStatus(params: {
           'examMode',
           'isDemonstration',
           'status',
-          'organizationId',
+          'organizationId','isFreeDemo','examMode','mode',
           'isPremium',
           'premium',
           'isPaid',
@@ -795,7 +795,7 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
       runPublicStructuredQuery({
         config,
         fetchFn,
-        collectionId: 'papers',
+        collectionId: 'publicPaperMeta',
         whereField: 'status',
         whereValue: 'published',
         selectFields: [
@@ -838,7 +838,7 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
           'isDemonstration',
           'competitiveLocked',
           'scoringMode',
-          'organizationId',
+          'organizationId','isFreeDemo','examMode','mode',
           'isPremium',
           'premium',
           'isPaid',
@@ -894,7 +894,7 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
           'isDemonstration',
           'competitiveLocked',
           'scoringMode',
-          'organizationId',
+          'organizationId','isFreeDemo','examMode','mode',
           'isPremium',
           'premium',
           'isPaid',
@@ -977,7 +977,7 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
     version: number
   ): Promise<Record<string, any> | null> => {
     const config = getConfig();
-    const collectionId = kind === 'mock' ? 'mockTests' : 'papers';
+    const collectionId = kind === 'mock' ? 'mockTests' : 'publicPaperMeta';
     const docs = await runPublicStructuredQuery({
       config,
       fetchFn,
@@ -990,10 +990,11 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
       ],
       limitCount: 1,
     });
-    const doc = docs[0] || null;
+    let doc = docs[0] || null;
     if (doc && kind !== 'mock' && doc.organizationId) {
       return null;
     }
+    if (doc && kind !== 'mock' && doc.isFreeDemo) { const full = await getPublicDocument(config, fetchFn, 'papers/' + doc.id); if (full) doc = { ...doc, ...full }; }
     const cacheKey = `${kind}:${examSlug}:${slug}`;
     const now = nowFn();
     setPaperCache(cacheKey, {
@@ -1332,7 +1333,7 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
             const examPapers = await runPublicStructuredQuery({
               config,
               fetchFn,
-              collectionId: 'papers',
+              collectionId: 'publicPaperMeta',
               whereField: 'status',
               whereValue: 'published',
               extraFilters: [{ field: 'examSlug', value: examSlug }],
@@ -1345,7 +1346,7 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
                 'examMode',
                 'isDemonstration',
                 'status',
-                'organizationId',
+                'organizationId','isFreeDemo','examMode','mode',
                 'isPremium',
                 'premium',
                 'isPaid',
@@ -1422,7 +1423,7 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
           });
         };
 
-        const cacheKey = `${kind}:${examSlug}:${slug}`;
+    const cacheKey = `${kind}:${examSlug}:${slug}`;
         const existing = paperCache.get(cacheKey) || null;
         const versionMatches = !hasExplicitVersion || (existing && existing.version >= requestedVersion);
 

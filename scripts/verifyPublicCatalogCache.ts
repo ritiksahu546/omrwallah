@@ -251,7 +251,7 @@ async function runTests() {
         let docs: Record<string, any>[] = [];
         if (col === 'categories') docs = ds.categories;
         else if (col === 'exams') docs = ds.exams;
-        else if (col === 'papers') docs = ds.papers;
+        else if (col === 'publicPaperMeta') docs = ds.papers;
         else if (col === 'mockTests') docs = ds.mockTests;
         else if (col === 'questions') docs = ds.questions;
 
@@ -331,7 +331,7 @@ async function runTests() {
     );
 
     // Ensure Firestore runQuery used select.fields projection
-    const paperQuery = mock.calls.find((c) => c.body?.structuredQuery?.from?.[0]?.collectionId === 'papers');
+    const paperQuery = mock.calls.find((c) => c.body?.structuredQuery?.from?.[0]?.collectionId === 'publicPaperMeta');
     assert.ok(paperQuery?.body?.structuredQuery?.select?.fields?.length > 0);
     const projectedNames = paperQuery.body.structuredQuery.select.fields.map((f: any) => f.fieldPath);
     assert.equal(projectedNames.includes('questions'), false);
