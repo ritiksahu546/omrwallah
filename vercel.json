@@ -46,6 +46,15 @@
       ]
     },
     {
+      "source": "/assets/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
       "source": "/sitemap.xml",
       "headers": [
         {
@@ -161,7 +170,7 @@
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "public, max-age=604800, must-revalidate"
+          "value": "public, max-age=2592000, stale-while-revalidate=86400"
         },
         {
           "key": "X-Content-Type-Options",
@@ -306,14 +315,33 @@
     }
   ],
   "rewrites": [
-    { "source": "/api/test-pass/status", "destination": "/api/public/catalog?__testPass=status" },
-    { "source": "/api/test-pass/paper", "destination": "/api/public/catalog?__testPass=paper" },
-    { "source": "/api/test-pass/paper-pdf", "destination": "/api/public/catalog?__testPass=paper-pdf" },
-    { "source": "/scan", "destination": "/api/gone" },
-    { "source": "/scan/:path*", "destination": "/api/gone" },
-    { "source": "/admin/:path*", "destination": "/admin/index.html" },
-    { "source": "/mock-tests/custom/:customId/attempt", "destination": "/mock-tests/custom/index.html" }
+    {
+      "source": "/api/test-pass/status",
+      "destination": "/api/public/catalog?__testPass=status"
+    },
+    {
+      "source": "/api/test-pass/paper",
+      "destination": "/api/public/catalog?__testPass=paper"
+    },
+    {
+      "source": "/api/test-pass/paper-pdf",
+      "destination": "/api/public/catalog?__testPass=paper-pdf"
+    },
+    {
+      "source": "/scan",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/scan/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "/admin/index.html"
+    },
+    {
+      "source": "/mock-tests/custom/:customId/attempt",
+      "destination": "/mock-tests/custom/index.html"
+    }
   ]
 }
-
-

@@ -56,8 +56,6 @@ export default defineConfig(() => {
           'favicon-32x32.png',
           'apple-touch-icon.png',
           'images/omrwallah-logo.png',
-          'sitemap.xml',
-          'robots.txt',
         ],
         manifest: {
           id: '/',
@@ -101,8 +99,19 @@ export default defineConfig(() => {
           cleanupOutdatedCaches: true,
           skipWaiting: true,
           clientsClaim: true,
-          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          maximumFileSizeToCacheInBytes: 1024 * 1024,
+          globPatterns: [
+            'index.html',
+            'assets/index-*.js',
+            'assets/index-*.css',
+            'assets/vendor-react-*.js',
+            'favicon.ico',
+            'favicon-32x32.png',
+            'apple-touch-icon.png',
+            'pwa-192x192.png',
+            'images/omrwallah-logo.png',
+            'manifest.webmanifest',
+          ],
           navigateFallbackDenylist: [
             /^\/sitemap\.xml$/,
             /^\/robots\.txt$/,
@@ -142,6 +151,24 @@ export default defineConfig(() => {
                 cacheableResponse: {
                   statuses: [200],
                 },
+              },
+            },
+            {
+              urlPattern: ({ url }) => url.pathname.startsWith('/assets/'),
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'omrwallah-assets-v1',
+                expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 365 },
+                cacheableResponse: { statuses: [200] },
+              },
+            },
+            {
+              urlPattern: ({ url }) => url.pathname.startsWith('/images/'),
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'omrwallah-images-v1',
+                expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 30 },
+                cacheableResponse: { statuses: [200] },
               },
             },
             {
