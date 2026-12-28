@@ -18,6 +18,7 @@ import { CBTPaperRecord } from '../types/cbt';
 import { TestResult } from '../types/omr';
 import { roundMarks } from './practiceEngine';
 import { isBonusAnswerToken, resolveAnswerType } from './answerModel';
+import { canonicalSubjectName, normalizeSubjectKey } from './subjectNormalization';
 
 export interface UnifiedEvaluationInput {
   attemptId: string;
@@ -469,16 +470,20 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
     });
 
   // Aggregate subject-wise performance
-  const subjectBuckets = new Map<string, UnifiedQuestionReview[]>();
+  const subjectBuckets = new Map<
+    string,
+    { displayName: string; reviews: UnifiedQuestionReview[] }
+  >();
   for (const rev of questionReviews) {
-    const key = rev.subject || rev.sectionName || 'General';
-    const existing = subjectBuckets.get(key) || [];
-    existing.push(rev);
+    const displayName = canonicalSubjectName(rev.subject || rev.sectionName || 'General');
+    const key = normalizeSubjectKey(displayName) || 'general';
+    const existing = subjectBuckets.get(key) || { displayName, reviews: [] };
+    existing.reviews.push(rev);
     subjectBuckets.set(key, existing);
   }
 
-  const subjectPerformance: UnifiedSubjectScore[] = Array.from(subjectBuckets.entries()).map(
-    ([subject, reviews]) => {
+  const subjectPerformance: UnifiedSubjectScore[] = Array.from(subjectBuckets.values()).map(
+    ({ displayName: subject, reviews }) => {
       let subAttempted = 0;
       let subCorrect = 0;
       let subIncorrect = 0;

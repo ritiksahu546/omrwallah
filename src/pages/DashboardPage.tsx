@@ -294,7 +294,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
           <p className="text-xs sm:text-sm text-slate-600">
             {isGuest
-              ? 'All OMR, PYQ, CBT, and Mock Test results are saved locally in this browser. Everything on OMRWallah is 100% free.'
+              ? 'All OMR, PYQ, CBT, and Mock Test results are saved locally in this browser. OMR tools are free and every exam has 1 free demo paper; full PYQ/CBT access is available with Test Pass.'
               : `${user?.email || 'Account active'} • Practice history, saved sheets, bookmarks, and result PDFs in one place.`}
           </p>
         </div>

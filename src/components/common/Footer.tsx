@@ -462,7 +462,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   }}
                   className="text-emerald-200/90 hover:text-white transition-colors cursor-pointer text-left block"
                 >
-                  100% Free Platform
+                  Free Tools & Test Pass
                 </a>
               </li>
               <li>

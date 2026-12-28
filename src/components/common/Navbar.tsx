@@ -123,7 +123,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         { label: 'Student Dashboard', route: 'dashboard', href: '/dashboard', desc: 'Saved sheets & scorecards' },
         { label: 'OMR Knowledge Hub', route: 'blog', href: '/blog', desc: 'Guides & exam strategies' },
         { label: 'FAQ & Help', route: 'faq', href: '/faq', desc: 'Answers & print tips' },
-        { label: '100% Free Info', route: 'pricing', href: '/pricing', desc: 'Free educational mission' },
+        { label: 'Free Tools & Test Pass', route: 'pricing', href: '/pricing', desc: 'Free tools, 1 free demo per exam' },
       ],
     },
   ];

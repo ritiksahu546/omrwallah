@@ -264,7 +264,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate
 
           <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800">
             <strong>Current Advertising Status (Verification Only — No Active Ad Units):</strong>{' '}
-            OMRWallah is 100% free for students and currently displays{' '}
+            OMRWallah tools are free for students (full PYQ/CBT access is available with the optional Test Pass) and the site currently displays{' '}
             <strong>no active ad units or ad placements</strong> on any page. Google AdSense
             verification code and a publisher{' '}
             <code className="bg-slate-200/70 px-1 py-0.5 rounded font-mono text-[11px]">

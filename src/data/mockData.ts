@@ -199,7 +199,7 @@ export const MOCK_FAQS = [
       },
       {
         q: 'Is OMRWallah free to use?',
-        a: 'Yes! Every student feature — custom OMR sheet creation (5 to 200 questions), A4 vector PDF downloads, printable exam templates, timed online OMR practice, and scorecard exports — is 100% free with zero subscriptions or watermarks.',
+        a: 'Yes! Student tools — custom OMR sheet creation (5 to 200 questions), A4 vector PDF downloads, printable exam templates, timed online OMR practice, and scorecard exports — is free with no watermarks. Every exam also includes 1 free demo paper; full PYQ/CBT access is available with the optional Test Pass.',
       },
       {
         q: 'Can I use OMRWallah without logging in?',
@@ -258,8 +258,8 @@ export const MOCK_FAQS = [
     category: 'Free Access',
     items: [
       {
-        q: 'Are there any hidden paywalls or student subscriptions?',
-        a: 'No. All student OMR creation, template downloads, and online practice features are 100% free with no subscription walls or advertisements.',
+        q: 'What is free and what needs Test Pass?',
+        a: 'OMR creation, template downloads, local PDF practice and 1 demo paper per exam are free. Full PYQ/CBT paper access needs the optional Test Pass. No hidden charges.',
       },
       {
         q: 'Can coaching institutes and teachers use OMRWallah for free?',

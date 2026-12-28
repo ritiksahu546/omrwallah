@@ -207,14 +207,14 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   },
 
   pricing: {
-    title: '100% Free Student OMR Platform | OMRWallah — No Subscriptions or Paywalls',
+    title: 'Free OMR Tools & Test Pass | OMRWallah — PYQ/CBT Practice',
     description:
-      'OMRWallah is 100% free for students and educators. Create custom A4 OMR sheets (5 to 200 questions), download watermark-free vector PDFs, and run timed online OMR practice with instant scorecards.',
+      'OMRWallah tools, blank OMR PDFs and templates are free, with 1 free demo paper per exam. Create custom A4 OMR sheets (5 to 200 questions) and get full PYQ/CBT access with Test Pass.',
     canonicalPath: '/pricing',
     type: 'website',
     breadcrumbs: [
       { name: 'Home', path: '/' },
-      { name: '100% Free Platform', path: '/pricing' },
+      { name: 'Free Tools & Test Pass', path: '/pricing' },
     ],
     faqs: [
       {
@@ -503,7 +503,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       {
         question: 'Kya OMRWallah ki PYQ Library abhi bhi free hai?',
         answer:
-          'Haan, bilkul. OMRWallah par /pyq Library, online OMR practice, local PDF practice aur CBT simulator sabhi 100% free hain. PYQ Bundle ek alag optional paid PDF bundle hai.',
+          'Haan, har exam ka 1 demo paper (OMR + CBT) bilkul free hai, aur local PDF practice bhi free hai. Baaki PYQ/CBT papers ke full access ke liye Test Pass hai.',
       },
       {
         question: 'Refund ya payment issue ho to kya karein?',

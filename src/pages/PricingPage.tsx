@@ -66,21 +66,21 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
         <section className="ow-card p-6 sm:p-10 space-y-6">
           <div className="flex items-center gap-2 ow-kicker">
             <ShieldCheck className="w-4 h-4 text-[#C2410C]" />
-            <span>100% Free Student Platform</span>
+            <span>Free Tools &amp; Test Pass</span>
           </div>
 
           <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
-            Every OMRWallah Student Feature Is Completely Free
+            Free Tools for Every Student, Test Pass for Full PYQ/CBT Access
           </h1>
 
           <p className="text-sm sm:text-base text-slate-600 max-w-3xl leading-relaxed">
-            <strong className="text-slate-900">{PLATFORM_CONFIG.tagline}</strong> We believe competitive exam preparation should never be blocked by paywalls. There are no student subscriptions, no checkout walls, no locked question limits, and no watermarks on your A4 OMR PDFs.
+            <strong className="text-slate-900">{PLATFORM_CONFIG.tagline}</strong> All OMR tools, blank PDFs, templates and local PDF practice are free, and every exam includes 1 free demo paper. Full PYQ/CBT paper access is available with the optional Test Pass. No watermarks on your A4 OMR PDFs.
           </p>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 pt-4 border-t border-slate-200">
             <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/90">
               <div className="text-2xl font-extrabold text-[#1E1B4B] tabular-nums">₹0</div>
-              <div className="text-xs font-semibold text-slate-600 mt-0.5">Student Cost</div>
+              <div className="text-xs font-semibold text-slate-600 mt-0.5">Tool Cost</div>
             </div>
             <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/90">
               <div className="text-2xl font-extrabold text-slate-900 tabular-nums">5–200</div>

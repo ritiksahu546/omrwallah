@@ -3,6 +3,7 @@ import { UnifiedAttemptResult } from '../types/pyq';
 import { listUnifiedPYQResults } from './pyqDataService';
 import { listUnifiedCBTResults } from './cbtDataService';
 import { resolveAnswerKeyStatus } from '../utils/unifiedScoringEngine';
+import { canonicalSubjectName, normalizeSubjectKey } from '../utils/subjectNormalization';
 
 export type BookmarkItemType = 'pyq' | 'cbt' | 'mock';
 export type AttemptSourceMode = 'omr' | 'pyq' | 'cbt' | 'mock';
@@ -651,6 +652,7 @@ export function buildStudentDashboardAnalytics(
   const subjectMap = new Map<
     string,
     {
+      displayName: string;
       attemptsCount: number;
       totalScore: number;
       totalMaxScore: number;
@@ -664,6 +666,7 @@ export function buildStudentDashboardAnalytics(
   const sectionMap = new Map<
     string,
     {
+      displayName: string;
       attemptsCount: number;
       totalQuestions: number;
       correct: number;
@@ -689,9 +692,11 @@ export function buildStudentDashboardAnalytics(
       // Aggregate real subject-wise performance
       if (att.unifiedResult?.subjectPerformance && att.unifiedResult.subjectPerformance.length > 0) {
         for (const sub of att.unifiedResult.subjectPerformance) {
-          const key = sub.subject.trim();
+          const displayName = canonicalSubjectName(sub.subject);
+          const key = normalizeSubjectKey(displayName);
           if (!key) continue;
           const curr = subjectMap.get(key) || {
+            displayName,
             attemptsCount: 0,
             totalScore: 0,
             totalMaxScore: 0,
@@ -709,9 +714,11 @@ export function buildStudentDashboardAnalytics(
         }
       } else if (att.testResult?.subjectWise && att.testResult.subjectWise.length > 0) {
         for (const sub of att.testResult.subjectWise) {
-          const key = sub.subject.trim();
+          const displayName = canonicalSubjectName(sub.subject);
+          const key = normalizeSubjectKey(displayName);
           if (!key) continue;
           const curr = subjectMap.get(key) || {
+            displayName,
             attemptsCount: 0,
             totalScore: 0,
             totalMaxScore: 0,
@@ -732,9 +739,11 @@ export function buildStudentDashboardAnalytics(
         att.testResult.sectionPerformance.length > 0
       ) {
         for (const sec of att.testResult.sectionPerformance) {
-          const key = sec.sectionName.trim();
+          const displayName = canonicalSubjectName(sec.sectionName);
+          const key = normalizeSubjectKey(displayName);
           if (!key) continue;
           const curr = subjectMap.get(key) || {
+            displayName,
             attemptsCount: 0,
             totalScore: 0,
             totalMaxScore: 0,
@@ -772,9 +781,11 @@ export function buildStudentDashboardAnalytics(
           }));
 
       for (const sec of secRows) {
-        const key = sec.sectionName.trim();
+        const displayName = canonicalSubjectName(sec.sectionName);
+        const key = normalizeSubjectKey(displayName);
         if (!key) continue;
         const curr = sectionMap.get(key) || {
+          displayName,
           attemptsCount: 0,
           totalQuestions: 0,
           correct: 0,
@@ -822,7 +833,7 @@ export function buildStudentDashboardAnalytics(
     }));
 
   const subjectPerformance: SubjectPerformanceAggregate[] = Array.from(subjectMap.entries())
-    .map(([subject, data]) => {
+    .map(([, data]) => {
       const pct =
         data.totalMaxScore > 0
           ? Math.max(0, Math.min(100, Math.round((data.totalScore / data.totalMaxScore) * 100)))
@@ -834,7 +845,7 @@ export function buildStudentDashboardAnalytics(
             ? Math.round(data.fallbackAccSum / data.fallbackAccCount)
             : pct;
       return {
-        subject,
+        subject: data.displayName,
         attemptsCount: data.attemptsCount,
         correct: data.correct,
         evaluated: data.evaluated,
@@ -847,7 +858,7 @@ export function buildStudentDashboardAnalytics(
     .sort((a, b) => b.accuracy - a.accuracy);
 
   const sectionPerformance: SectionPerformanceAggregate[] = Array.from(sectionMap.entries())
-    .map(([sectionName, data]) => {
+    .map(([, data]) => {
       const evaluated = data.correct + data.wrong;
       const accuracy = evaluated > 0 ? Math.round((data.correct / evaluated) * 100) : 0;
       const percentage =
@@ -855,7 +866,7 @@ export function buildStudentDashboardAnalytics(
           ? Math.max(0, Math.min(100, Math.round((data.score / data.maxScore) * 100)))
           : 0;
       return {
-        sectionName,
+        sectionName: data.displayName,
         attemptsCount: data.attemptsCount,
         totalQuestions: data.totalQuestions,
         correct: data.correct,
