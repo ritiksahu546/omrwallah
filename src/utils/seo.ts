@@ -46,7 +46,11 @@ export interface SEOProps {
 }
 
 export const BASE_URL = 'https://omrwallah.in';
-export const DEFAULT_OG_IMAGE = `${BASE_URL}/og-image.png`;
+export const DEFAULT_OG_IMAGE = `${BASE_URL}/images/omrwallah-og-1200x630.jpg`;
+export const BRAND_LOGO_IMAGE = `${BASE_URL}/images/omrwallah-logo-512.png`;
+export const BRAND_IMAGE_ALT =
+  'OMRWallah — Free OMR Sheet Creator, Printable PDFs & Online Practice';
+export const BRAND_LOGO_ALT = 'OMRWallah logo';
 
 export function updatePageSEO(seo: SEOProps) {
   // Title
@@ -117,16 +121,25 @@ export function updatePageSEO(seo: SEOProps) {
   setMeta('property', 'og:type', seo.type || 'website');
   setMeta('property', 'og:site_name', 'OMRWallah');
   setMeta('property', 'og:image', resolvedImage);
+  setMeta('property', 'og:image:secure_url', resolvedImage);
   setMeta('property', 'og:image:width', '1200');
   setMeta('property', 'og:image:height', '630');
-  setMeta('property', 'og:image:type', 'image/png');
-  setMeta('property', 'og:image:alt', seo.title);
+  setMeta(
+    'property',
+    'og:image:type',
+    resolvedImage.toLowerCase().endsWith('.jpg') ||
+      resolvedImage.toLowerCase().endsWith('.jpeg')
+      ? 'image/jpeg'
+      : 'image/png'
+  );
+  setMeta('property', 'og:image:alt', BRAND_IMAGE_ALT);
 
   // Twitter
   setMeta('name', 'twitter:card', 'summary_large_image');
   setMeta('name', 'twitter:title', seo.title);
   setMeta('name', 'twitter:description', seo.description);
   setMeta('name', 'twitter:image', resolvedImage);
+  setMeta('name', 'twitter:image:alt', BRAND_IMAGE_ALT);
 
   // Structured Data (JSON-LD)
   updateStructuredData(seo, canonicalUrl);
@@ -368,11 +381,26 @@ export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): stri
       '@type': 'Organization',
       '@id': `${BASE_URL}/#organization`,
       name: 'OMRWallah',
+      alternateName: ['OMR Wallah', 'omrwallah.in'],
       url: BASE_URL,
       email: 'omrwallah@gmail.com',
       logo: {
         '@type': 'ImageObject',
-        url: `${BASE_URL}/images/omrwallah-logo.png`,
+        '@id': `${BASE_URL}/#logo`,
+        url: BRAND_LOGO_IMAGE,
+        contentUrl: BRAND_LOGO_IMAGE,
+        width: 512,
+        height: 512,
+        caption: BRAND_LOGO_ALT,
+      },
+      image: {
+        '@type': 'ImageObject',
+        '@id': `${BASE_URL}/#brandimage`,
+        url: DEFAULT_OG_IMAGE,
+        contentUrl: DEFAULT_OG_IMAGE,
+        width: 1200,
+        height: 630,
+        caption: BRAND_IMAGE_ALT,
       },
       description: 'Practice Today. Perform Better Tomorrow. Free browser-based A4 OMR sheet creator, printable exam templates, and timed online OMR practice simulator.',
       sameAs: [
@@ -386,8 +414,18 @@ export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): stri
       '@type': 'WebSite',
       '@id': `${BASE_URL}/#website`,
       name: 'OMRWallah',
+      alternateName: ['OMR Wallah', 'omrwallah.in'],
       url: BASE_URL,
       inLanguage: 'en-IN',
+      image: {
+        '@type': 'ImageObject',
+        '@id': `${BASE_URL}/#brandimage`,
+        url: DEFAULT_OG_IMAGE,
+        contentUrl: DEFAULT_OG_IMAGE,
+        width: 1200,
+        height: 630,
+        caption: BRAND_IMAGE_ALT,
+      },
       publisher: {
         '@id': `${BASE_URL}/#organization`,
       },

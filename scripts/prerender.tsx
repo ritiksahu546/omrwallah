@@ -330,8 +330,18 @@ function injectSeoAndHtml(templateHtml: string, routeKey: string, appHtml: strin
     `<meta property="og:image" content="${ogImage}" />`
   );
   html = html.replace(
+    /<meta\s+property="og:image:secure_url"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:image:secure_url" content="${ogImage}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:image:type"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:image:type" content="${
+      /\.jpe?g($|\?)/i.test(ogImage) ? 'image/jpeg' : 'image/png'
+    }" />`
+  );
+  html = html.replace(
     /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/i,
-    `<meta property="og:image:alt" content="${safeTitle}" />`
+    `<meta property="og:image:alt" content="OMRWallah — Free OMR Sheet Creator, Printable PDFs &amp; Online Practice" />`
   );
 
   // Replace Twitter tags
@@ -346,6 +356,10 @@ function injectSeoAndHtml(templateHtml: string, routeKey: string, appHtml: strin
   html = html.replace(
     /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
     `<meta name="twitter:image" content="${ogImage}" />`
+  );
+  html = html.replace(
+    /<meta\s+name="twitter:image:alt"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="twitter:image:alt" content="OMRWallah — Free OMR Sheet Creator, Printable PDFs &amp; Online Practice" />`
   );
 
   // Strip any previously injected robots meta, hreflang links, or JSON-LD script so prerender is 100% idempotent
