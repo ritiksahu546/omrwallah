@@ -21,7 +21,23 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
-import { trackOMREvent } from '../utils/analytics';
+import { trackOMREvent, trackPurchaseEvent } from '../utils/analytics';
+import { AuthModal } from '../components/common/AuthModal';
+import { useAuth } from '../context/AuthContext';
+
+const PENDING_CHECKOUT_KEY = 'omr_pending_checkout';
+const PLANNER_PLAN_META: Record<ExamPlannerPlanId, { name: string; priceRupees: number }> = {
+  basic: { name: 'Exam Planner Basic', priceRupees: 79 },
+  complete: { name: 'Exam Planner Complete Bundle', priceRupees: 149 },
+};
+
+function coarseFailureReason(failure: RazorpayPaymentFailedPayload): string {
+  const raw = String(failure?.error?.code || failure?.error?.reason || 'payment_failed')
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, '_')
+    .slice(0, 40);
+  return raw || 'payment_failed';
+}
 import {
   ExamPlannerPlanId,
   PlannerDownloadItem,
@@ -224,6 +240,9 @@ const INTERNAL_PRACTICE_LINKS = [
 ];
 
 export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) => {
+  const { user, loading: authLoading } = useAuth();
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const pendingResumeRef = useRef(false);
   const [sampleAvailable, setSampleAvailable] = useState<boolean>(true);
   const [failedPreviews, setFailedPreviews] = useState<Record<string, boolean>>({});
   const [activePlan, setActivePlan] = useState<ExamPlannerPlanId | null>(null);
@@ -316,6 +335,15 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
             source_page: 'exam-planner',
             section_name: 'pricing',
           });
+          (Object.keys(PLANNER_PLAN_META) as ExamPlannerPlanId[]).forEach((planId) => {
+            trackOMREvent('view_item', {
+              item_id: `exam_planner_${planId}`,
+              item_name: PLANNER_PLAN_META[planId].name,
+              value: PLANNER_PLAN_META[planId].priceRupees,
+              currency: 'INR',
+              source_page: 'exam-planner',
+            });
+          });
           observer.disconnect();
         }
       },
@@ -334,9 +362,69 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
     });
   };
 
-  const handleBuyPlan = async (planId: ExamPlannerPlanId) => {
+  // Login (modal / Google redirect / email confirm) ke baad pending
+  // checkout auto-resume — sirf taaza (15 min) pending par, ek hi baar.
+  useEffect(() => {
+    if (!user || pendingResumeRef.current) return;
+    let pending: { product?: string; planId?: string; ts?: number } | null = null;
+    try {
+      const raw = sessionStorage.getItem(PENDING_CHECKOUT_KEY);
+      pending = raw ? JSON.parse(raw) : null;
+    } catch {
+      pending = null;
+    }
+    if (!pending || pending.product !== 'exam-planner') return;
+    if (!pending.ts || Date.now() - pending.ts > 15 * 60 * 1000) {
+      try { sessionStorage.removeItem(PENDING_CHECKOUT_KEY); } catch { /* ignore */ }
+      return;
+    }
+    if (pending.planId !== 'basic' && pending.planId !== 'complete') return;
+    pendingResumeRef.current = true;
+    try { sessionStorage.removeItem(PENDING_CHECKOUT_KEY); } catch { /* ignore */ }
+    void handleBuyPlan(pending.planId, { skipAuthGate: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
+  const handleBuyPlan = async (planId: ExamPlannerPlanId, options?: { skipAuthGate?: boolean }) => {
     // Double-click / concurrent checkout guard
     if (checkoutInFlightRef.current) return;
+    // Buy gate: order banne se pehle login mandatory. Selected plan
+    // sessionStorage me preserve hota hai; login success par wahi
+    // checkout auto-resume hota hai (guest recovery form alag se chalta hai).
+    if (!options?.skipAuthGate && !user) {
+      if (authLoading) {
+        setPaymentFeedback({ type: 'info', planId, message: 'Ek second, login check ho raha hai...' });
+        return;
+      }
+      try {
+        sessionStorage.setItem(
+          PENDING_CHECKOUT_KEY,
+          JSON.stringify({ product: 'exam-planner', planId, ts: Date.now() })
+        );
+      } catch {
+        // storage fail par bhi login modal khulega
+      }
+      setPaymentFeedback({
+        type: 'info',
+        planId,
+        message: `${PLANNER_PLAN_META[planId].name} lene ke liye pehle free login karein — login ke baad checkout wahi se shuru hoga.`,
+      });
+      setAuthModalOpen(true);
+      return;
+    }
+    try {
+      sessionStorage.removeItem(PENDING_CHECKOUT_KEY);
+    } catch {
+      // ignore
+    }
+    trackOMREvent('begin_checkout', {
+      item_id: `exam_planner_${planId}`,
+      item_name: PLANNER_PLAN_META[planId].name,
+      value: PLANNER_PLAN_META[planId].priceRupees,
+      currency: 'INR',
+      method: 'razorpay',
+      source_page: 'exam-planner',
+    });
     checkoutInFlightRef.current = true;
     setActivePlan(planId);
     setCheckoutStage('creating');
@@ -396,6 +484,14 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
         },
         modal: {
           ondismiss: () => {
+            trackOMREvent('payment_cancelled', {
+              item_id: `exam_planner_${planId}`,
+              item_name: PLANNER_PLAN_META[planId].name,
+              value: PLANNER_PLAN_META[planId].priceRupees,
+              currency: 'INR',
+              method: 'razorpay',
+              source_page: 'exam-planner',
+            });
             setPaymentFeedback({
               type: 'info',
               planId,
@@ -427,6 +523,15 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
               return;
             }
 
+            trackPurchaseEvent({
+              orderId: verifyRes.orderId,
+              value: verifyRes.amount ? verifyRes.amount / 100 : PLANNER_PLAN_META[planId].priceRupees,
+              currency: 'INR',
+              item_id: `exam_planner_${verifyRes.planId}`,
+              item_name: verifyRes.planName,
+              method: 'razorpay',
+              source_page: 'exam-planner',
+            });
             savePlannerOrderRef({
               orderId: verifyRes.orderId,
               planId: verifyRes.planId,
@@ -467,6 +572,15 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
       });
 
       rzp.on('payment.failed', (failure: RazorpayPaymentFailedPayload) => {
+        trackOMREvent('payment_failed', {
+          item_id: `exam_planner_${planId}`,
+          item_name: PLANNER_PLAN_META[planId].name,
+          value: PLANNER_PLAN_META[planId].priceRupees,
+          currency: 'INR',
+          method: 'razorpay',
+          failure_reason: coarseFailureReason(failure),
+          source_page: 'exam-planner',
+        });
         const reason = failure?.error?.description?.trim();
         setPaymentFeedback({
           type: 'error',
@@ -545,6 +659,13 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
       });
 
       if (result.ok) {
+        trackOMREvent('paid_pdf_downloaded', {
+          item_id: `exam_planner_${verifiedOrder.planId}`,
+          item_name: verifiedOrder.planName,
+          action_type: item.productKey,
+          source: 'planner_download',
+          source_page: 'exam-planner',
+        });
         setDeliveryFeedback(`${item.label} download shuru ho gaya hai (${result.fileName}).`);
       } else {
         setDeliveryFeedback(
@@ -575,6 +696,13 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
     try {
       const result = await requestPlannerDownloadLinks({ orderId, paymentId });
       if (result.ok) {
+        trackOMREvent('purchase_recovered', {
+          transaction_id: result.orderId,
+          item_id: `exam_planner_${result.planId}`,
+          item_name: result.planName,
+          source: 'recovery_form',
+          source_page: 'exam-planner',
+        });
         savePlannerOrderRef({ orderId: result.orderId, paymentId: result.paymentId, planId: result.planId });
         setRecoveryOrderId(result.orderId);
         setRecoveryPaymentId(result.paymentId);
@@ -1325,6 +1453,34 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
           </div>
         </section>
       </div>
+      <AuthModal
+        isOpen={authModalOpen}
+        mode="login"
+        onClose={() => {
+          setAuthModalOpen(false);
+          if (!user) {
+            try { sessionStorage.removeItem(PENDING_CHECKOUT_KEY); } catch { /* ignore */ }
+          }
+        }}
+        onSuccess={() => {
+          setAuthModalOpen(false);
+          try {
+            const raw = sessionStorage.getItem(PENDING_CHECKOUT_KEY);
+            const pending = raw ? JSON.parse(raw) : null;
+            if (
+              pending?.product === 'exam-planner' &&
+              (pending.planId === 'basic' || pending.planId === 'complete') &&
+              !pendingResumeRef.current
+            ) {
+              pendingResumeRef.current = true;
+              sessionStorage.removeItem(PENDING_CHECKOUT_KEY);
+              void handleBuyPlan(pending.planId, { skipAuthGate: true });
+            }
+          } catch {
+            // pending na mile to user dobara Buy dabayega (ab logged-in hai)
+          }
+        }}
+      />
     </div>
   );
 };

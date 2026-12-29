@@ -83,6 +83,9 @@ const ProfilePage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
+const MyPurchasesPage = lazy(() =>
+  import('./pages/MyPurchasesPage').then((m) => ({ default: m.MyPurchasesPage }))
+);
 
 // SEO Landing Pages (lazy chunks)
 const OMRSheetGeneratorLanding = lazy(() =>
@@ -270,6 +273,7 @@ const VALID_PUBLIC_ROUTES = [
   'profile',
   'settings',
   'dashboard',
+  'my-purchases',
   'omr-sheet-generator',
   'omr-sheet-maker',
   'omr-sheet-pdf',
@@ -586,7 +590,7 @@ function validateAnswerKeyCompleteness(
 }
 
 function AppMain({ initialRoute }: { initialRoute?: string }) {
-  const { user, loading } = useAuth();
+  const { user, loading, passwordRecovery, clearPasswordRecovery, authRedirectError, clearAuthRedirectError } = useAuth();
   const [currentRoute, setCurrentRoute] = useState<string>(() => getInitialRoute(initialRoute));
   const [routeSearch, setRouteSearch] = useState<string>(() => {
     if (initialRoute && initialRoute.includes('?')) {
@@ -895,6 +899,12 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
   const showToast = useCallback((message: string, type: 'success' | 'error' | 'info' = 'info') => {
     setToast({ id: String(Date.now()), message, type });
   }, []);
+
+  useEffect(() => {
+    if (!authRedirectError) return;
+    showToast(authRedirectError, 'error');
+    clearAuthRedirectError();
+  }, [authRedirectError, clearAuthRedirectError, showToast]);
 
   const handleNavigate = (rawRoute: string) => {
     const qIdx = rawRoute.indexOf('?');
@@ -1479,6 +1489,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     'analytics',
     'profile',
     'settings',
+    'my-purchases',
   ].includes(currentRoute);
 
   return (
@@ -1630,6 +1641,13 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
                   setActiveResult(null);
                 }}
                 onNavigate={handleNavigate}
+              />
+            )}
+
+            {currentRoute === 'my-purchases' && (
+              <MyPurchasesPage
+                onNavigate={handleNavigate}
+                onOpenAuth={(mode) => setAuthModal({ open: true, mode })}
               />
             )}
 
@@ -2166,9 +2184,31 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
         onSwitchMode={(mode) => setAuthModal({ open: true, mode })}
         onSuccess={() => {
           setAuthModal({ open: false, mode: 'login' });
-          // Register gate se aaya hai to dashboard nahi, wahi PYQ/CBT paper khulega (effect)
-          if (!pendingAuthRoute) handleNavigate('dashboard');
+          // Register gate se aaya hai to dashboard nahi, wahi PYQ/CBT paper khulega (effect).
+          // Buy-gate / My Purchases par hai to wahi raho — pending checkout
+          // page khud resume karega, dashboard par kheenchna checkout tod dega.
+          let hasPendingCheckout = false;
+          try {
+            hasPendingCheckout = Boolean(sessionStorage.getItem('omr_pending_checkout'));
+          } catch {
+            hasPendingCheckout = false;
+          }
+          const stayOnPage = ['test-pass', 'exam-planner', 'my-purchases'].includes(currentRoute);
+          if (!pendingAuthRoute && !hasPendingCheckout && !stayOnPage) {
+            handleNavigate('dashboard');
+          }
           showToast('Welcome to OMRWallah!', 'success');
+        }}
+      />
+
+      {/* Password recovery link se aaya user: naya password set karna mandatory */}
+      <AuthModal
+        isOpen={passwordRecovery}
+        mode="reset-password"
+        onClose={clearPasswordRecovery}
+        onSuccess={() => {
+          clearPasswordRecovery();
+          showToast('Password update ho gaya. Ab aap signed in hain.', 'success');
         }}
       />
 

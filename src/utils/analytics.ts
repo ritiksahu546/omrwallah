@@ -58,7 +58,16 @@ export type OMRAnalyticsEvent =
   | 'local_pdf_uploaded'
   | 'local_practice_started'
   | 'local_practice_completed'
-  | 'post_download_practice_clicked';
+  | 'post_download_practice_clicked'
+  // Revenue / account funnel events (GA4 recommended names where applicable)
+  | 'view_item'
+  | 'begin_checkout'
+  | 'login'
+  | 'purchase'
+  | 'payment_failed'
+  | 'payment_cancelled'
+  | 'purchase_recovered'
+  | 'paid_pdf_downloaded';
 
 export interface OMRAnalyticsParams {
   exam_type?: string;
@@ -103,6 +112,25 @@ export interface OMRAnalyticsParams {
   device_type?: 'mobile' | 'tablet' | 'desktop';
   /** Internal-only deduplication key (NEVER transmitted to GA4) */
   attempt_id?: string;
+  // Revenue funnel parameters (privacy-safe scalars only; never email/phone/payment ids)
+  /** ISO currency code, e.g. 'INR' */
+  currency?: string;
+  /** Order/item value in `currency` units, e.g. 149 */
+  value?: number;
+  /** Stable product/plan id, e.g. 'test_pass_teaching' (never a payment/order id) */
+  item_id?: string;
+  /** Human-readable product/plan name, e.g. 'Teaching Test Pass' */
+  item_name?: string;
+  /** Coarse method label only, e.g. 'google' | 'email' | 'razorpay' | 'upi' */
+  method?: string;
+  /** Coarse failure category only, e.g. 'declined' | 'timeout' | 'dismissed' */
+  failure_reason?: string;
+  /**
+   * Raw order id is accepted here ONLY as input: it is always hashed with
+   * hashTransactionId() before transmission, so the raw order/payment id
+   * never reaches GA4. Also used as the permanent purchase dedupe key.
+   */
+  transaction_id?: string;
 }
 
 type GtagCommand = 'event' | 'config' | 'js' | 'consent' | 'set';
@@ -307,7 +335,33 @@ function sanitizeSafeLabel(value: string, maxLen: number): string | undefined {
   if (/(?:\+?\d[\d\s-]{8,}\d)/.test(cleaned)) {
     return undefined;
   }
+  // Never allow raw payment/order identifiers (e.g. Razorpay pay_.../order_...) into GA4
+  if (/\b(?:pay|order|rzp)_[A-Za-z0-9]{6,}\b/i.test(cleaned)) {
+    return undefined;
+  }
   return cleaned.slice(0, maxLen);
+}
+
+/**
+ * Deterministic non-reversible-enough pseudonym for an order id, used as the
+ * GA4 `transaction_id`. Raw order/payment ids must never be sent to GA4;
+ * this cyrb53-style hash keeps purchase deduplication stable across retries
+ * and page reloads (same order id -> same transaction_id) without exposing
+ * the underlying identifier.
+ */
+export function hashTransactionId(rawOrderId: string): string {
+  const input = String(rawOrderId || '').trim();
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  const hex = (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+  return `txn_${hex}`;
 }
 
 /**
@@ -530,6 +584,38 @@ export function trackOMREvent(
   if (params.has_score !== undefined) {
     safeParams.has_score = params.has_score ? 'yes' : 'no';
   }
+  if (params.currency) {
+    const currency = String(params.currency).trim().toUpperCase();
+    if (/^[A-Z]{3}$/.test(currency)) {
+      safeParams.currency = currency;
+    }
+  }
+  if (typeof params.value === 'number' && Number.isFinite(params.value) && params.value >= 0) {
+    safeParams.value = Math.round(params.value * 100) / 100;
+  }
+  if (params.item_id) {
+    const val = sanitizeSafeLabel(params.item_id, 60);
+    if (val) safeParams.item_id = val;
+  }
+  if (params.item_name) {
+    const val = sanitizeSafeLabel(params.item_name, 80);
+    if (val) safeParams.item_name = val;
+  }
+  if (params.method) {
+    const val = sanitizeSafeLabel(params.method, 30);
+    if (val) safeParams.method = val;
+  }
+  if (params.failure_reason) {
+    const val = sanitizeSafeLabel(params.failure_reason, 40);
+    if (val) safeParams.failure_reason = val;
+  }
+  // transaction_id is transmitted ONLY as a hash; the raw order id never leaves the browser
+  const hashedTransactionId = params.transaction_id
+    ? hashTransactionId(params.transaction_id)
+    : undefined;
+  if (hashedTransactionId) {
+    safeParams.transaction_id = hashedTransactionId;
+  }
   safeParams.device_type =
     params.device_type === 'mobile' ||
     params.device_type === 'tablet' ||
@@ -555,6 +641,20 @@ export function trackOMREvent(
     completedAttemptEventIds.add(completionKey);
   }
 
+  // Strict permanent dedupe for purchase events per hashed transaction_id,
+  // so checkout retries / recovery re-renders never double-count revenue.
+  // (GA4 also deduplicates `purchase` by transaction_id server-side.)
+  if (
+    (eventName === 'purchase' || eventName === 'purchase_recovered') &&
+    hashedTransactionId
+  ) {
+    const purchaseKey = `${eventName}:${hashedTransactionId}`;
+    if (completedAttemptEventIds.has(purchaseKey)) {
+      return;
+    }
+    completedAttemptEventIds.add(purchaseKey);
+  }
+
   const dedupeKey = `${eventName}:${JSON.stringify(safeParams)}`;
   const now = Date.now();
   const lastFired = recentEvents.get(dedupeKey);
@@ -571,6 +671,44 @@ export function trackOMREvent(
   } catch {
     // Never interrupt user actions if analytics fails
   }
+}
+
+export interface PurchaseEventInput {
+  /** Raw internal order id; hashed before transmission, never sent to GA4 as-is */
+  orderId: string;
+  /** Amount actually paid, in `currency` units */
+  value: number;
+  /** ISO currency code; defaults to 'INR' */
+  currency?: string;
+  item_id?: string;
+  item_name?: string;
+  /** Coarse payment method label only, e.g. 'razorpay' | 'upi' */
+  method?: string;
+  source?: string;
+  source_page?: string;
+}
+
+/**
+ * Fires the GA4 `purchase` event exactly once per order (permanent in-memory
+ * dedupe on the hashed transaction_id, on top of GA4's own transaction_id
+ * deduplication). Safe to call from checkout success, order-status polling
+ * and purchase-recovery paths: repeat calls for the same orderId are dropped.
+ * Never pass email, phone or payment ids; only the coarse fields above.
+ */
+export function trackPurchaseEvent(input: PurchaseEventInput): void {
+  if (!input || !String(input.orderId || '').trim()) {
+    return;
+  }
+  trackOMREvent('purchase', {
+    transaction_id: input.orderId,
+    value: input.value,
+    currency: input.currency || 'INR',
+    item_id: input.item_id,
+    item_name: input.item_name,
+    method: input.method,
+    source: input.source,
+    source_page: input.source_page,
+  });
 }
 
 export const trackEvent = trackOMREvent;

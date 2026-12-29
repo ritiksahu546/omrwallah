@@ -161,7 +161,7 @@ export const OMRCoachingLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
             Supported Competitive Exam Formats
           </h2>
           <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-            Coaching centers across India use OMRWallah to prepare mock tests for NEET (UG) 200-question formats, JEE Main 75-question formats, UPSC Prelims 100-question General Studies papers, and State PSC test series. You can download ready-to-print formats from our{' '}
+            Coaching centers across India use OMRWallah to prepare mock tests for NEET (UG) 180-question formats (legacy pre-2025 200-question sheets bhi ban sakti hain), JEE Main 75-question formats, UPSC Prelims 100-question General Studies papers, and State PSC test series. You can download ready-to-print formats from our{' '}
             <a
               href="https://omrwallah.in/templates"
               onClick={(e) => {
@@ -191,8 +191,8 @@ export const OMRCoachingLanding: React.FC<SEOPageProps> = ({ onNavigate }) => {
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
             <div className="p-3.5 bg-[#F8FAFC] border border-slate-200/90 rounded-xl text-center">
-              <span className="font-extrabold text-slate-900 text-sm">NEET 200Q</span>
-              <p className="text-[11px] text-slate-500 mt-0.5">Section A + B</p>
+              <span className="font-extrabold text-slate-900 text-sm">NEET 180Q</span>
+              <p className="text-[11px] text-slate-500 mt-0.5">Phy + Chem + Bio</p>
             </div>
             <div className="p-3.5 bg-[#F8FAFC] border border-slate-200/90 rounded-xl text-center">
               <span className="font-extrabold text-slate-900 text-sm">JEE Main 75Q</span>

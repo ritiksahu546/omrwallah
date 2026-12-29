@@ -319,19 +319,24 @@ function toSlimPaperSummary(doc: Record<string, any>): Record<string, any> | nul
       : Array.isArray(source.questions)
         ? source.questions.length
         : 0;
+  // Firestore fallback me bhi wahi safai jo Supabase path karta hai:
+  // mojibake title repair, internal source marker strip, CTET sections
+  // derivation — warna fallback serve hote hi galat title/sections wapas.
+  const repairedTitle = repairMojibakeTitle(source.title) || repairMojibakeTitle(source.englishTitle);
+  const repairedEnglishTitle = repairMojibakeTitle(source.englishTitle) || repairedTitle;
 
   return {
     id: doc.id,
     slug: doc.slug,
     examId: doc.examId,
     examSlug: doc.examSlug,
-    examName: doc.examName,
+    examName: typeof doc.examName === 'string' ? repairMojibakeTitle(doc.examName) : doc.examName,
     categoryId: doc.categoryId,
     paperType: doc.paperType,
     ...(mode ? { examMode: mode, mode } : {}),
-    title: source.title,
-    hindiTitle: source.hindiTitle,
-    englishTitle: source.englishTitle,
+    title: repairedTitle,
+    hindiTitle: repairMojibakeTitle(source.hindiTitle),
+    englishTitle: repairedEnglishTitle,
     paperCode: source.paperCode,
     year: source.year,
     examDate: source.examDate,
@@ -349,14 +354,24 @@ function toSlimPaperSummary(doc: Record<string, any>): Record<string, any> | nul
         ? ['A', 'B', 'C', 'D', 'E']
         : ['A', 'B', 'C', 'D'],
     droppedPolicy: source.droppedPolicy,
-    sections: Array.isArray(source.sections) ? source.sections : [],
+    sections: deriveCtetSections({
+      examSlug: String(doc.examSlug || ''),
+      examName: typeof doc.examName === 'string' ? doc.examName : '',
+      title: repairedTitle,
+      slug: String(doc.slug || ''),
+      totalQuestions,
+      existingSections: source.sections,
+      marksPerCorrect: typeof source.marksPerCorrect === 'number' ? source.marksPerCorrect : 1,
+      negativeMarks:
+        typeof source.negativeMarks === 'number' ? Math.abs(source.negativeMarks) : 0,
+    }),
     instructions: Array.isArray(source.instructions) ? source.instructions : [],
     tags: Array.isArray(doc.tags) ? doc.tags : [],
     pdfSourceType: source.pdfSourceType,
     pdfUrl: source.pdfUrl,
     externalPdfUrl: source.externalPdfUrl,
     officialSourceUrl: source.officialSourceUrl,
-    sourceAttribution: typeof source.sourceAttribution === 'string' ? source.sourceAttribution : '',
+    sourceAttribution: cleanSourceAttribution(repairMojibakeTitle(source.sourceAttribution)),
     allowPdfDownload: source.allowPdfDownload,
     pdfFileName: source.pdfFileName,
     pdfPageCount: source.pdfPageCount,
@@ -368,7 +383,7 @@ function toSlimPaperSummary(doc: Record<string, any>): Record<string, any> | nul
     publishedVersionNumber: doc.publishedVersionNumber,
     currentVersion: doc.currentVersion,
     canonicalPath: doc.canonicalPath,
-    seoTitle: doc.seoTitle,
+    seoTitle: typeof doc.seoTitle === 'string' ? repairMojibakeTitle(doc.seoTitle) : doc.seoTitle,
     metaDescription: doc.metaDescription,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
@@ -403,6 +418,10 @@ function toSlimMockSummary(doc: Record<string, any>): Record<string, any> | null
   }
 
   const source = activeSnap ? { ...doc, ...activeSnap } : doc;
+  // Mock fallback par bhi wahi mojibake/source/sections safai (paper mapper jaisi).
+  const repairedMockTitle =
+    repairMojibakeTitle(source.title) || repairMojibakeTitle(source.englishTitle);
+  const repairedMockEnglishTitle = repairMojibakeTitle(source.englishTitle) || repairedMockTitle;
   const questionCount =
     typeof source.questionCount === 'number'
       ? source.questionCount
@@ -415,12 +434,12 @@ function toSlimMockSummary(doc: Record<string, any>): Record<string, any> | null
     slug: doc.slug,
     examId: doc.examId,
     examSlug: doc.examSlug,
-    examName: doc.examName,
+    examName: typeof doc.examName === 'string' ? repairMojibakeTitle(doc.examName) : doc.examName,
     categoryId: doc.categoryId,
     mockType: source.mockType || doc.mockType,
-    title: typeof source.title === 'string' ? source.title : '',
-    hindiTitle: typeof source.hindiTitle === 'string' ? source.hindiTitle : '',
-    englishTitle: typeof source.englishTitle === 'string' ? source.englishTitle : '',
+    title: repairedMockTitle,
+    hindiTitle: repairMojibakeTitle(source.hindiTitle),
+    englishTitle: repairedMockEnglishTitle,
     subjects: Array.isArray(source.subjects) ? source.subjects : [],
     chapters: Array.isArray(source.chapters) ? source.chapters : [],
     topics: Array.isArray(source.topics) ? source.topics : [],
@@ -431,12 +450,22 @@ function toSlimMockSummary(doc: Record<string, any>): Record<string, any> | null
     marksPerCorrect: typeof source.marksPerCorrect === 'number' ? source.marksPerCorrect : 1,
     negativeMarks: typeof source.negativeMarks === 'number' ? source.negativeMarks : 0,
     droppedPolicy: source.droppedPolicy,
-    sections: Array.isArray(source.sections) ? source.sections : [],
+    sections: deriveCtetSections({
+      examSlug: String(doc.examSlug || ''),
+      examName: typeof doc.examName === 'string' ? doc.examName : '',
+      title: repairedMockTitle,
+      slug: String(doc.slug || ''),
+      totalQuestions: questionCount,
+      existingSections: source.sections,
+      marksPerCorrect: typeof source.marksPerCorrect === 'number' ? source.marksPerCorrect : 1,
+      negativeMarks:
+        typeof source.negativeMarks === 'number' ? Math.abs(source.negativeMarks) : 0,
+    }),
     visibilityMode: source.visibilityMode,
     publishWindowStart: source.publishWindowStart,
     publishWindowEnd: source.publishWindowEnd,
     officialSourceUrl: source.officialSourceUrl,
-    sourceAttribution: typeof source.sourceAttribution === 'string' ? source.sourceAttribution : '',
+    sourceAttribution: cleanSourceAttribution(repairMojibakeTitle(source.sourceAttribution)),
     tags: Array.isArray(doc.tags) ? doc.tags : [],
     isDemonstration: Boolean(doc.isDemonstration),
     competitiveLocked: Boolean(doc.competitiveLocked),
@@ -444,7 +473,7 @@ function toSlimMockSummary(doc: Record<string, any>): Record<string, any> | null
     status: 'published',
     publishedVersionNumber: doc.publishedVersionNumber,
     currentVersion: doc.currentVersion,
-    seoTitle: doc.seoTitle,
+    seoTitle: typeof doc.seoTitle === 'string' ? repairMojibakeTitle(doc.seoTitle) : doc.seoTitle,
     metaDescription: doc.metaDescription,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,

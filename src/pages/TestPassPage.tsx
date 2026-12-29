@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -14,7 +14,28 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
-import { trackOMREvent } from '../utils/analytics';
+import { listExams } from '../services/adminDataService';
+import { listPublishedPYQPapers } from '../services/pyqDataService';
+import { listPublishedCBTPapers } from '../services/cbtDataService';
+import { subscribeToCMSUpdates } from '../services/cmsFirestoreService';
+import {
+  getRequiredPassPlanClient,
+  resolvePaperAccessBadge,
+  selectFreeDemoPaperIdsClient,
+} from '../utils/testPassAccess';
+import { trackOMREvent, trackPurchaseEvent } from '../utils/analytics';
+import { AuthModal } from '../components/common/AuthModal';
+import { useAuth } from '../context/AuthContext';
+
+const PENDING_CHECKOUT_KEY = 'omr_pending_checkout';
+
+function coarseFailureReason(failure: RazorpayPaymentFailedPayload): string {
+  const raw = String(failure?.error?.code || failure?.error?.reason || 'payment_failed')
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, '_')
+    .slice(0, 40);
+  return raw || 'payment_failed';
+}
 import {
   ActiveTestPassInfo,
   ExpiredTestPassInfo,
@@ -43,12 +64,12 @@ export const TEST_PASS_FAQS = [
   {
     question: 'Teaching Pass (₹149) aur All Govt Exam Pass (₹299) mein kya antar hai?',
     answer:
-      'Teaching Pass (₹149 / 6 months) mein teaching-category exams jaise CTET, UPTET, REET, MPTET aur BPSC TRE ke sabhi papers (PYQ PDF + OMR + CBT) khulte hain. All Govt Exam Pass (₹299 / 6 months) mein Teaching ke saath SSC, Banking, Railway, Police, UPSC, MPPSC, NEET/JEE aur catalog ki sabhi exam categories shamil hain.',
+      'Teaching Pass (₹149 / 6 months) mein teaching-category exams ke catalog me live papers (PYQ PDF + OMR + CBT) khulte hain. All Govt Exam Pass (₹299 / 6 months) mein Teaching ke saath baaki sabhi exam categories ke live papers shamil hain. Jin exams ke papers abhi live nahi hain, wo abhi shamil nahi hain — exam-wise demo/locked counts Test Pass page ki availability table me dekhein; validity ke dauran papers add hone par wo shamil ho jayenge.',
   },
   {
     question: 'Kya har exam mein free demo paper milega?',
     answer:
-      'Haan. Har exam ka exactly 1 demo paper sabhi students ke liye free hai — free registration ke baad OMR mode, CBT mode aur PDF teeno bina payment ke istemal kiye ja sakte hain.',
+      'Jin exams ke papers live hain, unme 1 demo paper free registration ke baad bina payment ke milta hai (OMR mode, CBT mode aur PDF). Jin exams ke papers abhi live nahi hain, unme abhi demo paper bhi uplabdh nahi hai.',
   },
   {
     question: 'Pass ki validity ke dauran naye papers add honge to kya extra pay karna hoga?',
@@ -73,6 +94,9 @@ export const TEST_PASS_FAQS = [
 ];
 
 export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
+  const { user, loading: authLoading } = useAuth();
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const pendingResumeRef = useRef(false);
   const [checkingOutPlan, setCheckingOutPlan] = useState<TestPassPlanId | null>(null);
   const [checkoutStage, setCheckoutStage] = useState<'idle' | 'creating' | 'verifying'>('idle');
   const [feedback, setFeedback] = useState<{
@@ -92,11 +116,91 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
 
   const checkoutInFlightRef = useRef(false);
   const hasTrackedViewRef = useRef(false);
+  // Live catalog availability (PYQ library wala hi catalog/cache reuse):
+  // exam-wise free demo vs Test Pass locked counts, zero-paper exams samet.
+  const [cmsVersion, setCmsVersion] = useState<number>(0);
+
+  useEffect(() => {
+    return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
+  }, []);
+
+  const availability = useMemo(() => {
+    const exams = listExams().filter((e) => e.status === 'published');
+    const papers = [...listPublishedPYQPapers(), ...listPublishedCBTPapers()];
+    const demoIds = selectFreeDemoPaperIdsClient(papers);
+    type AvailabilityRow = {
+      slug: string;
+      name: string;
+      categoryId?: string;
+      demo: number;
+      locked: number;
+      total: number;
+    };
+    const bySlug = new Map<string, AvailabilityRow>();
+    for (const exam of exams) {
+      const examSlugKey = (exam.slug || '').trim().toLowerCase();
+      if (!examSlugKey || bySlug.has(examSlugKey)) continue;
+      bySlug.set(examSlugKey, {
+        slug: examSlugKey,
+        name: exam.name || exam.slug,
+        categoryId: exam.categoryId,
+        demo: 0,
+        locked: 0,
+        total: 0,
+      });
+    }
+    for (const paper of papers) {
+      const slug = (paper.examSlug || '').trim().toLowerCase();
+      if (!slug) continue;
+      let row = bySlug.get(slug);
+      if (!row) {
+        row = {
+          slug,
+          name: paper.examName || slug,
+          categoryId: paper.categoryId,
+          demo: 0,
+          locked: 0,
+          total: 0,
+        };
+        bySlug.set(slug, row);
+      }
+      if (!row.categoryId && paper.categoryId) row.categoryId = paper.categoryId;
+      const access = resolvePaperAccessBadge(
+        paper as unknown as Record<string, any>,
+        demoIds
+      );
+      if (access.isFreeDemo) row.demo += 1;
+      else row.locked += 1;
+      row.total += 1;
+    }
+    const rows = [...bySlug.values()].sort(
+      (a, b) => b.total - a.total || a.name.localeCompare(b.name)
+    );
+    return {
+      rows,
+      totalPapers: papers.length,
+      liveExamCount: rows.filter((r) => r.total > 0).length,
+      demoTotal: rows.reduce((sum, r) => sum + r.demo, 0),
+      lockedTotal: rows.reduce((sum, r) => sum + r.locked, 0),
+    };
+    // cmsVersion catalog updates par dobara ginne ke liye hai.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cmsVersion]);
+
 
   useEffect(() => {
     if (hasTrackedViewRef.current) return;
     hasTrackedViewRef.current = true;
     trackOMREvent('test_pass_viewed', { source_page: 'test-pass' });
+    for (const plan of TEST_PASS_PLAN_LIST) {
+      trackOMREvent('view_item', {
+        item_id: `test_pass_${plan.planId}`,
+        item_name: plan.name,
+        value: plan.priceRupees,
+        currency: 'INR',
+        source_page: 'test-pass',
+      });
+    }
   }, []);
 
   // On client load, silently check saved non-secret ref or signed-in session
@@ -125,8 +229,68 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
     };
   }, []);
 
-  const handleBuyPlan = async (plan: TestPassPlanMeta) => {
+  // Login (modal / Google redirect / email confirm) ke baad pending
+  // checkout auto-resume — sirf taaza (15 min) pending par, ek hi baar.
+  useEffect(() => {
+    if (!user || pendingResumeRef.current) return;
+    let pending: { product?: string; planId?: string; ts?: number } | null = null;
+    try {
+      const raw = sessionStorage.getItem(PENDING_CHECKOUT_KEY);
+      pending = raw ? JSON.parse(raw) : null;
+    } catch {
+      pending = null;
+    }
+    if (!pending || pending.product !== 'test-pass') return;
+    if (!pending.ts || Date.now() - pending.ts > 15 * 60 * 1000) {
+      try { sessionStorage.removeItem(PENDING_CHECKOUT_KEY); } catch { /* ignore */ }
+      return;
+    }
+    const plan = TEST_PASS_PLAN_LIST.find((item) => item.planId === pending?.planId);
+    if (!plan) return;
+    pendingResumeRef.current = true;
+    try { sessionStorage.removeItem(PENDING_CHECKOUT_KEY); } catch { /* ignore */ }
+    void handleBuyPlan(plan, { skipAuthGate: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
+  const handleBuyPlan = async (plan: TestPassPlanMeta, options?: { skipAuthGate?: boolean }) => {
     if (checkoutInFlightRef.current) return;
+    // Buy gate: order banne se pehle login mandatory. Selected plan
+    // sessionStorage me preserve hota hai; login success par wahi
+    // checkout auto-resume hota hai (guest recovery form alag se chalta hai).
+    if (!options?.skipAuthGate && !user) {
+      if (authLoading) {
+        setFeedback({ type: 'info', message: 'Ek second, login check ho raha hai...' });
+        return;
+      }
+      try {
+        sessionStorage.setItem(
+          PENDING_CHECKOUT_KEY,
+          JSON.stringify({ product: 'test-pass', planId: plan.planId, ts: Date.now() })
+        );
+      } catch {
+        // storage fail par bhi login modal khulega; plan dobara chunna padega
+      }
+      setFeedback({
+        type: 'info',
+        message: `${plan.name} lene ke liye pehle free login karein — login ke baad checkout wahi se shuru hoga.`,
+      });
+      setAuthModalOpen(true);
+      return;
+    }
+    try {
+      sessionStorage.removeItem(PENDING_CHECKOUT_KEY);
+    } catch {
+      // ignore
+    }
+    trackOMREvent('begin_checkout', {
+      item_id: `test_pass_${plan.planId}`,
+      item_name: plan.name,
+      value: plan.priceRupees,
+      currency: 'INR',
+      method: 'razorpay',
+      source_page: 'test-pass',
+    });
     checkoutInFlightRef.current = true;
     setCheckingOutPlan(plan.planId);
     setCheckoutStage('creating');
@@ -182,6 +346,14 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
         theme: { color: '#047857' },
         modal: {
           ondismiss: () => {
+            trackOMREvent('payment_cancelled', {
+              item_id: `test_pass_${plan.planId}`,
+              item_name: plan.name,
+              value: plan.priceRupees,
+              currency: 'INR',
+              method: 'razorpay',
+              source_page: 'test-pass',
+            });
             setFeedback({
               type: 'info',
               message: 'Payment cancel ho gaya hai. Aap jab chahein neeche se dobara try kar sakte hain.',
@@ -209,6 +381,15 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
               return;
             }
 
+            trackPurchaseEvent({
+              orderId: verifyRes.orderId,
+              value: verifyRes.amount ? verifyRes.amount / 100 : plan.priceRupees,
+              currency: 'INR',
+              item_id: `test_pass_${verifyRes.planId}`,
+              item_name: verifyRes.planName,
+              method: 'razorpay',
+              source_page: 'test-pass',
+            });
             saveTestPassOrderRef({
               orderId: verifyRes.orderId,
               paymentId: verifyRes.paymentId,
@@ -236,6 +417,15 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
       });
 
       rzp.on('payment.failed', (failure: RazorpayPaymentFailedPayload) => {
+        trackOMREvent('payment_failed', {
+          item_id: `test_pass_${plan.planId}`,
+          item_name: plan.name,
+          value: plan.priceRupees,
+          currency: 'INR',
+          method: 'razorpay',
+          failure_reason: coarseFailureReason(failure),
+          source_page: 'test-pass',
+        });
         const reason = failure?.error?.description?.trim();
         setFeedback({
           type: 'error',
@@ -280,6 +470,13 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
         return;
       }
       if (res.hasActivePass && res.pass) {
+        trackOMREvent('purchase_recovered', {
+          transaction_id: res.pass.orderId,
+          item_id: `test_pass_${res.pass.planId}`,
+          item_name: res.pass.planName,
+          source: 'recovery_form',
+          source_page: 'test-pass',
+        });
         saveTestPassOrderRef({
           orderId: res.pass.orderId,
           paymentId: res.pass.paymentId,
@@ -362,12 +559,13 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
             OMRWallah Test Pass
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            Apni exam category ke sabhi papers ko ek hi pass se unlock karein — PYQ PDF download,
-            Digital OMR mode aur CBT mode teeno shamil. 6 mahine ke dauran judne wale naye papers
-            automatic cover hote hain.
+            Apni exam category ke catalog me live papers ko ek hi pass se unlock karein — PYQ PDF
+            download, Digital OMR mode aur CBT mode teeno shamil. 6 mahine ke dauran judne wale
+            naye papers automatic cover hote hain. Kaun se exams ke papers abhi live hain, ye
+            neeche availability table me dekhein.
           </p>
           <p className="text-xs sm:text-sm font-semibold text-slate-600">
-            Har exam ka <strong>1 demo paper</strong> sabke liye free hai (free registration ke baad, bina payment).
+            Jin exams ke papers live hain, unme <strong>1 demo paper</strong> sabke liye free hai (free registration ke baad, bina payment).
             One-time payment via Razorpay — koi auto-renewal nahi.
           </p>
         </header>
@@ -421,9 +619,9 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
             <div>
               <p className="font-bold">Aapka {expiredPass.planName} expire ho chuka hai</p>
               <p className="mt-0.5">
-                Validity {formatPassExpiryDate(expiredPass.expiresAt)} ko khatam hui thi. Har exam
-                ka 1 demo paper free hai; baaki papers unlock karne ke liye neeche se naya pass
-                chunein.
+                Validity {formatPassExpiryDate(expiredPass.expiresAt)} ko khatam hui thi. Jin
+                exams ke papers live hain, unme 1 demo paper free hai; baaki live papers unlock
+                karne ke liye neeche se naya pass chunein.
               </p>
             </div>
           </section>
@@ -581,16 +779,24 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                     <td className="py-3 px-4 text-slate-700">6 calendar months</td>
                   </tr>
                   <tr>
-                    <td className="py-3 px-4 sm:px-6 font-semibold text-slate-900">Teaching Exams</td>
-                    <td className="py-3 px-4 text-[#047857] font-bold">Included</td>
-                    <td className="py-3 px-4 text-[#047857] font-bold">Included</td>
+                    <td className="py-3 px-4 sm:px-6 font-semibold text-slate-900">
+                      Teaching Exams (live papers)
+                    </td>
+                    <td className="py-3 px-4 text-[#047857] font-bold">
+                      Included — jin teaching exams ke papers live hain
+                    </td>
+                    <td className="py-3 px-4 text-[#047857] font-bold">
+                      Included — jin teaching exams ke papers live hain
+                    </td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4 sm:px-6 font-semibold text-slate-900">
-                      SSC, Banking, Railway, Police, UPSC, MPPSC, NEET/JEE &amp; Others
+                      Baaki Exam Categories (live papers)
                     </td>
                     <td className="py-3 px-4 text-slate-500">Not included</td>
-                    <td className="py-3 px-4 text-[#047857] font-bold">Included</td>
+                    <td className="py-3 px-4 text-[#047857] font-bold">
+                      Included — jin exams ke papers live hain; zero-paper exams abhi shamil nahi
+                    </td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4 sm:px-6 font-semibold text-slate-900">
@@ -608,11 +814,93 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                   </tr>
                   <tr>
                     <td className="py-3 px-4 sm:px-6 font-semibold text-slate-900">
-                      Free Demo Paper Per Exam
+                      Free Demo Paper (live-paper exams me)
                     </td>
-                    <td className="py-3 px-4 text-slate-700">1 paper free (everyone)</td>
-                    <td className="py-3 px-4 text-slate-700">1 paper free (everyone)</td>
+                    <td className="py-3 px-4 text-slate-700">
+                      Jin exams ke papers live hain, unme 1 demo free (everyone)
+                    </td>
+                    <td className="py-3 px-4 text-slate-700">
+                      Jin exams ke papers live hain, unme 1 demo free (everyone)
+                    </td>
                   </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        {/* Live Catalog Availability (dynamic, catalog se) */}
+        <section id="availability" className="space-y-4">
+          <div className="max-w-2xl space-y-2">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Abhi Kaun Se Exams Ke Papers Live Hain?
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+              Ye counts live catalog se aate hain aur papers judne par badalte rehte hain. Jin
+              exams ke papers abhi live nahi hain, wo abhi pass me shamil nahi hain — pass ki
+              validity ke dauran unke papers add hone par wo shamil ho jayenge.
+            </p>
+            {availability.totalPapers > 0 && (
+              <p className="text-xs sm:text-sm font-semibold text-slate-700">
+                Abhi {availability.liveExamCount} exams ke {availability.totalPapers} papers
+                live hain ({availability.demoTotal} free demo + {availability.lockedTotal} Test
+                Pass locked).
+              </p>
+            )}
+          </div>
+
+          <div className="ow-card bg-white overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[640px] text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
+                    <th className="py-3 px-4 sm:px-6">Exam</th>
+                    <th className="py-3 px-4">Kaunsa Pass</th>
+                    <th className="py-3 px-4">Free Demo Papers</th>
+                    <th className="py-3 px-4">Locked Papers (Test Pass)</th>
+                    <th className="py-3 px-4">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {availability.rows.map((row) => {
+                    const planLabel =
+                      getRequiredPassPlanClient({
+                        examSlug: row.slug,
+                        categoryId: row.categoryId,
+                      }) === 'teaching'
+                        ? 'Teaching ₹149'
+                        : 'All Govt ₹299';
+                    const statusLabel =
+                      availability.totalPapers === 0
+                        ? 'Catalog load ho raha hai'
+                        : row.total === 0
+                          ? 'Papers jald aa rahe hain — abhi shamil nahi'
+                          : row.locked === 0
+                            ? 'Sirf demo live hai — locked papers abhi nahi'
+                            : 'Live hai';
+                    return (
+                      <tr key={row.slug}>
+                        <td className="py-3 px-4 sm:px-6 font-semibold text-slate-900">
+                          {row.name}
+                        </td>
+                        <td className="py-3 px-4 text-slate-700">{planLabel}</td>
+                        <td className="py-3 px-4 text-slate-700 tabular-nums">
+                          {availability.totalPapers === 0 ? '—' : row.demo}
+                        </td>
+                        <td className="py-3 px-4 text-slate-700 tabular-nums">
+                          {availability.totalPapers === 0 ? '—' : row.locked}
+                        </td>
+                        <td className="py-3 px-4 text-slate-700">{statusLabel}</td>
+                      </tr>
+                    );
+                  })}
+                  {availability.rows.length === 0 && (
+                    <tr>
+                      <td className="py-3 px-4 sm:px-6 text-slate-600" colSpan={5}>
+                        Catalog load ho raha hai — exam-wise counts jald dikhenge.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -713,9 +1001,11 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
               Saaf aur Imaandar Jankari
             </h2>
             <p>
-              OMRWallah par live papers catalog samay ke saath badhta rehta hai, isliye yahan koi
-              fixed paper count ya guarantee nahi likhi gayi hai. Kharidne se pehle har exam ka 1
-              free demo paper zaroor practice karke dekhein. Refund niyam ke liye{' '}
+              OMRWallah par live papers catalog samay ke saath badhta rehta hai, isliye upar
+              availability table ke live counts hi sahi jaankari hain — koi fixed paper count ya
+              guarantee nahi likhi gayi hai. Kharidne se pehle apne exam ke live papers aur 1 free
+              demo paper (jahan papers live hain) zaroor practice karke dekhein. Refund niyam ke
+              liye{' '}
               <a
                 href="/refund"
                 onClick={(e) => handleInternalLink(e, 'refund')}
@@ -761,7 +1051,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                 <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
                   PYQ Library Dekhein
                 </h3>
-                <p className="text-xs text-slate-600">Har exam ka 1 free demo paper try karein</p>
+                <p className="text-xs text-slate-600">Live-paper exams me 1 free demo paper try karein</p>
               </div>
             </div>
             <ArrowRight className="w-4 h-4 text-[#047857] shrink-0" aria-hidden="true" />
@@ -786,6 +1076,36 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
           </a>
         </section>
       </div>
+      <AuthModal
+        isOpen={authModalOpen}
+        mode="login"
+        onClose={() => {
+          setAuthModalOpen(false);
+          if (!user) {
+            try { sessionStorage.removeItem(PENDING_CHECKOUT_KEY); } catch { /* ignore */ }
+          }
+        }}
+        onSuccess={() => {
+          setAuthModalOpen(false);
+          // Login success par pending checkout yahin resume karo
+          // (user state effect bhi chalega, par pending pehle hi saaf
+          // ho jayega isliye double checkout nahi hoga).
+          try {
+            const raw = sessionStorage.getItem(PENDING_CHECKOUT_KEY);
+            const pending = raw ? JSON.parse(raw) : null;
+            const plan = TEST_PASS_PLAN_LIST.find(
+              (item) => pending?.product === 'test-pass' && item.planId === pending?.planId
+            );
+            if (plan && !pendingResumeRef.current) {
+              pendingResumeRef.current = true;
+              sessionStorage.removeItem(PENDING_CHECKOUT_KEY);
+              void handleBuyPlan(plan, { skipAuthGate: true });
+            }
+          } catch {
+            // pending na mile to user dobara Buy dabayega (ab logged-in hai)
+          }
+        }}
+      />
     </div>
   );
 };

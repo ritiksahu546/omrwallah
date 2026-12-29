@@ -169,7 +169,7 @@ const INTERNAL_PRACTICE_LINKS = [
   },
   {
     title: 'CBT Exam Practice',
-    desc: 'SSC CGL, MP Police aur TET exams ke liye computer based test mode mein practice. Har exam ka 1 free demo paper free registration ke baad, full library Test Pass ke saath.',
+    desc: 'SSC CGL, MP Police aur TET exams ke liye computer based test mode mein practice. Jin exams ke papers live hain, unme 1 free demo paper free registration ke baad; baaki live papers Test Pass ke saath.',
     route: 'cbt',
     href: 'https://omrwallah.in/cbt',
     tag: 'CBT Practice',
@@ -468,7 +468,15 @@ export const FreeKitPage: React.FC<FreeKitPageProps> = ({ onNavigate, showToast 
           </div>
 
           <p className="text-xs text-slate-500 text-center">
-            * Exam Planner page par buy buttons abhi jald aa rahe hain (checkout shuru hone par direct download mil sakega).
+            * Exam Planner checkout live hai —{' '}
+            <a
+              href="/exam-planner"
+              onClick={(e) => handleInternalNav(e, 'exam-planner')}
+              className="font-bold text-[#047857] underline decoration-emerald-300 underline-offset-2 hover:decoration-[#047857]"
+            >
+              Exam Planner page
+            </a>{' '}
+            par Basic ₹79 / Complete ₹149 kharidkar payment ke baad direct PDF download milta hai.
           </p>
         </section>
 

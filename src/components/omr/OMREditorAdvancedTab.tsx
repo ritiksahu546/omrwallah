@@ -79,13 +79,13 @@ export const OMREditorAdvancedTab: React.FC<OMREditorAdvancedTabProps> = ({
           )}
         </div>
 
-        {/* Quick Setup NEET */}
+        {/* Quick Setup NEET (legacy pre-2025 200Q pattern) */}
         <button
           type="button"
           onClick={quickSetupNeetSections}
           className="w-full py-1.5 px-2.5 bg-indigo-50 border border-indigo-200/80 hover:bg-indigo-100/70 text-[#1E1B4B] rounded-lg text-xs font-bold transition-colors cursor-pointer text-center"
         >
-          ⚡ Quick 4-Subject Split (NEET Pattern 200 Qs)
+          ⚡ Quick 4-Subject Split (NEET Pattern 200 Qs) (Legacy pre-2025)
         </button>
 
         {/* Current sections list */}

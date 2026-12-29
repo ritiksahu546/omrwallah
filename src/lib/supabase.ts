@@ -141,12 +141,20 @@ export async function supabaseSignInWithEmail(email: string, password: string): 
 }
 
 /** Returns session if email confirmation is off, else null (confirm-mail gaya). */
+function authRedirectUrl(): string {
+  if (typeof window === 'undefined') return '';
+  // Wahi page par wapas aao jahan se signup/reset shuru hua tha
+  // (buy-gate pending checkout sessionStorage me rehta hai, wahi resume hoga).
+  return `${window.location.origin}${window.location.pathname}`;
+}
+
 export async function supabaseSignUpWithEmail(
   email: string,
   password: string,
   displayName?: string,
 ): Promise<SupabaseSession | null> {
-  const data = await authFetch('/signup', {
+  const redirectTo = authRedirectUrl();
+  const data = await authFetch(`/signup${redirectTo ? `?redirect_to=${encodeURIComponent(redirectTo)}` : ''}`, {
     method: 'POST',
     body: JSON.stringify({
       email: email.trim().toLowerCase(),
@@ -207,7 +215,8 @@ export async function supabaseScoreAttempt(params: {
 
 /** Password reset mail (Supabase Auth /recover). */
 export async function supabaseResetPassword(email: string): Promise<void> {
-  await authFetch('/recover', {
+  const redirectTo = authRedirectUrl();
+  await authFetch(`/recover${redirectTo ? `?redirect_to=${encodeURIComponent(redirectTo)}` : ''}`, {
     method: 'POST',
     body: JSON.stringify({ email: email.trim().toLowerCase() }),
   });
@@ -306,4 +315,109 @@ export async function supabaseGetPaperQuestions(
 export async function supabaseCanAccessPaper(paperId: string): Promise<boolean> {
   const result = await supabaseRpc<boolean>('can_access_paper', { p_paper_id: paperId });
   return result === true;
+}
+
+/**
+ * Supabase Google OAuth (redirect flow). OAuth client Supabase dashboard me
+ * configure hone ke baad hi kaam karega; tab tak AuthContext
+ * VITE_SUPABASE_GOOGLE_OAUTH flag ke bina isey call nahi karta (Firebase
+ * Google fallback chalta rehta hai). Redirect ke baad session hash
+ * consumeSupabaseAuthHash() pakadta hai.
+ */
+export function supabaseGoogleOAuthEnabled(): boolean {
+  return isSupabaseActive() && env.VITE_SUPABASE_GOOGLE_OAUTH === 'enabled';
+}
+
+export function supabaseSignInWithGoogle(): void {
+  if (!isSupabaseActive()) {
+    throw new Error('Google sign-in abhi uplabdh nahi hai. Email se sign in karein.');
+  }
+  const redirectTo = authRedirectUrl();
+  const url = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`;
+  window.location.assign(url);
+}
+
+export interface SupabaseAuthHashResult {
+  session: SupabaseSession | null;
+  /** 'recovery' | 'signup' | 'magiclink' | null (OAuth return par aksar null) */
+  type: string | null;
+  provider: string | null;
+  error: string | null;
+}
+
+function decodeJwtPayload(token: string): Record<string, any> | null {
+  try {
+    const part = token.split('.')[1];
+    if (!part) return null;
+    const json = atob(part.replace(/-/g, '+').replace(/_/g, '/'));
+    return JSON.parse(json) as Record<string, any>;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * OAuth / email-confirm / password-recovery redirect ke hash se session
+ * banao. Hash hamesha URL se saaf kar diya jata hai taaki token history /
+ * share me na jaye. Hash me auth params na hon to null.
+ */
+export async function consumeSupabaseAuthHash(): Promise<SupabaseAuthHashResult | null> {
+  if (typeof window === 'undefined' || !window.location.hash) return null;
+  const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const accessToken = params.get('access_token');
+  const errorDescription = params.get('error_description') || params.get('error');
+  if (!accessToken && !errorDescription) return null;
+  const type = params.get('type');
+  try {
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+  } catch {
+    // ignore
+  }
+  if (!accessToken) {
+    return {
+      session: null,
+      type,
+      provider: null,
+      error: 'Sign-in link kaam nahi kiya (link expire ho sakta hai). Dobara try karein.',
+    };
+  }
+  const refreshToken = params.get('refresh_token') || '';
+  const expiresIn = Number(params.get('expires_in') || 3600);
+  let rawUser: any = null;
+  try {
+    rawUser = await authFetch('/user', { method: 'GET' }, accessToken);
+  } catch {
+    const payload = decodeJwtPayload(accessToken);
+    if (payload?.sub) {
+      rawUser = {
+        id: payload.sub,
+        email: payload.email || '',
+        user_metadata: payload.user_metadata || {},
+        app_metadata: payload.app_metadata || {},
+        email_confirmed_at: payload.email ? new Date().toISOString() : null,
+      };
+    }
+  }
+  if (!rawUser?.id) {
+    return { session: null, type, provider: null, error: 'Sign-in session verify nahi ho saka. Dobara sign in karein.' };
+  }
+  const session: SupabaseSession = {
+    accessToken,
+    refreshToken,
+    expiresAt: Date.now() + (Number.isFinite(expiresIn) ? expiresIn : 3600) * 1000,
+    user: toUser(rawUser),
+  };
+  storeSession(session);
+  const provider = String(rawUser?.app_metadata?.provider || '') || null;
+  return { session, type, provider, error: null };
+}
+
+/** Recovery session se naya password set karo (PUT /auth/v1/user). */
+export async function supabaseUpdatePassword(newPassword: string): Promise<void> {
+  const session = getStoredSupabaseSession();
+  if (!session?.accessToken) throw new Error('Session expire ho gaya hai. Reset link dobara mangayein.');
+  await authFetch('/user', {
+    method: 'PUT',
+    body: JSON.stringify({ password: newPassword }),
+  }, session.accessToken);
 }

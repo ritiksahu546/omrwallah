@@ -1382,6 +1382,16 @@ async function verifyOrderAndPaymentWithRazorpay(params: {
     };
   }
 
+  const amountRefunded = Number(payment.amount_refunded ?? 0);
+  if (!Number.isFinite(amountRefunded) || amountRefunded > 0) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'PAYMENT_REFUNDED',
+      error: 'Is payment ka refund ho chuka hai, isliye Test Pass access nahi diya ja sakta.',
+    };
+  }
+
   const paymentCurrency = String(payment.currency || '').trim().toUpperCase();
   const orderCurrency = String(order.currency || '').trim().toUpperCase();
   const paymentAmount = Number(payment.amount);

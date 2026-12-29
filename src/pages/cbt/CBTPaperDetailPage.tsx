@@ -203,6 +203,12 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
     if (manifestPaper && !quotaDegraded) {
       const manifestTitle = manifestPaper.title || 'CBT Paper';
       const isManifestFreeDemo = manifestPaper.isFreeDemo === true;
+      const manifestRequiredPlan = getRequiredPassPlanClient({ examSlug });
+      const manifestPassLabel =
+        manifestRequiredPlan === 'teaching'
+          ? 'Teaching Pass ₹149 (All Govt Pass ₹299 me bhi shamil)'
+          : 'All Govt Pass ₹299';
+      const manifestPassShortLabel = manifestRequiredPlan === 'teaching' ? '₹149' : '₹299';
       return (
         <div className="min-h-[65vh] flex items-center justify-center p-6 bg-[#F8FAFC]">
           <div className="max-w-2xl w-full ow-card p-8 text-center space-y-4">
@@ -211,7 +217,7 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
             <p className="text-sm text-slate-600">
               {isManifestFreeDemo
                 ? 'Yeh is exam ka free demo CBT paper hai. Free registration ke baad aap isse bina payment ke attempt kar sakte hain. Paper load ho raha hai — ek pal ruk kar dobara try karein.'
-                : 'Yeh CBT paper Test Pass se khulta hai (Teaching ₹149 / All Govt ₹299, 6 months). Har exam ka 1 demo paper free registration ke baad free hai. Agar aapke paas pehle se Test Pass hai to sign in karke dobara try karein.'}
+                : `Yeh CBT paper ${manifestPassLabel} se khulta hai (6 months). Jin exams ke papers live hain, unme 1 demo paper free registration ke baad free hai. Agar aapke paas pehle se Test Pass hai to sign in karke dobara try karein.`}
             </p>
             <ManifestPaperInfo paper={manifestPaper} modeLabel="CBT simulator + PDF" />
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -228,7 +234,7 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
                   onClick={() => onNavigate('test-pass')}
                   className="ow-btn-secondary px-4 py-2.5 text-sm"
                 >
-                  Test Pass Dekhein (₹149/₹299)
+                  Test Pass Dekhein ({manifestPassShortLabel})
                 </button>
               )}
               <button
@@ -410,7 +416,7 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
                     Unlock with Test Pass
                   </button>
                   <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 leading-relaxed">
-                    <strong>{requiredPassLabel}</strong> required for this CBT paper. Har exam ka 1 paper free demo hai.
+                    <strong>{requiredPassLabel}</strong> required for this CBT paper. Jin exams ke papers live hain, unme 1 paper free demo hai.
                   </p>
                   {passCheckError && (
                     <p className="text-[11px] text-rose-700 font-medium">{passCheckError}</p>

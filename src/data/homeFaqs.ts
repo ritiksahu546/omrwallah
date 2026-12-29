@@ -11,7 +11,7 @@ export const HOME_FAQS: HomeFaqItem[] = [
   {
     question: 'Is OMRWallah completely free for students?',
     answer:
-      'OMR Sheet Creator, printable A4 OMR PDF templates, Local PDF Practice, Online Digital OMR Practice, Daily Practice, and Custom Test Builder are free. In the PYQ and CBT Libraries, 1 paper per exam is a free demo (free registration ke baad, bina payment), and full access to all remaining PYQ/CBT papers is available through the optional Teaching Pass (₹149 / 6 months) or All Govt Exam Pass (₹299 / 6 months).',
+      'OMR Sheet Creator, printable A4 OMR PDF templates, Local PDF Practice, Online Digital OMR Practice, Daily Practice, and Custom Test Builder are free. In the PYQ and CBT Libraries, exams whose papers are live include 1 free demo paper (free registration ke baad, bina payment), and full access to the remaining live PYQ/CBT papers is available through the optional Teaching Pass (₹149 / 6 months) or All Govt Exam Pass (₹299 / 6 months).',
   },
   {
     question: 'Do I need to create an account to practice PYQ, CBT, Mock Tests, or OMR sheets?',

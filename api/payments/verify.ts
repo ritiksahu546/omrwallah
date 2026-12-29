@@ -330,6 +330,85 @@ export function createVerifyRazorpayPaymentHandler(deps: VerifyPaymentHandlerDep
       return;
     }
 
+    // Signature sahi hona kaafi nahi hai: Razorpay se payment entity fetch
+    // karke captured + amount/currency + order link + refund-na-hua confirm
+    // karo (recovery paths wala hi pattern). Koi bhi check fail = entitlement
+    // nahi milega.
+    let paymentEntity: Record<string, any>;
+    try {
+      const rzpPaymentRes = await fetchFn(
+        `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`,
+        {
+          method: 'GET',
+          headers: {
+            Authorization: buildRazorpayBasicAuthHeader(rzpConfig.keyId, rzpConfig.keySecret),
+          },
+        }
+      );
+      if (!rzpPaymentRes.ok) {
+        const notFound = rzpPaymentRes.status === 400 || rzpPaymentRes.status === 404;
+        res.status(notFound ? 403 : 502).json({
+          ok: false,
+          code: notFound ? 'PAYMENT_NOT_FOUND' : 'PAYMENT_VERIFICATION_UNAVAILABLE',
+          error: notFound
+            ? 'Yeh payment Razorpay par verify nahi ho saka.'
+            : 'Payment verification abhi uplabdh nahi hai. Kripya thodi der baad dobara try karein ya "Already bought? Recover" se recover karein.',
+        });
+        return;
+      }
+      paymentEntity = (await rzpPaymentRes.json()) as Record<string, any>;
+    } catch {
+      res.status(502).json({
+        ok: false,
+        code: 'PAYMENT_VERIFICATION_UNAVAILABLE',
+        error: 'Payment verification abhi uplabdh nahi hai. Kripya thodi der baad dobara try karein ya "Already bought? Recover" se recover karein.',
+      });
+      return;
+    }
+
+    if (
+      String(paymentEntity?.id || '').trim() !== paymentId ||
+      String(paymentEntity?.order_id || '').trim() !== orderId
+    ) {
+      res.status(403).json({
+        ok: false,
+        code: 'PAYMENT_ORDER_MISMATCH',
+        error: 'Yeh Payment ID is Order ID se nahi juda hai.',
+      });
+      return;
+    }
+
+    if (String(paymentEntity?.status || '').trim().toLowerCase() !== 'captured') {
+      res.status(403).json({
+        ok: false,
+        code: 'PAYMENT_NOT_CAPTURED',
+        error: 'Yeh payment abhi captured/completed nahi hai (ya refund ho chuka hai).',
+      });
+      return;
+    }
+
+    const amountRefunded = Number(paymentEntity?.amount_refunded ?? 0);
+    if (!Number.isFinite(amountRefunded) || amountRefunded > 0) {
+      res.status(403).json({
+        ok: false,
+        code: 'PAYMENT_REFUNDED',
+        error: 'Is payment ka refund ho chuka hai, isliye access nahi diya ja sakta.',
+      });
+      return;
+    }
+
+    if (
+      Number(paymentEntity?.amount) !== authoritativePlan.amountPaise ||
+      String(paymentEntity?.currency || '').trim().toUpperCase() !== authoritativePlan.currency
+    ) {
+      res.status(403).json({
+        ok: false,
+        code: 'PAYMENT_AMOUNT_MISMATCH',
+        error: 'Payment amount ya currency order ke plan se match nahi karta.',
+      });
+      return;
+    }
+
     const nowIso = new Date(nowMs).toISOString();
     const recordRes = await recordPlannerEntitlementIdempotent({
       config: projectConfig,

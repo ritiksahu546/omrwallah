@@ -182,7 +182,7 @@ async function main() {
       assert(/live razorpay checkout/i.test(html), 'Expected approved Live Razorpay Checkout copy on Homepage');
       assert(html.includes('href="/exam-planner"'), 'Expected Homepage link to /exam-planner');
       assert(
-        !/payment coming soon|checkout disabled|upcoming paid pdf|payment abhi live nahi|checkout abhi live nahi|buy buttons abhi disabled/i.test(html),
+        !/payment coming soon|checkout disabled|upcoming paid pdf|payment abhi live nahi|checkout abhi live nahi|buy buttons abhi disabled|buy buttons abhi jald aa rahe|jald aa rahe hain \(checkout/i.test(html),
         'Found stale checkout-disabled copy on Homepage'
       );
 

@@ -23,6 +23,7 @@ import {
   PenTool,
   Play,
   Plus,
+  Receipt,
   SlidersHorizontal,
   Target,
   Trash2,
@@ -382,6 +383,27 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
         </section>
       )}
+
+      {/* My Purchases card */}
+      <section className="ow-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+        <div className="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-[#047857] shrink-0">
+          <Receipt className="w-5 h-5" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <h2 className="text-base font-extrabold text-slate-900">My Purchases</h2>
+          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            Test Pass aur Exam Planner orders, validity aur PDF access ek jagah.
+            Guest purchase Order ID + Payment ID se claim bhi yahin hoga.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('my-purchases')}
+          className="shrink-0 px-4 py-2.5 ow-btn-primary text-xs sm:text-sm"
+        >
+          Purchases Dekhein
+        </button>
+      </section>
 
       {/* Workspace Section Navigation Tabs */}
       <nav

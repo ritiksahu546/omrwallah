@@ -74,7 +74,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
           </h1>
 
           <p className="text-sm sm:text-base text-slate-600 max-w-3xl leading-relaxed">
-            <strong className="text-slate-900">{PLATFORM_CONFIG.tagline}</strong> All OMR tools, blank PDFs, templates and local PDF practice are free, and every exam includes 1 free demo paper (free registration ke baad). Full PYQ/CBT paper access is available with the optional Test Pass. No watermarks on your A4 OMR PDFs.
+            <strong className="text-slate-900">{PLATFORM_CONFIG.tagline}</strong> All OMR tools, blank PDFs, templates and local PDF practice are free, and exams whose papers are live include 1 free demo paper (free registration ke baad). Full access to the remaining live PYQ/CBT papers is available with the optional Test Pass. No watermarks on your A4 OMR PDFs.
           </p>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 pt-4 border-t border-slate-200">
@@ -156,7 +156,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
               <h3 className="text-base font-extrabold text-slate-900">Teaching Pass</h3>
               <div className="text-3xl font-extrabold text-[#1E1B4B] tabular-nums">₹149 <span className="text-sm font-semibold text-slate-600">/ 6 months</span></div>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Teaching-category exams (CTET, UPTET, REET, MPTET, BPSC TRE) ke sabhi PYQ/CBT papers — PDF + OMR + CBT. One-time payment via Razorpay, koi auto-renewal nahi.
+                Teaching-category exams ke catalog me live PYQ/CBT papers — PDF + OMR + CBT (exam-wise live counts Test Pass page par dekhein; jin teaching exams ke papers abhi live nahi hain, wo abhi shamil nahi hain). One-time payment via Razorpay, koi auto-renewal nahi.
               </p>
               <button type="button" onClick={() => handleGo('test-pass')} className="px-5 py-2.5 ow-btn-primary text-sm">
                 <span>Teaching Pass Dekhein</span>
@@ -167,7 +167,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
               <h3 className="text-base font-extrabold text-slate-900">All Govt Exam Pass</h3>
               <div className="text-3xl font-extrabold text-[#1E1B4B] tabular-nums">₹299 <span className="text-sm font-semibold text-slate-600">/ 6 months</span></div>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Teaching ke saath SSC, Banking, Railway, Police, UPSC, MPPSC, NEET/JEE aur catalog ki sabhi exam categories ke papers. One-time payment via Razorpay, koi auto-renewal nahi.
+                Teaching ke saath baaki sabhi exam categories ke catalog me live papers (exam-wise live counts Test Pass page par dekhein; jin exams ke papers abhi live nahi hain, wo abhi shamil nahi hain). One-time payment via Razorpay, koi auto-renewal nahi.
               </p>
               <button type="button" onClick={() => handleGo('test-pass')} className="px-5 py-2.5 ow-btn-primary text-sm">
                 <span>All Govt Pass Dekhein</span>
@@ -176,7 +176,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
             </div>
           </div>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            Har exam ka 1 demo paper free registration ke baad bina payment ke milta hai. Exam Planner PDF alag se ₹79 (Basic) / ₹149 (Complete) mein uplabdh hai.
+            Jin exams ke papers live hain, unme 1 demo paper free registration ke baad bina payment ke milta hai. Exam Planner PDF alag se ₹79 (Basic) / ₹149 (Complete) mein uplabdh hai.
           </p>
         </section>
 

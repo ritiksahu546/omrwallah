@@ -1,48 +1,14 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import fs from 'node:fs';
 import path from 'node:path';
-import { defineConfig, Plugin } from 'vite';
+import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { BASE_URL, getAllPublishedSitemapRoutes } from './src/utils/seo';
 
-/**
- * Custom Vite plugin that automatically generates sitemap.xml inside dist/
- * during every production build containing all public routes (static + published papers).
- */
-function omrSitemapPlugin(): Plugin {
-  return {
-    name: 'omr-sitemap-generator',
-    apply: 'build',
-    closeBundle() {
-      const distDir = path.resolve(__dirname, 'dist');
-      const today = new Date().toISOString().split('T')[0];
-      const urlEntries = getAllPublishedSitemapRoutes().map((route) => {
-        const loc = route.path === '/' ? `${BASE_URL}/` : `${BASE_URL}${route.path}`;
-        return [
-          '  <url>',
-          `    <loc>${loc}</loc>`,
-          `    <lastmod>${today}</lastmod>`,
-          `    <changefreq>${route.changefreq}</changefreq>`,
-          `    <priority>${route.priority}</priority>`,
-          '  </url>',
-        ].join('\n');
-      }).join('\n');
-
-      const xml = [
-        '<?xml version="1.0" encoding="UTF-8"?>',
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-        urlEntries,
-        '</urlset>',
-        '',
-      ].join('\n');
-
-      if (fs.existsSync(distDir)) {
-        fs.writeFileSync(path.join(distDir, 'sitemap.xml'), xml, 'utf-8');
-      }
-    },
-  };
-}
+// NOTE: sitemap.xml is generated ONLY by scripts/prerender.tsx
+// (`npm run generate:sitemap`, and the full `npm run build` pipeline).
+// Do not add a Vite sitemap plugin here: a second generator produced a
+// build-date lastmod sitemap without image entries and silently won
+// whenever only `vite build` ran.
 
 export default defineConfig(() => {
   return {
@@ -206,7 +172,6 @@ export default defineConfig(() => {
           type: 'module',
         },
       }),
-      omrSitemapPlugin(),
     ],
     build: {
       rollupOptions: {

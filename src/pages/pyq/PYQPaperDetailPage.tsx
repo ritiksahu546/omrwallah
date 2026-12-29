@@ -212,6 +212,12 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
     if (manifestPaper && !quotaDegraded) {
       const manifestTitle = manifestPaper.title || 'Question Paper';
       const isManifestFreeDemo = manifestPaper.isFreeDemo === true;
+      const manifestRequiredPlan = getRequiredPassPlanClient({ examSlug });
+      const manifestPassLabel =
+        manifestRequiredPlan === 'teaching'
+          ? 'Teaching Pass ₹149 (All Govt Pass ₹299 me bhi shamil)'
+          : 'All Govt Pass ₹299';
+      const manifestPassShortLabel = manifestRequiredPlan === 'teaching' ? '₹149' : '₹299';
       return (
         <div className="min-h-[65vh] bg-[#F8FAFC] flex items-center justify-center px-4 py-16">
           <div className="max-w-2xl w-full ow-card p-8 text-center">
@@ -222,7 +228,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
             <p className="text-sm text-slate-600 mt-2">
               {isManifestFreeDemo
                 ? 'Yeh is exam ka free demo paper hai. Free registration ke baad aap isse OMR mode, CBT mode aur PDF mein bina payment ke istemal kar sakte hain. Paper load ho raha hai — ek pal ruk kar dobara try karein.'
-                : 'Yeh paper Test Pass se khulta hai (Teaching ₹149 / All Govt ₹299, 6 months). Har exam ka 1 demo paper free registration ke baad free hai. Agar aapke paas pehle se Test Pass hai to sign in karke dobara try karein.'}
+                : `Yeh paper ${manifestPassLabel} se khulta hai (6 months). Jin exams ke papers live hain, unme 1 demo paper free registration ke baad free hai. Agar aapke paas pehle se Test Pass hai to sign in karke dobara try karein.`}
             </p>
             <ManifestPaperInfo paper={manifestPaper} modeLabel="Digital OMR + CBT + PDF" />
             <div className="mt-5 flex flex-wrap justify-center gap-3">
@@ -239,7 +245,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                   onClick={() => onNavigate('test-pass')}
                   className="px-4 py-2.5 ow-btn-secondary text-sm"
                 >
-                  Test Pass Dekhein (₹149/₹299)
+                  Test Pass Dekhein ({manifestPassShortLabel})
                 </button>
               )}
               <button
@@ -337,6 +343,17 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
         paper_id: paper.id,
         paper_type: paper.paperType,
       });
+      if (!isFreeDemoAccess) {
+        trackOMREvent('paid_pdf_downloaded', {
+          item_id: `test_pass_${requiredPassPlan}`,
+          item_name: requiredPassPlan === 'teaching' ? 'Teaching Test Pass' : 'All Govt Exam Pass',
+          source: 'branded_pyq_pdf',
+          source_page: 'pyq-paper-detail',
+          exam_id: paper.examId,
+          paper_id: paper.id,
+          paper_type: paper.paperType,
+        });
+      }
     } catch (err) {
       if (err instanceof BrandedPdfError && err.code === 'REGISTER_REQUIRED') {
         onNavigate('register');
@@ -491,7 +508,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                     Unlock with Test Pass
                   </button>
                   <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 leading-relaxed">
-                    <strong>{requiredPassLabel}</strong> se is paper ka PYQ PDF + OMR mode + CBT mode unlock karein. Har exam ka 1 paper free demo hai.
+                    <strong>{requiredPassLabel}</strong> se is paper ka PYQ PDF + OMR mode + CBT mode unlock karein. Jin exams ke papers live hain, unme 1 paper free demo hai.
                   </div>
                   <button
                     type="button"

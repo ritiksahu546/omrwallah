@@ -20,6 +20,7 @@ import { getPublishedPYQPaperBySlug, listPublishedPYQPapers } from '../services/
 import { getPublishedCBTPaperBySlug, listPublishedCBTPapers } from '../services/cbtDataService';
 import { getPublishedMockTestBySlug, listPublishedMockTests } from '../services/mockTestService';
 import PUBLISHED_CMS_ROUTES from '../data/publishedCmsRoutes.json';
+import { getRequiredPassPlanClient } from './testPassAccess';
 
 interface ManifestRouteEntry {
   kind: 'pyq' | 'cbt' | 'mock';
@@ -189,7 +190,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   pyq: {
     title: 'OMR PYQ Library — Previous Year Papers, Digital OMR Practice | OMRWallah',
     description:
-      'Previous year exam papers split-view PDF viewer aur interactive Digital OMR sheet ke saath practice karein. Har exam ka 1 demo paper free registration ke baad free hai; baaki papers Test Pass se khulte hain.',
+      'Previous year exam papers split-view PDF viewer aur interactive Digital OMR sheet ke saath practice karein. Jin exams ke papers live hain, unme 1 demo paper free registration ke baad free hai; baaki live papers Test Pass se khulte hain.',
     canonicalPath: '/pyq',
     type: 'website',
     breadcrumbs: [
@@ -201,7 +202,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   cbt: {
     title: 'Online CBT Exam Practice & Test Simulator | OMRWallah',
     description:
-      'SSC, Banking, Railway, Police aur Teaching exams ke Computer-Based Tests (CBT) 5-state palette, bilingual English/Hindi view aur timer ke saath attempt karein. Har exam ka 1 demo paper free registration ke baad free hai.',
+      'SSC, Banking, Railway, Police aur Teaching exams ke Computer-Based Tests (CBT) 5-state palette, bilingual English/Hindi view aur timer ke saath attempt karein. Jin exams ke papers live hain, unme 1 demo paper free registration ke baad free hai.',
     canonicalPath: '/cbt',
     type: 'website',
     breadcrumbs: [
@@ -225,7 +226,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   pricing: {
     title: 'Free OMR Tools & Test Pass | OMRWallah — PYQ/CBT Practice',
     description:
-      'OMRWallah tools, blank OMR PDFs and templates are free, with 1 free demo paper per exam. Create custom A4 OMR sheets (5 to 200 questions) and get full PYQ/CBT access with Test Pass.',
+      'OMRWallah tools, blank OMR PDFs and templates are free, with 1 free demo paper in exams whose papers are live. Create custom A4 OMR sheets (5 to 200 questions) and get access to the remaining live PYQ/CBT papers with Test Pass.',
     canonicalPath: '/pricing',
     type: 'website',
     breadcrumbs: [
@@ -490,7 +491,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   'pyq-bundle': {
     title: 'PYQ Bundle — Abhi Uplabdh Nahi | OMRWallah',
     description:
-      'PYQ Bundle abhi launch nahi hua hai. Full PYQ/CBT access ke liye Test Pass (Teaching ₹149 / All Govt ₹299, 6 months) dekhein; har exam ka 1 demo paper free registration ke baad free hai.',
+      'PYQ Bundle abhi launch nahi hua hai. Full PYQ/CBT access ke liye Test Pass (Teaching ₹149 / All Govt ₹299, 6 months) dekhein; jin exams ke papers live hain, unme 1 demo paper free registration ke baad free hai.',
     canonicalPath: '/test-pass',
     noindex: true,
     type: 'website',
@@ -503,7 +504,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   'test-pass': {
     title: 'OMRWallah Test Pass — Teaching (₹149) & All Govt Exam Pass (₹299)',
     description:
-      '6 months ke liye Teaching Pass (₹149) ya All Govt Exam Pass (₹299). Har covered paper ka PYQ PDF + OMR mode + CBT mode. Har exam ka 1 paper free registration ke baad free demo hai.',
+      '6 months ke liye Teaching Pass (₹149) ya All Govt Exam Pass (₹299). Catalog me live covered papers ka PYQ PDF + OMR mode + CBT mode. Jin exams ke papers live hain, unme 1 demo paper free registration ke baad free hai.',
     canonicalPath: '/test-pass',
     type: 'website',
     breadcrumbs: [
@@ -514,12 +515,12 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       {
         question: 'Teaching Pass (₹149) aur All Govt Exam Pass (₹299) mein kya antar hai?',
         answer:
-          'Teaching Pass (₹149 / 6 months) mein teaching-category exams jaise CTET, UPTET, REET, MPTET aur BPSC TRE ke sabhi papers (PYQ PDF + OMR + CBT) khulte hain. All Govt Exam Pass (₹299 / 6 months) mein Teaching ke saath SSC, Banking, Railway, Police, UPSC, MPPSC, NEET/JEE aur catalog ki sabhi exam categories shamil hain.',
+          'Teaching Pass (₹149 / 6 months) mein teaching-category exams ke catalog me live papers (PYQ PDF + OMR + CBT) khulte hain. All Govt Exam Pass (₹299 / 6 months) mein Teaching ke saath baaki sabhi exam categories ke live papers shamil hain. Jin exams ke papers abhi live nahi hain, wo abhi shamil nahi hain — exam-wise demo/locked counts Test Pass page ki availability table me dekhein; validity ke dauran papers add hone par wo shamil ho jayenge.',
       },
       {
         question: 'Kya har exam mein free demo paper milega?',
         answer:
-          'Haan. Har exam ka exactly 1 demo paper sabhi students ke liye free hai — free registration ke baad OMR mode, CBT mode aur PDF teeno bina payment ke istemal kiye ja sakte hain.',
+          'Jin exams ke papers live hain, unme 1 demo paper free registration ke baad bina payment ke milta hai (OMR mode, CBT mode aur PDF). Jin exams ke papers abhi live nahi hain, unme abhi demo paper bhi uplabdh nahi hai.',
       },
       {
         question: 'Pass ki validity ke dauran naye papers add honge to kya extra pay karna hoga?',
@@ -1758,13 +1759,17 @@ export function getRouteSEO(route: string): SEOProps {
         const examName = manifestEntry.examName || exam?.name || humanizeRouteSlug(examSlug);
         const paperTitle = manifestEntry.title || humanizeRouteSlug(paperSlug);
         const isFreeDemo = manifestEntry.isFreeDemo === true;
+        const manifestPassLabel =
+          getRequiredPassPlanClient({ examSlug }) === 'teaching'
+            ? 'Teaching Pass ₹149 (All Govt Pass ₹299 me bhi shamil)'
+            : 'All Govt Pass ₹299';
         return {
           title: isFreeDemo
             ? `${paperTitle} — Free Demo OMR PYQ Practice | OMRWallah`
             : `${paperTitle} — OMR PYQ Practice | OMRWallah`,
           description: isFreeDemo
             ? `Practice ${paperTitle} (${examName})${manifestFactSuffix(manifestEntry)} free demo online with OMRWallah’s split-view PDF viewer, Digital OMR answer sheet, and instant scorecard. Free registration ke baad uplabdh hai.`
-            : `${paperTitle} (${examName})${manifestFactSuffix(manifestEntry)} OMRWallah par uplabdh hai — PDF, Digital OMR aur CBT mode ke saath. Yeh paper Test Pass se khulta hai (Teaching ₹149 / All Govt ₹299, 6 months); har exam ka 1 demo paper free registration ke baad free hai.`,
+            : `${paperTitle} (${examName})${manifestFactSuffix(manifestEntry)} OMRWallah par uplabdh hai — PDF, Digital OMR aur CBT mode ke saath. Yeh paper ${manifestPassLabel} se khulta hai (6 months); jin exams ke papers live hain, unme 1 demo paper free registration ke baad free hai.`,
           canonicalPath: manifestEntry.path || `/pyq/${examSlug}/${paperSlug}`,
           type: 'website',
           breadcrumbs: [
@@ -1800,7 +1805,7 @@ export function getRouteSEO(route: string): SEOProps {
       if (exam) {
         return {
           title: `${exam.name} PYQ Papers — Digital OMR Practice & PDF | OMRWallah`,
-          description: `${exam.name} (${exam.englishName}) previous year papers OMRWallah ke split-view PDF viewer, Digital OMR bubble sheet aur instant scorecard ke saath practice karein. 1 demo paper free registration ke baad free hai; baaki Test Pass se khulte hain.`,
+          description: `${exam.name} (${exam.englishName}) previous year papers OMRWallah ke split-view PDF viewer, Digital OMR bubble sheet aur instant scorecard ke saath practice karein. Jahan papers live hain, wahan 1 demo paper free registration ke baad free hai; baaki live papers Test Pass se khulte hain.`,
           canonicalPath: `/pyq/${exam.slug}`,
           // Prevent thin/empty exam hubs from being indexed before published papers exist
           noindex: !hasPublished,
@@ -1817,7 +1822,7 @@ export function getRouteSEO(route: string): SEOProps {
         const examName = humanizeRouteSlug(examSlug);
         return {
           title: `${examName} PYQ Papers — Digital OMR Practice & PDF | OMRWallah`,
-          description: `${examName} previous year papers OMRWallah ke split-view PDF viewer, Digital OMR bubble sheet aur instant scorecard ke saath practice karein. 1 demo paper free registration ke baad free hai; baaki Test Pass se khulte hain.`,
+          description: `${examName} previous year papers OMRWallah ke split-view PDF viewer, Digital OMR bubble sheet aur instant scorecard ke saath practice karein. Jahan papers live hain, wahan 1 demo paper free registration ke baad free hai; baaki live papers Test Pass se khulte hain.`,
           canonicalPath: `/pyq/${examSlug}`,
           type: 'website',
           breadcrumbs: [
@@ -1889,13 +1894,17 @@ export function getRouteSEO(route: string): SEOProps {
         const examName = manifestEntry.examName || exam?.name || humanizeRouteSlug(examSlug);
         const paperTitle = manifestEntry.title || humanizeRouteSlug(paperSlug);
         const isFreeDemo = manifestEntry.isFreeDemo === true;
+        const manifestPassLabel =
+          getRequiredPassPlanClient({ examSlug }) === 'teaching'
+            ? 'Teaching Pass ₹149 (All Govt Pass ₹299 me bhi shamil)'
+            : 'All Govt Pass ₹299';
         return {
           title: isFreeDemo
             ? `${paperTitle} — Free Demo CBT Practice Test | OMRWallah`
             : `${paperTitle} — CBT Practice Test | OMRWallah`,
           description: isFreeDemo
             ? `Attempt ${paperTitle} (${examName})${manifestFactSuffix(manifestEntry)} free demo online in OMRWallah’s Computer-Based Test simulator with bilingual support, live timer, and instant scorecard. Free registration ke baad uplabdh hai.`
-            : `${paperTitle} (${examName})${manifestFactSuffix(manifestEntry)} OMRWallah CBT simulator par uplabdh hai. Yeh paper Test Pass se khulta hai (Teaching ₹149 / All Govt ₹299, 6 months); har exam ka 1 demo paper free registration ke baad free hai.`,
+            : `${paperTitle} (${examName})${manifestFactSuffix(manifestEntry)} OMRWallah CBT simulator par uplabdh hai. Yeh paper ${manifestPassLabel} se khulta hai (6 months); jin exams ke papers live hain, unme 1 demo paper free registration ke baad free hai.`,
           canonicalPath: manifestEntry.path || `/cbt/${examSlug}/${paperSlug}`,
           type: 'website',
           breadcrumbs: [
@@ -1929,7 +1938,7 @@ export function getRouteSEO(route: string): SEOProps {
       if (exam) {
         return {
           title: `${exam.name} Online CBT Practice Tests & Simulator | OMRWallah`,
-          description: `${exam.name} (${exam.englishName}) CBT practice papers authentic Indian CBT interface, 5-state palette, bilingual support aur instant PDF scorecard ke saath attempt karein. 1 demo paper free registration ke baad free hai; baaki Test Pass se khulte hain.`,
+          description: `${exam.name} (${exam.englishName}) CBT practice papers authentic Indian CBT interface, 5-state palette, bilingual support aur instant PDF scorecard ke saath attempt karein. Jahan papers live hain, wahan 1 demo paper free registration ke baad free hai; baaki live papers Test Pass se khulte hain.`,
           canonicalPath: `/cbt/${exam.slug}`,
           // Prevent empty exam hubs from being indexed before published CBT papers exist
           noindex: !hasPublished,
@@ -1946,7 +1955,7 @@ export function getRouteSEO(route: string): SEOProps {
         const examName = humanizeRouteSlug(examSlug);
         return {
           title: `${examName} Online CBT Practice Tests & Simulator | OMRWallah`,
-          description: `${examName} CBT practice papers authentic Indian CBT interface, 5-state palette, bilingual support aur instant PDF scorecard ke saath attempt karein. 1 demo paper free registration ke baad free hai; baaki Test Pass se khulte hain.`,
+          description: `${examName} CBT practice papers authentic Indian CBT interface, 5-state palette, bilingual support aur instant PDF scorecard ke saath attempt karein. Jahan papers live hain, wahan 1 demo paper free registration ke baad free hai; baaki live papers Test Pass se khulte hain.`,
           canonicalPath: `/cbt/${examSlug}`,
           type: 'website',
           breadcrumbs: [

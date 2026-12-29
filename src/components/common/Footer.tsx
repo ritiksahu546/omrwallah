@@ -42,8 +42,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </a>
             <p className="text-emerald-200/90 text-xs leading-relaxed">
               India&apos;s online examination &amp; OMR preparation platform. Free tools and
-              printable A4 OMR sheets for everyone, 1 free demo paper per exam after free
-              registration, and the full PYQ/CBT library with the Test Pass.
+              printable A4 OMR sheets for everyone, 1 free demo paper in exams whose papers are
+              live after free registration, and the remaining live PYQ/CBT papers with the Test Pass.
             </p>
             <div className="pt-0.5">
               <a
@@ -226,20 +226,6 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   className="text-amber-300 font-semibold hover:text-white transition-colors cursor-pointer text-left block"
                 >
                   Test Pass (₹149/₹299)
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/test-pass"
-                  onClick={(e) => {
-                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                      e.preventDefault();
-                      onNavigate('test-pass');
-                    }
-                  }}
-                  className="text-amber-300 font-semibold hover:text-white transition-colors cursor-pointer text-left block"
-                >
-                  Test Pass (₹149 / ₹299)
                 </a>
               </li>
               <li>

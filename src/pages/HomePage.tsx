@@ -257,7 +257,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               </h1>
 
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-xl">
-                Practice your own coaching PDF locally with synchronized OMR bubbles, create printable A4 OMR sheets free, or try 1 free demo PYQ/CBT paper per exam — full library via Test Pass.
+                Practice your own coaching PDF locally with synchronized OMR bubbles, create printable A4 OMR sheets free, or try the free demo PYQ/CBT paper in exams whose papers are live — remaining live papers via Test Pass.
               </p>
 
               {/* Primary & Secondary Hero CTAs */}
@@ -586,7 +586,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 q: 200,
                 mins: 180,
                 cols: '5 Cols',
-                desc: 'NEET & Comprehensive mocks',
+                desc: 'NEET legacy (pre-2025) & comprehensive mocks',
                 href: '/pdfs/omr-sheet-200-questions.pdf',
                 file: 'omr-sheet-200-questions.pdf',
               },
@@ -844,7 +844,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               Start Your Preparation
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-              Pick the study mode that fits your routine — OMR tools &amp; 1 demo paper per exam free, full PYQ/CBT library via Test Pass.
+              Pick the study mode that fits your routine — OMR tools &amp; 1 demo paper free in exams whose papers are live, remaining live PYQ/CBT papers via Test Pass.
             </p>
           </div>
 
@@ -1193,7 +1193,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   Exam Planner — Padhai Ka Naksha (Printable A4 PDF)
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
-                  Roz kya padhna hai, dohrai kab karni hai, aur mock test ki galtiyan kahan likhni hain — sab ek jagah. OMR tools, Local PDF practice &amp; 1 demo paper per exam stay free.
+                  Roz kya padhna hai, dohrai kab karni hai, aur mock test ki galtiyan kahan likhni hain — sab ek jagah. OMR tools, Local PDF practice &amp; the demo paper in live-paper exams stay free.
                 </p>
               </div>
 

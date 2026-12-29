@@ -1,5 +1,6 @@
 import React from 'react';
 import { listManifestPapers, ManifestPaperEntry } from '../../utils/manifestPaper';
+import { getRequiredPassPlanClient } from '../../utils/testPassAccess';
 
 /**
  * Prerendered paper page ke liye real, manifest-based jaankari.
@@ -15,6 +16,11 @@ export const ManifestPaperInfo: React.FC<{
   const related = listManifestPapers(paper.kind, paper.examSlug, paper.slug, 8);
   const hubPath = `/${paper.kind === 'mock' ? 'mock-tests' : paper.kind}/${paper.examSlug}`;
   const examName = paper.examName || paper.examSlug.toUpperCase();
+  const requiredPassPlan = getRequiredPassPlanClient({ examSlug: paper.examSlug });
+  const passAccessLabel =
+    requiredPassPlan === 'teaching'
+      ? 'Test Pass — Teaching Pass ₹149 / 6 months (All Govt Pass ₹299 me bhi shamil)'
+      : 'Test Pass — All Govt Pass ₹299 / 6 months';
   const facts: Array<[string, string]> = [
     ['Exam', examName],
     ...(paper.year ? [['Year', String(paper.year)] as [string, string]] : []),
@@ -30,7 +36,7 @@ export const ManifestPaperInfo: React.FC<{
       'Access',
       paper.isFreeDemo
         ? 'Free demo — free registration ke baad, bina payment'
-        : 'Test Pass (Teaching ₹149 / All Govt ₹299, 6 months)',
+        : passAccessLabel,
     ],
   ];
 
@@ -49,8 +55,9 @@ export const ManifestPaperInfo: React.FC<{
         Is paper ko OMRWallah par {modeLabel} ke saath practice kiya ja sakta hai — question
         paper PDF, Digital OMR bubble sheet aur CBT mode ke saath, timer aur instant scorecard
         ke saath. Practice ke baad answer key ke saath question-by-question review milta hai,
-        taaki aap apni galtiyan aur score dono saaf dekh saken. Har exam ka 1 demo paper free
-        registration ke baad bina payment ke uplabdh hai; baaki papers Test Pass se khulte hain.
+        taaki aap apni galtiyan aur score dono saaf dekh saken. Jin exams ke papers live hain,
+        unme 1 demo paper free registration ke baad bina payment ke uplabdh hai; baaki live
+        papers Test Pass se khulte hain.
       </p>
       {related.length > 0 && (
         <>

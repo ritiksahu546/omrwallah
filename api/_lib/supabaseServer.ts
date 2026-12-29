@@ -745,3 +745,473 @@ export async function fetchSupabasePaperAnswerKey(params: {
     return null;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Batch D: guest purchase claim (link) + my-purchases read (Supabase mode).
+// Claim ka matlab: signed-in user apne guest Order ID + Payment ID se purani
+// purchase apne account se jodta hai. Razorpay verification caller
+// (api/payments/claim.ts) karta hai — yahan sirf DB ownership + insert hai.
+// Ownership rule sakht hai: order pehle se kisi AUR user se linked hai to
+// kabhi re-link nahi hoga (ownership_conflict). Same user = idempotent.
+// ---------------------------------------------------------------------------
+
+export type SupabaseClaimProductFamily = 'test-pass' | 'exam-planner';
+
+export interface SupabasePlanRef {
+  productFamily: SupabaseClaimProductFamily;
+  /** Frontend planId: teaching | all-govt | basic | complete */
+  planId: string;
+  /** orders.product column ki value. */
+  dbProduct: string;
+  /** entitlements.pass_type (sirf Test Pass; planner par null). */
+  passType: 'teaching' | 'all_govt' | null;
+}
+
+const SUPABASE_PLAN_REFS: SupabasePlanRef[] = [
+  { productFamily: 'test-pass', planId: 'teaching', dbProduct: 'teaching_pass', passType: 'teaching' },
+  { productFamily: 'test-pass', planId: 'all-govt', dbProduct: 'all_govt_pass', passType: 'all_govt' },
+  { productFamily: 'exam-planner', planId: 'basic', dbProduct: 'exam_planner_basic', passType: null },
+  { productFamily: 'exam-planner', planId: 'complete', dbProduct: 'exam_planner_complete', passType: null },
+];
+
+/** Plan (family + planId) se DB product/pass_type mapping. Unknown = null. */
+export function supabasePlanRefForPlan(
+  productFamily: string,
+  planId: string,
+): SupabasePlanRef | null {
+  const family = String(productFamily || '').trim().toLowerCase();
+  const plan = String(planId || '').trim().toLowerCase();
+  return (
+    SUPABASE_PLAN_REFS.find((r) => r.productFamily === family && r.planId === plan) || null
+  );
+}
+
+/**
+ * orders.product value se wapas family + planId (my-purchases ke liye).
+ * Legacy/alternate spellings bhi pehchanta hai; unknown = null (caller raw
+ * product dikhayega, planId null — kabhi guess nahi).
+ */
+export function planRefForSupabaseDbProduct(
+  dbProduct: unknown,
+): { productFamily: SupabaseClaimProductFamily; planId: string } | null {
+  const value = String(dbProduct || '').trim().toLowerCase().replace(/-/g, '_');
+  switch (value) {
+    case 'teaching_pass':
+    case 'teaching':
+      return { productFamily: 'test-pass', planId: 'teaching' };
+    case 'all_govt_pass':
+    case 'all_govt':
+      return { productFamily: 'test-pass', planId: 'all-govt' };
+    case 'exam_planner_basic':
+    case 'planner_basic':
+    case 'basic':
+      return { productFamily: 'exam-planner', planId: 'basic' };
+    case 'exam_planner_complete':
+    case 'planner_complete':
+    case 'complete':
+      return { productFamily: 'exam-planner', planId: 'complete' };
+    default:
+      return null;
+  }
+}
+
+/** entitlements.pass_type se frontend planId. Unknown = null. */
+export function planIdForSupabasePassType(passType: unknown): string | null {
+  const value = String(passType || '').trim().toLowerCase().replace(/-/g, '_');
+  if (value === 'teaching') return 'teaching';
+  if (value === 'all_govt') return 'all-govt';
+  return null;
+}
+
+export interface SupabaseOrderRow {
+  id: string;
+  userId: string | null;
+  product: string;
+  amountPaise: number | null;
+  razorpayOrderId: string | null;
+  razorpayPaymentId: string | null;
+  status: string;
+  createdAt: string | null;
+  paidAt: string | null;
+}
+
+export interface SupabaseEntitlementRow {
+  id: string;
+  userId: string;
+  passType: string;
+  orderRowId: string | null;
+  startsAt: string | null;
+  expiresAt: string | null;
+  createdAt: string | null;
+}
+
+const SUPABASE_ORDER_SELECT =
+  'id,user_id,product,amount_paise,razorpay_order_id,razorpay_payment_id,status,created_at,paid_at';
+const SUPABASE_ENTITLEMENT_SELECT =
+  'id,user_id,pass_type,order_id,starts_at,expires_at,created_at';
+
+function toSupabaseOrderRow(row: any): SupabaseOrderRow {
+  return {
+    id: String(row?.id || ''),
+    userId:
+      typeof row?.user_id === 'string' && row.user_id.trim() ? row.user_id.trim() : null,
+    product: String(row?.product || ''),
+    amountPaise: Number.isFinite(Number(row?.amount_paise)) ? Number(row.amount_paise) : null,
+    razorpayOrderId:
+      typeof row?.razorpay_order_id === 'string' && row.razorpay_order_id.trim()
+        ? row.razorpay_order_id.trim()
+        : null,
+    razorpayPaymentId:
+      typeof row?.razorpay_payment_id === 'string' && row.razorpay_payment_id.trim()
+        ? row.razorpay_payment_id.trim()
+        : null,
+    status: String(row?.status || '').trim().toLowerCase(),
+    createdAt: typeof row?.created_at === 'string' ? row.created_at : null,
+    paidAt: typeof row?.paid_at === 'string' ? row.paid_at : null,
+  };
+}
+
+function toSupabaseEntitlementRow(row: any): SupabaseEntitlementRow {
+  return {
+    id: String(row?.id || ''),
+    userId: String(row?.user_id || ''),
+    passType: String(row?.pass_type || ''),
+    orderRowId:
+      typeof row?.order_id === 'string' && row.order_id.trim() ? row.order_id.trim() : null,
+    startsAt: typeof row?.starts_at === 'string' ? row.starts_at : null,
+    expiresAt: typeof row?.expires_at === 'string' ? row.expires_at : null,
+    createdAt: typeof row?.created_at === 'string' ? row.created_at : null,
+  };
+}
+
+export type ClaimSupabaseOrderResult =
+  | {
+      ok: true;
+      /** true = order (+ pass entitlement) pehle se isi user se fully linked tha. */
+      alreadyLinked: boolean;
+      orderRowId: string;
+      startsAt: string | null;
+      expiresAt: string | null;
+    }
+  | { ok: false; reason: string };
+
+/**
+ * Verified Razorpay purchase ko user ke account se link karo (idempotent).
+ * Caller pehle Razorpay par captured + amount_refunded=0 + amount/currency/
+ * notes-product verify kar chuka hota hai; paidAtIso payment ki date hai aur
+ * expiresAtIso usi se +6 calendar months (claim par pass extend NAHI hota).
+ * Existing guest row (user_id null) claim ho jati hai; dusre user ki row par
+ * ownership_conflict; same user par dobara call safe hai.
+ */
+export async function claimSupabaseOrderForUser(params: {
+  userId: string;
+  productFamily: string;
+  planId: string;
+  amountPaise: number;
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  paidAtIso: string;
+  /** Test Pass ke liye paidAt + 6 calendar months; planner par null. */
+  expiresAtIso: string | null;
+  fetchFn?: typeof fetch;
+}): Promise<ClaimSupabaseOrderResult> {
+  const config = getSupabaseServerConfig();
+  if (!config) return { ok: false, reason: 'supabase_not_configured' };
+  const userId = String(params.userId || '').trim();
+  if (!UUID_RE.test(userId)) return { ok: false, reason: 'invalid_user_id' };
+  const ref = supabasePlanRefForPlan(params.productFamily, params.planId);
+  if (!ref) return { ok: false, reason: 'unknown_plan' };
+  const fetchFn = params.fetchFn || fetch;
+
+  const lookupOrders = async (): Promise<
+    { ok: true; rows: SupabaseOrderRow[] } | { ok: false; reason: string }
+  > => {
+    const res = await serviceFetch(
+      config,
+      `/rest/v1/orders?or=(razorpay_payment_id.eq.${encodeURIComponent(params.razorpayPaymentId)},` +
+        `razorpay_order_id.eq.${encodeURIComponent(params.razorpayOrderId)})` +
+        `&select=${SUPABASE_ORDER_SELECT}&limit=5`,
+      { method: 'GET' },
+      fetchFn,
+    );
+    if (!res.ok) return { ok: false, reason: `orders_read_${res.status}` };
+    const rows = await res.json().catch(() => null);
+    if (!Array.isArray(rows)) return { ok: false, reason: 'orders_bad_shape' };
+    return { ok: true, rows: rows.map(toSupabaseOrderRow) };
+  };
+
+  // Existing row ko claim ke liye taiyaar karo: ownership/product/status
+  // check + guest row (user_id null) ko is user se link.
+  const adoptExistingOrder = async (
+    row: SupabaseOrderRow,
+  ): Promise<
+    | { ok: true; row: SupabaseOrderRow; wasLinked: boolean }
+    | { ok: false; reason: string }
+  > => {
+    if (row.userId && row.userId !== userId) {
+      return { ok: false, reason: 'ownership_conflict' };
+    }
+    if (
+      (row.razorpayPaymentId && row.razorpayPaymentId !== params.razorpayPaymentId) ||
+      (row.razorpayOrderId && row.razorpayOrderId !== params.razorpayOrderId)
+    ) {
+      return { ok: false, reason: 'order_record_conflict' };
+    }
+    const existingRef = planRefForSupabaseDbProduct(row.product);
+    if (
+      !existingRef ||
+      existingRef.productFamily !== ref.productFamily ||
+      existingRef.planId !== ref.planId
+    ) {
+      return { ok: false, reason: 'product_mismatch' };
+    }
+    if (['refunded', 'cancelled', 'canceled', 'failed'].includes(row.status)) {
+      return { ok: false, reason: 'order_not_paid' };
+    }
+    const wasLinked = row.userId === userId;
+    const needsPatch =
+      !wasLinked ||
+      !row.razorpayPaymentId ||
+      !row.razorpayOrderId ||
+      !row.paidAt ||
+      !['paid', 'captured', 'active'].includes(row.status);
+    if (!needsPatch) return { ok: true, row, wasLinked };
+
+    // Guest row par user_id=is.null guard: race me dusra user pehle claim
+    // kar le to ye PATCH 0 rows dega aur hum ownership dobara check karenge.
+    const filter = wasLinked
+      ? `id=eq.${encodeURIComponent(row.id)}&user_id=eq.${encodeURIComponent(userId)}`
+      : `id=eq.${encodeURIComponent(row.id)}&user_id=is.null`;
+    const patchRes = await serviceFetch(
+      config,
+      `/rest/v1/orders?${filter}`,
+      {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({
+          user_id: userId,
+          product: ref.dbProduct,
+          amount_paise: params.amountPaise,
+          razorpay_order_id: params.razorpayOrderId,
+          razorpay_payment_id: params.razorpayPaymentId,
+          status: 'paid',
+          paid_at: row.paidAt || params.paidAtIso,
+        }),
+      },
+      fetchFn,
+    );
+    if (!patchRes.ok) return { ok: false, reason: `order_patch_${patchRes.status}` };
+    const patched = await patchRes.json().catch(() => null);
+    const patchedRow = Array.isArray(patched) && patched[0] ? toSupabaseOrderRow(patched[0]) : null;
+    if (patchedRow) return { ok: true, row: patchedRow, wasLinked };
+
+    // 0 rows = race haar gaye; fresh row padh kar ownership decide karo.
+    const recheck = await lookupOrders();
+    if ('reason' in recheck) return { ok: false, reason: recheck.reason };
+    const fresh = recheck.rows.find((r) => r.id === row.id) || recheck.rows[0];
+    if (!fresh) return { ok: false, reason: 'order_record_conflict' };
+    if (fresh.userId && fresh.userId !== userId) {
+      return { ok: false, reason: 'ownership_conflict' };
+    }
+    if (fresh.userId === userId) return { ok: true, row: fresh, wasLinked: true };
+    return { ok: false, reason: 'order_patch_race' };
+  };
+
+  try {
+    const lookup = await lookupOrders();
+    if ('reason' in lookup) return { ok: false, reason: lookup.reason };
+    if (lookup.rows.length > 1) {
+      // Ek hi payment/order ke do alag rows = data inconsistency; kisi aur
+      // ke naam par hai to conflict, warna generic fail-closed.
+      if (lookup.rows.some((r) => r.userId && r.userId !== userId)) {
+        return { ok: false, reason: 'ownership_conflict' };
+      }
+      return { ok: false, reason: 'order_record_conflict' };
+    }
+
+    let orderRow: SupabaseOrderRow;
+    let wasLinked = false;
+    if (lookup.rows.length === 1) {
+      const adopted = await adoptExistingOrder(lookup.rows[0]);
+      if ('reason' in adopted) return { ok: false, reason: adopted.reason };
+      orderRow = adopted.row;
+      wasLinked = adopted.wasLinked;
+    } else {
+      const insertRes = await serviceFetch(
+        config,
+        '/rest/v1/orders',
+        {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({
+            user_id: userId,
+            product: ref.dbProduct,
+            amount_paise: params.amountPaise,
+            razorpay_order_id: params.razorpayOrderId,
+            razorpay_payment_id: params.razorpayPaymentId,
+            status: 'paid',
+            paid_at: params.paidAtIso,
+          }),
+        },
+        fetchFn,
+      );
+      if (insertRes.ok) {
+        const inserted = await insertRes.json().catch(() => null);
+        const insertedRow =
+          Array.isArray(inserted) && inserted[0] ? toSupabaseOrderRow(inserted[0]) : null;
+        if (!insertedRow) return { ok: false, reason: 'order_id_missing' };
+        orderRow = insertedRow;
+      } else if (insertRes.status === 409) {
+        // Unique race: parallel claim/webhook ne row bana di; use adopt karo.
+        const recheck = await lookupOrders();
+        if ('reason' in recheck) return { ok: false, reason: recheck.reason };
+        if (recheck.rows.length !== 1) return { ok: false, reason: 'order_record_conflict' };
+        const adopted = await adoptExistingOrder(recheck.rows[0]);
+        if ('reason' in adopted) return { ok: false, reason: adopted.reason };
+        orderRow = adopted.row;
+        wasLinked = adopted.wasLinked;
+      } else {
+        return { ok: false, reason: `order_insert_${insertRes.status}` };
+      }
+    }
+
+    if (!ref.passType) {
+      // Planner: sirf order link hota hai, entitlement row nahi banti.
+      return { ok: true, alreadyLinked: wasLinked, orderRowId: orderRow.id, startsAt: null, expiresAt: null };
+    }
+
+    const readEntitlement = async (): Promise<
+      { ok: true; row: SupabaseEntitlementRow | null } | { ok: false; reason: string }
+    > => {
+      const res = await serviceFetch(
+        config,
+        `/rest/v1/entitlements?order_id=eq.${encodeURIComponent(orderRow.id)}` +
+          `&select=${SUPABASE_ENTITLEMENT_SELECT}&limit=5`,
+        { method: 'GET' },
+        fetchFn,
+      );
+      if (!res.ok) return { ok: false, reason: `entitlements_read_${res.status}` };
+      const rows = await res.json().catch(() => null);
+      if (!Array.isArray(rows)) return { ok: false, reason: 'entitlements_bad_shape' };
+      if (rows.length > 1) return { ok: false, reason: 'order_record_conflict' };
+      return { ok: true, row: rows[0] ? toSupabaseEntitlementRow(rows[0]) : null };
+    };
+
+    const existingEnt = await readEntitlement();
+    if ('reason' in existingEnt) return { ok: false, reason: existingEnt.reason };
+    if (existingEnt.row) {
+      if (existingEnt.row.userId !== userId) return { ok: false, reason: 'ownership_conflict' };
+      if (planIdForSupabasePassType(existingEnt.row.passType) !== ref.planId) {
+        return { ok: false, reason: 'product_mismatch' };
+      }
+      return {
+        ok: true,
+        alreadyLinked: wasLinked,
+        orderRowId: orderRow.id,
+        startsAt: existingEnt.row.startsAt,
+        expiresAt: existingEnt.row.expiresAt,
+      };
+    }
+
+    if (!params.expiresAtIso) return { ok: false, reason: 'expiry_missing' };
+    const entRes = await serviceFetch(
+      config,
+      '/rest/v1/entitlements',
+      {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({
+          user_id: userId,
+          pass_type: ref.passType,
+          order_id: orderRow.id,
+          starts_at: params.paidAtIso,
+          expires_at: params.expiresAtIso,
+        }),
+      },
+      fetchFn,
+    );
+    if (entRes.ok) {
+      const inserted = await entRes.json().catch(() => null);
+      const insertedRow =
+        Array.isArray(inserted) && inserted[0] ? toSupabaseEntitlementRow(inserted[0]) : null;
+      return {
+        ok: true,
+        // Entitlement abhi bana = link abhi complete hua, chahe order row
+        // pehle se isi user ki thi (partial dual-write repair).
+        alreadyLinked: false,
+        orderRowId: orderRow.id,
+        startsAt: insertedRow?.startsAt || params.paidAtIso,
+        expiresAt: insertedRow?.expiresAt || params.expiresAtIso,
+      };
+    }
+    if (entRes.status === 409) {
+      const recheck = await readEntitlement();
+      if ('reason' in recheck) return { ok: false, reason: recheck.reason };
+      if (!recheck.row) return { ok: false, reason: 'entitlement_insert_race' };
+      if (recheck.row.userId !== userId) return { ok: false, reason: 'ownership_conflict' };
+      return {
+        ok: true,
+        alreadyLinked: wasLinked,
+        orderRowId: orderRow.id,
+        startsAt: recheck.row.startsAt,
+        expiresAt: recheck.row.expiresAt,
+      };
+    }
+    return { ok: false, reason: `entitlement_insert_${entRes.status}` };
+  } catch {
+    return { ok: false, reason: 'network_error' };
+  }
+}
+
+export type FetchSupabasePurchasesResult =
+  | { ok: true; orders: SupabaseOrderRow[]; entitlements: SupabaseEntitlementRow[] }
+  | { ok: false; reason: string };
+
+/**
+ * Sirf is user ke orders + entitlements (my-purchases). Dono queries
+ * user_id par scoped hain — dusre user ka data kabhi nahi aayega.
+ * Config absent / HTTP error = ok:false (caller 503 de, khaali list ka
+ * jhootha "koi purchase nahi" mat dikhao).
+ */
+export async function fetchSupabasePurchasesForUser(params: {
+  userId: string;
+  fetchFn?: typeof fetch;
+}): Promise<FetchSupabasePurchasesResult> {
+  const config = getSupabaseServerConfig();
+  if (!config) return { ok: false, reason: 'supabase_not_configured' };
+  const userId = String(params.userId || '').trim();
+  if (!UUID_RE.test(userId)) return { ok: false, reason: 'invalid_user_id' };
+  const fetchFn = params.fetchFn || fetch;
+  try {
+    const [ordersRes, entRes] = await Promise.all([
+      serviceFetch(
+        config,
+        `/rest/v1/orders?user_id=eq.${encodeURIComponent(userId)}` +
+          `&select=${SUPABASE_ORDER_SELECT}&order=created_at.desc&limit=100`,
+        { method: 'GET' },
+        fetchFn,
+      ),
+      serviceFetch(
+        config,
+        `/rest/v1/entitlements?user_id=eq.${encodeURIComponent(userId)}` +
+          `&select=${SUPABASE_ENTITLEMENT_SELECT}&order=starts_at.desc&limit=100`,
+        { method: 'GET' },
+        fetchFn,
+      ),
+    ]);
+    if (!ordersRes.ok) return { ok: false, reason: `orders_read_${ordersRes.status}` };
+    if (!entRes.ok) return { ok: false, reason: `entitlements_read_${entRes.status}` };
+    const orderRows = await ordersRes.json().catch(() => null);
+    const entRows = await entRes.json().catch(() => null);
+    if (!Array.isArray(orderRows) || !Array.isArray(entRows)) {
+      return { ok: false, reason: 'purchases_bad_shape' };
+    }
+    return {
+      ok: true,
+      orders: orderRows.map(toSupabaseOrderRow),
+      entitlements: entRows.map(toSupabaseEntitlementRow),
+    };
+  } catch {
+    return { ok: false, reason: 'network_error' };
+  }
+}

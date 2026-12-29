@@ -591,6 +591,16 @@ export async function verifyCapturedPlannerPaymentWithRazorpay(params: {
       };
     }
 
+    const amountRefunded = Number(payment.amount_refunded ?? 0);
+    if (!Number.isFinite(amountRefunded) || amountRefunded > 0) {
+      return {
+        ok: false,
+        status: 403,
+        code: 'PAYMENT_REFUNDED',
+        error: 'Is payment ka refund ho chuka hai; PDF download nahi diya ja sakta.',
+      };
+    }
+
     const paymentAmount = Number(payment.amount);
     const orderAmount = Number(order.amount);
     if (
@@ -617,16 +627,27 @@ export async function verifyCapturedPlannerPaymentWithRazorpay(params: {
       };
     }
 
+    // Strict notes (Test Pass recovery jaisa): product note kahin bhi galat ho
+    // ya dono jagah missing ho to reject — warna ₹149 Teaching Pass order
+    // (amount same) planner Complete unlock kar sakta hai. Create-order hamesha
+    // notes.product + notes.planId set karta hai.
+    const productNotes = [payment.notes, order.notes]
+      .filter((notes) => notes && typeof notes === 'object')
+      .map((notes) => notes.product)
+      .filter((product) => product !== undefined && product !== null && product !== '');
+    if (
+      productNotes.length === 0 ||
+      productNotes.some((product) => String(product).trim().toLowerCase() !== 'exam-planner')
+    ) {
+      return {
+        ok: false,
+        status: 403,
+        code: 'NOT_EXAM_PLANNER_ORDER',
+        error: 'Yeh order Exam Planner purchase se match nahi hua.',
+      };
+    }
     for (const notes of [payment.notes, order.notes]) {
       if (!notes || typeof notes !== 'object') continue;
-      if (notes.product !== undefined && notes.product !== 'exam-planner') {
-        return {
-          ok: false,
-          status: 403,
-          code: 'NOT_EXAM_PLANNER_ORDER',
-          error: 'Yeh order Exam Planner purchase se match nahi hua.',
-        };
-      }
       if (notes.planId !== undefined && notes.planId !== plan.planId) {
         return {
           ok: false,

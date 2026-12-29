@@ -11,6 +11,7 @@ import {
   Sliders,
   ShieldCheck,
   ChevronDown,
+  Receipt,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -368,6 +369,18 @@ export const Navbar: React.FC<NavbarProps> = ({
                       >
                         <FileText className="w-3.5 h-3.5 text-slate-400" />
                         <span>Saved Sheets</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUserDropdownOpen(false);
+                          onNavigate('my-purchases');
+                        }}
+                        className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-[#064E3B] flex items-center gap-2 cursor-pointer"
+                      >
+                        <Receipt className="w-3.5 h-3.5 text-slate-400" />
+                        <span>My Purchases</span>
                       </button>
 
                       <button

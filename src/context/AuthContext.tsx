@@ -12,20 +12,27 @@ import {
   EmailAuthProvider,
   reauthenticateWithCredential,
   reauthenticateWithPopup,
+  updatePassword as firebaseUpdatePassword,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, googleProvider } from '../lib/firebase';
 import {
+  consumeSupabaseAuthHash,
+  getStoredSupabaseSession,
   getValidSupabaseSession,
   isSupabaseActive,
+  supabaseGoogleOAuthEnabled,
   supabaseResetPassword,
   supabaseSelect,
   supabaseSignInWithEmail,
+  supabaseSignInWithGoogle,
   supabaseSignOut,
   supabaseSignUpWithEmail,
   supabaseUpdateDisplayName,
+  supabaseUpdatePassword,
   type SupabaseSession,
 } from '../lib/supabase';
+import { trackOMREvent } from '../utils/analytics';
 import {
   deleteAllUserCloudData,
   requestServerAccountDeletion,
@@ -91,6 +98,13 @@ interface AuthContextType {
     dpdpConsent?: SignUpConsentMetadata
   ) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
+  /** Recovery link se aaya hai: naya password set karna baki hai */
+  passwordRecovery: boolean;
+  clearPasswordRecovery: () => void;
+  updatePassword: (newPassword: string) => Promise<void>;
+  /** OAuth/confirm redirect fail hua to saaf error (App toast dikhata hai) */
+  authRedirectError: string | null;
+  clearAuthRedirectError: () => void;
   logOut: () => Promise<void>;
   updateProfileData: (data: Partial<UserProfile>) => Promise<void>;
   deleteAccountAndData: (options?: {
@@ -184,6 +198,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
+  const [authRedirectError, setAuthRedirectError] = useState<string | null>(null);
   const fetchedUidRef = React.useRef<string | null>(null);
   // Prevents onAuthStateChanged from racing signUpWithEmail / signInWithGoogle on initial profile creation
   const authWriteInProgressRef = React.useRef<boolean>(false);
@@ -435,6 +451,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
     };
 
+    // OAuth / email-confirm / recovery redirect hash pehle consume karo
+    consumeSupabaseAuthHash()
+      .then(async (hashResult) => {
+        if (cancelled) return;
+        if (hashResult?.error) {
+          setAuthRedirectError(hashResult.error);
+        }
+        if (hashResult?.session) {
+          await applySupabaseSession(hashResult.session);
+          if (cancelled) return;
+          if (hashResult.type === 'recovery') {
+            setPasswordRecovery(true);
+          } else {
+            trackOMREvent('login', {
+              method: hashResult.provider === 'google' ? 'google' : 'email',
+              source_page: 'auth_redirect',
+            });
+          }
+          setLoading(false);
+          return;
+        }
+        startStoredSessionCheck();
+      })
+      .catch(() => {
+        if (!cancelled) startStoredSessionCheck();
+      });
+
+    function startStoredSessionCheck() {
     if (isSupabaseActive()) {
       // Supabase-first: stored session mile to wahi, warna Firebase fallback
       getValidSupabaseSession()
@@ -453,6 +497,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } else {
       subscribeFirebase();
     }
+    }
 
     return () => {
       cancelled = true;
@@ -462,10 +507,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const signInWithGoogle = async () => {
-    // Supabase Google OAuth client abhi baki hai (Ritik banayega) — tab tak
-    // flag on par bhi Google Firebase fallback se chalega.
-    if (isSupabaseActive()) {
-      console.warn('Supabase Google OAuth pending; using Firebase Google fallback.');
+    // Supabase Google OAuth code ready hai; client configure hone par
+    // VITE_SUPABASE_GOOGLE_OAUTH=enabled set karte hi redirect flow chalega
+    // (login GA event hash-consume par fire hota hai). Tab tak Firebase
+    // Google popup fallback — Google login kabhi tootta nahi.
+    if (supabaseGoogleOAuthEnabled()) {
+      supabaseSignInWithGoogle(); // page redirect hota hai, wapas hash se session
+      return;
     }
     authWriteInProgressRef.current = true;
     try {
@@ -509,6 +557,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const persisted = await persistUserProfileSafely(result.user.uid, newProfile);
           setUserProfile(persisted);
         }
+        trackOMREvent('login', { method: 'google', source_page: 'auth_modal' });
       }
     } finally {
       authWriteInProgressRef.current = false;
@@ -521,6 +570,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const session = await supabaseSignInWithEmail(cleanEmail, pass.trim());
         await applySupabaseSession(session);
+        trackOMREvent('login', { method: 'email', source_page: 'auth_modal' });
         return;
       } catch (err) {
         // Purana Firebase-only account ho sakta hai — fallback try karo.
@@ -529,6 +579,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
     const result = await signInWithEmailAndPassword(auth, cleanEmail, pass.trim());
+    trackOMREvent('login', { method: 'email', source_page: 'auth_modal' });
     if (isSupabaseActive() && result.user) {
       // Listener subscribe na ho (Supabase session pehle tha) to user yahin set karo;
       // profile onAuthStateChanged / cache se aayega, yahan cached/default turant do.
@@ -659,6 +710,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
     await sendPasswordResetEmail(auth, cleanEmail);
+  };
+
+  const updatePassword = async (newPassword: string) => {
+    const clean = newPassword.trim();
+    if (clean.length < 6) throw new Error('Password should be at least 6 characters long.');
+    if (getStoredSupabaseSession()?.accessToken && authBackendRef.current === 'supabase') {
+      await supabaseUpdatePassword(clean);
+    } else if (auth.currentUser) {
+      await firebaseUpdatePassword(auth.currentUser, clean);
+    } else if (getStoredSupabaseSession()?.accessToken) {
+      await supabaseUpdatePassword(clean);
+    } else {
+      throw new Error('Session expire ho gaya hai. Reset link dobara mangayein.');
+    }
+    setPasswordRecovery(false);
   };
 
   const logOut = async () => {
@@ -983,6 +1049,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signInWithEmail,
         signUpWithEmail,
         resetPassword,
+        passwordRecovery,
+        clearPasswordRecovery: () => setPasswordRecovery(false),
+        updatePassword,
+        authRedirectError,
+        clearAuthRedirectError: () => setAuthRedirectError(null),
         logOut,
         updateProfileData,
         deleteAccountAndData,

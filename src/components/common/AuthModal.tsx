@@ -16,9 +16,11 @@ import { useAuth } from '../../context/AuthContext';
 import { AgeGroup } from '../../utils/privacyStorage';
 import { useDialogA11y } from '../../hooks/useDialogA11y';
 
+export type AuthModalMode = 'login' | 'signup' | 'reset-password';
+
 interface AuthModalProps {
   isOpen: boolean;
-  mode?: 'login' | 'signup';
+  mode?: AuthModalMode;
   onClose: () => void;
   onSwitchMode?: (mode: 'login' | 'signup') => void;
   onSuccess?: () => void;
@@ -31,10 +33,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onSwitchMode,
   onSuccess,
 }) => {
-  const { signInWithEmail, signUpWithEmail, resetPassword } = useAuth();
+  const { signInWithEmail, signUpWithEmail, resetPassword, signInWithGoogle, updatePassword } = useAuth();
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogA11y(isOpen, onClose, dialogRef);
-  const [activeMode, setActiveMode] = useState<'login' | 'signup'>(mode);
+  const [activeMode, setActiveMode] = useState<AuthModalMode>(mode);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -45,6 +47,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [resetSent, setResetSent] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
   const [ageGroup, setAgeGroup] = useState<AgeGroup>('18_plus');
   const [guardianName, setGuardianName] = useState('');
@@ -56,6 +59,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setErrorMsg(null);
     setErrorCode(null);
     setResetSent(false);
+    setGoogleLoading(false);
     setPassword('');
     setConfirmPassword('');
     setShowPassword(false);
@@ -77,6 +81,28 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     const cleanEmail = email.trim().toLowerCase();
     const cleanPassword = password.trim();
     const cleanConfirmPassword = confirmPassword.trim();
+
+    if (activeMode === 'reset-password') {
+      if (cleanPassword.length < 6) {
+        setErrorMsg('Password should be at least 6 characters long.');
+        return;
+      }
+      if (cleanPassword !== cleanConfirmPassword) {
+        setErrorMsg('Password aur Confirm Password match nahi kar rahe hain. Please verify again.');
+        return;
+      }
+      setLoading(true);
+      try {
+        await updatePassword(cleanPassword);
+        setLoading(false);
+        if (onSuccess) onSuccess();
+        onClose();
+      } catch (err: any) {
+        setLoading(false);
+        setErrorMsg(err?.message || 'Password update nahi ho saka. Reset link dobara mangayein.');
+      }
+      return;
+    }
 
     if (!cleanEmail) {
       setErrorMsg('Please enter your email address.');
@@ -184,6 +210,31 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
+  const handleGoogleSignIn = async () => {
+    if (googleLoading || loading) return;
+    setGoogleLoading(true);
+    setErrorMsg(null);
+    setErrorCode(null);
+    try {
+      await signInWithGoogle();
+      // Supabase OAuth redirect flow me page yahin se chala jata hai;
+      // popup flow me success par modal band + caller ka resume chalega.
+      setGoogleLoading(false);
+      if (onSuccess) onSuccess();
+      onClose();
+    } catch (err: any) {
+      setGoogleLoading(false);
+      const code = String(err?.code || '');
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        setErrorMsg('Google sign-in band ho gaya. Dobara try karein ya email se sign in karein.');
+      } else if (code === 'auth/popup-blocked') {
+        setErrorMsg('Browser ne Google popup block kiya. Popup allow karke dobara try karein, ya email se sign in karein.');
+      } else {
+        setErrorMsg(err?.message || 'Google sign-in abhi nahi ho saka. Email se sign in karein.');
+      }
+    }
+  };
+
   const switchMode = (newMode: 'login' | 'signup') => {
     setActiveMode(newMode);
     setErrorMsg(null);
@@ -196,14 +247,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     if (onSwitchMode) onSwitchMode(newMode);
   };
 
-  const passwordsMatch = activeMode === 'signup' && confirmPassword.length > 0 && password === confirmPassword;
-  const passwordsMismatch = activeMode === 'signup' && confirmPassword.length > 0 && password !== confirmPassword;
+  const passwordsMatch = (activeMode === 'signup' || activeMode === 'reset-password') && confirmPassword.length > 0 && password === confirmPassword;
+  const passwordsMismatch = (activeMode === 'signup' || activeMode === 'reset-password') && confirmPassword.length > 0 && password !== confirmPassword;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={activeMode === 'login' ? 'Log in to OMRWallah' : 'Sign up for OMRWallah'}
+      aria-label={activeMode === 'reset-password' ? 'Set new password' : activeMode === 'login' ? 'Log in to OMRWallah' : 'Sign up for OMRWallah'}
       onClick={onClose}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs overflow-y-auto"
     >
@@ -235,14 +286,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             />
           </div>
           <h3 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-            {activeMode === 'login' ? (
+            {activeMode === 'reset-password' ? (
+              <>Set New Password</>
+            ) : activeMode === 'login' ? (
               <>Welcome Back to OMR<span className="text-[#064E3B]">Wallah</span></>
             ) : (
               <>Join OMR<span className="text-[#064E3B]">Wallah</span> Free</>
             )}
           </h3>
           <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-            {activeMode === 'login'
+            {activeMode === 'reset-password'
+              ? 'Reset link verify ho gaya hai. Apna naya password set karein.'
+              : activeMode === 'login'
               ? 'Sign in to access your cloud-saved OMR sheets and test history'
               : 'Start creating, practicing, and evaluating your OMRs in the cloud'}
           </p>
@@ -313,6 +368,30 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
         )}
 
+        {activeMode !== 'reset-password' && (
+          <div className="mb-4 space-y-3">
+            <button
+              type="button"
+              onClick={() => void handleGoogleSignIn()}
+              disabled={googleLoading || loading}
+              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2.5 px-4 py-2.5 bg-white border border-slate-300 hover:border-slate-400 hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <svg className="w-4.5 h-4.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true" width="18" height="18">
+                <path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.1 3.7-8.8z"/>
+                <path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5L1.3 17.3C3.3 21.3 7.3 24 12 24z"/>
+                <path fill="#FBBC05" d="M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4L1.3 6.7C.5 8.3 0 10.1 0 12s.5 3.7 1.3 5.3l3.9-2.9z"/>
+                <path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.7l3.9 2.9c.9-2.8 3.6-4.9 6.8-4.9z"/>
+              </svg>
+              <span>{googleLoading ? 'Google se connect ho raha hai...' : 'Continue with Google'}</span>
+            </button>
+            <div className="flex items-center gap-3" aria-hidden="true">
+              <span className="flex-1 border-t border-slate-200" />
+              <span className="text-[11px] font-semibold text-slate-400">ya email se</span>
+              <span className="flex-1 border-t border-slate-200" />
+            </div>
+          </div>
+        )}
+
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-3.5">
           {activeMode === 'signup' && (
@@ -334,6 +413,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </div>
           )}
 
+          {activeMode !== 'reset-password' && (
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
               Email Address
@@ -350,11 +430,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               />
             </div>
           </div>
+          )}
 
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="block text-xs font-bold text-slate-700">
-                Password
+                {activeMode === 'reset-password' ? 'New Password' : 'Password'}
               </label>
               {activeMode === 'login' && (
                 <button
@@ -389,7 +470,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </div>
           </div>
 
-          {activeMode === 'signup' && (
+          {(activeMode === 'signup' || activeMode === 'reset-password') && (
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="block text-xs font-bold text-slate-700">
@@ -531,10 +612,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             className="w-full py-3 mt-3 ow-btn-primary text-xs sm:text-sm disabled:opacity-50"
           >
             {loading ? (
-              <span>Authenticating...</span>
+              <span>{activeMode === 'reset-password' ? 'Password update ho raha hai...' : 'Authenticating...'}</span>
             ) : (
               <>
-                <span>{activeMode === 'login' ? 'Sign In' : 'Create Account'}</span>
+                <span>{activeMode === 'reset-password' ? 'Set New Password' : activeMode === 'login' ? 'Sign In' : 'Create Account'}</span>
                 <ArrowRight className="w-4 h-4" />
               </>
             )}
@@ -542,6 +623,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </form>
 
         {/* Toggle mode */}
+        {activeMode !== 'reset-password' && (
         <div className="mt-6 text-center text-xs text-slate-500">
           {activeMode === 'login' ? (
             <span>
@@ -567,6 +649,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </span>
           )}
         </div>
+        )}
       </div>
     </div>
   );
