@@ -387,6 +387,14 @@ const isCBTRoute = (route: string): boolean => {
   return false;
 };
 
+// Register gate (Ritik, 29 Dec 2026): PYQ/CBT practice options sabko dikhenge,
+// par practice shuru karne se pehle free register/login zaroori hai.
+// Local PDF practice free tool hai, isliye gate se bahar hai.
+const isRegisterGatedRoute = (route: string): boolean => {
+  if (route === 'pyq/local-practice') return false;
+  return isPYQPracticeRoute(route) || isCBTAttemptRoute(route);
+};
+
 const isMockAttemptRoute = (route: string): boolean => {
   if (route === 'mock-tests/daily') return true;
   if (/^mock-tests\/custom\/[^/]+\/attempt$/i.test(route)) return true;
@@ -659,6 +667,22 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     open: false,
     mode: 'login',
   });
+  // Register gate: guest ne jis PYQ/CBT practice par click kiya, login ke baad wahi khulega
+  const [pendingAuthRoute, setPendingAuthRoute] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user || !pendingAuthRoute) return;
+    const target = pendingAuthRoute;
+    setPendingAuthRoute(null);
+    setCurrentRoute(target);
+    setRouteSearch('');
+    if (typeof window !== 'undefined') {
+      if (window.location.pathname !== `/${target}`) {
+        window.history.pushState(null, '', `/${target}`);
+      }
+      window.scrollTo({ top: 0 });
+    }
+  }, [user, pendingAuthRoute]);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [practiceZenMode, setPracticeZenMode] = useState<boolean>(false);
@@ -890,6 +914,17 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     }
     if (route === 'signup' || route === 'register') {
       setAuthModal({ open: true, mode: 'signup' });
+      return;
+    }
+    // Register gate: PYQ/CBT practice click par pehle register, fir practice
+    if (isRegisterGatedRoute(route) && !user) {
+      if (loading) {
+        showToast('Ek second, login check ho raha hai...', 'info');
+        return;
+      }
+      setPendingAuthRoute(route);
+      setAuthModal({ open: true, mode: 'signup' });
+      showToast('Pehle free register karo, fir PYQ/CBT practice shuru karo', 'info');
       return;
     }
     const targetPath = route === 'home' ? '/' : `/${route}`;
@@ -1285,6 +1320,61 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
           />
         </Suspense>
         <Toast toast={toast} onClose={() => setToast(null)} />
+      </>
+    );
+  }
+
+  // Register gate screen: direct URL se PYQ/CBT practice kholne par bhi pehle register
+  if (isRegisterGatedRoute(currentRoute) && !user) {
+    if (loading) {
+      return (
+        <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-8 text-xs font-bold text-slate-600">
+          Login check ho raha hai...
+        </div>
+      );
+    }
+    const isCbtGate = currentRoute.startsWith('cbt/');
+    return (
+      <>
+        <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
+          <div className="w-full max-w-md bg-white rounded-2xl shadow-lg border border-slate-200 p-8 text-center">
+            <h1 className="text-2xl font-extrabold text-slate-900">Pehle Register Karo</h1>
+            <p className="mt-3 text-sm text-slate-600">
+              {isCbtGate ? 'CBT' : 'PYQ'} practice shuru karne ke liye free account banao.
+              Register karte hi wahi paper khul jayega jise tumne chuna hai.
+            </p>
+            <button
+              onClick={() => setAuthModal({ open: true, mode: 'signup' })}
+              className="mt-6 w-full rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700"
+            >
+              Free Register Karo
+            </button>
+            <button
+              onClick={() => setAuthModal({ open: true, mode: 'login' })}
+              className="mt-3 w-full rounded-xl border border-slate-300 px-5 py-3 text-sm font-bold text-slate-800 hover:bg-slate-50"
+            >
+              Pehle se account hai? Login Karo
+            </button>
+            <button
+              onClick={() => handleNavigate(isCbtGate ? 'cbt' : 'pyq')}
+              className="mt-4 text-xs font-semibold text-slate-500 underline"
+            >
+              Wapas {isCbtGate ? 'CBT' : 'PYQ'} papers dekho
+            </button>
+          </div>
+        </div>
+        <AuthModal
+          isOpen={authModal.open}
+          mode={authModal.mode}
+          onClose={() => setAuthModal({ open: false, mode: 'login' })}
+          onSwitchMode={(mode) => setAuthModal({ open: true, mode })}
+          onSuccess={() => {
+            setAuthModal({ open: false, mode: 'login' });
+            showToast('Welcome to OMRWallah! Practice shuru karo', 'success');
+          }}
+        />
+        <Toast toast={toast} onClose={() => setToast(null)} />
+        <OfflineIndicator />
       </>
     );
   }
@@ -2066,11 +2156,15 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       <AuthModal
         isOpen={authModal.open}
         mode={authModal.mode}
-        onClose={() => setAuthModal({ open: false, mode: 'login' })}
+        onClose={() => {
+          setAuthModal({ open: false, mode: 'login' });
+          setPendingAuthRoute(null);
+        }}
         onSwitchMode={(mode) => setAuthModal({ open: true, mode })}
         onSuccess={() => {
           setAuthModal({ open: false, mode: 'login' });
-          handleNavigate('dashboard');
+          // Register gate se aaya hai to dashboard nahi, wahi PYQ/CBT paper khulega (effect)
+          if (!pendingAuthRoute) handleNavigate('dashboard');
           showToast('Welcome to OMRWallah!', 'success');
         }}
       />
