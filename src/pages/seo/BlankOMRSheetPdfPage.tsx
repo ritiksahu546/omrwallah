@@ -52,7 +52,7 @@ export const BLANK_OMR_FAQS = [
   {
     question: 'How do I create a blank OMR sheet with a custom question count or school name?',
     answer:
-      'Open the OMR Sheet Creator to choose any question count from 5 to 200, select 4 or 5 options (A–D or A–E), add your institute header and roll number digits, and export a fresh A4 PDF directly in your browser.',
+      'Open the OMR Sheet Creator to choose any question count from 5 to 200, select 2 to 6 options (A–B to A–F), add your institute header and roll number digits, and export a fresh A4 PDF directly in your browser.',
   },
 ];
 
@@ -81,7 +81,7 @@ export const BlankOMRSheetPdfPage: React.FC<BlankOMRSheetPdfPageProps> = ({
     },
     {
       title: 'Custom OMR Sheet Creator',
-      desc: 'Customize headers, question counts (5–200), 4 or 5 options, roll number grids, and A4 PDF export.',
+      desc: 'Customize headers, question counts (5–200), 2 to 6 options, roll number grids, and A4 PDF export.',
       route: 'creator',
       path: 'creator',
       tag: 'Live Editor',
@@ -486,7 +486,7 @@ export const BlankOMRSheetPdfPage: React.FC<BlankOMRSheetPdfPageProps> = ({
             Need a Custom Blank Sheet for Your Classroom or Mock Test?
           </h2>
           <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto">
-            Set any question count between 5 and 200, choose 4 or 5 bubble options, add your school or coaching name, and export a print-ready A4 PDF in seconds.
+            Set any question count between 5 and 200, choose 2 to 6 bubble options, add your school or coaching name, and export a print-ready A4 PDF in seconds.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <a

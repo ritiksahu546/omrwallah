@@ -514,7 +514,8 @@ export function listPublishedMockTests(filters?: {
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
-      if (!hay.includes(needle)) return false;
+      const squash = (s: string) => s.toLowerCase().replace(/[\s\-_]+/g, '');
+      if (!(hay.includes(needle) || squash(hay).includes(squash(needle)))) return false;
     }
     return true;
   });

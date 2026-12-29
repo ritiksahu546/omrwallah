@@ -203,7 +203,7 @@ export const MOCK_FAQS = [
       },
       {
         q: 'Can I use OMRWallah without logging in?',
-        a: 'Absolutely. Guest mode allows anyone to design, customize, download A4 PDFs, and practice online right away without creating an account.',
+        a: 'Absolutely. Guest mode allows anyone to design, customize, download A4 PDFs, and use the free practice tools right away without creating an account. Published PYQ/CBT papers are the exception: each exam includes 1 free demo paper after free registration, and the full library needs the Test Pass.',
       },
     ],
   },

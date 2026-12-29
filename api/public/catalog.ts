@@ -666,6 +666,99 @@ export async function loadPublishedPaperWithDemoStatus(params: {
   };
 }
 
+/** Mojibake repair: UTF-8 punctuation mis-decoded as cp1252 (em/en dash, apostrophe). */
+function repairMojibakeTitle(value: unknown): string {
+  return typeof value === 'string'
+    ? value
+        .replace(/\u00e2\u20ac\u201d/g, '\u2014')
+        .replace(/\u00e2\u20ac\u201c/g, '\u2013')
+        .replace(/\u00e2\u20ac\u2122/g, "'")
+    : '';
+}
+
+/** Internal source markers ('none' / 'hosted') are not attribution text — never render them. */
+function cleanSourceAttribution(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  const lower = trimmed.toLowerCase();
+  return lower === '' || lower === 'none' || lower === 'hosted' ? '' : trimmed;
+}
+
+/** A Hindi title with no Devanagari is a fake duplicate of the English title — drop it. */
+function cleanHindiTitle(value: unknown): string {
+  const repaired = repairMojibakeTitle(value);
+  return /[\u0900-\u097f]/.test(repaired) ? repaired : '';
+}
+
+/**
+ * CTET-only section derivation for 150-question papers whose rows carry no
+ * sections. Ranges follow the standard CTET Paper 1 / Paper 2 structure;
+ * any other exam (or unknown paper/elective) gets no fabricated sections.
+ */
+function deriveCtetSections(params: {
+  examSlug: string;
+  examName: string;
+  title: string;
+  slug: string;
+  totalQuestions: number;
+  existingSections: unknown;
+  marksPerCorrect: number;
+  negativeMarks: number;
+}): Record<string, any>[] {
+  if (Array.isArray(params.existingSections) && params.existingSections.length > 0) {
+    return params.existingSections;
+  }
+  if (params.totalQuestions !== 150) return [];
+  const examHaystack = `${params.examSlug} ${params.examName}`.toLowerCase();
+  if (!examHaystack.includes('ctet')) return [];
+  const haystack = `${params.title} ${params.slug}`.toLowerCase();
+  const isPaper1 = /paper[\s_-]*1\b/.test(haystack);
+  const isPaper2 = /paper[\s_-]*2\b/.test(haystack);
+  if (!isPaper1 && !isPaper2) return [];
+  const make = (id: string, name: string, subject: string, startQ: number, endQ: number) => ({
+    id,
+    name,
+    subject,
+    startQ,
+    endQ,
+    marksPerCorrect: params.marksPerCorrect,
+    negativeMarks: params.negativeMarks > 0 ? -params.negativeMarks : 0,
+  });
+  const cdp = make(
+    'ctet-sec-cdp',
+    'Part I: Child Development & Pedagogy',
+    'Child Development & Pedagogy',
+    1,
+    30
+  );
+  if (isPaper1) {
+    return [
+      cdp,
+      make('ctet-sec-mathematics', 'Part II: Mathematics', 'Mathematics', 31, 60),
+      make(
+        'ctet-sec-evs',
+        'Part III: Environmental Studies (EVS)',
+        'Environmental Studies',
+        61,
+        90
+      ),
+      make('ctet-sec-language-1', 'Part IV: Language I', 'Language I', 91, 120),
+      make('ctet-sec-language-2', 'Part V: Language II', 'Language II', 121, 150),
+    ];
+  }
+  const elective = haystack.includes('social')
+    ? 'Social Science'
+    : haystack.includes('math')
+      ? 'Mathematics & Science'
+      : 'Elective Subject';
+  return [
+    cdp,
+    make('ctet-sec-language-1', 'Part II: Language I', 'Language I', 31, 60),
+    make('ctet-sec-language-2', 'Part III: Language II', 'Language II', 61, 90),
+    make('ctet-sec-elective', `Part IV: ${elective}`, elective, 91, 150),
+  ];
+}
+
 /**
  * Supabase rows -> wahi PublicCatalogPayload shape jo Firestore path deta hai
  * (Phase 2 step 6). pdf_path select hi nahi hota; locked/demo flags slim
@@ -724,16 +817,26 @@ function mapSupabaseCatalogRows(
         paperType: 'pyq',
         examMode: mode,
         mode,
-        title: paper.title_en,
-        hindiTitle: paper.title_hi || undefined,
-        englishTitle: paper.title_en,
+        title: repairMojibakeTitle(paper.title_en),
+        hindiTitle: cleanHindiTitle(paper.title_hi),
+        englishTitle: repairMojibakeTitle(paper.title_en),
         year: paper.year ?? undefined,
         totalQuestions: Number(paper.question_count) || 0,
         totalMarks: (Number(paper.question_count) || 0) * marksPerCorrect,
         durationMinutes: paper.duration_minutes ?? undefined,
         marksPerCorrect,
         negativeMarks,
-        sourceAttribution: typeof paper.source_note === 'string' ? paper.source_note : '',
+        sections: deriveCtetSections({
+          examSlug: String(exam.slug || ''),
+          examName: String(exam.name_en || ''),
+          title: repairMojibakeTitle(paper.title_en),
+          slug: String(paper.slug || ''),
+          totalQuestions: Number(paper.question_count) || 0,
+          existingSections: paper.sections,
+          marksPerCorrect,
+          negativeMarks,
+        }),
+        sourceAttribution: cleanSourceAttribution(paper.source_note),
         isFreeDemo: Boolean(paper.is_demo),
         status: 'published',
         publishedVersionNumber: 1,
@@ -1223,15 +1326,15 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
 
   const fetchQuestionsFresh = async (version: number): Promise<PublicQuestionsPayload> => {
     const config = getConfig();
-    const docs = await runPublicStructuredQuery({
+    const allDocs = await runPublicStructuredQuery({
       config,
       fetchFn,
       collectionId: 'questions',
       whereField: 'status',
       whereValue: 'published',
-      extraFilters: [{ field: 'competitiveLocked', value: false }],
       limitCount: 250,
     });
+    const docs = allDocs.filter((doc) => doc.competitiveLocked !== true);
     const payload: PublicQuestionsPayload = {
       questions: docs,
       total: docs.length,

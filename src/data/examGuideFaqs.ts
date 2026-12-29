@@ -154,7 +154,7 @@ export const MPPSC_OMR_FAQS: ExamGuideFaqItem[] = [
   {
     question: 'Kya main 5-option (A–E) sheet ya custom question count bana sakta hoon?',
     answer:
-      'Haan. OMR Sheet Creator mein aap apna institute/mock title, roll number digits, question count (5 se 200 sawal), aur 4 options (A–D) ya 5 options (A–E) easily customize kar sakte hain aur monochrome A4 PDF export kar sakte hain.',
+      'Haan. OMR Sheet Creator mein aap apna institute/mock title, roll number digits, question count (5 se 200 sawal), aur 2 to 6 options (A–B se A–F) easily customize kar sakte hain aur monochrome A4 PDF export kar sakte hain.',
   },
   {
     question: 'OMR sheet PDF print karte waqt kaun si settings zaroori hain?',

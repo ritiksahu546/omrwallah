@@ -386,9 +386,11 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
                 <span className="inline-flex items-center gap-1">
                   <Languages size={13} className="text-[#1E1B4B]" /> {paper.language}
                 </span>
-                <span className="inline-flex items-center gap-1">
-                  <Layers size={13} className="text-[#1E1B4B]" /> {Array.isArray(paper.sections) ? paper.sections.length : 0} Sections
-                </span>
+                {Array.isArray(paper.sections) && paper.sections.length > 0 && (
+                  <span className="inline-flex items-center gap-1">
+                    <Layers size={13} className="text-[#1E1B4B]" /> {paper.sections.length} Sections
+                  </span>
+                )}
                 <span className="inline-flex items-center gap-1">
                   <ShieldCheck size={13} className="text-[#1E1B4B]" /> Published Snapshot v
                   {paper.publishedVersionNumber || paper.currentVersion}
@@ -479,6 +481,7 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
       {/* Body Sections */}
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-6">
         {/* Section Breakdown */}
+        {Array.isArray(paper.sections) && paper.sections.length > 0 && (
         <section className="ow-card overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-200/90">
             <h2 className="text-base font-extrabold text-slate-900">Section-Wise Structure</h2>
@@ -517,6 +520,7 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
             </table>
           </div>
         </section>
+        )}
 
         {/* Exam Instructions */}
         <section className="ow-card p-6 space-y-3.5">
@@ -542,7 +546,12 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
         {/* Source Attribution & Independent Platform Note */}
         <section className="ow-card p-6 space-y-2 text-xs text-slate-600">
           <h2 className="text-sm font-extrabold text-slate-900">Source &amp; Content Rights Reference</h2>
-          {paper.sourceAttribution && <p>{paper.sourceAttribution}</p>}
+          {paper.sourceAttribution &&
+          !['none', 'hosted'].includes(paper.sourceAttribution.trim().toLowerCase()) ? (
+            <p>{paper.sourceAttribution}</p>
+          ) : (
+            <p>Published for free educational CBT practice on OMRWallah.</p>
+          )}
           {paper.officialSourceUrl && (
             <a
               href={paper.officialSourceUrl}

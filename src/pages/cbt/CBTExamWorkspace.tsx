@@ -924,7 +924,7 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
           </div>
           <h1 className="text-xl font-extrabold text-slate-900">Test Pass Required</h1>
           <p className="text-sm text-slate-600 leading-relaxed">
-            <strong>{paper.title}</strong> ke liye <strong>{reqPlan}</strong> zaroori hai. Har exam ka 1 paper free demo hai — bina login/payment ke practice karein.
+            <strong>{paper.title}</strong> ke liye <strong>{reqPlan}</strong> zaroori hai. Har exam ka 1 paper free demo hai — free registration ke baad, bina payment practice karein.
           </p>
           {passCheckError && (
             <p className="text-xs text-rose-700 font-medium">{passCheckError}</p>

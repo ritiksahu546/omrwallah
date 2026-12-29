@@ -600,6 +600,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-8 space-y-6">
           {/* Section Breakdown Table */}
+          {Array.isArray(paper.sections) && paper.sections.length > 0 && (
           <section className="ow-card overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200">
               <h2 className="text-base font-extrabold text-slate-900">
@@ -640,6 +641,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
               </table>
             </div>
           </section>
+          )}
 
           {/* Instructions */}
           <section className="ow-card p-6">
@@ -669,8 +671,10 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
               Source Attribution &amp; Transparency
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              {paper.sourceAttribution ||
-                'Published for free educational OMR practice on OMRWallah.'}
+              {paper.sourceAttribution &&
+              !['none', 'hosted'].includes(paper.sourceAttribution.trim().toLowerCase())
+                ? paper.sourceAttribution
+                : 'Published for free educational OMR practice on OMRWallah.'}
             </p>
             <p className="text-[11px] text-slate-500 pt-2 border-t border-slate-100 leading-relaxed">
               Independent platform notice: OMRWallah is not affiliated with CBSE, NTA, SSC, UPSC,

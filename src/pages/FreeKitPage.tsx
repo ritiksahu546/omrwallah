@@ -169,7 +169,7 @@ const INTERNAL_PRACTICE_LINKS = [
   },
   {
     title: 'CBT Exam Practice',
-    desc: 'SSC CGL, MP Police aur TET exams ke liye computer based test mode mein practice.',
+    desc: 'SSC CGL, MP Police aur TET exams ke liye computer based test mode mein practice. Har exam ka 1 free demo paper free registration ke baad, full library Test Pass ke saath.',
     route: 'cbt',
     href: 'https://omrwallah.in/cbt',
     tag: 'CBT Practice',

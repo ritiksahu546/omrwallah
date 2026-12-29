@@ -328,11 +328,20 @@ function loadPersistedPracticeSession(): PersistedPracticeSession | null {
     }
 
     const appDefaults = loadAppSettings();
+    const activePresetId =
+      typeof parsed.activePresetId === 'string' && parsed.activePresetId ? parsed.activePresetId : 'quick-25';
+    const preset = EXAM_PRESETS.find((p) => p.id === activePresetId);
+    const examName =
+      !preset || preset.questionsCount !== questionsCount
+        ? `Custom Mock Test (${questionsCount} Qs)`
+        : typeof parsed.examName === 'string' && parsed.examName
+          ? parsed.examName
+          : preset.name;
     return {
       attemptId: typeof parsed.attemptId === 'string' && parsed.attemptId ? parsed.attemptId : createAttemptId(),
       status: 'in_progress',
-      activePresetId: typeof parsed.activePresetId === 'string' && parsed.activePresetId ? parsed.activePresetId : 'quick-25',
-      examName: typeof parsed.examName === 'string' && parsed.examName ? parsed.examName : 'Quick 25 Questions Practice',
+      activePresetId,
+      examName,
       questionsCount,
       optionsCount: normalizeOptionsCount(parsed.optionsCount),
       totalDurationSeconds,
@@ -409,7 +418,10 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     if (initialPracticeConfig?.name) return initialPracticeConfig.name;
     if (initialSavedSession?.examName) return initialSavedSession.examName;
     const preset = EXAM_PRESETS.find((p) => p.id === activePresetId);
-    return preset?.name || 'Quick 25 Questions Practice';
+    if (!preset || preset.questionsCount !== questionsCount) {
+      return `Custom Mock Test (${questionsCount} Qs)`;
+    }
+    return preset.name;
   });
   const [totalDurationSeconds, setTotalDurationSeconds] = useState<number>(() => {
     if (initialPracticeConfig?.durationMinutes && initialPracticeConfig.durationMinutes > 0) {
@@ -2672,9 +2684,31 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
         isOpen={showAnswerKeyModal}
         onClose={() => setShowAnswerKeyModal(false)}
         currentKey={customAnswerKey}
-        onSaveKey={(newKey) => {
+        onSaveKey={(newKey, totalQ, newOptionsCount) => {
+          const nextOptionsCount = normalizeOptionsCount(newOptionsCount ?? optionsCount);
+          const nextOptionLabels = getOptionLabelsForCount(nextOptionsCount);
           setHasCustomSavedKey(true);
           setCustomAnswerKey(newKey);
+          setOptionsCount(nextOptionsCount);
+          setMarkedAnswers((prev) => {
+            const pruned: Record<number, string> = {};
+            for (const qStr of Object.keys(prev)) {
+              const q = Number(qStr);
+              const ans = prev[q];
+              if (ans && nextOptionLabels.includes(ans.trim().toUpperCase())) {
+                pruned[q] = ans;
+              }
+            }
+            return pruned;
+          });
+          if (
+            typeof totalQ === 'number' &&
+            Number.isFinite(totalQ) &&
+            totalQ > 0 &&
+            Math.round(totalQ) !== questionsCount
+          ) {
+            setQuestionsCount(Math.round(totalQ));
+          }
           try {
             localStorage.setItem('omrwallah_custom_answer_key', JSON.stringify(newKey));
           } catch (e) {

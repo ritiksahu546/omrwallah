@@ -243,14 +243,14 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
   const [localDurationMin, setLocalDurationMin] = useState<number>(60);
   const [localMarksCorrect, setLocalMarksCorrect] = useState<number>(1);
   const [localNegativeMarks, setLocalNegativeMarks] = useState<number>(0);
-  const [localOptionsCount, setLocalOptionsCount] = useState<4 | 5>(4);
+  const [localOptionsCount, setLocalOptionsCount] = useState<4 | 5 | 6>(4);
   const [localDroppedPolicy, setLocalDroppedPolicy] = useState<DroppedQuestionPolicy>('bonus_all');
   const [localBulkKeyText, setLocalBulkKeyText] = useState<string>('');
   const [localPaperRecord, setLocalPaperRecord] = useState<PYQPaperRecord | null>(null);
 
   const localKeyValidation = useMemo(() => {
     const qCount = Math.max(5, Math.min(200, Math.floor(localTotalQ || 50)));
-    const optLabels = localOptionsCount === 5 ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
+    const optLabels = ['A', 'B', 'C', 'D', 'E', 'F'].slice(0, localOptionsCount);
     if (!localBulkKeyText.trim()) {
       return {
         status: 'missing' as const,
@@ -848,7 +848,7 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
     }
     const qCount = Math.max(5, Math.min(200, Math.floor(localTotalQ || 50)));
     const dur = Math.max(1, Math.min(360, Math.floor(localDurationMin || 60)));
-    const optLabels = localOptionsCount === 5 ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
+    const optLabels = ['A', 'B', 'C', 'D', 'E', 'F'].slice(0, localOptionsCount);
 
     let parsedKey: Record<number, AnswerKeyEntry> = {};
     if (localBulkKeyText.trim()) {
@@ -1097,7 +1097,7 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
           </div>
           <h1 className="text-xl font-extrabold text-slate-900">Test Pass Required</h1>
           <p className="text-sm text-slate-600 leading-relaxed">
-            <strong>{publishedPaper.title}</strong> ke liye <strong>{reqPlan}</strong> zaroori hai. Har exam ka 1 paper free demo hai — bina login/payment ke practice karein.
+            <strong>{publishedPaper.title}</strong> ke liye <strong>{reqPlan}</strong> zaroori hai. Har exam ka 1 paper free demo hai — free registration ke baad, bina payment practice karein.
           </p>
           {passCheckError && (
             <p className="text-xs text-rose-700 font-medium">{passCheckError}</p>
@@ -1375,12 +1375,19 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
                   <select
                     value={localOptionsCount}
                     onChange={(e) =>
-                      setLocalOptionsCount(parseInt(e.target.value, 10) === 5 ? 5 : 4)
+                      setLocalOptionsCount(
+                        ([4, 5, 6] as const).includes(
+                          parseInt(e.target.value, 10) as 4 | 5 | 6
+                        )
+                          ? (parseInt(e.target.value, 10) as 4 | 5 | 6)
+                          : 4
+                      )
                     }
                     className="w-full px-2.5 py-2 text-sm bg-white border border-slate-300 rounded-lg"
                   >
                     <option value={4}>A–D (4)</option>
                     <option value={5}>A–E (5)</option>
+                    <option value={6}>A–F (6)</option>
                   </select>
                 </div>
               </div>
@@ -1404,9 +1411,11 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Optional Answer Key for Instant Scoring (format:{' '}
                   <code>
-                    {localOptionsCount === 5
-                      ? '1:A, 2:E, 3:A|E, 4:ALL, 5:DELETED'
-                      : '1:A, 2:B|C, 3:ALL, 4:DROPPED'}
+                    {localOptionsCount === 6
+                      ? '1:A, 2:F, 3:A|F, 4:ALL, 5:DELETED'
+                      : localOptionsCount === 5
+                        ? '1:A, 2:E, 3:A|E, 4:ALL, 5:DELETED'
+                        : '1:A, 2:B|C, 3:ALL, 4:DROPPED'}
                   </code>
                   )
                 </label>
@@ -1634,14 +1643,22 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
                 const effectiveOptionLabels =
                   activePaper.optionLabels && activePaper.optionLabels.length >= 4
                     ? activePaper.optionLabels
-                    : activePaper.optionsCount === 5
-                    ? ['A', 'B', 'C', 'D', 'E']
-                    : ['A', 'B', 'C', 'D'];
+                    : ['A', 'B', 'C', 'D', 'E', 'F'].slice(
+                        0,
+                        activePaper.optionsCount === 6 || activePaper.optionsCount === 5
+                          ? activePaper.optionsCount
+                          : 4
+                      );
                 const isFiveOption = effectiveOptionLabels.length >= 5;
+                const isSixOption = effectiveOptionLabels.length >= 6;
                 return (
                   <div
                     className={`flex items-center flex-1 justify-center ${
-                      isFiveOption ? 'gap-1.5 sm:gap-2' : 'gap-2 sm:gap-2.5'
+                      isSixOption
+                        ? 'gap-1 sm:gap-1.5'
+                        : isFiveOption
+                          ? 'gap-1.5 sm:gap-2'
+                          : 'gap-2 sm:gap-2.5'
                     }`}
                   >
                     {effectiveOptionLabels.map((opt) => {
@@ -1657,7 +1674,11 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
                           aria-label={`Question ${qNo} Option ${opt}`}
                           aria-pressed={selected}
                           className={`${
-                            isFiveOption ? 'w-8 h-8' : 'w-9 h-9 sm:w-8 sm:h-8'
+                            isSixOption
+                              ? 'w-7 h-7 sm:w-8 sm:h-8'
+                              : isFiveOption
+                                ? 'w-8 h-8'
+                                : 'w-9 h-9 sm:w-8 sm:h-8'
                           } rounded-full text-xs font-bold border-2 transition-all flex items-center justify-center cursor-pointer ${
                             selected
                               ? 'bg-[#1E1B4B] border-[#1E1B4B] text-white shadow-sm scale-105'

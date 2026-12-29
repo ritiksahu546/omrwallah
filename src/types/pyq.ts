@@ -155,7 +155,7 @@ export interface PYQPaperRecord {
   durationMinutes: number;
   marksPerCorrect: number;
   negativeMarks: number; // <= 0, e.g., 0, -0.25, -0.5, -1
-  optionsCount: 4 | 5;
+  optionsCount: 4 | 5 | 6;
   optionLabels: string[];
   droppedPolicy: DroppedQuestionPolicy;
   sections: PaperSectionConfig[];
@@ -311,7 +311,7 @@ export interface UnifiedAttemptResult {
 
   marksPerCorrect: number;
   negativeMarkingPerWrong: number;
-  optionsCount?: 4 | 5;
+  optionsCount?: 4 | 5 | 6;
   optionLabels?: string[];
   droppedPolicy: DroppedQuestionPolicy;
   droppedPolicyExplanation: string;

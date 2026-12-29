@@ -39,7 +39,7 @@ export interface UnifiedEvaluationInput {
   timeTakenSeconds: number;
   marksPerCorrect: number;
   negativeMarks: number; // <= 0
-  optionsCount?: 4 | 5;
+  optionsCount?: 4 | 5 | 6;
   optionLabels?: string[];
   droppedPolicy: DroppedQuestionPolicy;
   sections?: PaperSectionConfig[];
@@ -630,13 +630,15 @@ export function evaluatePaperAttempt(params: {
     timeTakenSeconds: params.timeTakenSeconds,
     marksPerCorrect: paper.marksPerCorrect,
     negativeMarks: paper.negativeMarks,
-    optionsCount: paper.optionsCount === 5 ? 5 : 4,
+    optionsCount:
+      paper.optionsCount === 6 || paper.optionsCount === 5 ? paper.optionsCount : 4,
     optionLabels:
       Array.isArray(paper.optionLabels) && paper.optionLabels.length >= 4
         ? [...paper.optionLabels]
-        : paper.optionsCount === 5
-        ? ['A', 'B', 'C', 'D', 'E']
-        : ['A', 'B', 'C', 'D'],
+        : ['A', 'B', 'C', 'D', 'E', 'F'].slice(
+            0,
+            paper.optionsCount === 6 || paper.optionsCount === 5 ? paper.optionsCount : 4
+          ),
     droppedPolicy: paper.droppedPolicy,
     sections: paper.sections,
     answers: params.answers,

@@ -158,7 +158,7 @@ export const UptetOMRGuidePage: React.FC<UptetOMRGuidePageProps> = ({
             UPTET OMR Sheet PDF – Paper 1 &amp; 2 Free Download + Practice
           </h1>
           <p className="text-sm sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
-            Free UPTET (Uttar Pradesh Teacher Eligibility Test) 150-question OMR practice resources for Primary (Paper 1) and Upper Primary (Paper 2). Download the print-ready blank 150-question A4 PDF, customize the UPTET template, or practice online and solve published UPTET 2021 PYQ papers with no login.
+            Free UPTET (Uttar Pradesh Teacher Eligibility Test) 150-question OMR practice resources for Primary (Paper 1) and Upper Primary (Paper 2). Download the print-ready blank 150-question A4 PDF, customize the UPTET template, or practice online with no login; published UPTET 2021 PYQ papers open after free registration (1 free demo paper per exam, full library with the Test Pass).
           </p>
 
           <div className="flex flex-wrap justify-center gap-2.5 pt-1">

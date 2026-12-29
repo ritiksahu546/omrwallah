@@ -41,8 +41,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               </span>
             </a>
             <p className="text-emerald-200/90 text-xs leading-relaxed">
-              India&apos;s free online examination &amp; OMR preparation platform. Practice PYQs,
-              CBT exams, mock tests, and custom printable A4 OMR sheets — completely free for students.
+              India&apos;s online examination &amp; OMR preparation platform. Free tools and
+              printable A4 OMR sheets for everyone, 1 free demo paper per exam after free
+              registration, and the full PYQ/CBT library with the Test Pass.
             </p>
             <div className="pt-0.5">
               <a

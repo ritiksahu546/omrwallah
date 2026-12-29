@@ -26,6 +26,7 @@ import {
   evaluatePracticeAttempt,
   getOptionLabelsForCount,
   inferSectionRanges,
+  normalizeOptionsCount,
   roundMarks,
 } from '../utils/practiceEngine';
 import { useOptionalAuth } from '../context/AuthContext';
@@ -118,7 +119,11 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
     setShowAnswerReview(false);
   }, [localResult?.id, localResult?.attemptId]);
 
-  const handleUpdateAnswerKey = (newKey: Record<number, string>) => {
+  const handleUpdateAnswerKey = (
+    newKey: Record<number, string>,
+    _totalQ?: number,
+    newOptionsCount?: number
+  ) => {
     if (!localResult) return;
 
     const hasSavedOptionsCount =
@@ -126,12 +131,18 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
       Number.isInteger(localResult.optionsCount) &&
       localResult.optionsCount >= 2 &&
       localResult.optionsCount <= 6;
-    const validKeyOptions = hasSavedOptionsCount
-      ? getOptionLabelsForCount(localResult.optionsCount)
-      : Object.values(newKey || {}).some((v) => String(v || '').trim().toUpperCase() === 'F') ||
-        Object.values(localResult.answers || {}).some((v) => String(v || '').trim().toUpperCase() === 'F')
-      ? ['A', 'B', 'C', 'D', 'E', 'F']
-      : ['A', 'B', 'C', 'D', 'E'];
+    const resolvedOptionsCount =
+      typeof newOptionsCount === 'number' && Number.isFinite(newOptionsCount)
+        ? normalizeOptionsCount(newOptionsCount)
+        : hasSavedOptionsCount
+          ? normalizeOptionsCount(localResult.optionsCount)
+          : Object.values(newKey || {}).some((v) => String(v || '').trim().toUpperCase() === 'F') ||
+              Object.values(localResult.answers || {}).some(
+                (v) => String(v || '').trim().toUpperCase() === 'F'
+              )
+            ? 6
+            : 5;
+    const validKeyOptions = getOptionLabelsForCount(resolvedOptionsCount);
 
     const cleanKey: Record<number, string> = {};
     let configuredCount = 0;
@@ -183,6 +194,7 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
       accuracy: evaluated.accuracy,
       percentage: evaluated.percentage,
       answerKey: cleanKey,
+      optionsCount: resolvedOptionsCount,
       sectionPerformance: evaluated.sectionPerformance,
       notEvaluated: evaluated.notEvaluated,
       answerKeyStatus: evaluated.answerKeyStatus,

@@ -170,7 +170,7 @@ export const ReetOMRGuidePage: React.FC<ReetOMRGuidePageProps> = ({
             REET OMR Sheet PDF – Level 1 &amp; 2 Free Download + Practice
           </h1>
           <p className="text-sm sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
-            Free REET (Rajasthan Eligibility Examination for Teachers) 150-question OMR practice resources for Level 1 and Level 2. Download the print-ready blank 150-question A4 PDF, export the 5-option (A–E) practice template, or attempt online practice and published REET 2024 PYQ papers with no login.
+            Free REET (Rajasthan Eligibility Examination for Teachers) 150-question OMR practice resources for Level 1 and Level 2. Download the print-ready blank 150-question A4 PDF, export the 5-option (A–E) practice template, or attempt online practice with no login; published REET 2024 PYQ papers open after free registration (1 free demo paper per exam, full library with the Test Pass).
           </p>
 
           <div className="flex flex-wrap justify-center gap-2.5 pt-1">

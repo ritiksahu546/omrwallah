@@ -179,7 +179,7 @@ export const CustomMockBuilderPage: React.FC<CustomMockBuilderPageProps> = ({
 
   const examPool = useMemo(
     () => summarizeQuestionPool({ examId: examId === 'all' ? undefined : examId }),
-    [examId]
+    [examId, cmsVersion]
   );
 
   const matchingPool = useMemo(
@@ -189,7 +189,7 @@ export const CustomMockBuilderPage: React.FC<CustomMockBuilderPageProps> = ({
         subjects: selectedSubjects.length > 0 ? selectedSubjects : undefined,
         topics: selectedTopics.length > 0 ? selectedTopics : undefined,
       }),
-    [examId, selectedSubjects, selectedTopics]
+    [examId, selectedSubjects, selectedTopics, cmsVersion]
   );
 
   const toggleItem = (list: string[], setList: React.Dispatch<React.SetStateAction<string[]>>, val: string) => {
@@ -551,7 +551,11 @@ export const CustomMockBuilderPage: React.FC<CustomMockBuilderPageProps> = ({
 
             <button
               type="submit"
-              className="w-full ow-btn-primary py-3.5 px-6 text-sm"
+              disabled={
+                matchingPool.publishedCount === 0 ||
+                questionCount > matchingPool.publishedCount
+              }
+              className="w-full ow-btn-primary py-3.5 px-6 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Play size={16} />
               Generate &amp; Start Private Custom Test (100% Free)

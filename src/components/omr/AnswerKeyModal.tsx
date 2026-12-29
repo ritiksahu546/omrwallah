@@ -18,7 +18,7 @@ export interface AnswerKeyModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentKey: Record<number, string>;
-  onSaveKey: (key: Record<number, string>, totalQ?: number) => void;
+  onSaveKey: (key: Record<number, string>, totalQ?: number, optionsCount?: number) => void;
   totalQuestions?: number;
   optionsList?: string[];
   title?: string;
@@ -309,7 +309,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
   };
 
   const handleSave = () => {
-    onSaveKey(answers, qCount);
+    onSaveKey(answers, qCount, normalizeOptionsCount(optionsCount));
     const count = Object.keys(answers).length;
     if (showToast) {
       if (count > 0) {

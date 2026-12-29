@@ -160,19 +160,21 @@ export const HomePage: React.FC<HomePageProps> = ({
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return [];
+    const squash = (s: string) => s.toLowerCase().replace(/[\s\-_]+/g, '');
+    const matches = (hay: string) => hay.includes(q) || squash(hay).includes(squash(q));
     return exams
       .filter((exam) => {
         if (!exam) return false;
         const catName = (categoryNameById[exam.categoryId] || '').toLowerCase();
         const subjects = Array.isArray(exam.subjects) ? exam.subjects : [];
         return (
-          (exam.name || '').toLowerCase().includes(q) ||
-          (exam.shortName || '').toLowerCase().includes(q) ||
-          (exam.englishName || '').toLowerCase().includes(q) ||
-          (exam.hindiName || '').toLowerCase().includes(q) ||
-          (exam.slug || '').toLowerCase().includes(q) ||
-          catName.includes(q) ||
-          subjects.some((s) => typeof s === 'string' && s.toLowerCase().includes(q))
+          matches((exam.name || '').toLowerCase()) ||
+          matches((exam.shortName || '').toLowerCase()) ||
+          matches((exam.englishName || '').toLowerCase()) ||
+          matches((exam.hindiName || '').toLowerCase()) ||
+          matches((exam.slug || '').toLowerCase()) ||
+          matches(catName) ||
+          subjects.some((s) => typeof s === 'string' && matches(s.toLowerCase()))
         );
       })
       .slice(0, 8);

@@ -358,7 +358,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               <p className="text-xs text-slate-600 leading-relaxed">
                 {analytics.totalTests > 0 || effectiveSavedSheetsCount > 0 || bookmarks.length > 0
                   ? `Showing ${analytics.totalTests} local ${analytics.totalTests === 1 ? 'test' : 'tests'}, ${effectiveSavedSheetsCount} saved OMR ${effectiveSavedSheetsCount === 1 ? 'sheet' : 'sheets'}, and ${bookmarks.length} bookmarked ${bookmarks.length === 1 ? 'paper' : 'papers'} stored in this browser. Sign in anytime (optional, 100% free) for cloud sync.`
-                  : 'Every exam preparation tool works without signing in. Your test attempts, bookmarked papers, saved OMR sheets, and downloaded scorecards stay private on this device—sign in anytime (optional, 100% free) to sync across devices.'}
+                  : 'Free tools work without signing in (published PYQ/CBT papers need free registration for the demo, Test Pass for the full library). Your test attempts, bookmarked papers, saved OMR sheets, and downloaded scorecards stay private on this device—sign in anytime (optional, 100% free) to sync across devices.'}
               </p>
             </div>
           </div>

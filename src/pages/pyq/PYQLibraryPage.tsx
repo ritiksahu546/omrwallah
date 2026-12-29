@@ -112,7 +112,8 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
           .filter(Boolean)
           .join(' ')
           .toLowerCase();
-        if (!hay.includes(q)) return false;
+        const squash = (s: string) => s.toLowerCase().replace(/[\s\-_]+/g, '');
+        if (!(hay.includes(q) || squash(hay).includes(squash(q)))) return false;
       }
       return true;
     });

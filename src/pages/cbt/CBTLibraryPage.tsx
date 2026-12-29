@@ -335,10 +335,12 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
                       <span className="inline-flex items-center gap-1">
                         <Languages size={13} className="text-[#1E1B4B]" /> {paper.language}
                       </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Layers size={13} className="text-[#1E1B4B]" />
-                        <span>{`${Array.isArray(paper.sections) ? paper.sections.length : 0} Sections`}</span>
-                      </span>
+                      {Array.isArray(paper.sections) && paper.sections.length > 0 && (
+                        <span className="inline-flex items-center gap-1">
+                          <Layers size={13} className="text-[#1E1B4B]" />
+                          <span>{`${paper.sections.length} Sections`}</span>
+                        </span>
+                      )}
                       <span className="inline-flex items-center gap-1 ow-tabular">
                         <CheckCircle2 size={13} className="text-[#15803D]" />
                         <span>{`+${paper.marksPerCorrect} / ${paper.negativeMarks < 0 ? `-${Math.abs(paper.negativeMarks)}` : '0'}`}</span>

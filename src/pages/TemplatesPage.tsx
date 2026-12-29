@@ -93,16 +93,19 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
 
   const filteredTemplates = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
+    const squash = (s: string) => s.toLowerCase().replace(/[\s\-_]+/g, '');
+    const matches = (hay: string) =>
+      hay.includes(normalizedQuery) || squash(hay).includes(squash(normalizedQuery));
     return TEMPLATES_DATA.filter((tmpl) => {
       const matchesExam =
         selectedExam === 'All Exams' || (tmpl.examTag || 'General') === selectedExam;
       const matchesCount = matchesQuestionCountFilter(tmpl.questions, selectedCount);
       const matchesSearch =
         !normalizedQuery ||
-        tmpl.name.toLowerCase().includes(normalizedQuery) ||
-        tmpl.description.toLowerCase().includes(normalizedQuery) ||
-        (tmpl.examTag || '').toLowerCase().includes(normalizedQuery) ||
-        tmpl.category.toLowerCase().includes(normalizedQuery) ||
+        matches(tmpl.name.toLowerCase()) ||
+        matches(tmpl.description.toLowerCase()) ||
+        matches((tmpl.examTag || '').toLowerCase()) ||
+        matches(tmpl.category.toLowerCase()) ||
         `${tmpl.questions}`.includes(normalizedQuery);
       return matchesExam && matchesCount && matchesSearch;
     });
