@@ -262,6 +262,10 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
   const isMockOrPractice = paper.paperType === 'mock' || paper.paperType === 'practice';
   const isOfficialLinkOnly =
     paper.pdfSourceType === 'none' || paper.redistributionPermission === 'official_link_only';
+  const isKeyOnlyPaper = /key-only/i.test(paper.title);
+  const officialPdfLabel = isKeyOnlyPaper
+    ? 'Official Answer Key PDF Download Karo'
+    : 'Official Site se Question Paper PDF Download Karo';
   const pdfHref =
     paper.pdfSourceType === 'none'
       ? ''
@@ -432,6 +436,17 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                   <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 leading-relaxed">
                     <strong>{requiredPassLabel}</strong> se is paper ka PYQ PDF + OMR mode + CBT mode unlock karein. Har exam ka 1 paper free demo hai.
                   </div>
+                  {paper.officialSourceUrl && (
+                    <a
+                      href={paper.officialSourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-4 py-2.5 ow-btn-secondary text-xs"
+                    >
+                      <Download className="w-4 h-4 text-[#1E1B4B]" />
+                      {officialPdfLabel}
+                    </a>
+                  )}
                   {passCheckError && (
                     <p className="text-[11px] text-rose-700 font-medium">{passCheckError}</p>
                   )}
@@ -492,7 +507,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                       className="px-4 py-2.5 ow-btn-secondary text-xs"
                     >
                       <ExternalLink className="w-4 h-4 text-[#1E1B4B]" />
-                      Open Official Source Portal
+                      {officialPdfLabel}
                     </a>
                   )}
                 </>
