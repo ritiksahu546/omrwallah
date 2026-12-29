@@ -30,12 +30,16 @@ import {
   getServerAccessToken,
   getServerProjectConfig,
 } from '../api/_lib/firebaseServerAuth';
+import { TEST_PASS_TEACHING_EXAM_SLUGS } from '../src/utils/testPassAccess';
 
 const APPLY = process.argv.includes('--apply');
 const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://meypapzdnrcadkdusimg.supabase.co').replace(/\/+$/, '');
 const SERVICE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 
-const TEACHING_SLUGS = new Set(['ctet', 'uptet', 'mptet-varg-2', 'mptet-varg-3', 'reet']);
+// Authoritative teaching-slug list (api/_lib/testPass.ts TEACHING_EXAM_SLUGS ki
+// mirror). Pehle yahan sirf 5 slug the aur asli exam slug 'mp-tet' (Varg 1/2/3)
+// + 'bpsc-tre' missing the, isliye wo exam galat 'all-govt' category me gaye.
+const TEACHING_SLUGS = TEST_PASS_TEACHING_EXAM_SLUGS;
 
 async function listCollection(collectionId: string, accessToken: string): Promise<any[]> {
   const config = getServerProjectConfig();
