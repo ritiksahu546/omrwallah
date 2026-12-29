@@ -178,6 +178,34 @@ interface CatalogManifestRoute {
   title: string;
   examName: string;
   isFreeDemo: boolean;
+  // Catalog se real paper facts (prerendered paper page + meta + sitemap lastmod ke liye).
+  // Jo field catalog me na ho wo omit rehta hai — kabhi invent nahi hota.
+  totalQuestions?: number;
+  durationMinutes?: number;
+  year?: number | string;
+  language?: string;
+  updatedAt?: string; // YYYY-MM-DD
+}
+
+function normalizeCatalogDate(value: unknown): string | undefined {
+  let ms: number | undefined;
+  if (typeof value === 'string' && value) {
+    const parsed = Date.parse(value);
+    if (!Number.isNaN(parsed)) ms = parsed;
+  } else if (typeof value === 'number' && value > 0) {
+    ms = value > 1e12 ? value : value * 1000;
+  } else if (value && typeof value === 'object') {
+    const obj = value as Record<string, unknown>;
+    const seconds = obj.seconds ?? obj._seconds;
+    if (typeof seconds === 'number' && seconds > 0) ms = seconds * 1000;
+  }
+  if (!ms) return undefined;
+  const iso = new Date(ms).toISOString().split('T')[0];
+  return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : undefined;
+}
+
+function positiveNumber(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
 }
 
 /**
@@ -217,6 +245,10 @@ async function fetchCatalogManifestRoutes(): Promise<CatalogManifestRoute[]> {
         const routePath = `/${prefix}/${examSlug}/${slug}`;
         if (seen.has(routePath)) continue;
         seen.add(routePath);
+        const totalQuestions =
+          positiveNumber(paper.totalQuestions) ?? positiveNumber(paper.questionCount);
+        const durationMinutes = positiveNumber(paper.durationMinutes);
+        const updatedAt = normalizeCatalogDate(paper.updatedAt);
         routes.push({
           kind,
           examSlug,
@@ -226,6 +258,15 @@ async function fetchCatalogManifestRoutes(): Promise<CatalogManifestRoute[]> {
           title: typeof paper.title === 'string' ? paper.title : '',
           examName: typeof paper.examName === 'string' ? paper.examName : '',
           isFreeDemo: paper.isFreeDemo === true,
+          ...(totalQuestions ? { totalQuestions } : {}),
+          ...(durationMinutes ? { durationMinutes } : {}),
+          ...(typeof paper.year === 'number' || (typeof paper.year === 'string' && paper.year)
+            ? { year: paper.year as number | string }
+            : {}),
+          ...(typeof paper.language === 'string' && paper.language
+            ? { language: paper.language }
+            : {}),
+          ...(updatedAt ? { updatedAt } : {}),
         });
       }
     }
@@ -235,23 +276,46 @@ async function fetchCatalogManifestRoutes(): Promise<CatalogManifestRoute[]> {
   if (routes.length > 0) {
     try {
       const manifestFile = path.join(ROOT_DIR, 'src/data/publishedCmsRoutes.json');
-      const merged = new Map<string, CatalogManifestRoute>();
+      let prevRoutes: CatalogManifestRoute[] = [];
+      let prevUpdatedAt: string | undefined;
       if (fs.existsSync(manifestFile)) {
         const prev = JSON.parse(fs.readFileSync(manifestFile, 'utf-8')) as {
+          updatedAt?: string;
           routes?: CatalogManifestRoute[];
         };
-        for (const entry of prev.routes || []) {
-          if (entry?.path) merged.set(entry.path, entry);
-        }
+        prevRoutes = (prev.routes || []).filter((entry) => entry?.path);
+        prevUpdatedAt = prev.updatedAt;
+      }
+      // Catalog full pagination ke saath source of truth hai: unpublished papers
+      // manifest/sitemap se prune hone chahiye (pehle merge-only tha, dead paper
+      // hamesha sitemap me rehta tha). Guard: agar fetched count pichle ka aadha
+      // se bhi kam hai to API partial lagta hai — tab merge karke bachao.
+      const pruneSafe = prevRoutes.length === 0 || routes.length >= prevRoutes.length / 2;
+      const merged = new Map<string, CatalogManifestRoute>();
+      if (!pruneSafe) {
+        console.warn(
+          `[SEO] Catalog returned only ${routes.length} routes vs ${prevRoutes.length} in manifest; keeping merged manifest (no prune).`
+        );
+        for (const entry of prevRoutes) merged.set(entry.path, entry);
       }
       for (const route of routes) merged.set(route.path, route);
       const sorted = [...merged.values()].sort((a, b) => a.path.localeCompare(b.path));
-      fs.writeFileSync(
-        manifestFile,
-        JSON.stringify({ updatedAt: new Date().toISOString(), routes: sorted }, null, 2) + '\n',
-        'utf-8'
+      const routesJson = JSON.stringify(sorted);
+      const prevRoutesJson = JSON.stringify(
+        [...prevRoutes].sort((a, b) => a.path.localeCompare(b.path))
       );
-      console.log(`[SEO] Catalog manifest refreshed: ${sorted.length} published paper routes.`);
+      if (routesJson !== prevRoutesJson) {
+        fs.writeFileSync(
+          manifestFile,
+          JSON.stringify({ updatedAt: new Date().toISOString(), routes: sorted }, null, 2) + '\n',
+          'utf-8'
+        );
+        console.log(`[SEO] Catalog manifest refreshed: ${sorted.length} published paper routes.`);
+      } else {
+        console.log(
+          `[SEO] Catalog manifest unchanged (${sorted.length} routes, updatedAt ${prevUpdatedAt || 'n/a'}).`
+        );
+      }
     } catch (err) {
       console.warn('[SEO] Catalog manifest write warning (non-fatal):', err);
     }
@@ -266,14 +330,18 @@ function mergeExtraSitemapRoutes(
   const routes = [...base];
   const seenPaths = new Set(routes.map((r) => r.path));
   for (const entry of extra) {
-    if (!seenPaths.has(entry.path)) {
+    const existing = routes.find((r) => r.path === entry.path);
+    if (!existing) {
       seenPaths.add(entry.path);
       routes.push({
         routeKey: entry.routeKey,
         path: entry.path,
         changefreq: 'monthly',
         priority: 0.8,
+        ...(entry.updatedAt ? { lastmod: entry.updatedAt } : {}),
       });
+    } else if (entry.updatedAt && (!existing.lastmod || entry.updatedAt > existing.lastmod)) {
+      existing.lastmod = entry.updatedAt;
     }
     const hubPath = `/${entry.routeKey.split('/')[0]}/${entry.examSlug}`;
     if (!seenPaths.has(hubPath)) {
@@ -283,14 +351,20 @@ function mergeExtraSitemapRoutes(
         path: hubPath,
         changefreq: 'weekly',
         priority: 0.85,
+        ...(entry.updatedAt ? { lastmod: entry.updatedAt } : {}),
       });
+    } else if (entry.updatedAt) {
+      const hub = routes.find((r) => r.path === hubPath);
+      if (hub && (!hub.lastmod || entry.updatedAt > hub.lastmod)) hub.lastmod = entry.updatedAt;
     }
   }
   return routes;
 }
 
 export function generateSitemapXml(extraCatalogRoutes: CatalogManifestRoute[] = []): string {
-  const today = new Date().toISOString().split('T')[0];
+  // lastmod sirf wahan jahan real updated date source data me hai (paper/hub).
+  // Pehle har URL par build-date lagti thi — Google aisi fake lastmod ko
+  // ignore kar deta hai aur crawl signals kharab hote hain.
 
   const neet180Preview = STATIC_OMR_PDFS.filter((item) => item.questions === 180);
   const blank150Preview = BLANK_STATIC_OMR_PDFS.filter((item) => item.questions === 150);
@@ -361,7 +435,7 @@ export function generateSitemapXml(extraCatalogRoutes: CatalogManifestRoute[] = 
     return [
       '  <url>',
       `    <loc>${loc}</loc>`,
-      `    <lastmod>${today}</lastmod>`,
+      ...(route.lastmod ? [`    <lastmod>${route.lastmod}</lastmod>`] : []),
       `    <changefreq>${route.changefreq}</changefreq>`,
       `    <priority>${route.priority}</priority>`,
       ...imageNodes,
@@ -381,7 +455,12 @@ export function generateSitemapXml(extraCatalogRoutes: CatalogManifestRoute[] = 
 // ---------------------------------------------------------------------------
 // 3. Inject Route-Specific SEO Metadata & Pre-Rendered HTML into Template
 // ---------------------------------------------------------------------------
-function injectSeoAndHtml(templateHtml: string, routeKey: string, appHtml: string): string {
+function injectSeoAndHtml(
+  templateHtml: string,
+  routeKey: string,
+  appHtml: string,
+  pagePath?: string
+): string {
   const seo = getRouteSEO(routeKey);
   const canonicalUrl = seo.canonicalPath
     ? seo.canonicalPath.startsWith('http')
@@ -395,7 +474,7 @@ function injectSeoAndHtml(templateHtml: string, routeKey: string, appHtml: strin
   const robotsContent = seo.noindex
     ? 'noindex, nofollow'
     : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
-  const structuredDataJson = buildStructuredDataJson(seo, canonicalUrl);
+  const structuredDataJson = buildStructuredDataJson(seo, canonicalUrl, pagePath);
 
   let html = templateHtml;
 
@@ -703,7 +782,7 @@ async function runPrerender() {
     setupBrowserShims(route.path);
 
     const appHtml = await renderElementToHtml(React.createElement(App, { initialRoute: route.routeKey }));
-    const fullPageHtml = injectSeoAndHtml(baseTemplate, route.routeKey, appHtml);
+    const fullPageHtml = injectSeoAndHtml(baseTemplate, route.routeKey, appHtml, route.path);
     writeStaticRouteFile(route.path, fullPageHtml);
 
     renderedCount++;
@@ -752,7 +831,7 @@ async function runPrerender() {
   const allSpaShellRoutes = Array.from(new Set([...SPA_APP_ROUTES, ...dynamicInteractiveRoutes]));
 
   for (const routeKey of allSpaShellRoutes) {
-    const spaShellHtml = injectSeoAndHtml(baseTemplate, routeKey, '');
+    const spaShellHtml = injectSeoAndHtml(baseTemplate, routeKey, '', `/${routeKey}`);
     writeStaticRouteFile(routeKey, spaShellHtml);
   }
   console.log(`[SSG] Emitted ${allSpaShellRoutes.length} noindex interactive/app SPA shells into dist/`);
@@ -760,7 +839,7 @@ async function runPrerender() {
   // Emit genuine static 404.html (Vercel & Firebase Hosting serve this with HTTP 404 for unknown URLs)
   setupBrowserShims('/404');
   const notFoundAppHtml = await renderElementToHtml(React.createElement(App, { initialRoute: 'not-found' }));
-  const notFoundHtml = injectSeoAndHtml(baseTemplate, 'not-found', notFoundAppHtml);
+  const notFoundHtml = injectSeoAndHtml(baseTemplate, 'not-found', notFoundAppHtml, '/404');
   fs.writeFileSync(path.join(DIST_DIR, '404.html'), notFoundHtml, 'utf-8');
   console.log(`[SSG] Emitted /404.html (noindex, ${(Buffer.byteLength(notFoundHtml, 'utf8') / 1024).toFixed(1)} KB)`);
 
@@ -768,7 +847,7 @@ async function runPrerender() {
   // cleanUrls static router does NOT shadow the `/scan -> /api/gone` HTTP 410 Gone rewrite.
   setupBrowserShims('/scan');
   const scanRetiredAppHtml = await renderElementToHtml(React.createElement(App, { initialRoute: 'scan-retired' }));
-  const scanRetiredHtml = injectSeoAndHtml(baseTemplate, 'scan-retired', scanRetiredAppHtml);
+  const scanRetiredHtml = injectSeoAndHtml(baseTemplate, 'scan-retired', scanRetiredAppHtml, '/scan');
   fs.writeFileSync(path.join(DIST_DIR, '_retired-scan.html'), scanRetiredHtml, 'utf-8');
   console.log(`[SSG] Emitted retired /_retired-scan.html (noindex, ${(Buffer.byteLength(scanRetiredHtml, 'utf8') / 1024).toFixed(1)} KB; /scan served as HTTP 410 via /api/gone)`);
 

@@ -9,6 +9,12 @@ export interface ManifestPaperEntry {
   title?: string;
   examName?: string;
   isFreeDemo?: boolean;
+  // Catalog se aaye real paper facts (jo na ho wo absent rehta hai).
+  totalQuestions?: number;
+  durationMinutes?: number;
+  year?: number | string;
+  language?: string;
+  updatedAt?: string;
 }
 
 const MANIFEST_ROUTES: ManifestPaperEntry[] = Array.isArray(
@@ -32,4 +38,31 @@ export function findManifestPaper(
       (entry) => entry.kind === kind && entry.examSlug === examSlug && entry.slug === slug
     ) || null
   );
+}
+
+/** Same exam ke dusre published papers — related internal links ke liye. */
+export function listManifestPapers(
+  kind: 'pyq' | 'cbt' | 'mock',
+  examSlug: string,
+  excludeSlug?: string,
+  limit = 8
+): ManifestPaperEntry[] {
+  const sameExam = MANIFEST_ROUTES.filter(
+    (entry) => entry.kind === kind && entry.examSlug === examSlug && entry.title
+  );
+  if (sameExam.length <= limit + 1) {
+    return sameExam.filter((entry) => entry.slug !== excludeSlug).slice(0, limit);
+  }
+  // Har page par wahi pehle 8 links na hon: current paper ke aas-paas ke
+  // papers (wrap-around) do, taaki internal linking poore exam me bante.
+  const currentIndex = Math.max(
+    0,
+    sameExam.findIndex((entry) => entry.slug === excludeSlug)
+  );
+  const related: ManifestPaperEntry[] = [];
+  for (let step = 1; related.length < limit && step <= sameExam.length; step++) {
+    const entry = sameExam[(currentIndex + step) % sameExam.length];
+    if (entry.slug !== excludeSlug) related.push(entry);
+  }
+  return related;
 }

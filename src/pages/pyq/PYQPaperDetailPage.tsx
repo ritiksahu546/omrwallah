@@ -31,6 +31,7 @@ import { trackOMREvent } from '../../utils/analytics';
 import { BookmarkButton } from '../../components/common/BookmarkButton';
 import { getRequiredPassPlanClient, isPaperDetailUnlocked } from '../../utils/testPassAccess';
 import { findManifestPaper } from '../../utils/manifestPaper';
+import { ManifestPaperInfo } from '../../components/common/ManifestPaperInfo';
 
 interface PYQPaperDetailPageProps {
   examSlug: string;
@@ -207,7 +208,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
       const isManifestFreeDemo = manifestPaper.isFreeDemo === true;
       return (
         <div className="min-h-[65vh] bg-[#F8FAFC] flex items-center justify-center px-4 py-16">
-          <div className="max-w-lg w-full ow-card p-8 text-center">
+          <div className="max-w-2xl w-full ow-card p-8 text-center">
             <div className="w-12 h-12 rounded-xl bg-indigo-50 text-[#1E1B4B] flex items-center justify-center mx-auto mb-3">
               <Lock className="w-6 h-6" />
             </div>
@@ -217,6 +218,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                 ? 'Yeh is exam ka free demo paper hai. Free registration ke baad aap isse OMR mode, CBT mode aur PDF mein bina payment ke istemal kar sakte hain. Paper load ho raha hai — ek pal ruk kar dobara try karein.'
                 : 'Yeh paper Test Pass se khulta hai (Teaching ₹149 / All Govt ₹299, 6 months). Har exam ka 1 demo paper free registration ke baad free hai. Agar aapke paas pehle se Test Pass hai to sign in karke dobara try karein.'}
             </p>
+            <ManifestPaperInfo paper={manifestPaper} modeLabel="Digital OMR + CBT + PDF" />
             <div className="mt-5 flex flex-wrap justify-center gap-3">
               <button
                 type="button"

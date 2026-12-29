@@ -30,6 +30,19 @@ interface ManifestRouteEntry {
   title?: string;
   examName?: string;
   isFreeDemo?: boolean;
+  totalQuestions?: number;
+  durationMinutes?: number;
+  year?: number | string;
+  language?: string;
+  updatedAt?: string;
+}
+
+function manifestFactSuffix(entry: ManifestRouteEntry): string {
+  const facts: string[] = [];
+  if (entry.totalQuestions) facts.push(`${entry.totalQuestions} questions`);
+  if (entry.durationMinutes) facts.push(`${entry.durationMinutes} minutes`);
+  if (entry.language) facts.push(entry.language);
+  return facts.length ? ` (${facts.join(', ')})` : '';
 }
 
 const MANIFEST_ROUTES: ManifestRouteEntry[] = Array.isArray(
@@ -174,9 +187,9 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   },
 
   pyq: {
-    title: 'Free OMR PYQ Library & Split-View PDF Practice | OMRWallah',
+    title: 'OMR PYQ Library — Previous Year Papers, Digital OMR Practice | OMRWallah',
     description:
-      'Practice previous year exam papers free online with a split-view PDF viewer, interactive Digital OMR sheet, local PDF practice mode, and instant scorecards.',
+      'Previous year exam papers split-view PDF viewer aur interactive Digital OMR sheet ke saath practice karein. Har exam ka 1 demo paper free registration ke baad free hai; baaki papers Test Pass se khulte hain.',
     canonicalPath: '/pyq',
     type: 'website',
     breadcrumbs: [
@@ -188,7 +201,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   cbt: {
     title: 'Online CBT Exam Practice & Test Simulator | OMRWallah',
     description:
-      'Attempt free online Computer-Based Tests (CBT) for SSC, Banking, Railway, Police, and Teaching exams with a 5-state palette, bilingual English/Hindi view, and timer.',
+      'SSC, Banking, Railway, Police aur Teaching exams ke Computer-Based Tests (CBT) 5-state palette, bilingual English/Hindi view aur timer ke saath attempt karein. Har exam ka 1 demo paper free registration ke baad free hai.',
     canonicalPath: '/cbt',
     type: 'website',
     breadcrumbs: [
@@ -1733,7 +1746,8 @@ export function getRouteSEO(route: string): SEOProps {
             educationalLevel: paper.examName,
             timeRequiredMinutes: paper.durationMinutes,
             numberOfQuestions: paper.totalQuestions,
-            isAccessibleForFree: true,
+            isAccessibleForFree:
+              (paper as unknown as { isFreeDemo?: boolean }).isFreeDemo === true,
           },
         };
       }
@@ -1749,8 +1763,8 @@ export function getRouteSEO(route: string): SEOProps {
             ? `${paperTitle} — Free Demo OMR PYQ Practice | OMRWallah`
             : `${paperTitle} — OMR PYQ Practice | OMRWallah`,
           description: isFreeDemo
-            ? `Practice ${paperTitle} (${examName}) free demo online with OMRWallah’s split-view PDF viewer, Digital OMR answer sheet, and instant scorecard. Free registration ke baad uplabdh hai.`
-            : `${paperTitle} (${examName}) OMRWallah par uplabdh hai. Yeh paper Test Pass se khulta hai (Teaching ₹149 / All Govt ₹299, 6 months); har exam ka 1 demo paper free registration ke baad free hai.`,
+            ? `Practice ${paperTitle} (${examName})${manifestFactSuffix(manifestEntry)} free demo online with OMRWallah’s split-view PDF viewer, Digital OMR answer sheet, and instant scorecard. Free registration ke baad uplabdh hai.`
+            : `${paperTitle} (${examName})${manifestFactSuffix(manifestEntry)} OMRWallah par uplabdh hai — PDF, Digital OMR aur CBT mode ke saath. Yeh paper Test Pass se khulta hai (Teaching ₹149 / All Govt ₹299, 6 months); har exam ka 1 demo paper free registration ke baad free hai.`,
           canonicalPath: manifestEntry.path || `/pyq/${examSlug}/${paperSlug}`,
           type: 'website',
           breadcrumbs: [
@@ -1763,6 +1777,8 @@ export function getRouteSEO(route: string): SEOProps {
             name: paperTitle,
             about: examName,
             educationalLevel: examName,
+            timeRequiredMinutes: manifestEntry.durationMinutes,
+            numberOfQuestions: manifestEntry.totalQuestions,
             isAccessibleForFree: isFreeDemo,
           },
         };
@@ -1783,8 +1799,8 @@ export function getRouteSEO(route: string): SEOProps {
       const hasPublished = publishedForExam.length > 0 || hasManifestExam('pyq', examSlug);
       if (exam) {
         return {
-          title: `${exam.name} OMR Practice Papers & PYQ Library (Free) | OMRWallah`,
-          description: `Practice ${exam.name} (${exam.englishName}) papers free online with OMRWallah’s split-view PDF viewer, Digital OMR bubble sheet, and instant scorecard.`,
+          title: `${exam.name} PYQ Papers — Digital OMR Practice & PDF | OMRWallah`,
+          description: `${exam.name} (${exam.englishName}) previous year papers OMRWallah ke split-view PDF viewer, Digital OMR bubble sheet aur instant scorecard ke saath practice karein. 1 demo paper free registration ke baad free hai; baaki Test Pass se khulte hain.`,
           canonicalPath: `/pyq/${exam.slug}`,
           // Prevent thin/empty exam hubs from being indexed before published papers exist
           noindex: !hasPublished,
@@ -1800,8 +1816,8 @@ export function getRouteSEO(route: string): SEOProps {
       if (hasPublished) {
         const examName = humanizeRouteSlug(examSlug);
         return {
-          title: `${examName} OMR Practice Papers & PYQ Library (Free) | OMRWallah`,
-          description: `Practice ${examName} papers free online with OMRWallah’s split-view PDF viewer, Digital OMR bubble sheet, and instant scorecard.`,
+          title: `${examName} PYQ Papers — Digital OMR Practice & PDF | OMRWallah`,
+          description: `${examName} previous year papers OMRWallah ke split-view PDF viewer, Digital OMR bubble sheet aur instant scorecard ke saath practice karein. 1 demo paper free registration ke baad free hai; baaki Test Pass se khulte hain.`,
           canonicalPath: `/pyq/${examSlug}`,
           type: 'website',
           breadcrumbs: [
@@ -1861,7 +1877,8 @@ export function getRouteSEO(route: string): SEOProps {
             educationalLevel: paper.examName,
             timeRequiredMinutes: paper.durationMinutes,
             numberOfQuestions: paper.totalQuestions,
-            isAccessibleForFree: true,
+            isAccessibleForFree:
+              (paper as unknown as { isFreeDemo?: boolean }).isFreeDemo === true,
           },
         };
       }
@@ -1877,8 +1894,8 @@ export function getRouteSEO(route: string): SEOProps {
             ? `${paperTitle} — Free Demo CBT Practice Test | OMRWallah`
             : `${paperTitle} — CBT Practice Test | OMRWallah`,
           description: isFreeDemo
-            ? `Attempt ${paperTitle} (${examName}) free demo online in OMRWallah’s Computer-Based Test simulator with bilingual support, live timer, and instant scorecard. Free registration ke baad uplabdh hai.`
-            : `${paperTitle} (${examName}) OMRWallah CBT simulator par uplabdh hai. Yeh paper Test Pass se khulta hai (Teaching ₹149 / All Govt ₹299, 6 months); har exam ka 1 demo paper free registration ke baad free hai.`,
+            ? `Attempt ${paperTitle} (${examName})${manifestFactSuffix(manifestEntry)} free demo online in OMRWallah’s Computer-Based Test simulator with bilingual support, live timer, and instant scorecard. Free registration ke baad uplabdh hai.`
+            : `${paperTitle} (${examName})${manifestFactSuffix(manifestEntry)} OMRWallah CBT simulator par uplabdh hai. Yeh paper Test Pass se khulta hai (Teaching ₹149 / All Govt ₹299, 6 months); har exam ka 1 demo paper free registration ke baad free hai.`,
           canonicalPath: manifestEntry.path || `/cbt/${examSlug}/${paperSlug}`,
           type: 'website',
           breadcrumbs: [
@@ -1911,8 +1928,8 @@ export function getRouteSEO(route: string): SEOProps {
       const hasPublished = publishedForExam.length > 0 || hasManifestExam('cbt', examSlug);
       if (exam) {
         return {
-          title: `${exam.name} Online CBT Practice Tests & Mock Simulator (Free) | OMRWallah`,
-          description: `Attempt ${exam.name} (${exam.englishName}) online CBT practice papers free with authentic Indian CBT interface, 5-state palette, bilingual support, and instant PDF scorecard.`,
+          title: `${exam.name} Online CBT Practice Tests & Simulator | OMRWallah`,
+          description: `${exam.name} (${exam.englishName}) CBT practice papers authentic Indian CBT interface, 5-state palette, bilingual support aur instant PDF scorecard ke saath attempt karein. 1 demo paper free registration ke baad free hai; baaki Test Pass se khulte hain.`,
           canonicalPath: `/cbt/${exam.slug}`,
           // Prevent empty exam hubs from being indexed before published CBT papers exist
           noindex: !hasPublished,
@@ -1928,8 +1945,8 @@ export function getRouteSEO(route: string): SEOProps {
       if (hasPublished) {
         const examName = humanizeRouteSlug(examSlug);
         return {
-          title: `${examName} Online CBT Practice Tests & Mock Simulator (Free) | OMRWallah`,
-          description: `Attempt ${examName} online CBT practice papers free with authentic Indian CBT interface, 5-state palette, bilingual support, and instant PDF scorecard.`,
+          title: `${examName} Online CBT Practice Tests & Simulator | OMRWallah`,
+          description: `${examName} CBT practice papers authentic Indian CBT interface, 5-state palette, bilingual support aur instant PDF scorecard ke saath attempt karein. 1 demo paper free registration ke baad free hai; baaki Test Pass se khulte hain.`,
           canonicalPath: `/cbt/${examSlug}`,
           type: 'website',
           breadcrumbs: [

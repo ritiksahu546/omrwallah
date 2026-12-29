@@ -27,6 +27,7 @@ import { trackEvent } from '../../utils/analytics';
 import { BookmarkButton } from '../../components/common/BookmarkButton';
 import { getRequiredPassPlanClient, isPaperDetailUnlocked } from '../../utils/testPassAccess';
 import { findManifestPaper } from '../../utils/manifestPaper';
+import { ManifestPaperInfo } from '../../components/common/ManifestPaperInfo';
 
 interface CBTPaperDetailPageProps {
   examSlug: string;
@@ -197,7 +198,7 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
       const isManifestFreeDemo = manifestPaper.isFreeDemo === true;
       return (
         <div className="min-h-[65vh] flex items-center justify-center p-6 bg-[#F8FAFC]">
-          <div className="max-w-lg w-full ow-card p-8 text-center space-y-4">
+          <div className="max-w-2xl w-full ow-card p-8 text-center space-y-4">
             <Monitor className="w-10 h-10 text-[#1E1B4B] mx-auto" />
             <h1 className="text-xl font-extrabold text-slate-900">{manifestTitle}</h1>
             <p className="text-sm text-slate-600">
@@ -205,6 +206,7 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
                 ? 'Yeh is exam ka free demo CBT paper hai. Free registration ke baad aap isse bina payment ke attempt kar sakte hain. Paper load ho raha hai — ek pal ruk kar dobara try karein.'
                 : 'Yeh CBT paper Test Pass se khulta hai (Teaching ₹149 / All Govt ₹299, 6 months). Har exam ka 1 demo paper free registration ke baad free hai. Agar aapke paas pehle se Test Pass hai to sign in karke dobara try karein.'}
             </p>
+            <ManifestPaperInfo paper={manifestPaper} modeLabel="CBT simulator + PDF" />
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <button
                 type="button"

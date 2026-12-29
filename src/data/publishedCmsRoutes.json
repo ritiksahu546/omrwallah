@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T17:38:45.560Z",
+  "updatedAt": "2026-12-29T18:00:42.879Z",
   "routes": [
     {
       "kind": "cbt",
@@ -9,7 +9,12 @@
       "routeKey": "cbt/ctet/ctet-february-2026-paper-1",
       "title": "CTET February 2026 Paper 1",
       "examName": "CTET",
-      "isFreeDemo": true
+      "isFreeDemo": true,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2026,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-15"
     },
     {
       "kind": "cbt",
@@ -19,7 +24,12 @@
       "routeKey": "cbt/mp-police/mp-police-constable-01-feb-2022-shift-1",
       "title": "MP Police Constable — 01 Feb 2022 Shift 1",
       "examName": "MP Police",
-      "isFreeDemo": true
+      "isFreeDemo": true,
+      "totalQuestions": 82,
+      "durationMinutes": 120,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-09"
     },
     {
       "kind": "cbt",
@@ -29,7 +39,12 @@
       "routeKey": "cbt/mp-police/mp-police-constable-01-feb-2022-shift-2",
       "title": "MP Police Constable — 01 Feb 2022 Shift 2",
       "examName": "MP Police",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 72,
+      "durationMinutes": 120,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-12"
     },
     {
       "kind": "cbt",
@@ -39,7 +54,12 @@
       "routeKey": "cbt/mp-police/mp-police-constable-02-feb-2022-shift-1",
       "title": "MP Police Constable — 02 Feb 2022 Shift 1",
       "examName": "MP Police",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 63,
+      "durationMinutes": 120,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-12"
     },
     {
       "kind": "cbt",
@@ -49,7 +69,12 @@
       "routeKey": "cbt/mp-police/mp-police-constable-02-feb-2022-shift-2",
       "title": "MP Police Constable — 02 Feb 2022 Shift 2",
       "examName": "MP Police",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 58,
+      "durationMinutes": 120,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-12"
     },
     {
       "kind": "cbt",
@@ -59,7 +84,12 @@
       "routeKey": "cbt/reet/reet-2024-level-1-shift-1",
       "title": "REET 2024 Level 1 — Shift 1",
       "examName": "REET",
-      "isFreeDemo": true
+      "isFreeDemo": true,
+      "totalQuestions": 148,
+      "durationMinutes": 150,
+      "year": 2024,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-15"
     },
     {
       "kind": "cbt",
@@ -69,7 +99,12 @@
       "routeKey": "cbt/ssc-cgl/ssc-cgl-demonstration-sample-cbt-24q",
       "title": "SSC CGL Tier-1 Pattern — Demonstration Sample CBT (24 Questions)",
       "examName": "SSC CGL",
-      "isFreeDemo": true
+      "isFreeDemo": true,
+      "totalQuestions": 24,
+      "durationMinutes": 20,
+      "year": 2026,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-07"
     },
     {
       "kind": "cbt",
@@ -79,7 +114,12 @@
       "routeKey": "cbt/uptet/uptet-paper-1-2021-146-questions",
       "title": "UPTET Paper 1 — 2021 (150 Questions)",
       "examName": "UPTET",
-      "isFreeDemo": true
+      "isFreeDemo": true,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-16"
     },
     {
       "kind": "mock",
@@ -89,7 +129,11 @@
       "routeKey": "mock-tests/ssc-cgl/ssc-cgl-demonstration-full-length-mock-24q",
       "title": "SSC CGL Mini / Demonstration Mock Test (24 Qs)",
       "examName": "SSC CGL",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 24,
+      "durationMinutes": 20,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-07"
     },
     {
       "kind": "pyq",
@@ -99,7 +143,12 @@
       "routeKey": "pyq/ctet/ctet-ctet-december-2018-paper-1-official-pyq",
       "title": "CTET December 2018 Paper 1 (Official PYQ)",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2018,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-24"
     },
     {
       "kind": "pyq",
@@ -109,7 +158,12 @@
       "routeKey": "pyq/ctet/ctet-ctet-december-2018-paper-2-official-pyq",
       "title": "CTET December 2018 Paper 2 (Official PYQ)",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2018,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-24"
     },
     {
       "kind": "pyq",
@@ -119,7 +173,12 @@
       "routeKey": "pyq/ctet/ctet-ctet-december-2019-paper-1-official-pyq",
       "title": "CTET December 2019 Paper 1 (Official PYQ)",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2019,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-24"
     },
     {
       "kind": "pyq",
@@ -129,7 +188,12 @@
       "routeKey": "pyq/ctet/ctet-ctet-december-2019-paper-2-official-pyq",
       "title": "CTET December 2019 Paper 2 (Official PYQ)",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2019,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-24"
     },
     {
       "kind": "pyq",
@@ -139,7 +203,12 @@
       "routeKey": "pyq/ctet/ctet-ctet-january-2021-paper-1-official-pyq",
       "title": "CTET January 2021 Paper 1 (Official PYQ)",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-24"
     },
     {
       "kind": "pyq",
@@ -149,7 +218,12 @@
       "routeKey": "pyq/ctet/ctet-ctet-january-2021-paper-2-official-pyq",
       "title": "CTET January 2021 Paper 2 (Official PYQ)",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-24"
     },
     {
       "kind": "pyq",
@@ -159,7 +233,12 @@
       "routeKey": "pyq/ctet/ctet-ctet-july-2019-paper-2-official-pyq",
       "title": "CTET July 2019 Paper 2 (Official PYQ)",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2019,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-24"
     },
     {
       "kind": "pyq",
@@ -169,7 +248,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-august-2023-set-a",
       "title": "CTET Paper 1 â€” August 2023 (Set A)",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2023,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -179,7 +263,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-1-jan-2022-english-medium",
       "title": "CTET Paper 1 — December 2021 (1 Jan 2022, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -189,7 +278,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-10-jan-2022-english-medium",
       "title": "CTET Paper 1 — December 2021 (10 Jan 2022, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -199,7 +293,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-11-jan-2022-english-medium",
       "title": "CTET Paper 1 — December 2021 (11 Jan 2022, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -209,7 +308,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-12-jan-2022-english-medium",
       "title": "CTET Paper 1 — December 2021 (12 Jan 2022, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -219,7 +323,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-16-dec-2021-english-medium",
       "title": "CTET Paper 1 — December 2021 (16 Dec 2021, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -229,7 +338,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-17-jan-2022-english-medium",
       "title": "CTET Paper 1 — December 2021 (17 Jan 2022, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -239,7 +353,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-20-dec-2021-english-medium",
       "title": "CTET Paper 1 — December 2021 (20 Dec 2021, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -249,7 +368,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-21-dec-2021-english-medium",
       "title": "CTET Paper 1 — December 2021 (21 Dec 2021, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -259,7 +383,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-21-jan-2022-english-medium",
       "title": "CTET Paper 1 — December 2021 (21 Jan 2022, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -269,7 +398,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-22-dec-2021-english-medium",
       "title": "CTET Paper 1 — December 2021 (22 Dec 2021, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -279,7 +413,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-23-dec-2021-english-medium",
       "title": "CTET Paper 1 — December 2021 (23 Dec 2021, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -289,7 +428,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-24-dec-2021-english-medium",
       "title": "CTET Paper 1 — December 2021 (24 Dec 2021, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -299,7 +443,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-27-dec-2021-english-medium",
       "title": "CTET Paper 1 — December 2021 (27 Dec 2021, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -309,7 +458,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-28-dec-2021-english-medium",
       "title": "CTET Paper 1 — December 2021 (28 Dec 2021, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -319,7 +473,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-29-dec-2021-english-medium",
       "title": "CTET Paper 1 — December 2021 (29 Dec 2021, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -329,7 +488,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-3-jan-2022-english-medium",
       "title": "CTET Paper 1 — December 2021 (3 Jan 2022, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -339,7 +503,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-30-dec-2021-english-medium",
       "title": "CTET Paper 1 — December 2021 (30 Dec 2021, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -349,7 +518,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-31-dec-2021-english-medium",
       "title": "CTET Paper 1 — December 2021 (31 Dec 2021, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -359,7 +533,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-4-jan-2022-english-medium",
       "title": "CTET Paper 1 — December 2021 (4 Jan 2022, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -369,7 +548,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-5-jan-2022-english-medium",
       "title": "CTET Paper 1 — December 2021 (5 Jan 2022, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -379,7 +563,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-6-jan-2022-english-medium",
       "title": "CTET Paper 1 — December 2021 (6 Jan 2022, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -389,7 +578,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-7-jan-2022-english-medium",
       "title": "CTET Paper 1 — December 2021 (7 Jan 2022, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -399,7 +593,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2021-8-jan-2022-english-medium",
       "title": "CTET Paper 1 — December 2021 (8 Jan 2022, English Medium) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -409,7 +608,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-1-feb-2023-morning",
       "title": "CTET Paper 1 — December 2022 (1 Feb 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -419,7 +623,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-10-jan-2023-morning",
       "title": "CTET Paper 1 — December 2022 (10 Jan 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -429,7 +638,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-11-jan-2023-morning",
       "title": "CTET Paper 1 — December 2022 (11 Jan 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -439,7 +653,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-12-jan-2023-morning",
       "title": "CTET Paper 1 — December 2022 (12 Jan 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -449,7 +668,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-13-jan-2023-morning",
       "title": "CTET Paper 1 — December 2022 (13 Jan 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -459,7 +683,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-17-jan-2023-morning",
       "title": "CTET Paper 1 — December 2022 (17 Jan 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -469,7 +698,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-18-jan-2023-morning",
       "title": "CTET Paper 1 — December 2022 (18 Jan 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -479,7 +713,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-19-jan-2023-morning",
       "title": "CTET Paper 1 — December 2022 (19 Jan 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -489,7 +728,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-2-feb-2023-morning",
       "title": "CTET Paper 1 — December 2022 (2 Feb 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -499,7 +743,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-20-jan-2023-morning",
       "title": "CTET Paper 1 — December 2022 (20 Jan 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -509,7 +758,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-23-jan-2023-morning",
       "title": "CTET Paper 1 — December 2022 (23 Jan 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -519,7 +773,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-24-jan-2023-morning",
       "title": "CTET Paper 1 — December 2022 (24 Jan 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -529,7 +788,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-25-jan-2023-morning",
       "title": "CTET Paper 1 — December 2022 (25 Jan 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -539,7 +803,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-27-jan-2023-morning",
       "title": "CTET Paper 1 — December 2022 (27 Jan 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -549,7 +818,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-28-dec-2022-morning",
       "title": "CTET Paper 1 — December 2022 (28 Dec 2022, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -559,7 +833,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-28-jan-2023-morning",
       "title": "CTET Paper 1 — December 2022 (28 Jan 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -569,7 +848,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-29-dec-2022-morning",
       "title": "CTET Paper 1 — December 2022 (29 Dec 2022, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -579,7 +863,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-29-jan-2023-morning",
       "title": "CTET Paper 1 — December 2022 (29 Jan 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -589,7 +878,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-3-feb-2023-morning",
       "title": "CTET Paper 1 — December 2022 (3 Feb 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -599,7 +893,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-30-jan-2023-morning",
       "title": "CTET Paper 1 — December 2022 (30 Jan 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -609,7 +908,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-4-feb-2023-morning",
       "title": "CTET Paper 1 — December 2022 (4 Feb 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -619,7 +923,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-6-feb-2023-morning",
       "title": "CTET Paper 1 — December 2022 (6 Feb 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -629,7 +938,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-7-feb-2023-morning",
       "title": "CTET Paper 1 — December 2022 (7 Feb 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -639,7 +953,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2022-9-jan-2023-morning",
       "title": "CTET Paper 1 — December 2022 (9 Jan 2023, Morning) — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -649,7 +968,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-december-2024-set-h",
       "title": "CTET Paper 1 — December 2024 (Set H)",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-10"
     },
     {
       "kind": "pyq",
@@ -659,7 +983,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-demonstration-sample-30q",
       "title": "CTET Paper 1 Style Practice Set (30 Qs) — Demonstration / Sample",
       "examName": "CTET",
-      "isFreeDemo": true
+      "isFreeDemo": true,
+      "totalQuestions": 30,
+      "durationMinutes": 30,
+      "year": 2026,
+      "language": "English",
+      "updatedAt": "2026-12-07"
     },
     {
       "kind": "pyq",
@@ -669,7 +998,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-february-2026-set-s",
       "title": "CTET Paper 1 — February 2026 (Set S)",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2026,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-09"
     },
     {
       "kind": "pyq",
@@ -679,7 +1013,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-january-2024-set-i",
       "title": "CTET Paper 1 â€” January 2024 (Set I)",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-12"
     },
     {
       "kind": "pyq",
@@ -689,7 +1028,12 @@
       "routeKey": "pyq/ctet/ctet-paper-1-july-2024-set-a",
       "title": "CTET Paper 1 — July 2024 (Set A)",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-12"
     },
     {
       "kind": "pyq",
@@ -699,7 +1043,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-august-2023-set-e-mathematics-and-science",
       "title": "CTET Paper 2 â€” August 2023 (Set E) â€” Mathematics & Science",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2023,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -709,7 +1058,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-august-2023-set-e-social-science",
       "title": "CTET Paper 2 â€” August 2023 (Set E) â€” Social Science",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2023,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -719,7 +1073,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-1-feb-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (1 Feb 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -729,7 +1088,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-1-feb-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (1 Feb 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -739,7 +1103,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-10-jan-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (10 Jan 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -749,7 +1118,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-10-jan-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (10 Jan 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -759,7 +1133,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-11-jan-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (11 Jan 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -769,7 +1148,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-11-jan-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (11 Jan 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -779,7 +1163,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-12-jan-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (12 Jan 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -789,7 +1178,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-12-jan-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (12 Jan 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -799,7 +1193,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-13-jan-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (13 Jan 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -809,7 +1208,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-13-jan-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (13 Jan 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -819,7 +1223,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-17-jan-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (17 Jan 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -829,7 +1238,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-17-jan-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (17 Jan 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -839,7 +1253,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-18-jan-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (18 Jan 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -849,7 +1268,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-18-jan-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (18 Jan 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -859,7 +1283,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-19-jan-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (19 Jan 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -869,7 +1298,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-19-jan-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (19 Jan 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -879,7 +1313,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-2-feb-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (2 Feb 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -889,7 +1328,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-2-feb-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (2 Feb 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -899,7 +1343,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-20-jan-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (20 Jan 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -909,7 +1358,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-20-jan-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (20 Jan 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -919,7 +1373,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-23-jan-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (23 Jan 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -929,7 +1388,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-23-jan-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (23 Jan 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -939,7 +1403,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-24-jan-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (24 Jan 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -949,7 +1418,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-24-jan-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (24 Jan 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -959,7 +1433,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-25-jan-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (25 Jan 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -969,7 +1448,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-25-jan-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (25 Jan 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -979,7 +1463,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-27-jan-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (27 Jan 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -989,7 +1478,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-27-jan-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (27 Jan 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -999,7 +1493,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-28-dec-2022-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (28 Dec 2022, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1009,7 +1508,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-28-jan-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (28 Jan 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1019,7 +1523,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-28-jan-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (28 Jan 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1029,7 +1538,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-29-dec-2022-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (29 Dec 2022, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1039,7 +1553,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-29-jan-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (29 Jan 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1049,7 +1568,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-29-jan-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (29 Jan 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1059,7 +1583,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-3-feb-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (3 Feb 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1069,7 +1598,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-3-feb-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (3 Feb 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1079,7 +1613,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-30-jan-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (30 Jan 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1089,7 +1628,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-30-jan-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (30 Jan 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1099,7 +1643,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-4-feb-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (4 Feb 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1109,7 +1658,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-4-feb-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (4 Feb 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1119,7 +1673,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-6-feb-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (6 Feb 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1129,7 +1688,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-6-feb-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (6 Feb 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1139,7 +1703,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-7-feb-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (7 Feb 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1149,7 +1718,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-7-feb-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (7 Feb 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1159,7 +1733,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-9-jan-2023-evening-mathematics-science",
       "title": "CTET Paper 2 — December 2022 (9 Jan 2023, Evening) — Mathematics & Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1169,7 +1748,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2022-9-jan-2023-evening-social-science",
       "title": "CTET Paper 2 — December 2022 (9 Jan 2023, Evening) — Social Science — Language I English, Language II Hindi",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1179,7 +1763,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2024-set-d-mathematics-science",
       "title": "CTET Paper 2 — December 2024 (Set D) — Mathematics & Science",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-10"
     },
     {
       "kind": "pyq",
@@ -1189,7 +1778,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-december-2024-set-d-social-science",
       "title": "CTET Paper 2 — December 2024 (Set D) — Social Science",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-10"
     },
     {
       "kind": "pyq",
@@ -1199,7 +1793,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-february-2026-set-w-mathematics-science",
       "title": "CTET Paper 2 — February 2026 (Set W) — Mathematics & Science",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2026,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-09"
     },
     {
       "kind": "pyq",
@@ -1209,7 +1808,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-february-2026-set-w-social-science",
       "title": "CTET Paper 2 — February 2026 (Set W) — Social Science",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2026,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-09"
     },
     {
       "kind": "pyq",
@@ -1219,7 +1823,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-january-2024-set-m-mathematics-and-science",
       "title": "CTET Paper 2 â€” January 2024 (Set M) â€” Mathematics & Science",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-12"
     },
     {
       "kind": "pyq",
@@ -1229,7 +1838,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-january-2024-set-m-social-science",
       "title": "CTET Paper 2 â€” January 2024 (Set M) â€” Social Science",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-12"
     },
     {
       "kind": "pyq",
@@ -1239,7 +1853,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-maths-science-july-2024-set-i",
       "title": "CTET Paper 2 (Maths & Science) — July 2024 (Set I)",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-12"
     },
     {
       "kind": "pyq",
@@ -1249,7 +1868,12 @@
       "routeKey": "pyq/ctet/ctet-paper-2-social-science-july-2024-set-i",
       "title": "CTET Paper 2 (Social Science) — July 2024 (Set I)",
       "examName": "CTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-12"
     },
     {
       "kind": "pyq",
@@ -1259,7 +1883,12 @@
       "routeKey": "pyq/jee-main/jee-main-jee-main-2026-session-2-paper-1-2-april-2026-shift-1-mcq-practice",
       "title": "JEE Main 2026 Session 2 — Paper 1 (2 April 2026, Shift 1) — MCQ Practice",
       "examName": "JEE Main",
-      "isFreeDemo": true
+      "isFreeDemo": true,
+      "totalQuestions": 60,
+      "durationMinutes": 150,
+      "year": 2026,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-09"
     },
     {
       "kind": "pyq",
@@ -1269,7 +1898,12 @@
       "routeKey": "pyq/mp-police/mp-police-constable-01-feb-2022-shift-1",
       "title": "MP Police Constable — 01 Feb 2022 Shift 1",
       "examName": "MP Police",
-      "isFreeDemo": true
+      "isFreeDemo": true,
+      "totalQuestions": 100,
+      "durationMinutes": 120,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-11"
     },
     {
       "kind": "pyq",
@@ -1279,7 +1913,12 @@
       "routeKey": "pyq/mp-police/mp-police-constable-01-feb-2022-shift-2",
       "title": "MP Police Constable — 01 Feb 2022 Shift 2",
       "examName": "MP Police",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 100,
+      "durationMinutes": 120,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-11"
     },
     {
       "kind": "pyq",
@@ -1289,7 +1928,12 @@
       "routeKey": "pyq/mp-police/mp-police-constable-02-feb-2022-shift-1",
       "title": "MP Police Constable — 02 Feb 2022 Shift 1",
       "examName": "MP Police",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 100,
+      "durationMinutes": 120,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-11"
     },
     {
       "kind": "pyq",
@@ -1299,7 +1943,12 @@
       "routeKey": "pyq/mp-police/mp-police-constable-02-feb-2022-shift-2",
       "title": "MP Police Constable — 02 Feb 2022 Shift 2",
       "examName": "MP Police",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 100,
+      "durationMinutes": 120,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-11"
     },
     {
       "kind": "pyq",
@@ -1309,7 +1958,12 @@
       "routeKey": "pyq/neet/neet-ug-2025-code-45",
       "title": "NEET UG 2025 — Code 45",
       "examName": "NEET",
-      "isFreeDemo": true
+      "isFreeDemo": true,
+      "totalQuestions": 180,
+      "durationMinutes": 180,
+      "year": 2025,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-12"
     },
     {
       "kind": "pyq",
@@ -1319,7 +1973,12 @@
       "routeKey": "pyq/reet/reet-level-1-2022-shift-1-key-only-omr",
       "title": "REET Level 1 — 2022 Shift 1 (Key-Only OMR)",
       "examName": "REET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2022,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1329,7 +1988,12 @@
       "routeKey": "pyq/reet/reet-level-1-2024-shift-1-series-a",
       "title": "REET Level 1 — 2024 (Shift 1, Series A)",
       "examName": "REET",
-      "isFreeDemo": true
+      "isFreeDemo": true,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-10"
     },
     {
       "kind": "pyq",
@@ -1339,7 +2003,12 @@
       "routeKey": "pyq/reet/reet-level-2-2024-shift-2-series-a-mathematics-science",
       "title": "REET Level 2 — 2024 (Shift 2, Series A) — Mathematics & Science",
       "examName": "REET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-10"
     },
     {
       "kind": "pyq",
@@ -1349,7 +2018,12 @@
       "routeKey": "pyq/reet/reet-level-2-2024-shift-2-series-a-social-studies",
       "title": "REET Level 2 — 2024 (Shift 2, Series A) — Social Studies",
       "examName": "REET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-10"
     },
     {
       "kind": "pyq",
@@ -1359,7 +2033,12 @@
       "routeKey": "pyq/reet/reet-level-2-2024-shift-3-series-a-mathematics-science",
       "title": "REET Level 2 — 2024 (Shift 3, Series A) — Mathematics & Science",
       "examName": "REET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-10"
     },
     {
       "kind": "pyq",
@@ -1369,7 +2048,12 @@
       "routeKey": "pyq/reet/reet-level-2-2024-shift-3-series-a-social-studies",
       "title": "REET Level 2 — 2024 (Shift 3, Series A) — Social Studies",
       "examName": "REET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-10"
     },
     {
       "kind": "pyq",
@@ -1379,7 +2063,12 @@
       "routeKey": "pyq/uptet/uptet-paper-1-2021-series-d",
       "title": "UPTET Paper 1 — 2021 (Series D) — Primary Level",
       "examName": "UPTET",
-      "isFreeDemo": true
+      "isFreeDemo": true,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-10"
     },
     {
       "kind": "pyq",
@@ -1389,7 +2078,12 @@
       "routeKey": "pyq/uptet/uptet-paper-2-2021-series-c-mathematics-science",
       "title": "UPTET Paper 2 — 2021 (Series C) — Mathematics & Science",
       "examName": "UPTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-10"
     },
     {
       "kind": "pyq",
@@ -1399,7 +2093,12 @@
       "routeKey": "pyq/uptet/uptet-paper-2-2021-series-c-social-science",
       "title": "UPTET Paper 2 — 2021 (Series C) — Social Science",
       "examName": "UPTET",
-      "isFreeDemo": false
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2021,
+      "language": "Bilingual",
+      "updatedAt": "2026-12-10"
     }
   ]
 }

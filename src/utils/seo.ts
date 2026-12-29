@@ -142,7 +142,9 @@ export function updatePageSEO(seo: SEOProps) {
   setMeta('name', 'twitter:image:alt', BRAND_IMAGE_ALT);
 
   // Structured Data (JSON-LD)
-  updateStructuredData(seo, canonicalUrl);
+  const pagePath =
+    typeof window !== 'undefined' && window.location ? window.location.pathname : undefined;
+  updateStructuredData(seo, canonicalUrl, pagePath);
 }
 
 export interface SitemapRouteEntry {
@@ -150,6 +152,8 @@ export interface SitemapRouteEntry {
   path: string;
   changefreq: 'daily' | 'weekly' | 'monthly';
   priority: number;
+  /** Real last-modified date (YYYY-MM-DD) jab source data me ho; warna undefined (sitemap me omit). */
+  lastmod?: string;
 }
 
 const BLOG_SITEMAP_ROUTES: SitemapRouteEntry[] = BLOG_ARTICLES.map((art) => ({
@@ -268,11 +272,15 @@ export function getAllPublishedSitemapRoutes(): SitemapRouteEntry[] {
     for (const entry of PUBLISHED_CMS_ROUTES.routes) {
       if (entry?.path && entry?.routeKey && !seenPaths.has(entry.path)) {
         seenPaths.add(entry.path);
+        const updatedAt = (entry as { updatedAt?: unknown }).updatedAt;
         routes.push({
           routeKey: entry.routeKey,
           path: entry.path,
           changefreq: 'monthly',
           priority: 0.8,
+          ...(typeof updatedAt === 'string' && /^\d{4}-\d{2}-\d{2}/.test(updatedAt)
+            ? { lastmod: updatedAt.slice(0, 10) }
+            : {}),
         });
       }
     }
@@ -344,10 +352,14 @@ export function getAllPublishedSitemapRoutes(): SitemapRouteEntry[] {
   // Exam hub pages (/pyq/<exam>, /cbt/<exam>, /mock-tests/<exam>) for every
   // exam that has at least one published paper route above.
   const hubPaths = new Set<string>();
+  const hubLastmod = new Map<string, string>();
   for (const route of [...routes]) {
     const match = route.path.match(/^\/(pyq|cbt|mock-tests)\/([a-z0-9-]+)\/[a-z0-9-]+$/i);
     if (!match) continue;
     const hubPath = `/${match[1]}/${match[2]}`;
+    if (route.lastmod && route.lastmod > (hubLastmod.get(hubPath) || '')) {
+      hubLastmod.set(hubPath, route.lastmod);
+    }
     if (!seenPaths.has(hubPath) && !hubPaths.has(hubPath)) {
       hubPaths.add(hubPath);
       seenPaths.add(hubPath);
@@ -358,6 +370,10 @@ export function getAllPublishedSitemapRoutes(): SitemapRouteEntry[] {
         priority: 0.85,
       });
     }
+  }
+  for (const route of routes) {
+    const hubDate = hubLastmod.get(route.path);
+    if (hubDate && (!route.lastmod || hubDate > route.lastmod)) route.lastmod = hubDate;
   }
 
   return routes;
@@ -385,7 +401,27 @@ export function getAllPrerenderRoutes(): SitemapRouteEntry[] {
   return full;
 }
 
-export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): string {
+export function buildStructuredDataJson(
+  seo: SEOProps,
+  currentUrl: string,
+  pagePath?: string
+): string {
+  // Canonicalized secondary page (e.g. /omr-sheet-generator -> /creator):
+  // page-specific entities (WebPage/FAQ/HowTo/LearningResource) canonical URL
+  // ke @id par chipak kar canonical page ke schema se conflict karte hain,
+  // isliye aisi page par sirf site-level entities emit karo.
+  const canonicalPathname = (() => {
+    try {
+      return new URL(currentUrl).pathname;
+    } catch {
+      return currentUrl;
+    }
+  })();
+  const normalizePath = (value: string) =>
+    value.length > 1 ? value.replace(/\/+$/, '') : value;
+  const isCanonicalizedPage = Boolean(
+    pagePath && normalizePath(pagePath) !== normalizePath(canonicalPathname)
+  );
   const hasValidBreadcrumbs = Boolean(seo.breadcrumbs && seo.breadcrumbs.length >= 2);
   const primaryImageUrl = seo.primaryImage?.url
     ? seo.primaryImage.url.startsWith('http')
@@ -509,17 +545,23 @@ export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): stri
       url: BASE_URL,
       applicationCategory: 'EducationalApplication',
       operatingSystem: 'All',
-      description: 'Free browser-based A4 OMR sheet creator, printable PDF templates, online OMR simulator, PYQ papers, CBT and mock tests.',
-      offers: {
-        '@type': 'Offer',
-        price: '0',
-        priceCurrency: 'INR',
-      },
+      description: 'Browser-based A4 OMR sheet creator, printable PDF templates, online OMR simulator, PYQ papers, CBT and mock tests. Core OMR tools free hain; PYQ/CBT full access Test Pass se milta hai.',
+      // offers/price yahan nahi: ye entity har page par jaati hai, price 0
+      // Test Pass / Exam Planner jaise paid pages par galat free claim ban jata tha.
     },
   ];
 
+  if (isCanonicalizedPage) {
+    for (let i = graphs.length - 1; i >= 0; i--) {
+      const type = graphs[i]['@type'];
+      if (type === 'WebPage' || (type === 'ImageObject' && graphs[i]['@id'] === primaryImageId)) {
+        graphs.splice(i, 1);
+      }
+    }
+  }
+
   // Breadcrumbs (emit only for multi-level interior trails of 2+ items)
-  if (hasValidBreadcrumbs && seo.breadcrumbs) {
+  if (!isCanonicalizedPage && hasValidBreadcrumbs && seo.breadcrumbs) {
     graphs.push({
       '@type': 'BreadcrumbList',
       '@id': `${currentUrl}#breadcrumb`,
@@ -532,12 +574,18 @@ export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): stri
     });
   }
 
-  // FAQ schema if visibly present on the page
-  if (seo.faqs && seo.faqs.length > 0) {
+  // FAQ schema if visibly present on the page (duplicate questions dedupe)
+  const uniqueFaqs = seo.faqs
+    ? seo.faqs.filter(
+        (f, idx, arr) =>
+          arr.findIndex((x) => x.question.trim().toLowerCase() === f.question.trim().toLowerCase()) === idx
+      )
+    : [];
+  if (!isCanonicalizedPage && uniqueFaqs.length > 0) {
     graphs.push({
       '@type': 'FAQPage',
       '@id': `${currentUrl}#faq`,
-      mainEntity: seo.faqs.map((f) => ({
+      mainEntity: uniqueFaqs.map((f) => ({
         '@type': 'Question',
         name: f.question,
         acceptedAnswer: {
@@ -549,7 +597,7 @@ export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): stri
   }
 
   // HowTo schema if step-by-step instructions are visibly present on the page
-  if (seo.howTo && seo.howTo.steps.length > 0) {
+  if (!isCanonicalizedPage && seo.howTo && seo.howTo.steps.length > 0) {
     graphs.push({
       '@type': 'HowTo',
       '@id': `${currentUrl}#howto`,
@@ -565,7 +613,7 @@ export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): stri
   }
 
   // Article schema if viewing a blog post
-  if (seo.type === 'article' && seo.article) {
+  if (!isCanonicalizedPage && seo.type === 'article' && seo.article) {
     graphs.push({
       '@type': 'Article',
       '@id': `${currentUrl}#article`,
@@ -590,7 +638,7 @@ export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): stri
   }
 
   // LearningResource schema for PYQ & practice papers
-  if (seo.learningResource) {
+  if (!isCanonicalizedPage && seo.learningResource) {
     graphs.push({
       '@type': 'LearningResource',
       '@id': `${currentUrl}#learning-resource`,
@@ -619,7 +667,7 @@ export function buildStructuredDataJson(seo: SEOProps, currentUrl: string): stri
   });
 }
 
-function updateStructuredData(seo: SEOProps, currentUrl: string) {
+function updateStructuredData(seo: SEOProps, currentUrl: string, pagePath?: string) {
   const schemaId = 'omrwallah-schema-jsonld';
   let scriptEl = document.getElementById(schemaId) as HTMLScriptElement | null;
   if (!scriptEl) {
@@ -629,6 +677,6 @@ function updateStructuredData(seo: SEOProps, currentUrl: string) {
     document.head.appendChild(scriptEl);
   }
 
-  scriptEl.textContent = buildStructuredDataJson(seo, currentUrl);
+  scriptEl.textContent = buildStructuredDataJson(seo, currentUrl, pagePath);
 }
 
