@@ -11,6 +11,7 @@ import {
 import { RazorpayConfigResult } from './razorpay.js';
 import {
   TestPassAuthBody,
+  AuthorizeTestPassRequestParams,
   authorizeTestPassRequest,
   doesPlanCoverPaper,
   getRequiredPassPlanForPaper,
@@ -44,6 +45,9 @@ export interface TestPassPaperHandlerDeps {
   fetchFn?: FetchLike;
   nowMs?: () => number;
   ipRateLimitPerMin?: number;
+  backendMode?: AuthorizeTestPassRequestParams['backendMode'];
+  verifySupabaseToken?: AuthorizeTestPassRequestParams['verifySupabaseToken'];
+  fetchSupabaseEntitlements?: AuthorizeTestPassRequestParams['fetchSupabaseEntitlements'];
   loadPaper?: (params: {
     kind: 'pyq' | 'cbt';
     examSlug: string;
@@ -158,6 +162,9 @@ export function createTestPassPaperHandler(deps: TestPassPaperHandlerDeps = {}) 
       getRazorpayConfig: deps.getRazorpayConfig,
       getAccessToken: () => (deps.getAccessToken ? deps.getAccessToken() : getServerAccessToken(fetchFn)),
       verifyIdToken: deps.verifyIdToken,
+      backendMode: deps.backendMode,
+      verifySupabaseToken: deps.verifySupabaseToken,
+      fetchSupabaseEntitlements: deps.fetchSupabaseEntitlements,
       fetchFn,
       nowMs,
     });

@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import { ref as storageRef, listAll, deleteObject } from 'firebase/storage';
 import { db, auth, storage, getAppCheckTokenSafe } from '../lib/firebase';
+import { getValidSupabaseSession, isSupabaseActive } from '../lib/supabase';
 import { OMRConfig, TestResult } from '../types/omr';
 import { UnifiedAttemptResult } from '../types/pyq';
 import { DEFAULT_OMR_CONFIG, TEMPLATES_DATA } from '../data/templates';
@@ -818,6 +819,20 @@ export interface ServerScoringResponse {
   totalQuestions?: number;
   evaluatedAt?: string;
   error?: string;
+  backend?: string;
+  locked?: boolean;
+  bonus?: number;
+  marksPerQuestion?: number;
+  /** Supabase mode: post-submit review (correct_key sirf yahin, submit ke baad). */
+  review?: Array<{
+    q_no: number;
+    your_key: string | null;
+    correct_key: string;
+    status: 'correct' | 'wrong' | 'skipped' | 'bonus';
+    marks_awarded: number;
+    explanation_en?: string | null;
+    explanation_hi?: string | null;
+  }>;
 }
 
 export interface ServerScoringEligiblePaper {
@@ -827,7 +842,47 @@ export interface ServerScoringEligiblePaper {
   paperType?: string;
   competitiveLocked?: boolean;
   scoringMode?: 'client_practice' | 'server_only';
+  isFreeDemo?: boolean;
 }
+
+const SUPABASE_UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Supabase mode me har published uuid paper server-scored hai (answer key
+ * client par hai hi nahi), demo samet — access ka faisla server RPC
+ * (can_access_paper) karta hai. competitiveLocked yahan jaan-boojh kar
+ * true NAHI kiya: workspace us flag par Firebase auth.currentUser gate
+ * lagata hai, jo Supabase mode me hamesha null hai aur practice band kar
+ * dega. Register gate UI layer ka kaam hai.
+ */
+export const isSupabaseServerScoredPaper = (
+  paper: ServerScoringEligiblePaper | null | undefined
+): boolean => {
+  if (!isSupabaseActive() || !paper?.id) return false;
+  return paper.status === 'published' && SUPABASE_UUID_RE.test(paper.id);
+};
+
+/**
+ * Attempt/scoring ke liye sahi bearer token: Supabase mode me Supabase
+ * session token (caller ne Firebase token diya ho tab bhi), warna caller
+ * ka token jaisa hai waisa. Session na mile to null — guest practice
+ * register gate par rukegi, server bhi 401 dega.
+ */
+const resolvePracticeAuthToken = async (
+  callerToken: string
+): Promise<string | null> => {
+  if (isSupabaseActive()) {
+    try {
+      const session = await getValidSupabaseSession();
+      if (session?.accessToken) return session.accessToken;
+    } catch {
+      // neeche fallback
+    }
+    return callerToken || null;
+  }
+  return callerToken || null;
+};
 
 /**
  * Returns true if the paper is a protected competitive exam whose answer keys stay server-only.
@@ -847,6 +902,7 @@ export const isPaperEligibleForServerScoring = (
   paper: ServerScoringEligiblePaper | null | undefined
 ): boolean => {
   if (!paper || !paper.id) return false;
+  if (isSupabaseServerScoredPaper(paper)) return true;
   if (paper.status !== 'published') return false;
   if (paper.id.startsWith('local-pdf-')) return false;
   if (isCompetitiveServerOnlyPaper(paper)) return true;
@@ -877,8 +933,40 @@ export const applyServerEvaluationToUnifiedResult = (
       ? serverRes.totalQuestions
       : base.totalQuestions;
 
+  const mappedReviews =
+    Array.isArray(serverRes.review) && serverRes.review.length > 0
+      ? serverRes.review.map((entry) => ({
+          questionNo: Number(entry.q_no) || 0,
+          sectionName: '',
+          subject: '',
+          studentAnswer: entry.your_key || null,
+          acceptedAnswers:
+            entry.correct_key && entry.correct_key !== 'ALL' ? [entry.correct_key] : [],
+          isBonus: entry.status === 'bonus',
+          isDropped: false,
+          status:
+            entry.status === 'correct'
+              ? ('correct' as const)
+              : entry.status === 'wrong'
+              ? ('incorrect' as const)
+              : entry.status === 'bonus'
+              ? ('bonus' as const)
+              : ('unattempted' as const),
+          marksAwarded: Number(entry.marks_awarded) || 0,
+          maxQuestionMarks:
+            typeof serverRes.marksPerQuestion === 'number' && serverRes.marksPerQuestion > 0
+              ? serverRes.marksPerQuestion
+              : base.maximumMarks > 0 && evaluatedTotal > 0
+              ? base.maximumMarks / evaluatedTotal
+              : 0,
+          explanation: entry.explanation_en || undefined,
+          explanationHi: entry.explanation_hi || undefined,
+        }))
+      : null;
+
   return {
     ...base,
+    ...(mappedReviews ? { questionReviews: mappedReviews } : {}),
     totalQuestions: evaluatedTotal,
     finalScore: typeof serverRes.score === 'number' ? serverRes.score : base.finalScore,
     maximumMarks: typeof serverRes.maxScore === 'number' ? serverRes.maxScore : base.maximumMarks,
@@ -920,10 +1008,22 @@ export const requestServerSideScoring = async (
   }
 
   try {
-    const appCheckToken = await getAppCheckTokenSafe();
+    const authToken = await resolvePracticeAuthToken(idToken);
+    if (!authToken) {
+      return {
+        ok: false,
+        unavailable: true,
+        verifiedByServer: false,
+        code: 'AUTH_REQUIRED',
+        error: 'Please sign in to submit this exam for server-verified scoring.',
+      };
+    }
+    // App Check sirf Firebase mode ke liye hai; Supabase mode me server
+    // Supabase token verify karta hai.
+    const appCheckToken = isSupabaseActive() ? null : await getAppCheckTokenSafe();
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${idToken}`,
+      Authorization: `Bearer ${authToken}`,
     };
     if (appCheckToken) {
       headers['X-Firebase-AppCheck'] = appCheckToken;
@@ -985,6 +1085,10 @@ export interface ServerStartAttemptResponse {
   deadlineAt?: string;
   durationMinutes?: number;
   error?: string;
+  backend?: string;
+  locked?: boolean;
+  isDemo?: boolean;
+  serverAuthorized?: boolean;
 }
 
 /**
@@ -1004,10 +1108,19 @@ export const requestStartServerAttempt = async (
   }
 
   try {
-    const appCheckToken = await getAppCheckTokenSafe();
+    const authToken = await resolvePracticeAuthToken(idToken);
+    if (!authToken) {
+      return {
+        ok: false,
+        unavailable: true,
+        code: 'AUTH_REQUIRED',
+        error: 'Please sign in to start this exam.',
+      };
+    }
+    const appCheckToken = isSupabaseActive() ? null : await getAppCheckTokenSafe();
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${idToken}`,
+      Authorization: `Bearer ${authToken}`,
     };
     if (appCheckToken) {
       headers['X-Firebase-AppCheck'] = appCheckToken;

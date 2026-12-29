@@ -1,5 +1,5 @@
-/**
- * Supabase shift static checks — bina network/secret ke chalta hai.
+﻿/**
+ * Supabase shift static checks â€” bina network/secret ke chalta hai.
  *   npx tsx scripts/verifySupabaseShift.ts
  *   npx tsx scripts/verifySupabaseShift.ts --strict-wiring
  *
@@ -69,7 +69,7 @@ check('SQL correct_key grant band', /revoke/i.test(sql) && sql.includes('correct
 check('SQL score_paper RPC', sql.includes('score_paper'));
 check('SQL get_paper_questions RPC', sql.includes('get_paper_questions'));
 check('migration dry-run default', migrate.includes("process.argv.includes('--apply')"));
-check('migration bonus ALL', migrate.includes("return 'ALL'"));
+check('migration bonus ALL + accepted_keys', migrate.includes('accepted_keys') && migrate.includes("correctKey: 'ALL'"));
 check('env example me VITE_BACKEND default firebase', envExample.includes('VITE_BACKEND="firebase"'));
 check('env example me service key VITE_ nahi', !envExample.includes('VITE_SUPABASE_SERVICE'));
 
@@ -213,4 +213,4 @@ if (failed) {
   console.error(`${failed} check FAIL${pending ? `, ${pending} wiring PENDING` : ''}`);
   process.exit(1);
 }
-console.log(`Sab hard check PASS${pending ? ` (${pending} wiring abhi PENDING — Phase 2 poora hone par --strict-wiring chalao)` : ''}`);
+console.log(`Sab hard check PASS${pending ? ` (${pending} wiring abhi PENDING â€” Phase 2 poora hone par --strict-wiring chalao)` : ''}`);

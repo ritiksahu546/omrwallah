@@ -199,7 +199,7 @@ export async function supabaseScoreAttempt(params: {
       Authorization: `Bearer ${session?.accessToken || SUPABASE_ANON_KEY}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ p_paper_id: params.paperId, p_answers: params.answers, p_mode: params.mode || 'cbt', p_time_taken_seconds: params.timeTakenSeconds ?? null, p_save: true }),
+    body: JSON.stringify({ p_paper_id: params.paperId, p_answers: params.answers, p_mode: params.mode === 'omr' || params.mode === 'pyq' ? 'omr' : 'cbt', p_time_taken_seconds: params.timeTakenSeconds ?? null, p_save: true }),
   });
   if (!res.ok) throw new Error(`Scoring failed (${res.status})`);
   return res.json();
@@ -232,4 +232,78 @@ export async function supabaseUpdateDisplayName(userId: string, displayName: str
     body: JSON.stringify({ display_name: displayName.trim().slice(0, 100) }),
   });
   if (!res.ok) throw new Error(`Profile update failed (${res.status})`);
+}
+
+export interface SupabasePaperQuestion {
+  q_no: number;
+  text_en: string | null;
+  text_hi: string | null;
+  options: Array<{ key: string; en: string | null; hi: string | null }>;
+  image_path: string | null;
+}
+
+export class SupabaseRpcError extends Error {
+  code?: string;
+  status: number;
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+/** Generic RPC call (user session ho to usi token se, warna anon/demo). */
+export async function supabaseRpc<T = any>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const session = await getValidSupabaseSession();
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${session?.accessToken || SUPABASE_ANON_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(args),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new SupabaseRpcError(
+      String(data?.message || `Supabase RPC ${fn} failed (${res.status})`),
+      res.status,
+      typeof data?.code === 'string' ? data.code : undefined,
+    );
+  }
+  return data as T;
+}
+
+/**
+ * Question content ka EKmatra client path. Response me correct_key /
+ * explanation kabhi nahi hota (RPC whitelist karta hai). Paid paper par
+ * bina active pass ke SupabaseRpcError code 42501 ('pass_required') aayega
+ * — UI usi par lock/paywall dikhaye. Demo paper guest ko bhi milega, par
+ * product ka register gate UI layer par pehle lagega.
+ */
+export async function supabaseGetPaperQuestions(
+  paperId: string,
+): Promise<SupabasePaperQuestion[]> {
+  const rows = await supabaseRpc<any[]>('get_paper_questions', { p_paper_id: paperId });
+  if (!Array.isArray(rows)) return [];
+  return rows.map((row) => ({
+    q_no: Number(row?.q_no) || 0,
+    text_en: row?.text_en ?? null,
+    text_hi: row?.text_hi ?? null,
+    options: Array.isArray(row?.options)
+      ? row.options.map((opt: any) => ({
+          key: String(opt?.key || '').toUpperCase(),
+          en: opt?.en ?? null,
+          hi: opt?.hi ?? null,
+        }))
+      : [],
+    image_path: row?.image_path ?? null,
+  }));
+}
+
+/** Demo ya active pass — paper khul sakta hai ya nahi (lock UI ke liye). */
+export async function supabaseCanAccessPaper(paperId: string): Promise<boolean> {
+  const result = await supabaseRpc<boolean>('can_access_paper', { p_paper_id: paperId });
+  return result === true;
 }

@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+
 // Supabase server helper — OMRWallah shift, Phase 1.
 // Sirf Vercel API (server) me chalega. Service-role key env se aayegi,
 // Ritik khud Vercel me dalega — chat/code me kabhi nahi.
@@ -266,5 +268,416 @@ export async function dualWriteTestPassEntitlement(params: {
       err instanceof Error ? err.message : err,
     );
     return { ok: false, reason: 'exception' };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Piece C: practice attempt/scoring helpers (Supabase mode).
+// Attempts table nahi hai, isliye attempt = server-signed token (HMAC,
+// service-role key se sign — key kabhi client ko nahi jati). Scoring
+// score_paper RPC ko USER ke token se call karta hai taaki auth.uid() sahi
+// ho: can_access_paper (demo/pass) aur results row dono RPC ke andar bante
+// hain. correct_key sirf post-submit review me aata hai, attempt se pehle
+// kabhi nahi.
+// ---------------------------------------------------------------------------
+export const SUPABASE_UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isSupabaseUuid(value: string): boolean {
+  return SUPABASE_UUID_RE.test(String(value || '').trim());
+}
+
+function getSupabaseAnonKeyForServer(): string {
+  return (
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    ''
+  ).trim();
+}
+
+export interface SupabaseRpcResult {
+  ok: boolean;
+  status: number;
+  data: any;
+  /** PostgREST/Postgres error code (e.g. 42501 pass_required, P0002 not found). */
+  errorCode?: string;
+  errorMessage?: string;
+}
+
+/**
+ * RPC ko user ke access token se call karo (auth.uid() = user). Guest
+ * (accessToken null) par anon key bearer banta hai — demo paper chalega,
+ * paid par RPC khud 42501 dega. Config absent = ok:false status 503.
+ */
+export async function supabaseRpcAsUser(params: {
+  accessToken: string | null;
+  fn: string;
+  args: Record<string, unknown>;
+  fetchFn?: typeof fetch;
+}): Promise<SupabaseRpcResult> {
+  const config = getSupabaseServerConfig();
+  if (!config) {
+    return { ok: false, status: 503, data: null, errorCode: 'supabase_not_configured' };
+  }
+  const anonKey = getSupabaseAnonKeyForServer();
+  const apiKey = anonKey || config.serviceRoleKey;
+  const bearer = params.accessToken || anonKey;
+  if (!bearer) {
+    return { ok: false, status: 503, data: null, errorCode: 'supabase_anon_key_missing' };
+  }
+  try {
+    const res = await (params.fetchFn || fetch)(
+      `${config.url}/rest/v1/rpc/${params.fn}`,
+      {
+        method: 'POST',
+        headers: {
+          apikey: apiKey,
+          Authorization: `Bearer ${bearer}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(params.args),
+      },
+    );
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: res.status,
+        data: null,
+        errorCode: typeof data?.code === 'string' ? data.code : undefined,
+        errorMessage: typeof data?.message === 'string' ? data.message : undefined,
+      };
+    }
+    return { ok: true, status: res.status, data };
+  } catch {
+    return { ok: false, status: 502, data: null, errorCode: 'network_error' };
+  }
+}
+
+export interface SupabasePaperMeta {
+  id: string;
+  isDemo: boolean;
+  isPublished: boolean;
+  durationMinutes: number;
+  mode: string;
+  questionCount: number;
+  examCategory: string;
+  examIsActive: boolean;
+}
+
+/** Paper metadata (service role, safe columns hi). null = paper nahi mila. */
+export async function fetchSupabasePaperMeta(
+  paperId: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<SupabasePaperMeta | null> {
+  const config = getSupabaseServerConfig();
+  if (!config || !isSupabaseUuid(paperId)) return null;
+  const res = await serviceFetch(
+    config,
+    `/rest/v1/papers?id=eq.${encodeURIComponent(paperId)}` +
+      `&select=id,is_demo,is_published,duration_minutes,mode,question_count,exams(category,is_active)`,
+    { method: 'GET' },
+    fetchFn,
+  );
+  if (!res.ok) throw new Error(`Supabase paper read failed (${res.status})`);
+  const rows = await res.json().catch(() => null);
+  const row = Array.isArray(rows) ? rows[0] : null;
+  if (!row) return null;
+  const exam = Array.isArray(row.exams) ? row.exams[0] : row.exams;
+  return {
+    id: String(row.id),
+    isDemo: Boolean(row.is_demo),
+    isPublished: Boolean(row.is_published),
+    durationMinutes: Math.max(1, Math.min(720, Number(row.duration_minutes) || 60)),
+    mode: String(row.mode || 'omr'),
+    questionCount: Number(row.question_count) || 0,
+    examCategory: String(exam?.category || ''),
+    examIsActive: exam?.is_active !== false,
+  };
+}
+
+/** can_access_paper RPC user ke token se — demo sabko, paid par active pass. */
+export async function canAccessSupabasePaperAsUser(params: {
+  accessToken: string | null;
+  paperId: string;
+  fetchFn?: typeof fetch;
+}): Promise<boolean | null> {
+  const result = await supabaseRpcAsUser({
+    accessToken: params.accessToken,
+    fn: 'can_access_paper',
+    args: { p_paper_id: params.paperId },
+    fetchFn: params.fetchFn,
+  });
+  if (!result.ok) return null;
+  return result.data === true;
+}
+
+/**
+ * User ke is paper par saved results ki ginti (attempt quota ke liye).
+ * null = count verify nahi ho paya (caller fail-closed kare).
+ */
+export async function countSupabaseResultsForPaper(params: {
+  userId: string;
+  paperId: string;
+  fetchFn?: typeof fetch;
+}): Promise<number | null> {
+  const config = getSupabaseServerConfig();
+  if (!config) return null;
+  try {
+    const res = await serviceFetch(
+      config,
+      `/rest/v1/results?user_id=eq.${encodeURIComponent(params.userId)}` +
+        `&paper_id=eq.${encodeURIComponent(params.paperId)}&select=id`,
+      { method: 'GET', headers: { Prefer: 'count=exact', Range: '0-0' } },
+      params.fetchFn || fetch,
+    );
+    if (!res.ok && res.status !== 206) return null;
+    const range = res.headers.get('content-range') || '';
+    const total = Number(range.split('/')[1]);
+    if (Number.isFinite(total)) return total;
+    const rows = await res.json().catch(() => null);
+    return Array.isArray(rows) ? rows.length : null;
+  } catch {
+    return null;
+  }
+}
+
+export interface SupabaseAttemptClaims {
+  uid: string;
+  paperId: string;
+  mode: string;
+  startedAtMs: number;
+  deadlineAtMs: number;
+  nonce: string;
+}
+
+function attemptSigningKey(): string | null {
+  const config = getSupabaseServerConfig();
+  return config ? config.serviceRoleKey : null;
+}
+
+/**
+ * Server-authorized attempt token. Format: sba_<base64url payload>.<hmac>
+ * Payload me sirf ids/timestamps hain — koi answer key nahi.
+ */
+export function signSupabaseAttemptToken(claims: SupabaseAttemptClaims): string | null {
+  const key = attemptSigningKey();
+  if (!key) return null;
+  const payload = Buffer.from(
+    JSON.stringify({
+      v: 1,
+      uid: claims.uid,
+      paperId: claims.paperId,
+      mode: claims.mode,
+      iat: claims.startedAtMs,
+      exp: claims.deadlineAtMs,
+      nonce: claims.nonce,
+    }),
+  ).toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', key)
+    .update(`omrwallah:supabaseAttempt:${payload}`)
+    .digest('base64url');
+  return `sba_${payload}.${sig}`;
+}
+
+export function verifySupabaseAttemptToken(
+  token: string,
+): SupabaseAttemptClaims | null {
+  const key = attemptSigningKey();
+  if (!key || typeof token !== 'string' || !token.startsWith('sba_')) return null;
+  const body = token.slice(4);
+  const dot = body.lastIndexOf('.');
+  if (dot <= 0) return null;
+  const payload = body.slice(0, dot);
+  const sig = body.slice(dot + 1);
+  const expected = crypto
+    .createHmac('sha256', key)
+    .update(`omrwallah:supabaseAttempt:${payload}`)
+    .digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expected);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (
+      parsed?.v !== 1 ||
+      typeof parsed.uid !== 'string' ||
+      !isSupabaseUuid(String(parsed.paperId || '')) ||
+      !Number.isFinite(parsed.iat) ||
+      !Number.isFinite(parsed.exp)
+    ) {
+      return null;
+    }
+    return {
+      uid: parsed.uid,
+      paperId: String(parsed.paperId),
+      mode: String(parsed.mode || 'cbt'),
+      startedAtMs: Number(parsed.iat),
+      deadlineAtMs: Number(parsed.exp),
+      nonce: String(parsed.nonce || ''),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Idempotent retry pehchan: is attempt ke start ke baad same answers wala
+ * result pehle se saved hai to wahi row do (dobara score/insert nahi).
+ * null = koi prior result nahi / check fail (caller normal scoring karega;
+ * quota count phir bhi pehle check hota hai).
+ */
+export async function findSupabaseResultForAttempt(params: {
+  userId: string;
+  paperId: string;
+  answers: Record<string, string>;
+  sinceMs: number;
+  fetchFn?: typeof fetch;
+}): Promise<Record<string, any> | null> {
+  const config = getSupabaseServerConfig();
+  if (!config) return null;
+  try {
+    const sinceIso = new Date(Math.max(0, params.sinceMs - 5000)).toISOString();
+    const res = await serviceFetch(
+      config,
+      `/rest/v1/results?user_id=eq.${encodeURIComponent(params.userId)}` +
+        `&paper_id=eq.${encodeURIComponent(params.paperId)}` +
+        `&created_at=gte.${encodeURIComponent(sinceIso)}` +
+        `&answers=eq.${encodeURIComponent(JSON.stringify(params.answers))}` +
+        `&select=id,score,total_marks,correct,wrong,skipped,created_at` +
+        `&order=created_at.desc&limit=1`,
+      { method: 'GET' },
+      params.fetchFn || fetch,
+    );
+    if (!res.ok) return null;
+    const rows = await res.json().catch(() => null);
+    return Array.isArray(rows) && rows[0] ? rows[0] : null;
+  } catch {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Piece B: Test Pass entitlement/status server read (Supabase mode).
+// Status/paper/PDF authorize path yahi padhta hai jab VITE_BACKEND=supabase
+// ho — Firestore entitlement / FIREBASE_SERVICE_ACCOUNT_JSON par nirbhar
+// nahi. Manual grant (order_id NULL, bina Razorpay order) bhi valid row hai:
+// use reject mat karo, razorpay ids null aayengi.
+// ---------------------------------------------------------------------------
+export interface SupabaseTestPassEntitlementRow {
+  id: string;
+  userId: string;
+  passType: string;
+  /** orders.id (UUID) ya null = manual grant. */
+  orderRowId: string | null;
+  startsAt: string;
+  expiresAt: string;
+  razorpayOrderId: string | null;
+  razorpayPaymentId: string | null;
+  orderStatus: string | null;
+  orderProduct: string | null;
+  /** Order row ka owner; entitlement owner se mismatch = caller reject kare. */
+  orderUserId: string | null;
+}
+
+export type FetchSupabaseTestPassEntitlementsResult =
+  | { ok: true; rows: SupabaseTestPassEntitlementRow[] }
+  | { ok: false; reason: string };
+
+/**
+ * User ki saari Test Pass entitlements (service role) + unke orders ki
+ * Razorpay ids/status. Orders alag query se aate hain (embed/FK naam par
+ * nirbhar nahi). Config absent / HTTP error = ok:false (caller 503 de,
+ * kabhi chup-chaap "no pass" mat mano — paid user lock ho jayega).
+ */
+export async function fetchSupabaseTestPassEntitlements(params: {
+  userId: string;
+  fetchFn?: typeof fetch;
+}): Promise<FetchSupabaseTestPassEntitlementsResult> {
+  const config = getSupabaseServerConfig();
+  if (!config) return { ok: false, reason: 'supabase_not_configured' };
+  const userId = String(params.userId || '').trim();
+  if (!UUID_RE.test(userId)) return { ok: false, reason: 'invalid_user_id' };
+  const fetchFn = params.fetchFn || fetch;
+  try {
+    const entRes = await serviceFetch(
+      config,
+      `/rest/v1/entitlements?user_id=eq.${encodeURIComponent(userId)}` +
+        `&select=id,user_id,pass_type,order_id,starts_at,expires_at` +
+        `&order=expires_at.desc&limit=25`,
+      { method: 'GET' },
+      fetchFn,
+    );
+    if (!entRes.ok) return { ok: false, reason: `entitlements_read_${entRes.status}` };
+    const entRows = await entRes.json().catch(() => null);
+    if (!Array.isArray(entRows)) return { ok: false, reason: 'entitlements_bad_shape' };
+
+    const orderIds = Array.from(
+      new Set(
+        entRows
+          .map((r: any) => (typeof r?.order_id === 'string' ? r.order_id.trim() : ''))
+          .filter((id: string) => UUID_RE.test(id)),
+      ),
+    );
+    const ordersById = new Map<string, Record<string, any>>();
+    if (orderIds.length > 0) {
+      const ordRes = await serviceFetch(
+        config,
+        `/rest/v1/orders?id=in.(${orderIds.map(encodeURIComponent).join(',')})` +
+          `&select=id,user_id,product,status,razorpay_order_id,razorpay_payment_id`,
+        { method: 'GET' },
+        fetchFn,
+      );
+      // Order status (refund/cancel) verify na ho to fail-closed: bina
+      // check unlock karna galat hoga, isliye caller ko 503 milega.
+      if (!ordRes.ok) return { ok: false, reason: `orders_read_${ordRes.status}` };
+      const ordRows = await ordRes.json().catch(() => null);
+      if (!Array.isArray(ordRows)) return { ok: false, reason: 'orders_bad_shape' };
+      for (const o of ordRows) {
+        if (o && typeof o.id === 'string') ordersById.set(o.id, o);
+      }
+    }
+
+    const rows: SupabaseTestPassEntitlementRow[] = entRows
+      .filter((r: any) => r && typeof r === 'object')
+      .map((r: any) => {
+        const orderRowId =
+          typeof r.order_id === 'string' && r.order_id.trim() ? r.order_id.trim() : null;
+        const order = orderRowId ? ordersById.get(orderRowId) : undefined;
+        return {
+          id: String(r.id || ''),
+          userId: String(r.user_id || ''),
+          passType: String(r.pass_type || ''),
+          orderRowId,
+          startsAt: String(r.starts_at || ''),
+          expiresAt: String(r.expires_at || ''),
+          razorpayOrderId:
+            typeof order?.razorpay_order_id === 'string' && order.razorpay_order_id.trim()
+              ? order.razorpay_order_id.trim()
+              : null,
+          razorpayPaymentId:
+            typeof order?.razorpay_payment_id === 'string' && order.razorpay_payment_id.trim()
+              ? order.razorpay_payment_id.trim()
+              : null,
+          orderStatus:
+            typeof order?.status === 'string' && order.status.trim()
+              ? order.status.trim().toLowerCase()
+              : null,
+          orderProduct:
+            typeof order?.product === 'string' && order.product.trim()
+              ? order.product.trim().toLowerCase()
+              : null,
+          orderUserId:
+            typeof order?.user_id === 'string' && order.user_id.trim()
+              ? order.user_id.trim()
+              : null,
+        };
+      });
+    return { ok: true, rows };
+  } catch {
+    return { ok: false, reason: 'network_error' };
   }
 }

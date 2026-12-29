@@ -21,6 +21,14 @@ import {
   isValidRazorpayPaymentId,
   verifyRazorpayPaymentSignature,
 } from './razorpay.js';
+import {
+  FetchSupabaseTestPassEntitlementsResult,
+  SupabaseTestPassEntitlementRow,
+  fetchSupabaseTestPassEntitlements,
+  isSupabaseBackendEnabled,
+  isSupabaseServerConfigured,
+  verifySupabaseAccessToken,
+} from './supabaseServer.js';
 
 export { addCalendarMonthsUtc };
 
@@ -393,7 +401,7 @@ export interface ExpiredTestPassInfo {
 }
 
 export type TestPassAuthResult =
-  | { ok: true; hasActivePass: true; entitlement: TestPassEntitlement; authMethod: 'firebase_token' | 'hmac_proof' | 'order_payment_recovery' }
+  | { ok: true; hasActivePass: true; entitlement: TestPassEntitlement; authMethod: 'firebase_token' | 'supabase_token' | 'hmac_proof' | 'order_payment_recovery' }
   | {
       ok: false;
       status: number;
@@ -667,18 +675,97 @@ function unixSecondsToIso(val: unknown, fallbackIso: string): string {
   return fallbackIso;
 }
 
+
 /**
- * Authorizes a Test Pass request via:
- *  1. Guest Order ID + Payment ID recovery (validated against Razorpay Orders/Payments APIs + Firestore cross-check)
- *  2. Guest HMAC proof (razorpay_order_id, razorpay_payment_id, razorpay_signature)
- *  3. Signed-in Firebase ID token (queries active test-pass entitlements for uid)
- *
- * Guest-to-signed-in policy:
- *  - If a signed-in user recovers an unowned guest order (no userId on record), access is allowed for the request
- *    without silently mutating ownership.
- *  - If an order already belongs to another userId, recovery/access is strictly rejected (403 ORDER_OWNERSHIP_MISMATCH).
+ * Supabase entitlements row -> TestPassEntitlement.
+ * Manual grant (orderRowId null, koi Razorpay order nahi) VALID hai —
+ * orderId/paymentId khaali string aayenge, reject kabhi nahi.
+ * Order juda hai to product + status + owner teeno match hone chahiye
+ * (refund/cancel wala order unlock nahi karega).
  */
-export async function authorizeTestPassRequest(params: {
+function normalizeSupabaseTestPassRow(
+  row: SupabaseTestPassEntitlementRow,
+  verifiedUid: string
+): { ent: TestPassEntitlement; startsAtMs: number } | null {
+  if (!row || row.userId !== verifiedUid) return null;
+  const passType = String(row.passType || '').trim().toLowerCase();
+  const planId: TestPassPlanId | null =
+    passType === 'teaching' ? 'teaching' : passType === 'all_govt' || passType === 'all-govt' ? 'all-govt' : null;
+  if (!planId) return null;
+  const startsAtMs = Date.parse(row.startsAt);
+  const expiresAtMs = Date.parse(row.expiresAt);
+  if (!Number.isFinite(startsAtMs) || !Number.isFinite(expiresAtMs) || expiresAtMs <= startsAtMs) {
+    return null;
+  }
+  if (row.orderRowId) {
+    const expectedProduct = planId === 'teaching' ? 'teaching_pass' : 'all_govt_pass';
+    if (row.orderProduct !== expectedProduct) return null;
+    if (row.orderStatus !== 'paid' && row.orderStatus !== 'captured' && row.orderStatus !== 'active') {
+      return null;
+    }
+    if (row.orderUserId && row.orderUserId !== verifiedUid) return null;
+    if (!row.razorpayOrderId || !row.razorpayPaymentId) return null;
+  }
+  const plan = TEST_PASS_PLANS[planId];
+  return {
+    startsAtMs,
+    ent: {
+      orderId: row.razorpayOrderId || '',
+      paymentId: row.razorpayPaymentId || '',
+      planId,
+      planName: plan.name,
+      userId: verifiedUid,
+      grantedAt: new Date(startsAtMs).toISOString(),
+      expiresAt: new Date(expiresAtMs).toISOString(),
+      status: 'active',
+    },
+  };
+}
+
+type SupabasePassLookup =
+  | { state: 'active'; entitlement: TestPassEntitlement }
+  | { state: 'expired'; expiredPass: ExpiredTestPassInfo }
+  | { state: 'none' }
+  | { state: 'unavailable' };
+
+async function lookupSupabaseTestPass(params: {
+  verifiedUid: string;
+  fetchFn: FetchLike;
+  nowMs: number;
+  fetchEntitlements?: (p: {
+    userId: string;
+    fetchFn?: typeof fetch;
+  }) => Promise<FetchSupabaseTestPassEntitlementsResult>;
+}): Promise<SupabasePassLookup> {
+  const fetchEntitlements = params.fetchEntitlements || fetchSupabaseTestPassEntitlements;
+  let result: FetchSupabaseTestPassEntitlementsResult;
+  try {
+    result = await fetchEntitlements({
+      userId: params.verifiedUid,
+      fetchFn: params.fetchFn as typeof fetch,
+    });
+  } catch {
+    return { state: 'unavailable' };
+  }
+  if (!result.ok) return { state: 'unavailable' };
+  const candidates: Array<{ ent: TestPassEntitlement; active: boolean }> = [];
+  for (const row of result.rows) {
+    const normalized = normalizeSupabaseTestPassRow(row, params.verifiedUid);
+    if (!normalized) continue;
+    // Future-dated grant (starts_at aage) abhi active nahi, expired bhi nahi.
+    if (normalized.startsAtMs > params.nowMs) continue;
+    candidates.push({
+      ent: normalized.ent,
+      active: isTestPassActiveAt(normalized.ent.expiresAt, params.nowMs),
+    });
+  }
+  const { active, latestExpired } = pickBestPass(candidates);
+  if (active) return { state: 'active', entitlement: active };
+  if (latestExpired) return { state: 'expired', expiredPass: latestExpired };
+  return { state: 'none' };
+}
+
+export interface AuthorizeTestPassRequestParams {
   headers: Record<string, string | string[] | undefined>;
   body: TestPassAuthBody;
   projectConfig: ServerProjectConfig;
@@ -687,15 +774,67 @@ export async function authorizeTestPassRequest(params: {
   verifyIdToken?: (token: string, projectId: string) => Promise<DecodedFirebaseIdToken>;
   fetchFn: FetchLike;
   nowMs?: number;
-}): Promise<TestPassAuthResult> {
+  /** Test/override ke liye; default env flag (VITE_BACKEND/BACKEND=supabase). */
+  backendMode?: 'firebase' | 'supabase';
+  verifySupabaseToken?: (token: string) => Promise<{ id: string; email: string } | null>;
+  fetchSupabaseEntitlements?: (p: {
+    userId: string;
+    fetchFn?: typeof fetch;
+  }) => Promise<FetchSupabaseTestPassEntitlementsResult>;
+}
+
+/**
+ * Authorizes a Test Pass request via:
+ *  1. Guest Order ID + Payment ID recovery (validated against Razorpay Orders/Payments APIs + Firestore cross-check)
+ *  2. Guest HMAC proof (razorpay_order_id, razorpay_payment_id, razorpay_signature)
+ *  3. Signed-in token: Firebase mode me Firebase ID token + Firestore entitlement;
+ *     Supabase mode (VITE_BACKEND=supabase) me Supabase access token + Supabase
+ *     entitlements table (manual grant order_id NULL bhi valid, Firestore/
+ *     FIREBASE_SERVICE_ACCOUNT_JSON bilkul nahi chahiye).
+ *
+ * Guest-to-signed-in policy:
+ *  - If a signed-in user recovers an unowned guest order (no userId on record), access is allowed for the request
+ *    without silently mutating ownership.
+ *  - If an order already belongs to another userId, recovery/access is strictly rejected (403 ORDER_OWNERSHIP_MISMATCH).
+ */
+export async function authorizeTestPassRequest(
+  params: AuthorizeTestPassRequestParams
+): Promise<TestPassAuthResult> {
   const nowMs = params.nowMs ?? Date.now();
   const nowIso = new Date(nowMs).toISOString();
   const body = params.body || {};
 
-  // Optional Firebase ID token verification
+  const supabaseMode = params.backendMode
+    ? params.backendMode === 'supabase'
+    : isSupabaseBackendEnabled();
+
+  // Optional signed-in token verification. Supabase mode me bearer Supabase
+  // access token hai (client getIdToken wahi deta hai) — Firebase se verify
+  // karne par har paid user 401 khayega, isliye mode ke hisaab se verify karo.
   let verifiedUid: string | null = null;
   const rawBearer = extractBearerToken(params.headers?.authorization ?? params.headers?.Authorization);
-  if (rawBearer) {
+  if (rawBearer && supabaseMode) {
+    if (!params.verifySupabaseToken && !isSupabaseServerConfigured()) {
+      return {
+        ok: false,
+        status: 503,
+        code: 'ENTITLEMENT_STORE_UNAVAILABLE',
+        error: 'Pass record abhi check nahi ho paa raha. Kripya thodi der baad dobara try karein.',
+      };
+    }
+    const supabaseUser = params.verifySupabaseToken
+      ? await params.verifySupabaseToken(rawBearer).catch(() => null)
+      : await verifySupabaseAccessToken(rawBearer, params.fetchFn as typeof fetch).catch(() => null);
+    if (!supabaseUser?.id) {
+      return {
+        ok: false,
+        status: 401,
+        code: 'INVALID_AUTH_TOKEN',
+        error: 'Aapka login session expire ho gaya hai. Kripya dobara sign in karein.',
+      };
+    }
+    verifiedUid = supabaseUser.id;
+  } else if (rawBearer) {
     try {
       const decoded = params.verifyIdToken
         ? await params.verifyIdToken(rawBearer, params.projectConfig.projectId)
@@ -711,11 +850,73 @@ export async function authorizeTestPassRequest(params: {
     }
   }
 
+  // Supabase mode me Firestore service-account token bilkul mat mango:
+  // Vercel me FIREBASE_SERVICE_ACCOUNT_JSON hai hi nahi (wahi 503 ki jad thi).
+  // HMAC/recovery path Razorpay ko authoritative manega (accessToken null).
   let accessToken: string | null = null;
-  try {
-    accessToken = await params.getAccessToken();
-  } catch {
-    accessToken = null;
+  if (!supabaseMode) {
+    try {
+      accessToken = await params.getAccessToken();
+    } catch {
+      accessToken = null;
+    }
+  }
+
+  // Supabase mode + signed-in: entitlements table hi sach hai. Active pass
+  // mile to wahi return karo — manual grant (bina Razorpay order) purane
+  // saved order-ref/recovery check se reject/expire na ho, isliye proof
+  // fields ke bawjud active entitlement pehle jeet-ta hai jab wo sab cover
+  // karta ho (all-govt), manual ho, ya proof fields hain hi nahi.
+  let supabaseExpiredPass: ExpiredTestPassInfo | null = null;
+  let supabaseActiveFallback: TestPassEntitlement | null = null;
+  if (supabaseMode && verifiedUid) {
+    const lookup = await lookupSupabaseTestPass({
+      verifiedUid,
+      fetchFn: params.fetchFn,
+      nowMs,
+      fetchEntitlements: params.fetchSupabaseEntitlements,
+    });
+    const hasProofFields =
+      body.razorpay_order_id !== undefined ||
+      body.razorpay_payment_id !== undefined ||
+      body.razorpay_signature !== undefined ||
+      (body.paymentId !== undefined && body.paymentId !== null && String(body.paymentId).trim() !== '');
+    if (lookup.state === 'active') {
+      const ent = lookup.entitlement;
+      if (!hasProofFields || ent.planId === 'all-govt' || !ent.orderId) {
+        return { ok: true, hasActivePass: true, entitlement: ent, authMethod: 'supabase_token' };
+      }
+      // Teaching pass + guest recovery proof: recovery ko mauka do (shayad
+      // all-govt guest order ho); wo fail ho to neeche Path C2 yahi active
+      // teaching pass dega, user lock nahi hoga.
+      supabaseActiveFallback = ent;
+    } else if (lookup.state === 'expired') {
+      supabaseExpiredPass = lookup.expiredPass;
+      if (!hasProofFields) {
+        return {
+          ok: false,
+          status: 403,
+          code: 'TEST_PASS_EXPIRED',
+          error: 'Aapka Test Pass expire ho chuka hai. Dobara access ke liye naya pass lein.',
+          expiredPass: lookup.expiredPass,
+        };
+      }
+    } else if (lookup.state === 'none' && !hasProofFields) {
+      return {
+        ok: false,
+        status: 403,
+        code: 'TEST_PASS_REQUIRED',
+        error: 'Is paper ke liye active Test Pass zaroori hai.',
+      };
+    } else if (lookup.state === 'unavailable' && !hasProofFields) {
+      return {
+        ok: false,
+        status: 503,
+        code: 'ENTITLEMENT_STORE_UNAVAILABLE',
+        error: 'Pass record check karne mein dikkat aayi.',
+      };
+    }
+    // none/expired/unavailable + proof fields: HMAC/recovery path chalega.
   }
 
   const rawProofOrderId = body.razorpay_order_id;
@@ -741,6 +942,9 @@ export async function authorizeTestPassRequest(params: {
 
     const rzpConfig = params.getRazorpayConfig ? params.getRazorpayConfig() : getRazorpayConfig();
     if (!rzpConfig.configured || !rzpConfig.keySecret) {
+      if (supabaseActiveFallback) {
+        return { ok: true, hasActivePass: true, entitlement: supabaseActiveFallback, authMethod: 'supabase_token' };
+      }
       return {
         ok: false,
         status: 503,
@@ -847,6 +1051,9 @@ export async function authorizeTestPassRequest(params: {
           authMethod: 'hmac_proof',
         };
       }
+      if (supabaseActiveFallback) {
+        return { ok: true, hasActivePass: true, entitlement: supabaseActiveFallback, authMethod: 'supabase_token' };
+      }
       return recovered as Exclude<TestPassAuthResult, { ok: true }>;
     }
 
@@ -874,6 +1081,9 @@ export async function authorizeTestPassRequest(params: {
 
     const rzpConfig = params.getRazorpayConfig ? params.getRazorpayConfig() : getRazorpayConfig();
     if (!rzpConfig.configured || !rzpConfig.keyId || !rzpConfig.keySecret) {
+      if (supabaseActiveFallback) {
+        return { ok: true, hasActivePass: true, entitlement: supabaseActiveFallback, authMethod: 'supabase_token' };
+      }
       return {
         ok: false,
         status: 503,
@@ -900,6 +1110,19 @@ export async function authorizeTestPassRequest(params: {
         hasActivePass: true,
         entitlement: recovered.entitlement,
         authMethod: 'order_payment_recovery',
+      };
+    }
+    if (supabaseActiveFallback) {
+      return { ok: true, hasActivePass: true, entitlement: supabaseActiveFallback, authMethod: 'supabase_token' };
+    }
+    if (supabaseExpiredPass && (recovered as { code?: string }).code !== 'TEST_PASS_EXPIRED') {
+      // Recovery bhi fail aur account ka pass expired hai: expired hi sach hai.
+      return {
+        ok: false,
+        status: 403,
+        code: 'TEST_PASS_EXPIRED',
+        error: 'Aapka Test Pass expire ho chuka hai. Dobara access ke liye naya pass lein.',
+        expiredPass: supabaseExpiredPass,
       };
     }
     return recovered as Exclude<TestPassAuthResult, { ok: true }>;

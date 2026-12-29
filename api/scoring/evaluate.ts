@@ -25,6 +25,18 @@ import {
   verifyFirebaseIdToken,
   verifyFirebaseTokenNotRevoked,
 } from '../_lib/firebaseServerAuth.js';
+import {
+  countSupabaseResultsForPaper,
+  findSupabaseResultForAttempt,
+  isSupabaseBackendEnabled,
+  isSupabaseServerConfigured,
+  isSupabaseUuid,
+  supabaseRpcAsUser,
+  verifySupabaseAccessToken,
+  verifySupabaseAttemptToken,
+  type SupabaseAttemptClaims,
+  type SupabaseRpcResult,
+} from '../_lib/supabaseServer.js';
 
 export interface VercelLikeRequest {
   method?: string;
@@ -81,6 +93,27 @@ export interface ScoringHandlerDeps {
   ipRateLimitPerMin?: number;
   uidRateLimitPerMin?: number;
   maxTxRetries?: number;
+  /** Supabase mode overrides (tests). Default: env flag + real helpers. */
+  supabaseEnabled?: boolean;
+  verifySupabaseToken?: (token: string) => Promise<{ id: string; email: string } | null>;
+  verifySupabaseAttempt?: (token: string) => SupabaseAttemptClaims | null;
+  scoreSupabasePaper?: (params: {
+    accessToken: string;
+    paperId: string;
+    answers: Record<string, string>;
+    mode: 'omr' | 'cbt';
+    timeTakenSeconds: number;
+  }) => Promise<SupabaseRpcResult>;
+  countSupabaseResults?: (params: {
+    userId: string;
+    paperId: string;
+  }) => Promise<number | null>;
+  findSupabasePriorResult?: (params: {
+    userId: string;
+    paperId: string;
+    answers: Record<string, string>;
+    sinceMs: number;
+  }) => Promise<Record<string, any> | null>;
 }
 
 const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
@@ -485,6 +518,24 @@ export function createScoringHandler(deps: ScoringHandlerDeps = {}) {
         ok: false,
         code: 'AUTH_REQUIRED',
         error: 'Missing Authorization Bearer token.',
+      });
+      return;
+    }
+
+    // Supabase mode: signed attempt token + score_paper RPC (user token se,
+    // taaki can_access/results RPC ke andar sahi bane). Koi Firestore/App
+    // Check/Firebase token nahi. Flag off = neeche purana flow same.
+    const supabaseMode = deps.supabaseEnabled ?? isSupabaseBackendEnabled();
+    if (supabaseMode) {
+      await handleSupabaseScoring({
+        res,
+        deps,
+        fetchFn: fetchFn as typeof fetch,
+        body,
+        accessToken: idToken,
+        nowMs,
+        maxAttempts: maxPublishedAttempts,
+        uidRateLimitPerMin,
       });
       return;
     }
@@ -1331,6 +1382,243 @@ export function createScoringHandler(deps: ScoringHandlerDeps = {}) {
       error: 'Concurrent submission conflict detected. Please retry.',
     });
   };
+}
+
+
+/**
+ * Supabase-mode scoring. Attempt token /api/attempts/start ka signed token
+ * hai (uid+paper+deadline bandha hua); bina valid token scoring nahi hoga,
+ * chahe paper demo hi kyun na ho — register gate + quota yahin enforce
+ * hote hain. score_paper RPC answer key sirf post-submit review me deta
+ * hai; attempt se pehle client ko key kabhi nahi milta.
+ */
+async function handleSupabaseScoring(params: {
+  res: VercelLikeResponse;
+  deps: ScoringHandlerDeps;
+  fetchFn: typeof fetch;
+  body: ScoreRequestBody;
+  accessToken: string;
+  nowMs: number;
+  maxAttempts: number;
+  uidRateLimitPerMin: number;
+}): Promise<void> {
+  const { res, deps, body, accessToken, nowMs } = params;
+  const fail = (status: number, code: string, error: string, extra?: Record<string, unknown>) => {
+    res.status(status).json({ ok: false, code, error, ...(extra || {}) });
+  };
+
+  const paperId = typeof body.paperId === 'string' ? body.paperId.trim() : '';
+  const attemptId = typeof body.attemptId === 'string' ? body.attemptId.trim() : '';
+  if (!isSupabaseUuid(paperId)) {
+    fail(400, 'SUPABASE_PAPER_ID_REQUIRED', 'This paper is not available in the current catalog. Please refresh and try again.');
+    return;
+  }
+  if (!body.answers || typeof body.answers !== 'object' || Array.isArray(body.answers)) {
+    fail(400, 'INVALID_ANSWERS', 'Missing or invalid answers map.');
+    return;
+  }
+  const answerEntries = Object.entries(body.answers);
+  if (answerEntries.length > MAX_QUESTIONS) {
+    fail(400, 'TOO_MANY_ANSWERS', `Answers map exceeds maximum of ${MAX_QUESTIONS} questions.`);
+    return;
+  }
+  const normalizedAnswers: Record<string, string> = {};
+  for (const [rawKey, rawVal] of answerEntries) {
+    const key = String(rawKey).trim();
+    const qNum = Number(key);
+    if (!/^\d+$/.test(key) || qNum < 1 || qNum > MAX_QUESTIONS) {
+      fail(400, 'INVALID_ANSWER_KEY', 'Answer question keys must be positive integers.');
+      return;
+    }
+    if (rawVal === '' || rawVal === null || rawVal === undefined) continue;
+    if (typeof rawVal !== 'string') {
+      fail(400, 'INVALID_ANSWER_VALUE', `Answer value for question ${qNum} must be a string.`);
+      return;
+    }
+    const norm = rawVal.trim().toUpperCase();
+    if (!/^[A-F]$/.test(norm)) {
+      fail(400, 'INVALID_ANSWER_OPTION', `Invalid option token for question ${qNum}. Allowed options: A-F.`);
+      return;
+    }
+    normalizedAnswers[String(qNum)] = norm;
+  }
+  const timeTakenSeconds = body.timeTakenSeconds === undefined ? 0 : Number(body.timeTakenSeconds);
+  if (!Number.isFinite(timeTakenSeconds) || timeTakenSeconds < 0 || timeTakenSeconds > MAX_TIME_SECONDS) {
+    fail(400, 'INVALID_DURATION', 'timeTakenSeconds must be a valid duration.');
+    return;
+  }
+
+  if (!deps.verifySupabaseToken && !isSupabaseServerConfigured()) {
+    fail(503, 'SERVER_SCORING_UNCONFIGURED', 'Server-side scoring is not configured in this environment.');
+    return;
+  }
+  const user = deps.verifySupabaseToken
+    ? await deps.verifySupabaseToken(accessToken)
+    : await verifySupabaseAccessToken(accessToken, params.fetchFn);
+  if (!user?.id) {
+    fail(401, 'INVALID_TOKEN', 'Please sign in again to submit this exam.');
+    return;
+  }
+
+  const uidLimit = checkRateLimit(
+    `scoring:supabase_uid:${user.id}`,
+    params.uidRateLimitPerMin,
+    60_000,
+    nowMs,
+  );
+  if (!uidLimit.allowed) {
+    res.setHeader('Retry-After', String(uidLimit.retryAfterSeconds));
+    fail(429, 'RATE_LIMITED', 'Too many scoring submissions for this account. Please wait a minute.');
+    return;
+  }
+
+  const verifyAttempt = deps.verifySupabaseAttempt || verifySupabaseAttemptToken;
+  const claims = verifyAttempt(attemptId);
+  if (!claims) {
+    fail(403, 'ATTEMPT_NOT_AUTHORIZED', 'A valid server-authorized exam attempt is required. Please start the exam again.');
+    return;
+  }
+  if (claims.uid !== user.id) {
+    fail(403, 'FORBIDDEN_ATTEMPT_OWNER', 'This attempt belongs to another user.');
+    return;
+  }
+  if (claims.paperId !== paperId) {
+    fail(400, 'ATTEMPT_PAPER_MISMATCH', 'Attempt does not match the specified paper.');
+    return;
+  }
+  if (nowMs > claims.deadlineAtMs) {
+    fail(403, 'ATTEMPT_EXPIRED', 'The submission window for this exam attempt has expired.');
+    return;
+  }
+
+  // Idempotent retry: same attempt + same answers pehle save ho chuka hai
+  // to wahi result do, dobara RPC/insert nahi (quota bhi nahi katega).
+  const prior = deps.findSupabasePriorResult
+    ? await deps.findSupabasePriorResult({
+        userId: user.id,
+        paperId,
+        answers: normalizedAnswers,
+        sinceMs: claims.startedAtMs,
+      })
+    : await findSupabaseResultForAttempt({
+        userId: user.id,
+        paperId,
+        answers: normalizedAnswers,
+        sinceMs: claims.startedAtMs,
+        fetchFn: params.fetchFn,
+      });
+  if (prior?.id) {
+    const correct = Number(prior.correct || 0);
+    const wrong = Number(prior.wrong || 0);
+    const unattempted = Number(prior.skipped || 0);
+    const score = Number(prior.score || 0);
+    const maxScore = Number(prior.total_marks || 0);
+    const attempted = correct + wrong;
+    res.status(200).json({
+      ok: true,
+      backend: 'supabase',
+      idempotent: true,
+      verifiedByServer: true,
+      evaluationId: String(prior.id),
+      attemptId,
+      paperId,
+      score,
+      maxScore,
+      percentage: maxScore > 0 ? Math.round((score / maxScore) * 10000) / 100 : 0,
+      accuracy: attempted > 0 ? Math.round((correct / attempted) * 10000) / 100 : 0,
+      correct,
+      wrong,
+      unattempted,
+      attempted,
+      evaluatedAt: String(prior.created_at || new Date(nowMs).toISOString()),
+    });
+    return;
+  }
+
+  const priorCount = deps.countSupabaseResults
+    ? await deps.countSupabaseResults({ userId: user.id, paperId })
+    : await countSupabaseResultsForPaper({ userId: user.id, paperId, fetchFn: params.fetchFn });
+  if (priorCount === null) {
+    fail(503, 'QUOTA_CHECK_UNAVAILABLE', 'Could not verify submission quota safely. Scoring rejected.');
+    return;
+  }
+  if (priorCount >= params.maxAttempts) {
+    fail(429, 'EVALUATION_ATTEMPT_LIMIT_REACHED', 'Maximum allowed exam attempts reached for this paper.');
+    return;
+  }
+
+  const rpcMode: 'omr' | 'cbt' = claims.mode === 'cbt' || claims.mode === 'mock' ? 'cbt' : 'omr';
+  const rpc = deps.scoreSupabasePaper
+    ? await deps.scoreSupabasePaper({
+        accessToken,
+        paperId,
+        answers: normalizedAnswers,
+        mode: rpcMode,
+        timeTakenSeconds: Math.round(timeTakenSeconds),
+      })
+    : await supabaseRpcAsUser({
+        accessToken,
+        fn: 'score_paper',
+        args: {
+          p_paper_id: paperId,
+          p_answers: normalizedAnswers,
+          p_mode: rpcMode,
+          p_time_taken_seconds: Math.round(timeTakenSeconds),
+          p_save: true,
+        },
+        fetchFn: params.fetchFn,
+      });
+
+  if (!rpc.ok) {
+    if (rpc.errorCode === '42501' || rpc.errorMessage === 'pass_required') {
+      fail(403, 'TEST_PASS_REQUIRED', 'An active Test Pass is required to submit this exam.', { locked: true });
+    } else if (rpc.errorCode === 'P0002') {
+      fail(404, 'PAPER_NOT_FOUND', 'Exam paper does not exist or has no questions.');
+    } else if (rpc.status === 401 || rpc.status === 403) {
+      fail(401, 'INVALID_TOKEN', 'Please sign in again to submit this exam.');
+    } else {
+      fail(502, 'SCORING_FAILED', 'Server scoring failed. Please retry shortly.');
+    }
+    return;
+  }
+
+  const data = rpc.data || {};
+  const correct = Number(data.correct || 0);
+  const wrong = Number(data.wrong || 0);
+  const unattempted = Number(data.skipped || 0);
+  const bonus = Number(data.bonus_count || 0);
+  const totalQuestions = Number(data.total_questions || 0);
+  const score = Number(data.score || 0);
+  const maxScore = Number(data.total_marks || 0);
+  const attempted = correct + wrong;
+  res.status(200).json({
+    ok: true,
+    backend: 'supabase',
+    idempotent: false,
+    verifiedByServer: true,
+    evaluationId:
+      typeof data.result_id === 'string' && data.result_id
+        ? data.result_id
+        : buildServerEvaluationId(user.id, paperId, attemptId),
+    attemptId,
+    paperId,
+    score,
+    maxScore,
+    percentage: maxScore > 0 ? Math.round((score / maxScore) * 10000) / 100 : 0,
+    accuracy: attempted > 0 ? Math.round((correct / attempted) * 10000) / 100 : 0,
+    correct,
+    wrong,
+    unattempted,
+    dropped: bonus,
+    bonus,
+    attempted,
+    totalQuestions,
+    marksPerQuestion: Number(data.marks_per_question || 0) || undefined,
+    // Post-submit review hi ekmatra jagah hai jahan correct_key client ko
+    // milta hai (score_paper RPC ka design). Attempt se pehle kabhi nahi.
+    review: Array.isArray(data.review) ? data.review : undefined,
+    evaluatedAt: new Date(nowMs).toISOString(),
+  });
 }
 
 export default createScoringHandler();

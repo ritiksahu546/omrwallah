@@ -10,7 +10,16 @@
  *   SUPABASE_SERVICE_ROLE_KEY       Supabase me likhne ke liye (--apply par)
  *
  * Suraksha:
- * - Bonus answer hamesha 'ALL' (kabhi 'A|B|C|D' nahi).
+ * - Bonus answer hamesha 'ALL' (kabhi 'A|B|C|D' nahi), accepted_keys khaali.
+ * - Multi any-of (A|B) accepted_keys text[] me poora jata hai; correct_key
+ *   pehla accepted option rehta hai (purane readers ke liye). Iske liye
+ *   --apply se pehle supabase/accepted-keys.sql chalana zaroori hai, warna
+ *   accepted_keys column na milne par upsert fail karega (loud, silent nahi).
+ * - Khaali key wala question (bonus/dropped nahi) chup-chaap 'ALL' nahi
+ *   banta: slug+q_no FLAG log hokar row skip hoti hai, Firestore me key
+ *   theek karke re-run karo (upsert idempotent hai).
+ * - pdf_path payload me jaan-boojh kar nahi hai: re-run par pehle se set
+ *   private bucket path null se overwrite nahi hoga.
  * - Hindi text jaisa hai waisa jayega; garbled legacy-font wala paper
  *   report me flag hoga, fake text nahi banega.
  * - Upsert slug / (paper_id,q_no) par hai — dobara chalane se duplicate nahi.
@@ -85,13 +94,86 @@ async function supabaseUpsert(table: string, rowsIn: any[], onConflict: string):
   return out;
 }
 
-function correctKeyOf(q: any): string {
-  if (q?.isBonus || q?.answerType === 'bonus') return 'ALL';
-  const accepted: string[] = Array.isArray(q?.acceptedAnswers) ? q.acceptedAnswers
-    : Array.isArray(q?.correctAnswers) ? q.correctAnswers : [];
-  if (accepted.length >= 4) return 'ALL'; // saare options accepted = bonus
-  const key = String(q?.correctKey || q?.correctAnswer || accepted[0] || '').trim().toUpperCase();
-  return /^[A-F]$/.test(key) ? key : 'ALL';
+interface AcceptedKeys {
+  correctKey: string; // 'A'..'F' ya bonus/dropped par 'ALL'; flagged par ''
+  acceptedKeys: string[]; // sorted dedupe A-F; bonus/dropped par []
+  isBonus: boolean;
+  isMulti: boolean;
+  flagged: boolean; // khaali key, bonus/dropped nahi — row skip hogi
+}
+
+function optionsCountOf(p: any, q: any, preferQuestionOptions: boolean): number {
+  // Paper ka optionsCount (PYQPaperRecord: 4|5) hi sach hai. CBT embedded
+  // question ke options poori list hote hain, isliye wahan question pehle;
+  // answerKey entry ke options sirf review snapshot ho sakte hain (partial
+  // bhi), isliye wahan paper pehle. Kahin na mile to 0 = unknown: tab
+  // count==optionsCount wala bonus rule nahi lagega (multi bacha rahega,
+  // explicit isBonus/ALL phir bhi bonus hoga) — guess karke 4 maan lene se
+  // 5-option paper ka 4-accepted multi galat bonus ban jata.
+  const fromQ = Array.isArray(q?.options) ? q.options.length : 0;
+  const fromPaper = Number(
+    p?.optionsCount ?? p?.options_count ??
+    (Array.isArray(p?.optionLabels) ? p.optionLabels.length : 0),
+  );
+  const order = preferQuestionOptions ? [fromQ, fromPaper] : [fromPaper, fromQ];
+  for (const n of order) if (n >= 2 && n <= 6) return n;
+  return 0;
+}
+
+function acceptedKeysOf(q: any, optionsCount: number, slug: string, qNo: number): AcceptedKeys {
+  const rawList = (v: any): string[] =>
+    Array.isArray(v)
+      ? v.map((x) => String(x ?? '').trim().toUpperCase())
+      : typeof v === 'string' && v.trim()
+        ? [v.trim().toUpperCase()]
+        : [];
+  // acceptedAnswers pehle, na ho to correctAnswers (?? wala order). Pehli
+  // list se koi A-F key na nikle to doosri bhi dekho — data chup-chaap
+  // khoye nahi. ALL token sirf primary list / correctKey me bonus maana
+  // jayega, stale secondary list se nahi.
+  const primary = rawList(q?.acceptedAnswers ?? q?.correctAnswers);
+  const secondary = rawList(q?.acceptedAnswers != null ? q?.correctAnswers : q?.acceptedAnswers);
+  const keysOf = (list: string[]) => [...new Set(list.filter((t) => /^[A-F]$/.test(t)))].sort();
+  let accepted = keysOf(primary);
+  if (!accepted.length) accepted = keysOf(secondary);
+
+  const fallbackKey = String(q?.correctKey || q?.correctAnswer || '').trim().toUpperCase();
+  const explicitBonus =
+    Boolean(q?.isBonus) || q?.answerType === 'bonus' ||
+    primary.includes('ALL') || fallbackKey === 'ALL';
+  // Bonus tabhi: explicit flag/token, ya accepted count == paper ke
+  // optionsCount (saare options accepted). 5-option paper me 4 accepted
+  // multi hai, bonus nahi — purana >=4 rule wahi galti karta tha.
+  const allOptionsAccepted =
+    optionsCount > 0 && accepted.length > 1 && accepted.length === optionsCount;
+  if (q?.isDropped || explicitBonus || allOptionsAccepted) {
+    // Dropped bhi ALL + khaali accepted_keys: score_paper full marks dega,
+    // bilkul Firestore wale dropped/bonus behaviour jaisa.
+    return { correctKey: 'ALL', acceptedKeys: [], isBonus: true, isMulti: false, flagged: false };
+  }
+  if (optionsCount > 0 && accepted.length > optionsCount) {
+    console.log(`FLAG accepted count optionsCount se zyada: slug=${slug} q_no=${qNo} accepted=[${accepted.join(',')}] optionsCount=${optionsCount} — keys jaisi hain waisi gayi, Firestore me check karo.`);
+  }
+  if (!accepted.length && /^[A-F]$/.test(fallbackKey)) accepted = [fallbackKey];
+  if (!accepted.length) {
+    console.log(`FLAG khaali accepted_keys (bonus/dropped nahi): slug=${slug} q_no=${qNo} — chup-chaap 'ALL' NAHI diya, row skip; Firestore me key theek karke re-run karo.`);
+    return { correctKey: '', acceptedKeys: [], isBonus: false, isMulti: false, flagged: true };
+  }
+  return {
+    correctKey: accepted[0],
+    acceptedKeys: accepted,
+    isBonus: false,
+    isMulti: accepted.length > 1,
+    flagged: false,
+  };
+}
+
+function mapOptions(options: any): any[] {
+  return (Array.isArray(options) ? options : []).map((o: any, i: number) => ({
+    key: String(o?.label || o?.key || 'ABCDEF'[i]).toUpperCase(),
+    en: o?.textEn || o?.en || o?.text || '',
+    hi: o?.textHi || o?.hi || '',
+  }));
 }
 
 function looksGarbledHindi(text: string): boolean {
@@ -152,7 +234,11 @@ async function main() {
         marks_per_question: Number(p.marksPerCorrect ?? 1),
         negative_marks: Number(p.negativeMarks ?? 0),
       },
-      pdf_path: null, // PDF alag se private bucket me jayega, public URL kabhi nahi
+      // pdf_path payload me NAHI hai: merge-duplicates upsert sirf bheje
+      // gaye column update karta hai, isliye re-run pehle se set private
+      // bucket path ko null se overwrite nahi karega. Naye paper par
+      // column default null rahega; PDF path alag step me set hoga,
+      // public URL kabhi nahi.
       source_note: p.sourceNote || p.pdfSourceType || null,
     };
   });
@@ -179,6 +265,14 @@ async function main() {
   const examSlugCounts = new Map<string, number>();
   for (const e of examRows) examSlugCounts.set(e.slug, (examSlugCounts.get(e.slug) || 0) + 1);
   for (const [slug, n] of examSlugCounts) if (n > 1) console.log(`Duplicate exam slug "${slug}" x${n}`);
+  // Exam slug na milne wale paper apply me skip honge — dry-run me hi slug
+  // ke saath dikhao taaki pehle Firestore me examSlug theek ho jaye.
+  const examSlugs = new Set(examRows.map((e) => e.slug));
+  const orphanPapers = paperRows.filter((p) => !examSlugs.has(p._examSlug));
+  if (orphanPapers.length) {
+    console.log(`FLAG exam slug na milne wale papers (apply me skip honge): ${orphanPapers.length} — ` +
+      orphanPapers.map((p) => `${p.slug} (examSlug=${p._examSlug || 'khaali'})`).join(', '));
+  }
 
 
   // Questions kahan hain (29 Dec verify): Firestore 'questions' collection
@@ -189,61 +283,74 @@ async function main() {
   //    me hai, isliye text null / options [] ke saath key-only row (server
   //    scoring ke liye correct_key chahiye). Fake text kabhi nahi.
   const rawQuestionRows: any[] = [];
-  let cbtQ = 0, omrKeyQ = 0, multiAccepted = 0, bonusQ = 0;
+  let cbtQ = 0, omrKeyQ = 0, multiAccepted = 0, bonusQ = 0, flaggedQ = 0, answerKeyTextQ = 0;
   for (const p of publishedPapers) {
     const fid = String(p.id);
+    const slug = String(p.slug || p.id);
     if (Array.isArray(p.questions) && p.questions.length) {
       for (const q of p.questions) {
-        const acc = q.correctAnswers || q.acceptedAnswers || [];
-        if (acc.length === 2 || acc.length === 3) multiAccepted++;
-        if (correctKeyOf(q) === 'ALL') bonusQ++;
+        const qNo = Number(q.questionNo ?? q.qNo ?? q.number);
+        const ak = acceptedKeysOf(q, optionsCountOf(p, q, true), slug, qNo);
+        if (ak.flagged) { flaggedQ++; continue; }
+        if (ak.isMulti) multiAccepted++;
+        if (ak.isBonus) bonusQ++;
         rawQuestionRows.push({
           _firestorePaperId: fid,
-          q_no: Number(q.questionNo ?? q.qNo ?? q.number),
-          text_en: q.questionEn || q.textEn || q.text || null,
-          text_hi: q.questionHi || q.textHi || null,
-          options: (Array.isArray(q.options) ? q.options : []).map((o: any, i: number) => ({
-            key: String(o?.label || o?.key || 'ABCDEF'[i]),
-            en: o?.textEn || o?.en || o?.text || '',
-            hi: o?.textHi || o?.hi || '',
-          })),
-          correct_key: correctKeyOf(q),
-          explanation_en: q.explanationEn || null,
+          q_no: qNo,
+          text_en: q.questionEn || q.questionText || q.textEn || q.text || null,
+          text_hi: q.questionHi || q.questionTextHi || q.textHi || null,
+          options: mapOptions(q.options),
+          correct_key: ak.correctKey,
+          accepted_keys: ak.acceptedKeys,
+          explanation_en: q.explanationEn || q.explanation || null,
           explanation_hi: q.explanationHi || null,
           image_path: q.imagePath || null,
         });
         cbtQ++;
       }
-    } else if (p.answerKey && typeof p.answerKey === 'object') {
+    } else if (p.answerKey && typeof p.answerKey === 'object' && Object.keys(p.answerKey).length) {
       for (const [k, e] of Object.entries<any>(p.answerKey)) {
-        const acc = e?.acceptedAnswers || [];
-        if (acc.length === 2 || acc.length === 3) multiAccepted++;
-        if (correctKeyOf(e) === 'ALL') bonusQ++;
+        const qNo = Number(e?.questionNo ?? k);
+        const ak = acceptedKeysOf(e, optionsCountOf(p, e, false), slug, qNo);
+        if (ak.flagged) { flaggedQ++; continue; }
+        if (ak.isMulti) multiAccepted++;
+        if (ak.isBonus) bonusQ++;
+        // answerKey entry me jahan questionText/options/explanation snapshot
+        // hai wahan bachao — pehle ye sab null/[] ja raha tha. Jahan nahi
+        // hai wahan key-only row (text PDF me hai), fake text kabhi nahi.
+        const textEn = e?.questionText || e?.questionEn || e?.textEn || e?.text || null;
+        const textHi = e?.questionTextHi || e?.questionHi || e?.textHi || null;
+        const opts = mapOptions(e?.options);
+        if (textEn || textHi || opts.length) answerKeyTextQ++;
         rawQuestionRows.push({
           _firestorePaperId: fid,
-          q_no: Number(e?.questionNo ?? k),
-          text_en: null,
-          text_hi: null,
-          options: [],
-          correct_key: correctKeyOf(e),
-          explanation_en: null,
-          explanation_hi: null,
-          image_path: null,
+          q_no: qNo,
+          text_en: textEn,
+          text_hi: textHi,
+          options: opts,
+          correct_key: ak.correctKey,
+          accepted_keys: ak.acceptedKeys,
+          explanation_en: e?.explanation || e?.explanationEn || null,
+          explanation_hi: e?.explanationHi || null,
+          image_path: e?.imagePath || null,
         });
         omrKeyQ++;
       }
     } else {
-      console.log(`Paper bina questions/answerKey: ${p.slug || p.id}`);
+      console.log(`Paper bina questions/answerKey (skip): ${slug}`);
     }
   }
   const validQuestionRows = rawQuestionRows.filter((q) => Number.isFinite(q.q_no) && q.q_no > 0);
-  console.log(`Questions: CBT embedded=${cbtQ} OMR answerKey=${omrKeyQ} total=${validQuestionRows.length} bonus(ALL)=${bonusQ}`);
-  if (multiAccepted) console.log(`WARNING multi-accepted (2-3 options) ${multiAccepted} question: correct_key me pehla option gaya — schema me accepted_keys chahiye production se pehle.`);
+  const invalidQ = rawQuestionRows.length - validQuestionRows.length;
+  console.log(`Questions: CBT embedded=${cbtQ} OMR answerKey=${omrKeyQ} total=${validQuestionRows.length} bonus(ALL)=${bonusQ} multi preserved=${multiAccepted} flagged khaali-key skipped=${flaggedQ}`);
+  if (multiAccepted) console.log(`multi preserved: ${multiAccepted} question accepted_keys me saare accepted options ke saath gaye (score_paper any-of marks dega) — pehle sirf pehla option jata tha.`);
+  if (answerKeyTextQ) console.log(`answerKey branch me text/options snapshot bacha: ${answerKeyTextQ} question`);
+  if (invalidQ) console.log(`FLAG invalid q_no wale rows chhode: ${invalidQ}`);
 
   const paperIdByFirestore = new Map<string, string>();
   if (!APPLY) {
     console.log(`DRY-RUN: exams upsert hote=${examRows.length}, papers=${paperRows.length}, questions=${validQuestionRows.length}`);
-    console.log('Asli import ke liye --apply chalao (pehle supabase/hardening.sql testing project me).');
+    console.log('Asli import ke liye --apply chalao (pehle supabase/hardening.sql, phir supabase/accepted-keys.sql testing project me).');
     return;
   }
 
@@ -252,8 +359,11 @@ async function main() {
   const paperInsert = paperRows
     .filter((p) => examIdBySlug.has(p._examSlug))
     .map(({ _firestoreId, _examSlug, ...row }) => ({ ...row, exam_id: examIdBySlug.get(_examSlug) }));
-  const skipped = paperRows.length - paperInsert.length;
-  if (skipped) console.log(`Exam slug na milne par skipped papers: ${skipped}`);
+  const skippedPapers = paperRows.filter((p) => !examIdBySlug.has(p._examSlug));
+  if (skippedPapers.length) {
+    console.log(`Exam slug na milne par skipped papers: ${skippedPapers.length} — slugs: ` +
+      skippedPapers.map((p) => `${p.slug} (examSlug=${p._examSlug || 'khaali'})`).join(', '));
+  }
   const savedPapers = await supabaseUpsert('papers', paperInsert, 'slug');
   const slugToFirestore = new Map(paperRows.map((p) => [p.slug, p._firestoreId]));
   for (const sp of savedPapers) {
@@ -264,8 +374,17 @@ async function main() {
   const questionRows = validQuestionRows
     .filter((q) => paperIdByFirestore.has(q._firestorePaperId))
     .map(({ _firestorePaperId, ...row }) => ({ ...row, paper_id: paperIdByFirestore.get(_firestorePaperId) }));
-  const skippedQ = validQuestionRows.length - questionRows.length;
-  if (skippedQ) console.log(`Paper id na milne par skipped questions: ${skippedQ}`);
+  const skippedQuestionRows = validQuestionRows.filter((q) => !paperIdByFirestore.has(q._firestorePaperId));
+  if (skippedQuestionRows.length) {
+    const slugByFid = new Map(paperRows.map((p) => [p._firestoreId, p.slug]));
+    const bySlug = new Map<string, number>();
+    for (const q of skippedQuestionRows) {
+      const slug = slugByFid.get(q._firestorePaperId) || q._firestorePaperId;
+      bySlug.set(slug, (bySlug.get(slug) || 0) + 1);
+    }
+    console.log(`Paper id na milne par skipped questions: ${skippedQuestionRows.length} — ` +
+      [...bySlug.entries()].map(([slug, n]) => `${slug} x${n}`).join(', '));
+  }
   const savedQuestions = await supabaseUpsert('questions', questionRows, 'paper_id,q_no');
   console.log(`APPLIED: exams=${savedExams.length} papers=${savedPapers.length} questions=${savedQuestions.length}`);
   console.log('Count Firestore se milao: published papers aur demo count upar wale se match hona chahiye.');

@@ -12,6 +12,7 @@ Ye branch (`supabase-shift`) flag ke peeche hai — merge ho bhi jaye to
 | Browser client (auth + RLS read + scoring RPC) | `src/lib/supabase.ts` | Flag off = band |
 | Server helper (token verify, entitlement, PDF path) | `api/_lib/supabaseServer.ts` | Key na ho to fail-closed |
 | RLS hardening + scoring RPC | `supabase/hardening.sql` | Testing project me chalana baki |
+| Multi any-of `accepted_keys` + score_paper patch | `supabase/accepted-keys.sql` | Hardening ke baad, migration `--apply` se pehle chalao |
 | Firestore → Supabase migration | `scripts/migrateFirestoreToSupabase.ts` | Default dry-run |
 | Static checks | `scripts/verifySupabaseShift.ts` | Bina secret chalta hai |
 

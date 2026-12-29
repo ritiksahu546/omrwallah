@@ -21,6 +21,17 @@ import {
   verifyFirebaseTokenNotRevoked,
 } from '../_lib/firebaseServerAuth.js';
 import { buildScoringQuotaId } from '../scoring/evaluate.js';
+import {
+  canAccessSupabasePaperAsUser,
+  countSupabaseResultsForPaper,
+  fetchSupabasePaperMeta,
+  isSupabaseBackendEnabled,
+  isSupabaseServerConfigured,
+  isSupabaseUuid,
+  signSupabaseAttemptToken,
+  verifySupabaseAccessToken,
+  type SupabasePaperMeta,
+} from '../_lib/supabaseServer.js';
 
 export interface VercelLikeRequest {
   method?: string;
@@ -62,6 +73,19 @@ export interface StartAttemptHandlerDeps {
   maxPublishedAttemptsPerPaper?: number;
   ipRateLimitPerMin?: number;
   uidRateLimitPerMin?: number;
+  /** Supabase mode overrides (tests). Default: env flag + real helpers. */
+  supabaseEnabled?: boolean;
+  verifySupabaseToken?: (token: string) => Promise<{ id: string; email: string } | null>;
+  fetchSupabasePaper?: (paperId: string) => Promise<SupabasePaperMeta | null>;
+  canAccessSupabasePaper?: (params: {
+    accessToken: string | null;
+    paperId: string;
+  }) => Promise<boolean | null>;
+  countSupabaseResults?: (params: {
+    userId: string;
+    paperId: string;
+  }) => Promise<number | null>;
+  signSupabaseAttempt?: typeof signSupabaseAttemptToken;
 }
 
 const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
@@ -138,6 +162,26 @@ export function createStartAttemptHandler(deps: StartAttemptHandlerDeps = {}) {
     const idToken = extractBearerToken(req.headers.authorization || req.headers.Authorization);
     if (!idToken) {
       res.status(401).json({ ok: false, code: 'AUTH_REQUIRED', error: 'Missing Authorization Bearer token.' });
+      return;
+    }
+
+    // Supabase mode: attempt yahin authorize hota hai (signed token), koi
+    // Firestore/App Check/Firebase token nahi chahiye. Flag off = neeche
+    // purana Firebase flow bilkul same.
+    const supabaseMode = deps.supabaseEnabled ?? isSupabaseBackendEnabled();
+    if (supabaseMode) {
+      await handleSupabaseStartAttempt({
+        req,
+        res,
+        deps,
+        fetchFn: fetchFn as typeof fetch,
+        paperId,
+        mode,
+        accessToken: idToken,
+        nowMs,
+        maxAttempts: maxPublishedAttempts,
+        uidRateLimitPerMin,
+      });
       return;
     }
 
@@ -418,6 +462,178 @@ export function createStartAttemptHandler(deps: StartAttemptHandlerDeps = {}) {
       durationMinutes,
     });
   };
+}
+
+
+/**
+ * Supabase-mode attempt start. Register gate product rule hai, isliye auth
+ * hamesha chahiye (demo bhi) — guest demo RPC allow karta hai par practice
+ * register-first hai. Access ka faisla can_access_paper RPC (user token)
+ * karta hai: demo = sab registered, paid = active pass. Answer key is
+ * response me kabhi nahi jata; questions get_paper_questions se milte hain.
+ */
+async function handleSupabaseStartAttempt(params: {
+  req: VercelLikeRequest;
+  res: VercelLikeResponse;
+  deps: StartAttemptHandlerDeps;
+  fetchFn: typeof fetch;
+  paperId: string;
+  mode: string;
+  accessToken: string;
+  nowMs: number;
+  maxAttempts: number;
+  uidRateLimitPerMin: number;
+}): Promise<void> {
+  const { res, deps, paperId, mode, accessToken, nowMs } = params;
+
+  if (!isSupabaseUuid(paperId)) {
+    res.status(400).json({
+      ok: false,
+      code: 'SUPABASE_PAPER_ID_REQUIRED',
+      error: 'This paper is not available in the current catalog. Please refresh and try again.',
+    });
+    return;
+  }
+  if (!deps.verifySupabaseToken && !isSupabaseServerConfigured()) {
+    res.status(503).json({
+      ok: false,
+      code: 'SERVER_ATTEMPTS_UNCONFIGURED',
+      error: 'Server-authorized attempts are not configured in this environment.',
+    });
+    return;
+  }
+
+  const user = deps.verifySupabaseToken
+    ? await deps.verifySupabaseToken(accessToken)
+    : await verifySupabaseAccessToken(accessToken, params.fetchFn);
+  if (!user?.id) {
+    res.status(401).json({
+      ok: false,
+      code: 'INVALID_TOKEN',
+      error: 'Please sign in again to start this exam.',
+    });
+    return;
+  }
+
+  const uidLimit = checkRateLimit(
+    `attempt_start:supabase_uid:${user.id}`,
+    params.uidRateLimitPerMin,
+    60_000,
+    nowMs,
+  );
+  if (!uidLimit.allowed) {
+    res.setHeader('Retry-After', String(uidLimit.retryAfterSeconds));
+    res.status(429).json({
+      ok: false,
+      code: 'RATE_LIMITED',
+      error: 'Too many attempt start requests for this account. Please wait a minute.',
+    });
+    return;
+  }
+
+  let paper: SupabasePaperMeta | null;
+  try {
+    paper = deps.fetchSupabasePaper
+      ? await deps.fetchSupabasePaper(paperId)
+      : await fetchSupabasePaperMeta(paperId, params.fetchFn);
+  } catch {
+    res.status(502).json({
+      ok: false,
+      code: 'PAPER_LOOKUP_FAILED',
+      error: 'Failed to load exam metadata.',
+    });
+    return;
+  }
+  if (!paper) {
+    res.status(404).json({ ok: false, code: 'PAPER_NOT_FOUND', error: 'Exam paper does not exist.' });
+    return;
+  }
+  if (!paper.isPublished || !paper.examIsActive) {
+    res.status(403).json({
+      ok: false,
+      code: 'PAPER_NOT_PUBLISHED',
+      error: 'Only published exams can start a server-authorized attempt.',
+    });
+    return;
+  }
+
+  const canAccess = deps.canAccessSupabasePaper
+    ? await deps.canAccessSupabasePaper({ accessToken, paperId })
+    : await canAccessSupabasePaperAsUser({ accessToken, paperId, fetchFn: params.fetchFn });
+  if (canAccess === null) {
+    res.status(503).json({
+      ok: false,
+      code: 'ACCESS_CHECK_UNAVAILABLE',
+      error: 'Could not verify exam access. Please retry shortly.',
+    });
+    return;
+  }
+  if (!canAccess) {
+    res.status(403).json({
+      ok: false,
+      code: 'TEST_PASS_REQUIRED',
+      locked: true,
+      isDemo: paper.isDemo,
+      error: 'An active Test Pass is required to start this exam.',
+    });
+    return;
+  }
+
+  const priorResults = deps.countSupabaseResults
+    ? await deps.countSupabaseResults({ userId: user.id, paperId })
+    : await countSupabaseResultsForPaper({ userId: user.id, paperId, fetchFn: params.fetchFn });
+  if (priorResults === null) {
+    res.status(503).json({
+      ok: false,
+      code: 'QUOTA_CHECK_UNAVAILABLE',
+      error: 'Could not verify submission quota.',
+    });
+    return;
+  }
+  if (priorResults >= params.maxAttempts) {
+    res.status(429).json({
+      ok: false,
+      code: 'EVALUATION_ATTEMPT_LIMIT_REACHED',
+      error: 'Maximum allowed exam attempts reached for this paper.',
+    });
+    return;
+  }
+
+  const durationMinutes = paper.durationMinutes;
+  const startedAtIso = new Date(nowMs).toISOString();
+  const deadlineMs = nowMs + (durationMinutes * 60 + SUBMISSION_GRACE_SECONDS) * 1000;
+  const deadlineAtIso = new Date(deadlineMs).toISOString();
+  const sign = deps.signSupabaseAttempt || signSupabaseAttemptToken;
+  const attemptId = sign({
+    uid: user.id,
+    paperId,
+    mode,
+    startedAtMs: nowMs,
+    deadlineAtMs: deadlineMs,
+    nonce: crypto.randomBytes(12).toString('hex'),
+  });
+  if (!attemptId) {
+    res.status(503).json({
+      ok: false,
+      code: 'SERVER_ATTEMPTS_UNCONFIGURED',
+      error: 'Server-authorized attempts are not configured in this environment.',
+    });
+    return;
+  }
+
+  res.status(200).json({
+    ok: true,
+    backend: 'supabase',
+    attemptId,
+    paperId,
+    mode,
+    status: 'in_progress',
+    serverAuthorized: true,
+    isDemo: paper.isDemo,
+    startedAt: startedAtIso,
+    deadlineAt: deadlineAtIso,
+    durationMinutes,
+  });
 }
 
 export default createStartAttemptHandler();
