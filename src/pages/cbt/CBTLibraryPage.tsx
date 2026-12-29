@@ -442,7 +442,7 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
             OMRWallah is an independent educational platform not affiliated with CBSE, NTA, SSC,
             UPSC, IBPS, RRB, or any government body. Original practice mocks and demonstration sets
             are clearly distinguished from official previous year papers. Every exam includes 1
-            free demo CBT test without login or payment; full access to all CBT papers is available
+            free demo CBT test after free registration (no payment); full access to all CBT papers is available
             via Test Pass.{' '}
             <button
               type="button"
