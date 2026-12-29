@@ -45,7 +45,26 @@ async function listCollection(collectionId: string, accessToken: string): Promis
   return docs;
 }
 
-async function supabaseUpsert(table: string, rows: any[], onConflict: string): Promise<any[]> {
+function dedupeRows(table: string, rows: any[], onConflict: string): any[] {
+  // Postgres ON CONFLICT ek hi batch me ek row ko do baar update nahi kar
+  // sakta (21000). Firestore me duplicate slug / (paper_id,q_no) ho to
+  // batch bhejne se pehle dedupe karo — aakhri row jeetegi, baaki log honge.
+  const keys = onConflict.split(',').map((k) => k.trim());
+  const byKey = new Map<string, any>();
+  const dropped: string[] = [];
+  for (const row of rows) {
+    const key = keys.map((k) => String(row[k] ?? '')).join('|');
+    if (byKey.has(key)) dropped.push(key);
+    byKey.set(key, row);
+  }
+  if (dropped.length) {
+    console.log(`Duplicate ${table} (${onConflict}) dedupe: ${dropped.length} row chhode, keys: ${[...new Set(dropped)].join(', ')}`);
+  }
+  return [...byKey.values()];
+}
+
+async function supabaseUpsert(table: string, rowsIn: any[], onConflict: string): Promise<any[]> {
+  const rows = dedupeRows(table, rowsIn, onConflict);
   if (rows.length === 0) return [];
   const out: any[] = [];
   for (let i = 0; i < rows.length; i += 200) {
@@ -138,6 +157,28 @@ async function main() {
     };
   });
   if (garbled.length) console.log(`Hindi garble flag (fake nahi hoga): ${garbled.join(', ')}`);
+  // Duplicate slug report — apply se pehle dikhe ki kaun se paper takra rahe hain
+  const slugGroups = new Map<string, typeof paperRows>();
+  for (const p of paperRows) slugGroups.set(p.slug, [...(slugGroups.get(p.slug) || []), p]);
+  for (const [slug, group] of slugGroups) {
+    if (group.length > 1) {
+      // Ye asli alag paper hain (ek OMR, ek CBT — same slug). Dedupe se ek
+      // kho jayega, isliye slug me mode jodkar dono bachao.
+      console.log(`Duplicate paper slug "${slug}" x${group.length}: ` +
+        group.map((p) => `[id=${p._firestoreId} exam=${p._examSlug} mode=${p.mode} demo=${p.is_demo} q=${p.question_count}]`).join(' '));
+      const seen = new Map<string, number>();
+      for (const p of group) {
+        const base = `${slug}-${p.mode}`;
+        const n = (seen.get(base) || 0) + 1;
+        seen.set(base, n);
+        p.slug = n > 1 ? `${base}-${n}` : base;
+      }
+      console.log(`  -> slug badle: ${group.map((p) => p.slug).join(', ')}`);
+    }
+  }
+  const examSlugCounts = new Map<string, number>();
+  for (const e of examRows) examSlugCounts.set(e.slug, (examSlugCounts.get(e.slug) || 0) + 1);
+  for (const [slug, n] of examSlugCounts) if (n > 1) console.log(`Duplicate exam slug "${slug}" x${n}`);
 
   const paperIdByFirestore = new Map<string, string>();
   if (!APPLY) {
@@ -187,3 +228,4 @@ main().catch((err) => {
   console.error(err instanceof Error ? err.message : err);
   process.exit(1);
 });
+
