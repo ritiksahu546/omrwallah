@@ -38,7 +38,7 @@ export const TEST_PASS_PLAN_LIST: TestPassPlanMeta[] = [
     highlights: [
       'Covered exams ke sabhi papers: PYQ PDF download + OMR mode + CBT mode',
       '6 mahine ke dauran jo bhi naye teaching papers add honge, automatic shamil',
-      'Har exam ka 1 demo paper sabke liye free (bina login/payment)',
+      'Har exam ka 1 demo paper sabke liye free (free registration ke baad, bina payment)',
       'One-time payment — koi auto-renewal nahi',
     ],
   },
@@ -54,7 +54,7 @@ export const TEST_PASS_PLAN_LIST: TestPassPlanMeta[] = [
     highlights: [
       'Catalog ki sabhi exam categories: PYQ PDF download + OMR mode + CBT mode',
       '6 mahine ke dauran judne wale sabhi naye papers automatic shamil',
-      'Har exam ka 1 demo paper sabke liye free (bina login/payment)',
+      'Har exam ka 1 demo paper sabke liye free (free registration ke baad, bina payment)',
       'One-time payment — koi auto-renewal nahi',
     ],
   },
