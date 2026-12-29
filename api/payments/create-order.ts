@@ -22,6 +22,10 @@ import {
   sanitizeEmail,
   sanitizePhone,
 } from '../_lib/razorpay.js';
+import {
+  isSupabaseBackendEnabled,
+  verifySupabaseAccessToken,
+} from '../_lib/supabaseServer.js';
 
 export interface VercelLikeRequest {
   method?: string;
@@ -109,7 +113,10 @@ export function createRazorpayOrderHandler(deps: CreateOrderHandlerDeps = {}) {
     const projectConfig = deps.getConfig ? deps.getConfig() : getServerProjectConfig();
 
     // Optional auth: if the caller sends a Bearer token, verify it cryptographically.
-    // Never trust a client-supplied userId in the request body.
+    // Never trust a client-supplied userId in the request body. Supabase mode
+    // (VITE_BACKEND/BACKEND=supabase) me bearer Supabase access token bhi ho
+    // sakta hai — verified UUID notes.userId me jata hai taaki webhook
+    // dual-write entitlement grant kar sake. Guest (no bearer) as-is.
     let verifiedUid: string | null = null;
     let verifiedEmail: string | null = null;
     const rawBearer = extractBearerToken(req.headers?.authorization ?? req.headers?.Authorization);
@@ -121,12 +128,23 @@ export function createRazorpayOrderHandler(deps: CreateOrderHandlerDeps = {}) {
         verifiedUid = decoded.uid;
         verifiedEmail = sanitizeEmail(decoded.email);
       } catch {
-        res.status(401).json({
-          ok: false,
-          code: 'INVALID_AUTH_TOKEN',
-          error: 'Your login session expired. Please sign in again or continue as guest.',
-        });
-        return;
+        // Firebase verify fail = Supabase mode me Supabase access token try karo
+        // (verify.ts jaisa hi pattern). Flag off par ye branch bilkul nahi
+        // chalta — purana Firebase-only behaviour, wahi 401.
+        const supabaseUser = isSupabaseBackendEnabled()
+          ? await verifySupabaseAccessToken(rawBearer, fetchFn as typeof fetch).catch(() => null)
+          : null;
+        if (supabaseUser) {
+          verifiedUid = supabaseUser.id;
+          verifiedEmail = sanitizeEmail(supabaseUser.email);
+        } else {
+          res.status(401).json({
+            ok: false,
+            code: 'INVALID_AUTH_TOKEN',
+            error: 'Your login session expired. Please sign in again or continue as guest.',
+          });
+          return;
+        }
       }
     }
 

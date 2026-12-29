@@ -16,6 +16,17 @@ import {
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, googleProvider } from '../lib/firebase';
 import {
+  getValidSupabaseSession,
+  isSupabaseActive,
+  supabaseResetPassword,
+  supabaseSelect,
+  supabaseSignInWithEmail,
+  supabaseSignOut,
+  supabaseSignUpWithEmail,
+  supabaseUpdateDisplayName,
+  type SupabaseSession,
+} from '../lib/supabase';
+import {
   deleteAllUserCloudData,
   requestServerAccountDeletion,
 } from '../services/omrFirebaseService';
@@ -137,6 +148,38 @@ function isPermissionDeniedError(err: unknown): boolean {
   return code.includes('permission-denied') || msg.includes('missing or insufficient permissions');
 }
 
+/**
+ * Supabase session ko existing `user` shape (Firebase User) me adapt karta hai
+ * taaki baaki app (uid/email/displayName/getIdToken) bina badle chale.
+ * getIdToken Supabase access token deta hai — server use verifySupabaseAccessToken
+ * se check karta hai. Sirf flag on (VITE_BACKEND=supabase) par use hota hai.
+ */
+function supabaseSessionToAuthUser(session: SupabaseSession): User {
+  const adapter = {
+    uid: session.user.id,
+    email: session.user.email,
+    displayName: session.user.displayName,
+    emailVerified: session.user.emailVerified,
+    providerData: [{ providerId: 'password', email: session.user.email }],
+    metadata: {},
+    getIdToken: async () => {
+      const valid = await getValidSupabaseSession();
+      return valid?.accessToken || session.accessToken;
+    },
+    getIdTokenResult: async () => ({
+      token: (await getValidSupabaseSession())?.accessToken || session.accessToken,
+      authTime: new Date().toISOString(),
+    }),
+  };
+  return adapter as unknown as User;
+}
+
+function withAuthErrorCode(message: string, code: string): Error & { code: string } {
+  const err = new Error(message) as Error & { code: string };
+  err.code = code;
+  return err;
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
@@ -144,6 +187,61 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const fetchedUidRef = React.useRef<string | null>(null);
   // Prevents onAuthStateChanged from racing signUpWithEmail / signInWithGoogle on initial profile creation
   const authWriteInProgressRef = React.useRef<boolean>(false);
+  // Kaunsa backend current session de raha hai (flag off par hamesha 'firebase')
+  const authBackendRef = React.useRef<'firebase' | 'supabase' | null>(null);
+
+  // Supabase session -> user + profile (profiles row best-effort, baaki local cache)
+  const applySupabaseSession = async (
+    session: SupabaseSession,
+    profileOverrides?: Partial<UserProfile>
+  ): Promise<void> => {
+    authBackendRef.current = 'supabase';
+    fetchedUidRef.current = session.user.id;
+    setUser(supabaseSessionToAuthUser(session));
+    const cached = readCachedUserProfile(session.user.id);
+    const now = new Date().toISOString();
+    let profile: UserProfile = {
+      userId: session.user.id,
+      name: session.user.displayName || session.user.email.split('@')[0] || 'Student',
+      email: session.user.email,
+      role: 'student',
+      institute: '',
+      targetExam: '',
+      rollNumber: '',
+      plan: 'free',
+      ageGroup: 'unspecified',
+      parentalConsentStatus: 'not_required',
+      createdAt: now,
+      updatedAt: now,
+      ...(cached || {}),
+      ...(profileOverrides || {}),
+    };
+    profile = { ...profile, userId: session.user.id, email: session.user.email || profile.email };
+    try {
+      const rows = await supabaseSelect<Record<string, any>>(
+        'profiles',
+        `id=eq.${encodeURIComponent(session.user.id)}&select=id,email,display_name,role,created_at`
+      );
+      const row = Array.isArray(rows) ? rows[0] : null;
+      if (row) {
+        profile = {
+          ...profile,
+          name: profileOverrides?.name || row.display_name || profile.name,
+          role: row.role === 'teacher' ? 'teacher' : 'student',
+          createdAt: row.created_at || profile.createdAt,
+        };
+      }
+    } catch (err) {
+      console.warn('Supabase profile read failed, using local profile:', err);
+    }
+    writeCachedUserProfile(profile);
+    setUserProfile(profile);
+    try {
+      localStorage.setItem('omrwallah_user_name', profile.name);
+    } catch {
+      // ignore
+    }
+  };
 
   const persistUserProfileSafely = async (
     uid: string,
@@ -258,7 +356,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setLoading(false);
       return;
     }
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+    let unsubscribe: (() => void) | undefined;
+    let cancelled = false;
+    const subscribeFirebase = () => {
+    unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      // Supabase session active hai to Firebase events use override na karein
+      if (authBackendRef.current === 'supabase') return;
+      authBackendRef.current = currentUser ? 'firebase' : null;
       setUser(currentUser);
       if (currentUser) {
         // If signUpWithEmail or signInWithGoogle is actively writing the profile, do not race it
@@ -329,15 +433,48 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       setLoading(false);
     });
+    };
 
-    return () => unsubscribe();
+    if (isSupabaseActive()) {
+      // Supabase-first: stored session mile to wahi, warna Firebase fallback
+      getValidSupabaseSession()
+        .then(async (session) => {
+          if (cancelled) return;
+          if (session) {
+            await applySupabaseSession(session);
+            if (!cancelled) setLoading(false);
+          } else {
+            subscribeFirebase();
+          }
+        })
+        .catch(() => {
+          if (!cancelled) subscribeFirebase();
+        });
+    } else {
+      subscribeFirebase();
+    }
+
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const signInWithGoogle = async () => {
+    // Supabase Google OAuth client abhi baki hai (Ritik banayega) — tab tak
+    // flag on par bhi Google Firebase fallback se chalega.
+    if (isSupabaseActive()) {
+      console.warn('Supabase Google OAuth pending; using Firebase Google fallback.');
+    }
     authWriteInProgressRef.current = true;
     try {
       const result = await signInWithPopup(auth, googleProvider);
       if (result.user) {
+        if (isSupabaseActive()) {
+          authBackendRef.current = 'firebase';
+          setUser(result.user);
+        }
         fetchedUidRef.current = result.user.uid;
         const userDocRef = doc(db, 'users', result.user.uid);
         let existingSnapData: UserProfile | null = null;
@@ -380,7 +517,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signInWithEmail = async (email: string, pass: string) => {
     const cleanEmail = email.trim().toLowerCase();
-    await signInWithEmailAndPassword(auth, cleanEmail, pass.trim());
+    if (isSupabaseActive()) {
+      try {
+        const session = await supabaseSignInWithEmail(cleanEmail, pass.trim());
+        await applySupabaseSession(session);
+        return;
+      } catch (err) {
+        // Purana Firebase-only account ho sakta hai — fallback try karo.
+        // Dono fail hon to Firebase error hi upar jayega (AuthModal codes wahi samajhta hai).
+        console.warn('Supabase sign-in failed, trying Firebase fallback:', err);
+      }
+    }
+    const result = await signInWithEmailAndPassword(auth, cleanEmail, pass.trim());
+    if (isSupabaseActive() && result.user) {
+      // Listener subscribe na ho (Supabase session pehle tha) to user yahin set karo;
+      // profile onAuthStateChanged / cache se aayega, yahan cached/default turant do.
+      authBackendRef.current = 'firebase';
+      fetchedUidRef.current = result.user.uid;
+      setUser(result.user);
+      const cached = readCachedUserProfile(result.user.uid);
+      if (cached) setUserProfile(cached);
+    }
   };
 
   const signUpWithEmail = async (
@@ -393,6 +550,53 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const finalName = name?.trim() || cleanEmail.split('@')[0];
     authWriteInProgressRef.current = true;
     try {
+      if (isSupabaseActive()) {
+        const ageGroupSb: AgeGroup = dpdpConsent?.ageGroup || 'unspecified';
+        const consentSb: ParentalConsentStatus =
+          dpdpConsent?.parentalConsentStatus ||
+          (ageGroupSb === 'under_18' ? 'pending_verification' : 'not_required');
+        try {
+          const session = await supabaseSignUpWithEmail(cleanEmail, pass.trim(), finalName);
+          if (!session) {
+            // Email confirmation on hai: account ban gaya, mail confirm karna hoga.
+            // Firebase par duplicate account NAHI banana — yahin roko.
+            throw withAuthErrorCode(
+              'Account created. Please confirm your email from the link we sent, then sign in.',
+              'auth/email-confirmation-required'
+            );
+          }
+          const nowSb = new Date().toISOString();
+          saveDPDPPrivacyPreferences({
+            ageGroup: ageGroupSb,
+            parentalConsentStatus: consentSb,
+            guardianName: (dpdpConsent?.guardianName || '').trim().slice(0, 120),
+            guardianEmail: (dpdpConsent?.guardianEmail || '').trim().toLowerCase().slice(0, 160),
+            updatedAt: nowSb,
+          });
+          await applySupabaseSession(session, {
+            name: finalName,
+            ageGroup: ageGroupSb,
+            parentalConsentStatus: consentSb,
+            guardianName: (dpdpConsent?.guardianName || '').trim().slice(0, 120),
+            guardianEmail: (dpdpConsent?.guardianEmail || '').trim().toLowerCase().slice(0, 160),
+            privacyConsentUpdatedAt: nowSb,
+            createdAt: nowSb,
+            updatedAt: nowSb,
+          });
+          return;
+        } catch (err) {
+          const msg = String((err as Error)?.message || '').toLowerCase();
+          const code = String((err as { code?: string })?.code || '');
+          if (code === 'auth/email-confirmation-required') throw err;
+          if (msg.includes('already registered') || msg.includes('already exists')) {
+            throw withAuthErrorCode('Account already exists. Please sign in.', 'auth/email-already-in-use');
+          }
+          if (msg.includes('password')) {
+            throw withAuthErrorCode('Password should be at least 6 characters long.', 'auth/weak-password');
+          }
+          console.warn('Supabase sign-up failed, trying Firebase fallback:', err);
+        }
+      }
       const res = await createUserWithEmailAndPassword(auth, cleanEmail, pass.trim());
       if (res.user) {
         fetchedUidRef.current = res.user.uid;
@@ -446,11 +650,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const resetPassword = async (email: string) => {
     const cleanEmail = email.trim().toLowerCase();
+    if (isSupabaseActive()) {
+      try {
+        await supabaseResetPassword(cleanEmail);
+        return;
+      } catch (err) {
+        console.warn('Supabase password reset failed, trying Firebase fallback:', err);
+      }
+    }
     await sendPasswordResetEmail(auth, cleanEmail);
   };
 
   const logOut = async () => {
-    await signOut(auth);
+    if (isSupabaseActive()) {
+      // Dono session saaf karo (jo bhi active ho); ek fail ho to dusra phir bhi
+      await supabaseSignOut().catch(() => undefined);
+      await signOut(auth).catch(() => undefined);
+    } else {
+      await signOut(auth);
+    }
+    authBackendRef.current = null;
     fetchedUidRef.current = null;
     setUser(null);
     setUserProfile(null);
@@ -463,6 +682,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateProfileData = async (data: Partial<UserProfile>) => {
     if (!user) return;
+    if (authBackendRef.current === 'supabase') {
+      // Supabase profiles me sirf display_name client-update hota hai (RLS);
+      // baaki editable fields local profile cache me — plan/role kabhi nahi.
+      const nowSb = new Date().toISOString();
+      const merged: UserProfile = {
+        ...(userProfile as UserProfile),
+        ...(data.name !== undefined ? { name: String(data.name).trim().slice(0, 100) } : {}),
+        ...(data.institute !== undefined
+          ? { institute: String(data.institute).trim().slice(0, 150) }
+          : {}),
+        ...(data.targetExam !== undefined
+          ? { targetExam: String(data.targetExam).trim().slice(0, 100) }
+          : {}),
+        ...(data.rollNumber !== undefined
+          ? { rollNumber: String(data.rollNumber).trim().slice(0, 50) }
+          : {}),
+        userId: user.uid,
+        plan: userProfile?.plan || 'free',
+        role: userProfile?.role || 'student',
+        updatedAt: nowSb,
+      };
+      writeCachedUserProfile(merged);
+      setUserProfile(merged);
+      try {
+        localStorage.setItem('omrwallah_user_name', merged.name);
+      } catch {
+        // ignore
+      }
+      if (data.name && data.name.trim()) {
+        try {
+          await supabaseUpdateDisplayName(user.uid, data.name.trim());
+        } catch (err) {
+          console.warn('Supabase display_name update failed (local profile updated):', err);
+        }
+      }
+      return;
+    }
     if (data.name && data.name.trim()) {
       try {
         localStorage.setItem('omrwallah_user_name', data.name.trim());
@@ -544,6 +800,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }): Promise<DeleteAccountResult> => {
     const currentUser = auth.currentUser;
     if (!currentUser) {
+      if (authBackendRef.current === 'supabase') {
+        // Supabase account deletion server endpoint abhi wired nahi hai —
+        // jhoothi success nahi; assisted erasure ka rasta do.
+        return {
+          ok: false,
+          retryable: false,
+          message:
+            'Supabase account deletion is not available in-app yet. Please email omrwallah@gmail.com and we will erase your account and data within 15 days. You can sign out and clear local browser data anytime.',
+        };
+      }
       return {
         ok: false,
         message: 'No signed-in account found. You can still clear your local browser data.',

@@ -204,3 +204,32 @@ export async function supabaseScoreAttempt(params: {
   if (!res.ok) throw new Error(`Scoring failed (${res.status})`);
   return res.json();
 }
+
+/** Password reset mail (Supabase Auth /recover). */
+export async function supabaseResetPassword(email: string): Promise<void> {
+  await authFetch('/recover', {
+    method: 'POST',
+    body: JSON.stringify({ email: email.trim().toLowerCase() }),
+  });
+}
+
+/**
+ * Profile display_name update — RLS sirf apni row + sirf ye column allow
+ * karta hai (hardening.sql). Baaki profile fields local cache me rehte hain
+ * jab tak Supabase profiles table me unke column nahi bante.
+ */
+export async function supabaseUpdateDisplayName(userId: string, displayName: string): Promise<void> {
+  const session = await getValidSupabaseSession();
+  if (!session) throw new Error('Not signed in.');
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}`, {
+    method: 'PATCH',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${session.accessToken}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=minimal',
+    },
+    body: JSON.stringify({ display_name: displayName.trim().slice(0, 100) }),
+  });
+  if (!res.ok) throw new Error(`Profile update failed (${res.status})`);
+}

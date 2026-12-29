@@ -39,6 +39,11 @@ import {
   sanitizePhone,
   verifyRazorpayPaymentSignature,
 } from '../_lib/razorpay.js';
+import {
+  dualWriteTestPassEntitlement,
+  isSupabaseBackendEnabled,
+  verifySupabaseAccessToken,
+} from '../_lib/supabaseServer.js';
 
 export interface VercelLikeRequest {
   method?: string;
@@ -68,6 +73,7 @@ export interface VerifyPaymentHandlerDeps {
   getBlobToken?: () => string | null;
   headBlob?: BlobHeadFn;
   verifyIdToken?: (token: string, projectId: string) => Promise<DecodedFirebaseIdToken>;
+  dualWriteTestPass?: typeof dualWriteTestPassEntitlement;
   fetchFn?: FetchLike;
   nowMs?: () => number;
   ipRateLimitPerMin?: number;
@@ -143,12 +149,21 @@ export function createVerifyRazorpayPaymentHandler(deps: VerifyPaymentHandlerDep
         verifiedUid = decoded.uid;
         verifiedEmail = sanitizeEmail(decoded.email);
       } catch {
-        res.status(401).json({
-          ok: false,
-          code: 'INVALID_AUTH_TOKEN',
-          error: 'Authentication session could not be verified.',
-        });
-        return;
+        // Supabase mode me bearer Supabase access token bhi ho sakta hai
+        const supabaseUser = isSupabaseBackendEnabled()
+          ? await verifySupabaseAccessToken(rawBearer, fetchFn as typeof fetch).catch(() => null)
+          : null;
+        if (supabaseUser) {
+          verifiedUid = supabaseUser.id;
+          verifiedEmail = sanitizeEmail(supabaseUser.email);
+        } else {
+          res.status(401).json({
+            ok: false,
+            code: 'INVALID_AUTH_TOKEN',
+            error: 'Authentication session could not be verified.',
+          });
+          return;
+        }
       }
     }
 
@@ -333,12 +348,26 @@ export function createVerifyRazorpayPaymentHandler(deps: VerifyPaymentHandlerDep
       return;
     }
 
+    // Supabase dual-write (fail-safe: fail ho to sirf log, response nahi rukta)
+    const dualWrite = deps.dualWriteTestPass || dualWriteTestPassEntitlement;
+    const supabaseDualWrite = await dualWrite({
+      planId: authoritativePlan.planId,
+      productFamily: authoritativePlan.productFamily,
+      amountPaise: authoritativePlan.amountPaise,
+      razorpayOrderId: orderId,
+      razorpayPaymentId: paymentId,
+      userId: orderOwnerUid || verifiedUid || null,
+      months: authoritativePlan.durationMonths || 6,
+      fetchFn: fetchFn as typeof fetch,
+    }).catch(() => ({ ok: false, reason: 'exception' }));
+
     if (authoritativePlan.productFamily === 'test-pass') {
       res.status(200).json({
         ok: true,
         verified: true,
         alreadyRecorded: recordRes.alreadyRecorded,
         entitlementRecorded: recordRes.recorded,
+        supabaseEntitlementRecorded: supabaseDualWrite.ok,
         orderId,
         paymentId: recordRes.existingPaymentId || paymentId,
         planId: authoritativePlan.planId,

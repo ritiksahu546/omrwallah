@@ -15,6 +15,7 @@ import {
   sanitizePhone,
   verifyRazorpayWebhookSignature,
 } from '../_lib/razorpay.js';
+import { dualWriteTestPassEntitlement } from '../_lib/supabaseServer.js';
 
 export const config = {
   api: {
@@ -39,6 +40,7 @@ export interface WebhookHandlerDeps {
   getConfig?: () => ServerProjectConfig;
   getWebhookSecret?: () => string | null;
   getAccessToken?: () => Promise<string | null>;
+  dualWriteTestPass?: typeof dualWriteTestPassEntitlement;
   fetchFn?: FetchLike;
   nowMs?: () => number;
 }
@@ -290,6 +292,20 @@ export function createRazorpayWebhookHandler(deps: WebhookHandlerDeps = {}) {
       return;
     }
 
+    // Supabase dual-write (fail-safe: fail ho to sirf log, webhook response
+    // nahi rukta; Firestore store fail par 503-retry idempotent rahega)
+    const dualWrite = deps.dualWriteTestPass || dualWriteTestPassEntitlement;
+    const supabaseDualWrite = await dualWrite({
+      planId: plan.planId,
+      productFamily: plan.productFamily,
+      amountPaise: plan.amountPaise,
+      razorpayOrderId: orderId,
+      razorpayPaymentId: paymentId,
+      userId: noteUserId,
+      months: plan.durationMonths || 6,
+      fetchFn: fetchFn as typeof fetch,
+    }).catch(() => ({ ok: false, reason: 'exception' }));
+
     if (!recordRes.recorded && recordRes.reason !== 'store_not_configured') {
       res.status(503).json({
         ok: false,
@@ -308,6 +324,7 @@ export function createRazorpayWebhookHandler(deps: WebhookHandlerDeps = {}) {
       planId: plan.planId,
       productFamily: plan.productFamily,
       entitlementRecorded: recordRes.recorded,
+      supabaseEntitlementRecorded: supabaseDualWrite.ok,
       alreadyRecorded: recordRes.alreadyRecorded,
       deliveryStatus: isTestPass ? 'active' : 'pending_assets',
       ...(isTestPass && plan.durationMonths ? { durationMonths: plan.durationMonths } : {}),

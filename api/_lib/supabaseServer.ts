@@ -162,3 +162,109 @@ export async function getPaperPdfPathForServer(params: {
     return null;
   }
 }
+
+/**
+ * Server-side backend flag. Vercel env VITE_BACKEND server par bhi milta hai;
+ * BACKEND alag se set karna ho to wo bhi chalega. Flag off = Firebase path.
+ */
+export function isSupabaseBackendEnabled(): boolean {
+  return process.env.VITE_BACKEND === 'supabase' || process.env.BACKEND === 'supabase';
+}
+
+export interface SupabaseCatalogRows {
+  exams: Record<string, any>[];
+  papers: Record<string, any>[];
+}
+
+/**
+ * Public catalog ke liye Supabase read (Phase 2 step 6). Sirf safe columns:
+ * pdf_path / correct_key kabhi select nahi hota. Config absent = null
+ * (caller Firestore/snapshot fallback lega), HTTP error = throw (caller log
+ * karke fallback lega).
+ */
+export async function fetchSupabaseCatalogRows(
+  fetchFn: typeof fetch = fetch,
+): Promise<SupabaseCatalogRows | null> {
+  const config = getSupabaseServerConfig();
+  if (!config) return null;
+  const [examsRes, papersRes] = await Promise.all([
+    serviceFetch(
+      config,
+      '/rest/v1/exams?select=id,slug,name_en,name_hi,category,is_active,sort_order&is_active=eq.true&order=sort_order.asc',
+      { method: 'GET' },
+      fetchFn,
+    ),
+    serviceFetch(
+      config,
+      '/rest/v1/papers?select=id,exam_id,slug,title_en,title_hi,year,mode,is_demo,question_count,duration_minutes,marking,source_note,created_at,updated_at&is_published=eq.true&order=created_at.desc&limit=500',
+      { method: 'GET' },
+      fetchFn,
+    ),
+  ]);
+  if (!examsRes.ok) throw new Error(`Supabase exams read failed (${examsRes.status})`);
+  if (!papersRes.ok) throw new Error(`Supabase papers read failed (${papersRes.status})`);
+  const exams = await examsRes.json().catch(() => null);
+  const papers = await papersRes.json().catch(() => null);
+  if (!Array.isArray(exams) || !Array.isArray(papers)) {
+    throw new Error('Supabase catalog read returned unexpected shape');
+  }
+  return { exams, papers };
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Payment dual-write (Phase 2 step 7): Firebase entitlement ke saath-saath
+ * Supabase entitlement bhi, taaki cutover par pass pehle se wahan mile.
+ * FAIL-SAFE: kabhi throw nahi karta — Supabase fail ho to sirf log hota hai,
+ * payment flow (verify/webhook response) bilkul nahi rukta.
+ * Sirf Test Pass plans; Supabase user id (UUID) chahiye — guest/Firebase-uid
+ * buyer ka entitlement claim flow (step 8) se account se judega, isliye
+ * yahan skip + log. Config absent = chup-chaap skip (flag-off par zero asar).
+ */
+export async function dualWriteTestPassEntitlement(params: {
+  planId: string;
+  productFamily: string;
+  amountPaise: number;
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  userId: string | null | undefined;
+  months?: number;
+  fetchFn?: typeof fetch;
+}): Promise<{ ok: boolean; skipped?: boolean; reason?: string }> {
+  try {
+    if (params.productFamily !== 'test-pass') return { ok: false, skipped: true, reason: 'not_test_pass' };
+    const passType =
+      params.planId === 'teaching' ? 'teaching' : params.planId === 'all-govt' ? 'all_govt' : null;
+    if (!passType) return { ok: false, skipped: true, reason: 'unknown_plan' };
+    if (!isSupabaseServerConfigured()) return { ok: false, skipped: true, reason: 'supabase_not_configured' };
+    const userId = String(params.userId || '').trim();
+    if (!UUID_RE.test(userId)) {
+      console.warn(
+        `[supabase-dual-write] skipped order=${params.razorpayOrderId} reason=no_supabase_user_id (guest/Firebase buyer, claim flow se judega)`,
+      );
+      return { ok: false, skipped: true, reason: 'no_supabase_user_id' };
+    }
+    const result = await grantTestPassEntitlement({
+      userId,
+      passType,
+      amountPaise: params.amountPaise,
+      razorpayOrderId: params.razorpayOrderId,
+      razorpayPaymentId: params.razorpayPaymentId,
+      months: params.months ?? 6,
+      fetchFn: params.fetchFn,
+    });
+    if (!result.ok) {
+      console.warn(
+        `[supabase-dual-write] FAILED order=${params.razorpayOrderId} reason=${result.reason || 'unknown'} — Firebase entitlement as-is, payment flow unaffected`,
+      );
+    }
+    return result;
+  } catch (err) {
+    console.warn(
+      `[supabase-dual-write] FAILED order=${params.razorpayOrderId} reason=exception — Firebase entitlement as-is, payment flow unaffected`,
+      err instanceof Error ? err.message : err,
+    );
+    return { ok: false, reason: 'exception' };
+  }
+}

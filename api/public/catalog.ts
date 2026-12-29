@@ -22,6 +22,11 @@ import {
   selectFreeDemoPaperIds,
   toLockedPaperMetadata,
 } from '../_lib/testPass.js';
+import {
+  fetchSupabaseCatalogRows,
+  isSupabaseBackendEnabled,
+  type SupabaseCatalogRows,
+} from '../_lib/supabaseServer.js';
 import testPassStatusHandler from '../_lib/testPassStatus.js';
 import testPassPaperHandler from '../_lib/testPassPaper.js';
 import testPassPaperPdfHandler from '../_lib/testPassPaperPdf.js';
@@ -635,6 +640,99 @@ export async function loadPublishedPaperWithDemoStatus(params: {
   };
 }
 
+/**
+ * Supabase rows -> wahi PublicCatalogPayload shape jo Firestore path deta hai
+ * (Phase 2 step 6). pdf_path select hi nahi hota; locked/demo flags slim
+ * summary se hi aate hain. mode='both' paper dono list (OMR + CBT) me jata hai.
+ * Papers khaali hon (migration se pehle) to null — caller Firestore/snapshot
+ * fallback lega, khaali catalog kabhi serve nahi hoga.
+ */
+function mapSupabaseCatalogRows(
+  rows: SupabaseCatalogRows,
+  targetVersion: number,
+  nowMs: number
+): PublicCatalogPayload | null {
+  if (!rows.papers.length) return null;
+  const examById = new Map(rows.exams.map((e) => [String(e.id), e]));
+  const exams = rows.exams.map((e) => ({
+    id: `exam-${e.slug}`,
+    name: e.name_en,
+    englishName: e.name_en,
+    hindiName: e.name_hi || undefined,
+    slug: e.slug,
+    categoryId: e.category === 'teaching' ? 'cat-teaching' : 'cat-other',
+    status: 'published',
+    order: typeof e.sort_order === 'number' ? e.sort_order : 0,
+    displayOrder: typeof e.sort_order === 'number' ? e.sort_order : 0,
+  }));
+  const categories = [
+    { id: 'cat-teaching', name: 'Teaching Exams', slug: 'teaching', status: 'published', order: 1 },
+    { id: 'cat-other', name: 'Government Exams', slug: 'government', status: 'published', order: 2 },
+  ];
+  const pyqPapers: Record<string, any>[] = [];
+  const cbtPapers: Record<string, any>[] = [];
+  let latestUpdatedAt: string | null = null;
+  for (const paper of rows.papers) {
+    const exam = examById.get(String(paper.exam_id));
+    if (!exam) continue;
+    if (typeof paper.updated_at === 'string' && (!latestUpdatedAt || paper.updated_at > latestUpdatedAt)) {
+      latestUpdatedAt = paper.updated_at;
+    }
+    const marking = paper.marking && typeof paper.marking === 'object' ? paper.marking : {};
+    const marksPerCorrect =
+      Number(marking.marks_per_question ?? marking.correct_marks ?? marking.correct ?? marking.per_question) || 1;
+    const negativeMarks = Math.abs(
+      Number(marking.negative_marks ?? marking.negative ?? marking.wrong_marks ?? marking.wrong) || 0
+    );
+    const rawMode = String(paper.mode || 'omr').toLowerCase();
+    const modes: Array<'omr' | 'cbt'> =
+      rawMode === 'both' ? ['omr', 'cbt'] : rawMode === 'cbt' ? ['cbt'] : ['omr'];
+    for (const mode of modes) {
+      const slim = toSlimPaperSummary({
+        id: String(paper.id),
+        slug: paper.slug,
+        examId: `exam-${exam.slug}`,
+        examSlug: exam.slug,
+        examName: exam.name_en,
+        categoryId: exam.category === 'teaching' ? 'cat-teaching' : 'cat-other',
+        paperType: 'pyq',
+        examMode: mode,
+        mode,
+        title: paper.title_en,
+        hindiTitle: paper.title_hi || undefined,
+        englishTitle: paper.title_en,
+        year: paper.year ?? undefined,
+        totalQuestions: Number(paper.question_count) || 0,
+        totalMarks: (Number(paper.question_count) || 0) * marksPerCorrect,
+        durationMinutes: paper.duration_minutes ?? undefined,
+        marksPerCorrect,
+        negativeMarks,
+        sourceAttribution: typeof paper.source_note === 'string' ? paper.source_note : '',
+        isFreeDemo: Boolean(paper.is_demo),
+        status: 'published',
+        publishedVersionNumber: 1,
+        createdAt: paper.created_at,
+        updatedAt: paper.updated_at,
+      });
+      if (!slim) continue;
+      if (mode === 'cbt') cbtPapers.push(slim);
+      else pyqPapers.push(slim);
+    }
+  }
+  if (!pyqPapers.length && !cbtPapers.length) return null;
+  return sanitizePublicCatalogPayload({
+    categories,
+    exams,
+    pyqPapers,
+    cbtPapers,
+    mockTests: [],
+    settings: null,
+    catalogVersion: Math.max(targetVersion, forcedVersionFloor, 1),
+    catalogUpdatedAt: latestUpdatedAt,
+    generatedAt: new Date(nowMs).toISOString(),
+  });
+}
+
 export function createPublicCatalogHandler(options: PublicCatalogServerOptions = {}) {
   const fetchFn = options.fetchFn || fetch;
   const nowFn = options.nowFn || (() => Date.now());
@@ -655,7 +753,14 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
     catalogUpdatedAt: string | null;
   }> => {
     const config = getConfig();
-    const doc = await getPublicDocument(config, fetchFn, 'settings/platform');
+    let doc: Record<string, any> | null = null;
+    try {
+      doc = await getPublicDocument(config, fetchFn, 'settings/platform');
+    } catch (err) {
+      // Supabase mode me catalog version Firestore par nirbhar nahi rehna chahiye
+      if (!isSupabaseBackendEnabled()) throw err;
+      console.warn('Catalog version Firestore read failed; Supabase mode default version:', err);
+    }
     const remoteVer =
       typeof doc?.catalogVersion === 'number' && Number.isFinite(doc.catalogVersion)
         ? doc.catalogVersion
@@ -731,6 +836,34 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
   };
 
   const fetchCatalogFresh = async (targetVersion: number): Promise<PublicCatalogPayload> => {
+    if (isSupabaseBackendEnabled()) {
+      try {
+        const rows = await fetchSupabaseCatalogRows(fetchFn as typeof fetch);
+        const payload = rows ? mapSupabaseCatalogRows(rows, targetVersion, nowFn()) : null;
+        if (payload) {
+          const now = nowFn();
+          catalogCache = {
+            value: payload,
+            version: payload.catalogVersion,
+            cachedAt: now,
+            expiresAt: now + catalogTtlMs,
+            staleUntil: now + swrWindowMs,
+          };
+          versionCache = {
+            value: { catalogVersion: payload.catalogVersion, catalogUpdatedAt: payload.catalogUpdatedAt },
+            version: payload.catalogVersion,
+            cachedAt: now,
+            expiresAt: now + versionTtlMs,
+            staleUntil: now + swrWindowMs,
+          };
+          await writePublicCatalogSnapshotIfNeeded(payload, snapshotOpts);
+          return payload;
+        }
+        console.warn('Supabase catalog empty/unconfigured; falling back to Firestore/snapshot.');
+      } catch (err) {
+        console.warn('Supabase catalog read failed; falling back to Firestore/snapshot:', err);
+      }
+    }
     const config = getConfig();
     const [categories, exams, papersRaw, mocksRaw, settingsDoc] = await Promise.all([
       runPublicStructuredQuery({
@@ -1268,7 +1401,7 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
               quotaFallback: err instanceof QuotaExhaustedError,
             });
           }
-          if (err instanceof QuotaExhaustedError) {
+          if (err instanceof QuotaExhaustedError || isSupabaseBackendEnabled()) {
             const snap = await readPublicCatalogSnapshot(snapshotOpts);
             if (snap) {
               setSecurityHeaders(res, 'public, max-age=60, s-maxage=120, stale-while-revalidate=86400');
@@ -1279,7 +1412,7 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
                 ...sliceCatalog(snap.payload),
                 cached: true,
                 stale: true,
-                quotaFallback: true,
+                quotaFallback: err instanceof QuotaExhaustedError,
                 snapshotFallback: true,
                 snapshotAt: snap.snapshotAt,
               });

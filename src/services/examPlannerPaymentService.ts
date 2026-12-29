@@ -1,4 +1,5 @@
 import { auth } from '../lib/firebase';
+import { getValidSupabaseSession, isSupabaseActive } from '../lib/supabase';
 
 export type ExamPlannerPlanId = 'basic' | 'complete';
 
@@ -216,6 +217,19 @@ async function buildAuthHeaders(): Promise<Record<string, string>> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
+  // VITE_BACKEND=supabase par pehle Supabase session token bhejo;
+  // na mile to neeche Firebase token fallback. Flag off = purana behaviour.
+  if (isSupabaseActive()) {
+    try {
+      const session = await getValidSupabaseSession();
+      if (session?.accessToken) {
+        headers.Authorization = `Bearer ${session.accessToken}`;
+        return headers;
+      }
+    } catch {
+      // Supabase token na mile to Firebase fallback par jao
+    }
+  }
   try {
     const user = auth?.currentUser;
     if (user) {
