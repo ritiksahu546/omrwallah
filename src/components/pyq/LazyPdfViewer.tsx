@@ -348,7 +348,9 @@ export const LazyPdfViewer: React.FC<LazyPdfViewerProps> = ({
     }
   };
 
-  const fallbackHref = externalFallbackUrl || (src && /^https?:\/\//i.test(src) ? src : '');
+  // Fallback link sirf tab jab caller explicitly de (admin preview).
+  // Student workspace official/source link nahi dikhata — branded PDF hai.
+  const fallbackHref = externalFallbackUrl || '';
 
   return (
     <div

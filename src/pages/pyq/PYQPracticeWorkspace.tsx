@@ -4,11 +4,12 @@ import {
   ArrowLeft,
   CheckCircle2,
   Clock,
+  Download,
   Eraser,
-  ExternalLink,
   FileText,
   FileUp,
   HelpCircle,
+  Loader2,
   Lock,
   PlayCircle,
   RotateCcw,
@@ -66,6 +67,8 @@ import {
 } from '../../services/omrFirebaseService';
 import { auth } from '../../lib/firebase';
 import { isSupabaseActive } from '../../lib/supabase';
+import { downloadBrandedPdfForPaper } from '../../services/brandedPdfService';
+import { extractBrandedPdfData } from '../../utils/brandedPaperPdf';
 
 const LazyPdfViewer = lazy(() => import('../../components/pyq/LazyPdfViewer'));
 
@@ -105,6 +108,7 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
   const activeAttemptKeyRef = useRef('');
   const [authorizedForKey, setAuthorizedForKey] = useState<string>('');
   const [passCheckError, setPassCheckError] = useState<string | null>(null);
+  const [isDownloadingBrandedPdf, setIsDownloadingBrandedPdf] = useState<boolean>(false);
 
   useEffect(() => {
     return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
@@ -1498,26 +1502,39 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
       ? activePaper.externalPdfUrl
       : activePaper.pdfUrl;
 
-  // Supabase mode me PDF URL catalog me nahi aata; question text
-  // get_paper_questions RPC se hydrated record par hota hai. PDF na ho to
-  // wahi left panel me dikhao (flag OFF par ye hamesha khaali = purana UI).
-  const supabaseQuestions: Array<{
-    questionNo: number;
-    questionEn?: string;
-    questionHi?: string;
-    options?: Array<{ label: string; textEn?: string; textHi?: string }>;
-  }> =
-    isSupabaseActive() && mode === 'published' && !pdfSrc
-      ? ((activePaper as unknown as { questions?: unknown[] }).questions || []).filter(
-          (q): q is { questionNo: number; questionEn?: string; questionHi?: string } =>
-            Boolean(
-              q &&
-                typeof q === 'object' &&
-                (((q as { questionEn?: string }).questionEn || '').trim() ||
-                  ((q as { questionHi?: string }).questionHi || '').trim())
-            )
+  // PDF src na ho to apne data ka question text left panel me dikhao:
+  // Supabase mode me get_paper_questions RPC se hydrated record, Firebase
+  // mode me answerKey entries ka text. Official/source link nahi dikhega.
+  const textQuestions =
+    mode === 'published' && !pdfSrc
+      ? extractBrandedPdfData(activePaper as unknown as Record<string, any>).questions.filter(
+          (q) => (q.textEn || '').trim() || (q.textHi || '').trim()
         )
       : [];
+
+  // OMRWallah-branded PDF download (demo register ke baad free, paid pass par).
+  const handleBrandedPdfDownload = async () => {
+    if (isDownloadingBrandedPdf || mode !== 'published') return;
+    if (!authCtx?.user && !workspaceUser) {
+      showToast('Pehle free register karo, fir OMRWallah PDF download karo.', 'info');
+      onNavigate('register');
+      return;
+    }
+    setIsDownloadingBrandedPdf(true);
+    try {
+      await downloadBrandedPdfForPaper(activePaper as unknown as Record<string, any>, {
+        isRegistered: true,
+      });
+      showToast('OMRWallah PDF download ho gaya.', 'success');
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'PDF download nahi ho paaya. Dobara try karein.',
+        'error'
+      );
+    } finally {
+      setIsDownloadingBrandedPdf(false);
+    }
+  };
 
   const renderOmrPanel = () => (
     <div className="h-full flex flex-col bg-white overflow-hidden">
@@ -1759,6 +1776,24 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
             <span>{formatDurationSeconds(remainingSeconds)}</span>
           </div>
 
+          {mode === 'published' && (
+            <button
+              type="button"
+              onClick={handleBrandedPdfDownload}
+              disabled={isDownloadingBrandedPdf}
+              className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+              title="OMRWallah PDF Download"
+              aria-label="OMRWallah PDF Download"
+            >
+              {isDownloadingBrandedPdf ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4" />
+              )}
+              <span className="hidden md:inline">OMRWallah PDF</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setShowInstructionsModal(true)}
@@ -1818,15 +1853,15 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
 
       {/* Main Split-View Body (Desktop side-by-side; Mobile keeps both mounted via CSS so PDF & OMR state/page/scroll NEVER reset) */}
       <div className="flex-1 min-h-0 flex lg:grid lg:grid-cols-12 overflow-hidden">
-        {/* Left Panel: Lazy PDF Viewer OR Official Source Link Card (zero unauthorized PDF mirroring) */}
+        {/* Left Panel: question text (apna data) / branded PDF card / PDF viewer */}
         <section
           className={`${
             mobileTab === 'pdf' ? 'flex' : 'hidden'
           } lg:flex lg:col-span-7 flex-col min-h-0 w-full h-full p-2 sm:p-3 overflow-hidden`}
         >
-          {supabaseQuestions.length > 0 ? (
+          {textQuestions.length > 0 ? (
             <div className="flex-1 overflow-y-auto bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-5">
-              {supabaseQuestions.map((q) => (
+              {textQuestions.map((q) => (
                 <div
                   key={q.questionNo}
                   className={`rounded-lg border p-3 sm:p-4 space-y-2 ${
@@ -1843,11 +1878,11 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
                     Question {q.questionNo}
                     {answers[q.questionNo] ? ` • Marked ${answers[q.questionNo]}` : ''}
                   </button>
-                  {q.questionEn && (
-                    <p className="text-sm text-slate-800 whitespace-pre-wrap">{q.questionEn}</p>
+                  {q.textEn && (
+                    <p className="text-sm text-slate-800 whitespace-pre-wrap">{q.textEn}</p>
                   )}
-                  {q.questionHi && (
-                    <p className="text-sm text-slate-700 whitespace-pre-wrap">{q.questionHi}</p>
+                  {q.textHi && (
+                    <p className="text-sm text-slate-700 whitespace-pre-wrap">{q.textHi}</p>
                   )}
                   {Array.isArray(q.options) && q.options.length > 0 && (
                     <ul className="space-y-1 text-sm text-slate-700">
@@ -1866,29 +1901,35 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
             <div className="flex-1 flex items-center justify-center bg-white border border-slate-200 rounded-xl p-6 sm:p-8 overflow-y-auto">
               <div className="max-w-md w-full space-y-4 text-center">
                 <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-[#1E1B4B] flex items-center justify-center mx-auto">
-                  <ExternalLink className="w-6 h-6" />
+                  <Download className="w-6 h-6" />
                 </div>
                 <div className="space-y-1.5">
                   <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
-                    Official-Source Reference Mode
+                    OMRWallah PDF — Answer Key + OMR Sheet
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    To respect copyright and exam authority redistribution terms, OMRWallah does not
-                    host or embed a copy of this third-party PDF. Open the official paper from the
-                    exam portal below and mark your answers on the Digital OMR Sheet beside it.
+                    Is paper ka question text uplabdh nahi hai (key-only paper). OMRWallah-branded
+                    PDF download karein — usme OMR bubble sheet aur poori answer key milegi.
+                    Saath wali Digital OMR Sheet par practice jaari rakhein.
                   </p>
                 </div>
-                {activePaper.officialSourceUrl && (
-                  <a
-                    href={activePaper.officialSourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 ow-btn-primary text-xs sm:text-sm w-full"
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                    <span>Open Official Question Paper Source</span>
-                  </a>
-                )}
+                <button
+                  type="button"
+                  onClick={handleBrandedPdfDownload}
+                  disabled={isDownloadingBrandedPdf}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 ow-btn-primary text-xs sm:text-sm w-full disabled:opacity-60"
+                >
+                  {isDownloadingBrandedPdf ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Download className="w-4 h-4" />
+                  )}
+                  <span>
+                    {isDownloadingBrandedPdf
+                      ? 'OMRWallah PDF ban raha hai...'
+                      : 'OMRWallah PDF Download'}
+                  </span>
+                </button>
                 <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-500 space-y-2">
                   <p>
                     Have your own downloaded copy? You can also practice privately in browser memory
@@ -1920,9 +1961,8 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
                 src={mode === 'published' ? pdfSrc : undefined}
                 data={mode === 'local' ? localPdfBytes : undefined}
                 title={activePaper.title}
-                allowDownload={mode === 'published' && activePaper.allowPdfDownload}
+                allowDownload={false}
                 downloadFileName={activePaper.pdfFileName || `${activePaper.slug}.pdf`}
-                externalFallbackUrl={activePaper.externalPdfUrl || activePaper.officialSourceUrl}
                 currentPage={pdfPage}
                 onPageChange={setPdfPage}
                 zoom={pdfZoom}

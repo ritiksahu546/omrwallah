@@ -328,6 +328,10 @@
       "destination": "/api/public/catalog?__testPass=paper-pdf"
     },
     {
+      "source": "/api/test-pass/paper-key",
+      "destination": "/api/public/catalog?__testPass=paper-key"
+    },
+    {
       "source": "/scan",
       "destination": "/api/gone"
     },

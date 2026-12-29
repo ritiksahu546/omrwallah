@@ -30,6 +30,7 @@ import {
 import testPassStatusHandler from '../_lib/testPassStatus.js';
 import testPassPaperHandler from '../_lib/testPassPaper.js';
 import testPassPaperPdfHandler from '../_lib/testPassPaperPdf.js';
+import testPassPaperKeyHandler from '../_lib/testPassPaperKey.js';
 
 export interface VercelLikeRequest {
   method?: string;
@@ -1255,6 +1256,7 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
       if (pathname === '/api/test-pass/status') testPassAction = 'status';
       if (pathname === '/api/test-pass/paper') testPassAction = 'paper';
       if (pathname === '/api/test-pass/paper-pdf') testPassAction = 'paper-pdf';
+      if (pathname === '/api/test-pass/paper-key') testPassAction = 'paper-key';
     }
     if (testPassAction) {
       const testPassReq = { ...req, headers: req.headers || {} };
@@ -1266,6 +1268,9 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
       }
       if (testPassAction === 'paper-pdf') {
         return testPassPaperPdfHandler(testPassReq, res);
+      }
+      if (testPassAction === 'paper-key') {
+        return testPassPaperKeyHandler(testPassReq, res);
       }
     }
 

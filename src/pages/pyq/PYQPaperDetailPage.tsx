@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   Clock,
   Download,
-  ExternalLink,
   FileText,
   Info,
   Languages,
@@ -25,7 +24,7 @@ import {
   isPublicCatalogQuotaDegraded,
   subscribeToCMSUpdates,
 } from '../../services/cmsFirestoreService';
-import { downloadAuthorizedTestPassPdf } from '../../services/testPassService';
+import { BrandedPdfError, downloadBrandedPdfForPaper } from '../../services/brandedPdfService';
 import { describeDroppedPolicy } from '../../utils/unifiedScoringEngine';
 import { trackOMREvent } from '../../utils/analytics';
 import { BookmarkButton } from '../../components/common/BookmarkButton';
@@ -315,37 +314,36 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
     requiredPassPlan === 'teaching'
       ? 'Teaching Pass (₹149 / 6 months)'
       : 'All Govt Exam Pass (₹299 / 6 months)';
-  const hasAuthorizedPdf = Boolean(
-    (paper as unknown as { hasAuthorizedPdf?: boolean }).hasAuthorizedPdf === true
-  );
   const isMockOrPractice = paper.paperType === 'mock' || paper.paperType === 'practice';
-  const isOfficialLinkOnly =
-    paper.pdfSourceType === 'none' || paper.redistributionPermission === 'official_link_only';
-  const isKeyOnlyPaper = /key-only/i.test(paper.title);
-  const officialPdfLabel = isKeyOnlyPaper
-    ? 'Official Answer Key PDF Download Karo'
-    : 'Official Site se Question Paper PDF Download Karo';
-  const pdfHref =
-    paper.pdfSourceType === 'none'
-      ? ''
-      : paper.pdfSourceType === 'external'
-      ? paper.externalPdfUrl
-      : paper.pdfUrl;
 
-  const handleAuthorizedPdfDownload = async () => {
+  // OMRWallah-branded PDF (apna data, official/source link nahi).
+  // Demo free hai par register gate ke baad; paid paper bina pass ke nahi.
+  const handleBrandedPdfDownload = async () => {
     if (isDownloadingPdf) return;
     setPdfDownloadError(null);
+    if (!authCtx?.user) {
+      setPdfDownloadError('Pehle free register karo, fir OMRWallah PDF download karo.');
+      onNavigate('register');
+      return;
+    }
     setIsDownloadingPdf(true);
     try {
-      const res = await downloadAuthorizedTestPassPdf({
-        kind: 'pyq',
-        examSlug: paper.examSlug,
-        slug: paper.slug,
-        fallbackFileName: paper.pdfFileName || `${paper.slug}.pdf`,
+      await downloadBrandedPdfForPaper(paper as unknown as Record<string, any>, {
+        isRegistered: true,
       });
-      if (!res.ok) {
-        setPdfDownloadError((res as { ok: false; userMessage: string }).userMessage);
+      trackOMREvent('pdf_downloaded', {
+        source: 'branded_pyq_pdf',
+        exam_id: paper.examId,
+        paper_id: paper.id,
+        paper_type: paper.paperType,
+      });
+    } catch (err) {
+      if (err instanceof BrandedPdfError && err.code === 'REGISTER_REQUIRED') {
+        onNavigate('register');
       }
+      setPdfDownloadError(
+        err instanceof Error ? err.message : 'PDF download nahi ho paaya. Dobara try karein.'
+      );
     } finally {
       setIsDownloadingPdf(false);
     }
@@ -495,17 +493,14 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                   <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 leading-relaxed">
                     <strong>{requiredPassLabel}</strong> se is paper ka PYQ PDF + OMR mode + CBT mode unlock karein. Har exam ka 1 paper free demo hai.
                   </div>
-                  {paper.officialSourceUrl && (
-                    <a
-                      href={paper.officialSourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-4 py-2.5 ow-btn-secondary text-xs"
-                    >
-                      <Download className="w-4 h-4 text-[#1E1B4B]" />
-                      {officialPdfLabel}
-                    </a>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('test-pass')}
+                    className="px-4 py-2.5 ow-btn-secondary text-xs"
+                  >
+                    <Lock className="w-4 h-4 text-[#1E1B4B]" />
+                    OMRWallah PDF Download (Test Pass)
+                  </button>
                   {passCheckError && (
                     <p className="text-[11px] text-rose-700 font-medium">{passCheckError}</p>
                   )}
@@ -521,53 +516,26 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                     {isFreeDemoAccess ? 'Start Free Demo OMR' : 'Start OMR Practice'}
                   </button>
 
-                  {hasAuthorizedPdf && !isFreeDemoAccess ? (
-                    <button
-                      type="button"
-                      onClick={handleAuthorizedPdfDownload}
-                      disabled={isDownloadingPdf}
-                      className="px-4 py-2.5 ow-btn-secondary text-xs disabled:opacity-60"
-                    >
-                      {isDownloadingPdf ? (
-                        <Loader2 className="w-4 h-4 animate-spin text-[#1E1B4B]" />
-                      ) : (
-                        <Download className="w-4 h-4 text-[#1E1B4B]" />
-                      )}
-                      {isDownloadingPdf ? 'Downloading PDF...' : 'Download Question Paper PDF'}
-                      {paper.pdfPageCount ? ` (${paper.pdfPageCount}p)` : ''}
-                    </button>
-                  ) : (
-                    !isOfficialLinkOnly &&
-                    paper.allowPdfDownload &&
-                    pdfHref && (
-                      <a
-                        href={pdfHref}
-                        download={paper.pdfFileName || `${paper.slug}.pdf`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-4 py-2.5 ow-btn-secondary text-xs"
-                      >
-                        <Download className="w-4 h-4 text-[#1E1B4B]" />
-                        Download Question Paper PDF
-                        {paper.pdfPageCount ? ` (${paper.pdfPageCount}p)` : ''}
-                      </a>
-                    )
-                  )}
+                  <button
+                    type="button"
+                    onClick={handleBrandedPdfDownload}
+                    disabled={isDownloadingPdf}
+                    className="px-4 py-2.5 ow-btn-secondary text-xs disabled:opacity-60"
+                  >
+                    {isDownloadingPdf ? (
+                      <Loader2 className="w-4 h-4 animate-spin text-[#1E1B4B]" />
+                    ) : (
+                      <Download className="w-4 h-4 text-[#1E1B4B]" />
+                    )}
+                    {isDownloadingPdf ? 'OMRWallah PDF ban raha hai...' : 'OMRWallah PDF Download'}
+                  </button>
+                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                    Hindi + English questions, OMR sheet aur answer key ke saath
+                    OMRWallah-branded PDF.
+                  </p>
 
                   {pdfDownloadError && (
                     <p className="text-[11px] text-rose-700 font-medium">{pdfDownloadError}</p>
-                  )}
-
-                  {isOfficialLinkOnly && paper.officialSourceUrl && (
-                    <a
-                      href={paper.officialSourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-4 py-2.5 ow-btn-secondary text-xs"
-                    >
-                      <ExternalLink className="w-4 h-4 text-[#1E1B4B]" />
-                      {officialPdfLabel}
-                    </a>
                   )}
                 </>
               )}
@@ -704,17 +672,6 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
               {paper.sourceAttribution ||
                 'Published for free educational OMR practice on OMRWallah.'}
             </p>
-            {paper.officialSourceUrl && (
-              <a
-                href={paper.officialSourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E1B4B] hover:text-[#C2410C] hover:underline break-all"
-              >
-                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                Official Reference: {paper.officialSourceUrl}
-              </a>
-            )}
             <p className="text-[11px] text-slate-500 pt-2 border-t border-slate-100 leading-relaxed">
               Independent platform notice: OMRWallah is not affiliated with CBSE, NTA, SSC, UPSC,
               or any government exam authority. To report a copyright concern, visit our{' '}

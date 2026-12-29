@@ -681,3 +681,67 @@ export async function fetchSupabaseTestPassEntitlements(params: {
     return { ok: false, reason: 'network_error' };
   }
 }
+
+export interface SupabasePaperAnswerKeyEntry {
+  questionNo: number;
+  /** 'A' | 'A/B' (multi any-of) | 'ALL (Bonus)' */
+  answer: string;
+}
+
+/**
+ * Branded PDF ke liye answer key (service role). Caller pehle
+ * can_access_paper se demo/pass verify kare — ye function khud koi
+ * entitlement decision nahi leta, sirf key rows laata hai.
+ * accepted_keys column na ho (migration pending) to correct_key par fallback.
+ * null = key laa nahi paaye (caller fail-closed kare).
+ */
+export async function fetchSupabasePaperAnswerKey(params: {
+  paperId: string;
+  fetchFn?: typeof fetch;
+}): Promise<SupabasePaperAnswerKeyEntry[] | null> {
+  const config = getSupabaseServerConfig();
+  if (!config || !isSupabaseUuid(params.paperId)) return null;
+  const fetchFn = params.fetchFn || fetch;
+  const base =
+    `/rest/v1/questions?paper_id=eq.${encodeURIComponent(params.paperId)}` +
+    '&order=q_no.asc&limit=1000';
+  try {
+    let res = await serviceFetch(
+      config,
+      `${base}&select=q_no,correct_key,accepted_keys`,
+      { method: 'GET' },
+      fetchFn,
+    );
+    if (!res.ok) {
+      // accepted_keys column abhi na ho to sirf correct_key se kaam chalao.
+      res = await serviceFetch(
+        config,
+        `${base}&select=q_no,correct_key`,
+        { method: 'GET' },
+        fetchFn,
+      );
+      if (!res.ok) return null;
+    }
+    const rows = await res.json().catch(() => null);
+    if (!Array.isArray(rows)) return null;
+    const entries: SupabasePaperAnswerKeyEntry[] = [];
+    for (const row of rows) {
+      const questionNo = Number(row?.q_no);
+      if (!Number.isFinite(questionNo) || questionNo <= 0) continue;
+      const correct = String(row?.correct_key || '').trim().toUpperCase();
+      const accepted = (Array.isArray(row?.accepted_keys) ? row.accepted_keys : [])
+        .map((a: unknown) => String(a || '').trim().toUpperCase())
+        .filter((a: string) => /^[A-F]$/.test(a));
+      if (correct === 'ALL') {
+        entries.push({ questionNo, answer: 'ALL (Bonus)' });
+      } else if (accepted.length > 0) {
+        entries.push({ questionNo, answer: [...new Set(accepted)].sort().join('/') });
+      } else if (/^[A-F]$/.test(correct)) {
+        entries.push({ questionNo, answer: correct });
+      }
+    }
+    return entries;
+  } catch {
+    return null;
+  }
+}
