@@ -231,6 +231,9 @@ function mapError(code?: string, status?: number, fallback?: string): string {
   if (code === 'ORDER_OWNERSHIP_MISMATCH') {
     return 'Yeh Test Pass order kisi aur account se juda hai.';
   }
+  if (code === 'ENTITLEMENT_RECORDING_PENDING') {
+    return fallback || 'Payment verify ho gaya hai, lekin Test Pass abhi activate nahi ho paaya hai. Kripya kuch der baad Order ID + Payment ID se recover try karein.';
+  }
   if (code === 'PRODUCT_MISMATCH') {
     return 'Yeh order Test Pass ka nahi hai. Kripya sahi Test Pass Order ID aur Payment ID dalein.';
   }

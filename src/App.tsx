@@ -674,10 +674,13 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     if (!user || !pendingAuthRoute) return;
     const target = pendingAuthRoute;
     setPendingAuthRoute(null);
-    setCurrentRoute(target);
-    setRouteSearch('');
+    const qIdx = target.indexOf('?');
+    const targetRoute = qIdx >= 0 ? target.slice(0, qIdx) : target;
+    const targetSearch = qIdx >= 0 ? target.slice(qIdx) : '';
+    setCurrentRoute(targetRoute);
+    setRouteSearch(targetSearch);
     if (typeof window !== 'undefined') {
-      if (window.location.pathname !== `/${target}`) {
+      if (`${window.location.pathname}${window.location.search}` !== `/${target}`) {
         window.history.pushState(null, '', `/${target}`);
       }
       window.scrollTo({ top: 0 });
@@ -922,7 +925,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
         showToast('Ek second, login check ho raha hai...', 'info');
         return;
       }
-      setPendingAuthRoute(route);
+      setPendingAuthRoute(`${route}${searchPart}`);
       setAuthModal({ open: true, mode: 'signup' });
       showToast('Pehle free register karo, fir PYQ/CBT practice shuru karo', 'info');
       return;

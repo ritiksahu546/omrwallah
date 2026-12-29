@@ -99,8 +99,10 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate
           </p>
           <p>
             <strong>Guest Access Without Registration:</strong> You can design custom A4 OMR
-            sheets, download printable PDFs, and practice OMR, PYQ, CBT, and Mock Tests without
-            creating an account or submitting personal identification details.
+            sheets, download printable PDFs, and use the free tools without creating an account.
+            PYQ/CBT paper practice (including the free demo paper for each exam) requires free
+            registration, and full PYQ/CBT access is available through the optional paid Test
+            Pass.
           </p>
           <p>
             <strong>Private Local PDF Mode &amp; Browser-Side Utility Tools:</strong> When you open
@@ -112,6 +114,15 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate
             or Kids Games, processing happens strictly in your browser&apos;s local memory. Your
             uploaded PDFs, photos, worksheets, and game progress are{' '}
             <strong>never uploaded</strong> to our servers or third-party storage.
+          </p>
+          <p>
+            <strong>Payments via Razorpay:</strong> Paid products (Exam Planner PDF and Test
+            Pass) are paid through <strong>Razorpay</strong>, our payment gateway. Card, UPI and
+            net-banking details are entered on Razorpay&apos;s secure checkout and are{' '}
+            <strong>not stored on OMRWallah servers</strong>. We store only the order/payment
+            references (such as Order ID and Payment ID), plan, amount and the email/phone you
+            provide, so we can verify payment, activate your purchase and help with recovery or
+            refund requests.
           </p>
         </section>
 

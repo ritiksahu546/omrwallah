@@ -341,6 +341,25 @@ export function getAllPublishedSitemapRoutes(): SitemapRouteEntry[] {
     // Graceful fallback
   }
 
+  // Exam hub pages (/pyq/<exam>, /cbt/<exam>, /mock-tests/<exam>) for every
+  // exam that has at least one published paper route above.
+  const hubPaths = new Set<string>();
+  for (const route of [...routes]) {
+    const match = route.path.match(/^\/(pyq|cbt|mock-tests)\/([a-z0-9-]+)\/[a-z0-9-]+$/i);
+    if (!match) continue;
+    const hubPath = `/${match[1]}/${match[2]}`;
+    if (!seenPaths.has(hubPath) && !hubPaths.has(hubPath)) {
+      hubPaths.add(hubPath);
+      seenPaths.add(hubPath);
+      routes.push({
+        routeKey: `${match[1]}/${match[2]}`,
+        path: hubPath,
+        changefreq: 'weekly',
+        priority: 0.85,
+      });
+    }
+  }
+
   return routes;
 }
 

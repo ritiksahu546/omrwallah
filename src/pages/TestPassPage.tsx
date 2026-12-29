@@ -48,7 +48,7 @@ export const TEST_PASS_FAQS = [
   {
     question: 'Kya har exam mein free demo paper milega?',
     answer:
-      'Haan. Har exam ka exactly 1 demo paper sabhi students ke liye free hai — OMR mode, CBT mode aur PDF teeno bina login aur bina payment ke istemal kiye ja sakte hain.',
+      'Haan. Har exam ka exactly 1 demo paper sabhi students ke liye free hai — free registration ke baad OMR mode, CBT mode aur PDF teeno bina payment ke istemal kiye ja sakte hain.',
   },
   {
     question: 'Pass ki validity ke dauran naye papers add honge to kya extra pay karna hoga?',
@@ -367,7 +367,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
             automatic cover hote hain.
           </p>
           <p className="text-xs sm:text-sm font-semibold text-slate-600">
-            Har exam ka <strong>1 demo paper</strong> sabke liye free hai (bina login / payment).
+            Har exam ka <strong>1 demo paper</strong> sabke liye free hai (free registration ke baad, bina payment).
             One-time payment via Razorpay — koi auto-renewal nahi.
           </p>
         </header>

@@ -40,7 +40,7 @@ export const RefundPolicyPage: React.FC<RefundPolicyPageProps> = ({ onNavigate }
           <p className="text-slate-600 text-xs sm:text-sm max-w-2xl leading-relaxed">
             Last Updated: December 2026 &bull; Website:{' '}
             <strong className="text-slate-900">https://omrwallah.in/</strong> &bull; Digital
-            Products: Exam Planner PDF (Basic ₹79 / Complete ₹149)
+            Products: Exam Planner PDF (Basic ₹79 / Complete ₹149) &bull; Test Pass (Teaching ₹149 / All Govt ₹299, 6 months)
           </p>
         </div>
       </section>
@@ -58,8 +58,11 @@ export const RefundPolicyPage: React.FC<RefundPolicyPageProps> = ({ onNavigate }
             </h2>
           </div>
           <p>
-            OMRWallah ke sabhi online OMR practice tools, PYQ, CBT aur templates muft hain. Paid
-            digital product me <strong>Exam Planner digital PDF</strong> uplabdh hai:
+            OMRWallah ke core online OMR practice tools, blank templates aur har exam ka 1 demo
+            paper (free registration ke baad) muft hain. Paid digital products me{' '}
+            <strong>Exam Planner digital PDF</strong> aur full PYQ/CBT access ke liye{' '}
+            <strong>Test Pass</strong> (Teaching ₹149 / All Govt ₹299, 6 months, one-time payment,
+            koi auto-renewal nahi) uplabdh hain. Exam Planner plans:
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
@@ -113,6 +116,13 @@ export const RefundPolicyPage: React.FC<RefundPolicyPageProps> = ({ onNavigate }
               zyada amount kat gaya hai, to <strong>fark (difference)</strong> ka refund kiya
               jayega.
             </li>
+            <li>
+              <strong>Test Pass payment kat gaya, pass active nahi hua:</strong> Agar Test Pass
+              (₹149/₹299) ka payment successful hai lekin pass activate nahi hua aur hamari team{' '}
+              <strong>48 ghante</strong> ke andar access theek nahi kar paati, to{' '}
+              <strong>poora refund (100%)</strong> diya jayega. Duplicate Test Pass payment par
+              extra amount bhi refund hoga.
+            </li>
           </ul>
         </section>
 
@@ -134,6 +144,11 @@ export const RefundPolicyPage: React.FC<RefundPolicyPageProps> = ({ onNavigate }
             <li>
               <strong>Exam date nikal gayi hai:</strong> Exam date nikal jaane ya study plan use na
               karne ke kaaran refund manzoor nahi hoga.
+            </li>
+            <li>
+              <strong>Test Pass use ho chuka hai:</strong> Ek baar Test Pass activate hokar paid
+              papers ka access mil jaane ke baad, sirf mann badalne ya exam date nikal jaane par
+              refund nahi diya jayega.
             </li>
           </ul>
         </section>
@@ -215,21 +230,24 @@ export const RefundPolicyPage: React.FC<RefundPolicyPageProps> = ({ onNavigate }
             </h2>
           </div>
           <p>
-            OMRWallah&apos;s paid product is the <strong>Exam Planner digital PDF</strong> (Basic:{' '}
-            <strong>₹79</strong>, Complete: <strong>₹149</strong>), delivered{' '}
-            <strong>instantly</strong> after successful payment. Because it is an instant digital
-            download, <strong>orders cannot be cancelled</strong> once completed.
+            OMRWallah&apos;s paid products are the <strong>Exam Planner digital PDF</strong> (Basic:{' '}
+            <strong>₹79</strong>, Complete: <strong>₹149</strong>) and the{' '}
+            <strong>Test Pass</strong> for full PYQ/CBT access (Teaching: <strong>₹149</strong>,
+            All Govt: <strong>₹299</strong>, 6 months, one-time payment, no auto-renewal),
+            delivered <strong>instantly</strong> after successful payment. Because these are
+            instant digital products, <strong>orders cannot be cancelled</strong> once completed.
           </p>
           <ul className="list-disc list-inside space-y-1.5 text-slate-700">
             <li>
               <strong>Refunds are granted</strong> if: (a) payment was deducted but the PDF could
-              not be downloaded and the issue is not fixed within <strong>48 hours</strong> (full
-              refund), (b) a <strong>duplicate payment</strong> occurred, or (c) an{' '}
+              not be downloaded, or the Test Pass could not be activated, and the issue is not
+              fixed within <strong>48 hours</strong> (full refund), (b) a{' '}
+              <strong>duplicate payment</strong> occurred, or (c) an{' '}
               <strong>incorrect amount</strong> was charged (difference refunded).
             </li>
             <li>
-              <strong>Refunds are not granted</strong> if the PDF has already been downloaded or if
-              the exam date has passed.
+              <strong>Refunds are not granted</strong> if the PDF has already been downloaded, if
+              the Test Pass has been activated and used, or if the exam date has passed.
             </li>
             <li>
               <strong>How to request:</strong> Within <strong>7 days</strong> of payment, email{' '}

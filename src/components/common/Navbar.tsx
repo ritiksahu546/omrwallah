@@ -89,12 +89,12 @@ export const Navbar: React.FC<NavbarProps> = ({
     {
       id: 'exam',
       label: 'Exams & Kits',
-      routes: ['free-kit', 'exam-planner', 'pyq-bundle', 'pyq', 'pyq/local-practice', 'cbt', 'mock-tests', 'omr-exams', 'ctet-omr-sheet', 'neet-omr-sheet', 'hindi/ctet-omr-sheet'],
+      routes: ['free-kit', 'exam-planner', 'test-pass', 'pyq', 'pyq/local-practice', 'cbt', 'mock-tests', 'omr-exams', 'ctet-omr-sheet', 'neet-omr-sheet', 'hindi/ctet-omr-sheet'],
       items: [
         { label: 'Upload PDF & Start Practice', route: 'pyq/local-practice', href: '/pyq/local-practice', desc: 'Apna question paper PDF + digital OMR' },
         { label: 'Free Exam Kit (5 PDFs)', route: 'free-kit', href: '/free-kit', desc: 'Planner, CDP sheet & topics' },
         { label: 'Exam Planner PDF', route: 'exam-planner', href: '/exam-planner', desc: '30/60/90 din padhai ka naksha' },
-        { label: 'PYQ Bundle PDF (₹99)', route: 'pyq-bundle', href: '/pyq-bundle', desc: 'Digital PDF bundle (one-time)' },
+        { label: 'Test Pass (₹149/₹299)', route: 'test-pass', href: '/test-pass', desc: 'Full PYQ/CBT access (6 months)' },
         { label: 'PYQ Library', route: 'pyq', href: '/pyq', desc: 'Previous year question papers' },
         { label: 'CBT Practice', route: 'cbt', href: '/cbt', desc: 'Computer-based mock simulator' },
         { label: 'Mock Tests', route: 'mock-tests', href: '/mock-tests', desc: 'Timed full & mini mocks' },
@@ -134,7 +134,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { label: 'Upload PDF & Start Practice', route: 'pyq/local-practice', href: '/pyq/local-practice' },
     { label: 'Free Exam Kit (5 PDFs)', route: 'free-kit', href: '/free-kit' },
     { label: 'Exam Planner PDF', route: 'exam-planner', href: '/exam-planner' },
-    { label: 'PYQ Bundle PDF (₹99)', route: 'pyq-bundle', href: '/pyq-bundle' },
+    { label: 'Test Pass (₹149/₹299)', route: 'test-pass', href: '/test-pass' },
     { label: 'PYQ Library', route: 'pyq', href: '/pyq' },
     { label: 'CBT Practice', route: 'cbt', href: '/cbt' },
     { label: 'Mock Tests', route: 'mock-tests', href: '/mock-tests' },

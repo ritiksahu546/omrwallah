@@ -215,16 +215,16 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               </li>
               <li>
                 <a
-                  href="/pyq-bundle"
+                  href="/test-pass"
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
-                      onNavigate('pyq-bundle');
+                      onNavigate('test-pass');
                     }
                   }}
                   className="text-amber-300 font-semibold hover:text-white transition-colors cursor-pointer text-left block"
                 >
-                  PYQ Bundle (₹99)
+                  Test Pass (₹149/₹299)
                 </a>
               </li>
               <li>

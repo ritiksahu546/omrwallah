@@ -117,8 +117,12 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate }) => {
             </li>
           </ul>
           <p>
-            All student tools are provided 100% free of charge for personal self-study, classroom
-            quizzes, and educational assessments.
+            Core student tools (OMR Creator, printable blank PDFs, templates, local PDF practice
+            and static exam guides) are provided free of charge for personal self-study, classroom
+            quizzes, and educational assessments. Full PYQ/CBT paper access is available through
+            the optional paid Test Pass (Teaching ₹149 / All Govt ₹299 for 6 months), and the Exam
+            Planner PDF is a separate paid digital product (₹79 / ₹149). Every exam includes 1
+            free demo paper after free registration.
           </p>
         </section>
 

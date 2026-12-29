@@ -8,6 +8,7 @@ import {
   BASE_URL,
   DEFAULT_OG_IMAGE,
   PUBLIC_SITEMAP_ROUTES,
+  SitemapRouteEntry,
   buildStructuredDataJson,
   getAllPublishedSitemapRoutes,
   getAllPrerenderRoutes,
@@ -168,7 +169,127 @@ async function renderElementToHtml(element: React.ReactElement): Promise<string>
 // ---------------------------------------------------------------------------
 // 2. Automated Sitemap XML Generator (with Google Image Sitemap entries)
 // ---------------------------------------------------------------------------
-export function generateSitemapXml(): string {
+interface CatalogManifestRoute {
+  kind: 'pyq' | 'cbt' | 'mock';
+  examSlug: string;
+  slug: string;
+  path: string;
+  routeKey: string;
+  title: string;
+  examName: string;
+  isFreeDemo: boolean;
+}
+
+/**
+ * Live public catalog se saare published papers ke routes lao (Firestore quota
+ * par nirbhar nahi — catalog API CDN-cached hai). Manifest file bhi refresh
+ * hoti hai taaki agla build/commit updated rahe. Fail ho to khaali list —
+ * sitemap manifest + CMS cache par fallback karega.
+ */
+async function fetchCatalogManifestRoutes(): Promise<CatalogManifestRoute[]> {
+  const routes: CatalogManifestRoute[] = [];
+  const seen = new Set<string>();
+  const pageSize = 200;
+  for (let offset = 0; offset < 2000; offset += pageSize) {
+    const res = await fetch(
+      `${BASE_URL}/api/public/catalog?resource=catalog&limit=${pageSize}&offset=${offset}`
+    );
+    if (!res.ok) throw new Error(`Catalog API HTTP ${res.status}`);
+    const data = (await res.json()) as {
+      ok?: boolean;
+      pyqPapers?: Array<Record<string, unknown>>;
+      cbtPapers?: Array<Record<string, unknown>>;
+      mockTests?: Array<Record<string, unknown>>;
+    };
+    if (!data?.ok) throw new Error('Catalog API ok=false');
+    let pageCount = 0;
+    const groups: Array<[Array<Record<string, unknown>> | undefined, CatalogManifestRoute['kind'], string]> = [
+      [data.pyqPapers, 'pyq', 'pyq'],
+      [data.cbtPapers, 'cbt', 'cbt'],
+      [data.mockTests, 'mock', 'mock-tests'],
+    ];
+    for (const [papers, kind, prefix] of groups) {
+      for (const paper of papers || []) {
+        pageCount++;
+        const examSlug = typeof paper.examSlug === 'string' ? paper.examSlug : '';
+        const slug = typeof paper.slug === 'string' ? paper.slug : '';
+        if (!examSlug || !slug || paper.status !== 'published') continue;
+        const routePath = `/${prefix}/${examSlug}/${slug}`;
+        if (seen.has(routePath)) continue;
+        seen.add(routePath);
+        routes.push({
+          kind,
+          examSlug,
+          slug,
+          path: routePath,
+          routeKey: `${prefix}/${examSlug}/${slug}`,
+          title: typeof paper.title === 'string' ? paper.title : '',
+          examName: typeof paper.examName === 'string' ? paper.examName : '',
+          isFreeDemo: paper.isFreeDemo === true,
+        });
+      }
+    }
+    if (pageCount < pageSize) break;
+  }
+
+  if (routes.length > 0) {
+    try {
+      const manifestFile = path.join(ROOT_DIR, 'src/data/publishedCmsRoutes.json');
+      const merged = new Map<string, CatalogManifestRoute>();
+      if (fs.existsSync(manifestFile)) {
+        const prev = JSON.parse(fs.readFileSync(manifestFile, 'utf-8')) as {
+          routes?: CatalogManifestRoute[];
+        };
+        for (const entry of prev.routes || []) {
+          if (entry?.path) merged.set(entry.path, entry);
+        }
+      }
+      for (const route of routes) merged.set(route.path, route);
+      const sorted = [...merged.values()].sort((a, b) => a.path.localeCompare(b.path));
+      fs.writeFileSync(
+        manifestFile,
+        JSON.stringify({ updatedAt: new Date().toISOString(), routes: sorted }, null, 2) + '\n',
+        'utf-8'
+      );
+      console.log(`[SEO] Catalog manifest refreshed: ${sorted.length} published paper routes.`);
+    } catch (err) {
+      console.warn('[SEO] Catalog manifest write warning (non-fatal):', err);
+    }
+  }
+  return routes;
+}
+
+function mergeExtraSitemapRoutes(
+  base: SitemapRouteEntry[],
+  extra: CatalogManifestRoute[]
+): SitemapRouteEntry[] {
+  const routes = [...base];
+  const seenPaths = new Set(routes.map((r) => r.path));
+  for (const entry of extra) {
+    if (!seenPaths.has(entry.path)) {
+      seenPaths.add(entry.path);
+      routes.push({
+        routeKey: entry.routeKey,
+        path: entry.path,
+        changefreq: 'monthly',
+        priority: 0.8,
+      });
+    }
+    const hubPath = `/${entry.routeKey.split('/')[0]}/${entry.examSlug}`;
+    if (!seenPaths.has(hubPath)) {
+      seenPaths.add(hubPath);
+      routes.push({
+        routeKey: `${entry.routeKey.split('/')[0]}/${entry.examSlug}`,
+        path: hubPath,
+        changefreq: 'weekly',
+        priority: 0.85,
+      });
+    }
+  }
+  return routes;
+}
+
+export function generateSitemapXml(extraCatalogRoutes: CatalogManifestRoute[] = []): string {
   const today = new Date().toISOString().split('T')[0];
 
   const neet180Preview = STATIC_OMR_PDFS.filter((item) => item.questions === 180);
@@ -223,7 +344,7 @@ export function generateSitemapXml(): string {
     ],
   };
 
-  const sitemapRoutes = getAllPublishedSitemapRoutes();
+  const sitemapRoutes = mergeExtraSitemapRoutes(getAllPublishedSitemapRoutes(), extraCatalogRoutes);
   const urlNodes = sitemapRoutes.map((route) => {
     const loc = route.path === '/' ? `${BASE_URL}/` : `${BASE_URL}${route.path}`;
     const pageImages = routeImagesMap[route.path] || [];
@@ -476,15 +597,26 @@ async function runPrerender() {
     }
   }
 
+  // Live catalog se published paper routes (sitemap + prerender dono ke liye)
+  let catalogRoutes: CatalogManifestRoute[] = [];
+  if (process.env.SKIP_LIVE_CATALOG_PRERENDER !== '1') {
+    try {
+      catalogRoutes = await fetchCatalogManifestRoutes();
+      console.log(`[SEO] Live catalog paper routes: ${catalogRoutes.length}`);
+    } catch (err) {
+      console.warn('[SEO] Live catalog fetch warning (manifest fallback):', err);
+    }
+  }
+
   // Always generate sitemap.xml in public/ and dist/ (if dist exists)
-  const sitemapXml = generateSitemapXml();
+  const sitemapXml = generateSitemapXml(catalogRoutes);
   if (fs.existsSync(PUBLIC_DIR)) {
     fs.writeFileSync(path.join(PUBLIC_DIR, 'sitemap.xml'), sitemapXml, 'utf-8');
   }
   if (fs.existsSync(DIST_DIR)) {
     fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), sitemapXml, 'utf-8');
   }
-  const sitemapRoutes = getAllPublishedSitemapRoutes();
+  const sitemapRoutes = mergeExtraSitemapRoutes(getAllPublishedSitemapRoutes(), catalogRoutes);
   console.log(`[SEO] Generated sitemap.xml with ${sitemapRoutes.length} routes.`);
 
   if (isSitemapOnly) {
@@ -503,7 +635,7 @@ async function runPrerender() {
   const { default: App } = await import('../src/App');
 
   // Build full list of indexable prerender routes PLUS dynamic exam hubs derived from published papers
-  const prerenderRoutes = [...getAllPrerenderRoutes()];
+  const prerenderRoutes = mergeExtraSitemapRoutes(getAllPrerenderRoutes(), catalogRoutes);
   const prerenderPathSet = new Set(prerenderRoutes.map((r) => r.path));
   const publishedPaperRoutes: Array<{ kind: 'pyq' | 'cbt' | 'mock'; examSlug: string; slug: string }> = [];
 

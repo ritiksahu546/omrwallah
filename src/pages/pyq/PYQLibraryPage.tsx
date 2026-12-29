@@ -292,32 +292,32 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
           )}
         </div>
 
-        {/* Optional Paid PYQ Bundle Strip (keeps free PYQ Library primary) */}
+        {/* Optional Paid Test Pass Strip (keeps free PYQ Library primary) */}
         {!activeExam && (
           <div className="ow-card p-3.5 sm:p-4 bg-gradient-to-r from-amber-50/60 via-white to-emerald-50/40 border border-amber-300/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
               <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">
-                Optional Paid Digital PDF • ₹99 One-Time
+                Optional Paid Test Pass • ₹149 / ₹299 (6 Months)
               </div>
               <p className="text-xs sm:text-sm font-bold text-slate-900">
-                PYQ Bundle PDF — Online PYQ Library mein har exam ka 1 paper free demo hai (baaki Test Pass se); alag bundle PDF chahiye to details dekhein.
+                Online PYQ Library mein har exam ka 1 paper free demo hai (free registration ke baad); baaki saare papers Test Pass se khulte hain.
               </p>
             </div>
             <a
-              href="/pyq-bundle"
+              href="/test-pass"
               onClick={(e) => {
                 if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                   e.preventDefault();
                   trackOMREvent('pyq_bundle_cta_clicked', {
                     source_page: 'pyq',
-                    section_name: 'library_strip',
+                    section_name: 'library_strip_test_pass',
                   });
-                  onNavigate('pyq-bundle');
+                  onNavigate('test-pass');
                 }
               }}
               className="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer"
             >
-              <span>PYQ Bundle (₹99)</span>
+              <span>Test Pass (₹149/₹299)</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </a>
           </div>

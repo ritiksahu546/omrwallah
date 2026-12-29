@@ -27,6 +27,9 @@ interface ManifestRouteEntry {
   slug: string;
   path: string;
   routeKey: string;
+  title?: string;
+  examName?: string;
+  isFreeDemo?: boolean;
 }
 
 const MANIFEST_ROUTES: ManifestRouteEntry[] = Array.isArray(
@@ -469,54 +472,25 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     ],
   },
 
+  // PYQ Bundle abhi launch nahi hua hai — route live nahi hai, isliye noindex
+  // stub jo Test Pass ki taraf ishara karta hai (koi ₹99 sale copy nahi).
   'pyq-bundle': {
-    title: 'PYQ Bundle (PDF) — ₹99 One-Time | OMRWallah',
+    title: 'PYQ Bundle — Abhi Uplabdh Nahi | OMRWallah',
     description:
-      'Previous-year question papers ka digital PDF bundle (₹99 one-time). Razorpay checkout aur verified private PDF download. Free PYQ Library /pyq par bhi uplabdh hai.',
-    canonicalPath: '/pyq-bundle',
+      'PYQ Bundle abhi launch nahi hua hai. Full PYQ/CBT access ke liye Test Pass (Teaching ₹149 / All Govt ₹299, 6 months) dekhein; har exam ka 1 demo paper free registration ke baad free hai.',
+    canonicalPath: '/test-pass',
+    noindex: true,
     type: 'website',
     breadcrumbs: [
       { name: 'Home', path: '/' },
-      { name: 'PYQ Bundle', path: '/pyq-bundle' },
-    ],
-    faqs: [
-      {
-        question: 'PYQ Bundle mein kya milega?',
-        answer:
-          'PYQ Bundle ek one-time digital PDF product hai jisme previous-year question papers ek jagah bundle ke roop mein diye jaate hain. Exact paper list aur final contents launch se pehle yahan saaf roop se update kiye jayenge.',
-      },
-      {
-        question: 'Kya iske liye ₹99 one-time payment hai?',
-        answer:
-          'Haan. PYQ Bundle ki keemat ₹99 one-time hai — koi subscription ya auto-renewal nahi hai. Payment Razorpay ke surakshit checkout se UPI, Debit/Credit Card, Net Banking ya Wallet dwara hota hai.',
-      },
-      {
-        question: 'Payment ke baad PDF kaise download hoga?',
-        answer:
-          'Payment verification ke baad aap apna private PDF seedhe is page ke surakshit download button se download kar sakte hain — har download server par verify hota hai. Agar file abhi setup ho rahi ho to aapka payment record surakshit rehta hai aur aap baad mein dobara check kar sakte hain.',
-      },
-      {
-        question: 'Pehle kharid chuke buyers dobara download kaise karein?',
-        answer:
-          'Agar aapne sign in karke kharida tha to usi account se sign in karke "Pehle Kharid Chuke Hain? Dobara Download Karein" button dabayein. Guest buyers apne Order ID aur Payment ID ke saath omrwallah@gmail.com par sampark kar sakte hain.',
-      },
-      {
-        question: 'Kya OMRWallah ki PYQ Library abhi bhi free hai?',
-        answer:
-          'Haan, har exam ka 1 demo paper (OMR + CBT) bilkul free hai, aur local PDF practice bhi free hai. Baaki PYQ/CBT papers ke full access ke liye Test Pass hai.',
-      },
-      {
-        question: 'Refund ya payment issue ho to kya karein?',
-        answer:
-          'Refund aur cancellation niyam ke liye /refund page dekhein. Kisi bhi payment ya download samasya ke liye apna Order ID aur Payment ID lekar omrwallah@gmail.com par sampark karein.',
-      },
+      { name: 'Test Pass', path: '/test-pass' },
     ],
   },
 
   'test-pass': {
     title: 'OMRWallah Test Pass — Teaching (₹149) & All Govt Exam Pass (₹299)',
     description:
-      '6 months ke liye Teaching Pass (₹149) ya All Govt Exam Pass (₹299). Har covered paper ka PYQ PDF + OMR mode + CBT mode. Har exam ka 1 paper free demo hai.',
+      '6 months ke liye Teaching Pass (₹149) ya All Govt Exam Pass (₹299). Har covered paper ka PYQ PDF + OMR mode + CBT mode. Har exam ka 1 paper free registration ke baad free demo hai.',
     canonicalPath: '/test-pass',
     type: 'website',
     breadcrumbs: [
@@ -532,7 +506,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       {
         question: 'Kya har exam mein free demo paper milega?',
         answer:
-          'Haan. Har exam ka exactly 1 demo paper sabhi students ke liye free hai — OMR mode, CBT mode aur PDF teeno bina login aur bina payment ke istemal kiye ja sakte hain.',
+          'Haan. Har exam ka exactly 1 demo paper sabhi students ke liye free hai — free registration ke baad OMR mode, CBT mode aur PDF teeno bina payment ke istemal kiye ja sakte hain.',
       },
       {
         question: 'Pass ki validity ke dauran naye papers add honge to kya extra pay karna hoga?',
@@ -1767,11 +1741,16 @@ export function getRouteSEO(route: string): SEOProps {
       const manifestEntry = findManifestRoute('pyq', examSlug, paperSlug);
       if (manifestEntry) {
         const exam = listExams().find((e) => e.slug === examSlug);
-        const examName = exam?.name || humanizeRouteSlug(examSlug);
-        const paperTitle = humanizeRouteSlug(paperSlug);
+        const examName = manifestEntry.examName || exam?.name || humanizeRouteSlug(examSlug);
+        const paperTitle = manifestEntry.title || humanizeRouteSlug(paperSlug);
+        const isFreeDemo = manifestEntry.isFreeDemo === true;
         return {
-          title: `${paperTitle} — Free Online OMR PYQ Practice | OMRWallah`,
-          description: `Practice ${paperTitle} (${examName}) free online with OMRWallah’s split-view PDF viewer, Digital OMR answer sheet, and instant scorecard.`,
+          title: isFreeDemo
+            ? `${paperTitle} — Free Demo OMR PYQ Practice | OMRWallah`
+            : `${paperTitle} — OMR PYQ Practice | OMRWallah`,
+          description: isFreeDemo
+            ? `Practice ${paperTitle} (${examName}) free demo online with OMRWallah’s split-view PDF viewer, Digital OMR answer sheet, and instant scorecard. Free registration ke baad uplabdh hai.`
+            : `${paperTitle} (${examName}) OMRWallah par uplabdh hai. Yeh paper Test Pass se khulta hai (Teaching ₹149 / All Govt ₹299, 6 months); har exam ka 1 demo paper free registration ke baad free hai.`,
           canonicalPath: manifestEntry.path || `/pyq/${examSlug}/${paperSlug}`,
           type: 'website',
           breadcrumbs: [
@@ -1784,7 +1763,7 @@ export function getRouteSEO(route: string): SEOProps {
             name: paperTitle,
             about: examName,
             educationalLevel: examName,
-            isAccessibleForFree: true,
+            isAccessibleForFree: isFreeDemo,
           },
         };
       }
@@ -1890,11 +1869,16 @@ export function getRouteSEO(route: string): SEOProps {
       const manifestEntry = findManifestRoute('cbt', examSlug, paperSlug);
       if (manifestEntry) {
         const exam = listExams().find((e) => e.slug === examSlug);
-        const examName = exam?.name || humanizeRouteSlug(examSlug);
-        const paperTitle = humanizeRouteSlug(paperSlug);
+        const examName = manifestEntry.examName || exam?.name || humanizeRouteSlug(examSlug);
+        const paperTitle = manifestEntry.title || humanizeRouteSlug(paperSlug);
+        const isFreeDemo = manifestEntry.isFreeDemo === true;
         return {
-          title: `${paperTitle} — Free Online CBT Practice Test | OMRWallah`,
-          description: `Attempt ${paperTitle} (${examName}) free online in OMRWallah’s authentic Computer-Based Test simulator with bilingual support, live timer, and instant scorecard.`,
+          title: isFreeDemo
+            ? `${paperTitle} — Free Demo CBT Practice Test | OMRWallah`
+            : `${paperTitle} — CBT Practice Test | OMRWallah`,
+          description: isFreeDemo
+            ? `Attempt ${paperTitle} (${examName}) free demo online in OMRWallah’s Computer-Based Test simulator with bilingual support, live timer, and instant scorecard. Free registration ke baad uplabdh hai.`
+            : `${paperTitle} (${examName}) OMRWallah CBT simulator par uplabdh hai. Yeh paper Test Pass se khulta hai (Teaching ₹149 / All Govt ₹299, 6 months); har exam ka 1 demo paper free registration ke baad free hai.`,
           canonicalPath: manifestEntry.path || `/cbt/${examSlug}/${paperSlug}`,
           type: 'website',
           breadcrumbs: [
@@ -1907,7 +1891,7 @@ export function getRouteSEO(route: string): SEOProps {
             name: paperTitle,
             about: examName,
             educationalLevel: examName,
-            isAccessibleForFree: true,
+            isAccessibleForFree: isFreeDemo,
           },
         };
       }

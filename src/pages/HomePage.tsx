@@ -1929,7 +1929,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               { label: 'Blank OMR Sheet PDF (25–200 Qs)', route: 'blank-omr-sheet-pdf', href: '/blank-omr-sheet-pdf' },
               { label: 'Free Exam Kit (5 PDFs)', route: 'free-kit', href: '/free-kit' },
               { label: 'Exam Planner PDF', route: 'exam-planner', href: '/exam-planner' },
-              { label: 'PYQ Bundle PDF (₹99)', route: 'pyq-bundle', href: '/pyq-bundle' },
+              { label: 'Test Pass (₹149/₹299)', route: 'test-pass', href: '/test-pass' },
               { label: 'CTET OMR Sheet', route: 'ctet-omr-sheet', href: '/ctet-omr-sheet' },
               { label: 'सीटेट ओएमआर शीट (हिंदी)', route: 'hindi/ctet-omr-sheet', href: '/hindi/ctet-omr-sheet' },
               { label: 'REET OMR Sheet', route: 'reet-omr-sheet', href: '/reet-omr-sheet' },

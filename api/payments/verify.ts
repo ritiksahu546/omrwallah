@@ -20,10 +20,6 @@ import {
   getEntitledAssetsForPlan,
 } from '../_lib/plannerDelivery.js';
 import {
-  checkPyqBundleAssetsAvailability,
-  getPyqBundleEntitledAssets,
-} from '../_lib/pyqBundleDelivery.js';
-import {
   PaidPlan,
   PlannerPlanId,
   RazorpayConfigResult,
@@ -282,7 +278,7 @@ export function createVerifyRazorpayPaymentHandler(deps: VerifyPaymentHandlerDep
             currency,
             productFamily: noteProduct || undefined,
             planId: notePlanId,
-            strictAmbiguous14900: false,
+            strictAmbiguous14900: true,
           });
           const noteUid = rzpOrder?.notes?.userId;
           if (!orderOwnerUid && typeof noteUid === 'string' && noteUid) {
@@ -324,6 +320,16 @@ export function createVerifyRazorpayPaymentHandler(deps: VerifyPaymentHandlerDep
       }
     }
 
+    // PYQ Bundle abhi launch nahi hua hai — bundle order verify/deliver nahi hoga.
+    if (authoritativePlan.productFamily === 'pyq-bundle') {
+      res.status(400).json({
+        ok: false,
+        code: 'PLAN_NOT_LAUNCHED',
+        error: 'PYQ Bundle is not available yet. Agar payment kat gaya hai to apne Payment ID ke saath omrwallah@gmail.com par sampark karein.',
+      });
+      return;
+    }
+
     const nowIso = new Date(nowMs).toISOString();
     const recordRes = await recordPlannerEntitlementIdempotent({
       config: projectConfig,
@@ -362,6 +368,30 @@ export function createVerifyRazorpayPaymentHandler(deps: VerifyPaymentHandlerDep
     }).catch(() => ({ ok: false, reason: 'exception' }));
 
     if (authoritativePlan.productFamily === 'test-pass') {
+      // Payment verified hai lekin entitlement kahin record nahi hua to
+      // jhootha "Pass active" mat bolo — delivery pending batao.
+      if (!recordRes.recorded && !supabaseDualWrite.ok) {
+        res.status(202).json({
+          ok: false,
+          verified: true,
+          code: 'ENTITLEMENT_RECORDING_PENDING',
+          alreadyRecorded: recordRes.alreadyRecorded,
+          entitlementRecorded: false,
+          supabaseEntitlementRecorded: false,
+          orderId,
+          paymentId: recordRes.existingPaymentId || paymentId,
+          planId: authoritativePlan.planId,
+          productFamily: authoritativePlan.productFamily,
+          planName: authoritativePlan.name,
+          amount: authoritativePlan.amountPaise,
+          currency: authoritativePlan.currency,
+          durationMonths: authoritativePlan.durationMonths || 6,
+          deliveryStatus: 'pending',
+          error: 'Payment verify ho gaya hai, lekin Test Pass abhi activate nahi ho paaya hai. Kripya kuch der baad "Already bought? Recover Pass" se apna Order ID aur Payment ID daal kar dobara try karein, ya omrwallah@gmail.com par sampark karein.',
+          message: 'Payment verify ho gaya hai, lekin Test Pass abhi activate nahi ho paaya hai. Kripya kuch der baad "Already bought? Recover Pass" se apna Order ID aur Payment ID daal kar dobara try karein, ya omrwallah@gmail.com par sampark karein.',
+        });
+        return;
+      }
       res.status(200).json({
         ok: true,
         verified: true,
@@ -387,12 +417,6 @@ export function createVerifyRazorpayPaymentHandler(deps: VerifyPaymentHandlerDep
     // Only check private Vercel Blob availability when payment entitlement is actually recorded.
     const delivery = !recordRes.recorded
       ? ({ ok: false, deliveryStatus: 'pending_assets', reason: 'blob_not_configured' } as const)
-      : authoritativePlan.productFamily === 'pyq-bundle'
-      ? await checkPyqBundleAssetsAvailability({
-          assets: getPyqBundleEntitledAssets(),
-          blobToken: deps.getBlobToken ? deps.getBlobToken() : undefined,
-          headFn: deps.headBlob,
-        })
       : await checkPlannerAssetsAvailability({
           assets: getEntitledAssetsForPlan(authoritativePlan.planId as PlannerPlanId),
           blobToken: deps.getBlobToken ? deps.getBlobToken() : undefined,

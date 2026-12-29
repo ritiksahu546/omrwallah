@@ -26,6 +26,7 @@ import { describeDroppedPolicy } from '../../utils/unifiedScoringEngine';
 import { trackEvent } from '../../utils/analytics';
 import { BookmarkButton } from '../../components/common/BookmarkButton';
 import { getRequiredPassPlanClient, isPaperDetailUnlocked } from '../../utils/testPassAccess';
+import { findManifestPaper } from '../../utils/manifestPaper';
 
 interface CBTPaperDetailPageProps {
   examSlug: string;
@@ -187,6 +188,52 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
     }
 
     const quotaDegraded = isPublicCatalogQuotaDegraded();
+    const manifestPaper = findManifestPaper('cbt', examSlug, paperSlug);
+
+    // Known published paper lekin catalog abhi load nahi hua: sahi title +
+    // Test Pass locked state dikhao, "Not Available" nahi.
+    if (manifestPaper && !quotaDegraded) {
+      const manifestTitle = manifestPaper.title || 'CBT Paper';
+      const isManifestFreeDemo = manifestPaper.isFreeDemo === true;
+      return (
+        <div className="min-h-[65vh] flex items-center justify-center p-6 bg-[#F8FAFC]">
+          <div className="max-w-lg w-full ow-card p-8 text-center space-y-4">
+            <Monitor className="w-10 h-10 text-[#1E1B4B] mx-auto" />
+            <h1 className="text-xl font-extrabold text-slate-900">{manifestTitle}</h1>
+            <p className="text-sm text-slate-600">
+              {isManifestFreeDemo
+                ? 'Yeh is exam ka free demo CBT paper hai. Free registration ke baad aap isse bina payment ke attempt kar sakte hain. Paper load ho raha hai — ek pal ruk kar dobara try karein.'
+                : 'Yeh CBT paper Test Pass se khulta hai (Teaching ₹149 / All Govt ₹299, 6 months). Har exam ka 1 demo paper free registration ke baad free hai. Agar aapke paas pehle se Test Pass hai to sign in karke dobara try karein.'}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setRetryNonce((n) => n + 1)}
+                className="ow-btn-primary px-4 py-2.5 text-sm"
+              >
+                Paper Load Karo
+              </button>
+              {!isManifestFreeDemo && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('test-pass')}
+                  className="ow-btn-secondary px-4 py-2.5 text-sm"
+                >
+                  Test Pass Dekhein (₹149/₹299)
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onNavigate('cbt')}
+                className="ow-btn-secondary px-4 py-2.5 text-sm"
+              >
+                <ArrowLeft size={15} /> Back to CBT Library
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
 
     return (
       <div className="min-h-[65vh] flex items-center justify-center p-6 bg-[#F8FAFC]">

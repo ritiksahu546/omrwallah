@@ -59,7 +59,7 @@ export interface CreateOrderHandlerDeps {
 /**
  * POST /api/payments/create-order
  * Creates a Razorpay order using strictly server-defined pricing
- * (basic = 7900 paise, complete = 14900 paise, pyq-bundle = 9900 paise,
+ * (basic = 7900 paise, complete = 14900 paise,
  * teaching = 14900 paise [6m], all-govt = 29900 paise [6m], INR).
  * Never trusts client amounts or currencies.
  */
@@ -105,7 +105,17 @@ export function createRazorpayOrderHandler(deps: CreateOrderHandlerDeps = {}) {
       res.status(400).json({
         ok: false,
         code: 'INVALID_PLAN',
-        error: 'Please select a valid plan (basic, complete, pyq-bundle, teaching, or all-govt).',
+        error: 'Please select a valid plan (basic, complete, teaching, or all-govt).',
+      });
+      return;
+    }
+
+    // PYQ Bundle abhi launch nahi hua hai — iska order create mat karo.
+    if (plan.productFamily === 'pyq-bundle') {
+      res.status(400).json({
+        ok: false,
+        code: 'PLAN_NOT_LAUNCHED',
+        error: 'PYQ Bundle is not available yet. Full PYQ/CBT access ke liye Test Pass dekhein.',
       });
       return;
     }
@@ -160,12 +170,7 @@ export function createRazorpayOrderHandler(deps: CreateOrderHandlerDeps = {}) {
 
     const buyerEmail = verifiedEmail || sanitizeEmail(parsedBody.data.buyerEmail);
     const buyerPhone = sanitizePhone(parsedBody.data.buyerPhone);
-    const receiptPrefix =
-      plan.productFamily === 'pyq-bundle'
-        ? 'pb'
-        : plan.productFamily === 'test-pass'
-          ? 'tp'
-          : 'ep';
+    const receiptPrefix = plan.productFamily === 'test-pass' ? 'tp' : 'ep';
     const receipt = `${receiptPrefix}_${plan.planId}_${nowMs}_${crypto.randomBytes(4).toString('hex')}`.slice(0, 40);
 
     const notes: Record<string, string> = {

@@ -30,6 +30,7 @@ import { describeDroppedPolicy } from '../../utils/unifiedScoringEngine';
 import { trackOMREvent } from '../../utils/analytics';
 import { BookmarkButton } from '../../components/common/BookmarkButton';
 import { getRequiredPassPlanClient, isPaperDetailUnlocked } from '../../utils/testPassAccess';
+import { findManifestPaper } from '../../utils/manifestPaper';
 
 interface PYQPaperDetailPageProps {
   examSlug: string;
@@ -197,6 +198,55 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
     }
 
     const quotaDegraded = isPublicCatalogQuotaDegraded();
+    const manifestPaper = findManifestPaper('pyq', examSlug, paperSlug);
+
+    // Known published paper (manifest me hai) lekin catalog abhi load nahi hua:
+    // sahi title + Test Pass locked state dikhao, "Paper Unavailable" nahi.
+    if (manifestPaper && !quotaDegraded) {
+      const manifestTitle = manifestPaper.title || 'Question Paper';
+      const isManifestFreeDemo = manifestPaper.isFreeDemo === true;
+      return (
+        <div className="min-h-[65vh] bg-[#F8FAFC] flex items-center justify-center px-4 py-16">
+          <div className="max-w-lg w-full ow-card p-8 text-center">
+            <div className="w-12 h-12 rounded-xl bg-indigo-50 text-[#1E1B4B] flex items-center justify-center mx-auto mb-3">
+              <Lock className="w-6 h-6" />
+            </div>
+            <h1 className="text-xl font-extrabold text-slate-900">{manifestTitle}</h1>
+            <p className="text-sm text-slate-600 mt-2">
+              {isManifestFreeDemo
+                ? 'Yeh is exam ka free demo paper hai. Free registration ke baad aap isse OMR mode, CBT mode aur PDF mein bina payment ke istemal kar sakte hain. Paper load ho raha hai — ek pal ruk kar dobara try karein.'
+                : 'Yeh paper Test Pass se khulta hai (Teaching ₹149 / All Govt ₹299, 6 months). Har exam ka 1 demo paper free registration ke baad free hai. Agar aapke paas pehle se Test Pass hai to sign in karke dobara try karein.'}
+            </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setRetryNonce((n) => n + 1)}
+                className="px-4 py-2.5 ow-btn-primary text-sm"
+              >
+                Paper Load Karo
+              </button>
+              {!isManifestFreeDemo && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('test-pass')}
+                  className="px-4 py-2.5 ow-btn-secondary text-sm"
+                >
+                  Test Pass Dekhein (₹149/₹299)
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onNavigate('pyq')}
+                className="px-4 py-2.5 ow-btn-secondary text-sm"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Back to PYQ Library
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
 
     return (
       <div className="min-h-[65vh] bg-[#F8FAFC] flex items-center justify-center px-4 py-16">

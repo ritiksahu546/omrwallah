@@ -1475,6 +1475,9 @@ export async function fetchPublishedCMSFromFirestore(options?: {
             slug: string;
             path: string;
             routeKey: string;
+            title?: string;
+            examName?: string;
+            isFreeDemo?: boolean;
           }> = [];
           const seen = new Set<string>();
 
@@ -1506,6 +1509,9 @@ export async function fetchPublishedCMSFromFirestore(options?: {
                   slug: p.slug,
                   path: routePath,
                   routeKey: `pyq/${p.examSlug}/${p.slug}`,
+                  title: p.title || '',
+                  examName: p.examName || '',
+                  isFreeDemo: (p as unknown as { isFreeDemo?: boolean }).isFreeDemo === true,
                 });
               }
             }
@@ -1521,6 +1527,9 @@ export async function fetchPublishedCMSFromFirestore(options?: {
                   slug: p.slug,
                   path: routePath,
                   routeKey: `cbt/${p.examSlug}/${p.slug}`,
+                  title: p.title || '',
+                  examName: p.examName || '',
+                  isFreeDemo: (p as unknown as { isFreeDemo?: boolean }).isFreeDemo === true,
                 });
               }
             }
@@ -1536,6 +1545,9 @@ export async function fetchPublishedCMSFromFirestore(options?: {
                   slug: m.slug,
                   path: routePath,
                   routeKey: `mock-tests/${m.examSlug}/${m.slug}`,
+                  title: m.title || '',
+                  examName: m.examName || '',
+                  isFreeDemo: false,
                 });
               }
             }
