@@ -64,10 +64,12 @@ import {
   applyServerEvaluationToUnifiedResult,
   isCompetitiveServerOnlyPaper,
   isPaperEligibleForServerScoring,
+  isSupabaseServerScoredPaper,
   requestServerSideScoring,
   requestStartServerAttempt,
 } from '../../services/omrFirebaseService';
 import { auth } from '../../lib/firebase';
+import { isSupabaseActive } from '../../lib/supabase';
 
 const POST_SUBMIT_RECOVERY_TTL_MS = 2 * 60 * 1000;
 
@@ -213,6 +215,11 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
 }) => {
   const authCtx = useOptionalAuth();
   const ownerScope = resolveOwnerScope(authCtx?.user?.uid);
+  // Supabase mode me session useOptionalAuth se aata hai (Firebase
+  // auth.currentUser wahan hamesha null hai); flag OFF par purana Firebase
+  // gate bilkul same. authCtx.user.getIdToken() Supabase mode me Supabase
+  // access token deta hai (AuthContext adapter).
+  const workspaceUser = isSupabaseActive() ? authCtx?.user ?? null : auth.currentUser;
   const [cmsVersion, setCmsVersion] = useState<number>(0);
   const [isHydratingPaper, setIsHydratingPaper] = useState<boolean>(false);
   const [retryNonce, setRetryNonce] = useState<number>(0);
@@ -231,7 +238,9 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
   const activeAttemptKeyRef = useRef('');
   const [authorizedForKey, setAuthorizedForKey] = useState<string>('');
   const [passCheckError, setPassCheckError] = useState<string | null>(null);
-  const attemptKey = `${examSlug}:${paperSlug}:${retryNonce}`;
+  const attemptKey = `${examSlug}:${paperSlug}:${retryNonce}${
+    isSupabaseActive() ? `:${authCtx?.user?.uid || 'guest'}` : ''
+  }`;
   activeAttemptKeyRef.current = attemptKey;
   const isSummaryOnly = Boolean(
     overridePaper === undefined &&
@@ -469,12 +478,16 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
         onNavigateRef.current(`results?attempt=${encodeURIComponent(finalAttempt.attemptId)}`);
       };
 
-      const isLockedCompetitive = isCompetitiveServerOnlyPaper(paper);
+      // Supabase mode me har published paper server-scored primary hai
+      // (answer key client par hai hi nahi); flag OFF par
+      // isSupabaseServerScoredPaper hamesha false = purana flow.
+      const isLockedCompetitive =
+        isCompetitiveServerOnlyPaper(paper) || isSupabaseServerScoredPaper(paper);
       const canRequestServerScoring =
-        isPaperEligibleForServerScoring(paper) && Boolean(auth.currentUser);
+        isPaperEligibleForServerScoring(paper) && Boolean(workspaceUser);
 
       if (isLockedCompetitive) {
-        if (!auth.currentUser) {
+        if (!workspaceUser) {
           releaseAttemptSubmitLock(activeSession.attemptId, lockOwner);
           isSubmittingRef.current = false;
           showToastRef.current?.(
@@ -486,7 +499,7 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
         // Locked competitive exam: await authoritative server-side evaluation (never fake verifiedByServer)
         void (async () => {
           try {
-            const idToken = await auth.currentUser?.getIdToken();
+            const idToken = await workspaceUser?.getIdToken();
             const serverRes = idToken
               ? await requestServerSideScoring(idToken, {
                   paperId: paper.id,
@@ -564,10 +577,10 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
       persistAndFinish(evaluated);
 
       // For signed-in users on eligible published papers, opportunistically verify on server in background
-      if (canRequestServerScoring && auth.currentUser) {
+      if (canRequestServerScoring && workspaceUser) {
         void (async () => {
           try {
-            const idToken = await auth.currentUser?.getIdToken();
+            const idToken = await workspaceUser?.getIdToken();
             if (!idToken) return;
             const serverRes = await requestServerSideScoring(idToken, {
               paperId: paper.id,
@@ -589,7 +602,7 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
         })();
       }
     },
-    [paper, analyticsNamespace, mockType, ownerScope]
+    [paper, analyticsNamespace, mockType, ownerScope, workspaceUser]
   );
 
   const finalizeAttemptRef = useRef(finalizeAttempt);
@@ -716,17 +729,26 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
       clearActiveCBTSession(paper.id, 'guest');
     }
 
-    if (isCompetitiveServerOnlyPaper(paper)) {
-      if (!auth.currentUser) {
+    if (isCompetitiveServerOnlyPaper(paper) || isSupabaseServerScoredPaper(paper)) {
+      if (!workspaceUser) {
         showToastRef.current?.(
           'Please sign in to start this competitive exam with server-authorized scoring.',
           'error'
         );
         return;
       }
+      // Supabase mode me questions RPC se hydrated hone chahiye; khaali
+      // questions par session launch karna blank exam dega, isliye roko.
+      if (isSupabaseServerScoredPaper(paper) && !(paper.questions && paper.questions.length > 0)) {
+        showToastRef.current?.(
+          'Is paper ke questions abhi uplabdh nahi hain. Kripya dobara koshish karein.',
+          'error'
+        );
+        return;
+      }
       void (async () => {
         try {
-          const idToken = await auth.currentUser?.getIdToken();
+          const idToken = await workspaceUser?.getIdToken();
           if (!idToken) {
             showToastRef.current?.('Authentication required to start this competitive exam.', 'error');
             return;
@@ -765,6 +787,13 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
 
   const resumeSavedAttempt = () => {
     if (!paper || !pendingResumeSession) return;
+    if (isSupabaseServerScoredPaper(paper) && !(paper.questions && paper.questions.length > 0)) {
+      showToastRef.current?.(
+        'Is paper ke questions abhi uplabdh nahi hain. Kripya dobara koshish karein.',
+        'error'
+      );
+      return;
+    }
     isSubmittingRef.current = false;
     const secsLeft = Math.max(0, Math.ceil((pendingResumeSession.deadlineAt - Date.now()) / 1000));
     if (secsLeft <= 0) {
@@ -1003,6 +1032,44 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
               Start Fresh
             </button>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Supabase mode: questions hydrate hone tak instructions/start mat dikhao
+  // (khaali questions par start blank exam dega). Flag OFF par skip.
+  if (
+    isSupabaseActive() &&
+    overridePaper === undefined &&
+    paper &&
+    isSummaryOnly &&
+    stage === 'instructions'
+  ) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
+        <div className="max-w-md w-full ow-card p-8 text-center space-y-4">
+          {isHydratingPaper ? (
+            <>
+              <div className="w-8 h-8 border-2 border-[#1E1B4B]/20 border-t-[#1E1B4B] rounded-full animate-spin mx-auto" />
+              <h1 className="text-lg font-extrabold text-slate-900">Loading Exam...</h1>
+              <p className="text-sm text-slate-600">Questions load ho rahe hain.</p>
+            </>
+          ) : (
+            <>
+              <h1 className="text-lg font-extrabold text-slate-900">Paper Load Nahi Hua</h1>
+              <p className="text-sm text-slate-600">
+                {passCheckError || 'Questions load nahi ho paaye. Kripya dobara koshish karein.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => setRetryNonce((n) => n + 1)}
+                className="ow-btn-primary px-5 py-2.5 text-sm"
+              >
+                Try Again
+              </button>
+            </>
+          )}
         </div>
       </div>
     );

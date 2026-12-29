@@ -560,6 +560,31 @@ export async function loadPublishedPaperWithDemoStatus(params: {
   const swrWindowMs = params.swrWindowMs ?? TWENTY_FOUR_HOURS_MS;
   const normExamSlug = params.examSlug.trim().toLowerCase();
 
+  // Supabase mode: paper meta Firestore publicPaperMeta se nahi, Supabase
+  // catalog rows se. Questions/answerKey/pdf_path yahan kabhi nahi aate —
+  // question content client ko get_paper_questions RPC se milta hai.
+  // Rows unavailable (config absent/khaali/error) = neeche Firestore
+  // fallback, catalog wale behaviour jaisa. Flag OFF = ye branch skip.
+  if (isSupabaseBackendEnabled()) {
+    const supa = await loadSupabasePaperDetail(
+      params.kind,
+      params.examSlug,
+      params.slug,
+      fetchFn,
+      nowFn()
+    );
+    if (supa.status === 'ok') {
+      return {
+        paper: supa.paper,
+        isFreeDemo: supa.isFreeDemo,
+        requiredPassPlan: supa.requiredPassPlan,
+      };
+    }
+    if (supa.status === 'not_found') {
+      return { paper: null, isFreeDemo: false, requiredPassPlan: null };
+    }
+  }
+
   const docs = await runPublicStructuredQuery({
     config,
     fetchFn,
@@ -731,6 +756,61 @@ function mapSupabaseCatalogRows(
     catalogUpdatedAt: latestUpdatedAt,
     generatedAt: new Date(nowMs).toISOString(),
   });
+}
+
+
+type SupabasePaperDetailResult =
+  | { status: 'unavailable' }
+  | { status: 'not_found' }
+  | {
+      status: 'ok';
+      paper: Record<string, any>;
+      isFreeDemo: boolean;
+      requiredPassPlan: 'teaching' | 'all-govt' | null;
+    };
+
+/**
+ * Ek paper ki slim detail Supabase catalog rows se (resource=paper +
+ * test-pass paper/PDF authorize dono ke liye). Sirf wahi safe summary jo
+ * catalog deta hai — questions, answerKey, pdf_path kabhi nahi.
+ * 'unavailable' = Supabase config absent / rows khaali / read error;
+ * caller Firestore fallback lega. Rows mile par paper na mile to
+ * 'not_found' (Firestore ka purana paper Supabase mode me serve nahi hoga).
+ */
+async function loadSupabasePaperDetail(
+  kind: 'pyq' | 'cbt',
+  examSlug: string,
+  slug: string,
+  fetchFn: FetchLike,
+  nowMs: number
+): Promise<SupabasePaperDetailResult> {
+  if (!isSupabaseBackendEnabled()) return { status: 'unavailable' };
+  try {
+    const rows = await fetchSupabaseCatalogRows(fetchFn as typeof fetch);
+    if (!rows) return { status: 'unavailable' };
+    const payload = mapSupabaseCatalogRows(rows, 0, nowMs);
+    if (!payload) return { status: 'unavailable' };
+    const list = kind === 'cbt' ? payload.cbtPapers : payload.pyqPapers;
+    const wantExam = examSlug.trim().toLowerCase();
+    const wantSlug = slug.trim().toLowerCase();
+    const paper =
+      list.find(
+        (item) =>
+          String(item.examSlug || '').trim().toLowerCase() === wantExam &&
+          String(item.slug || '').trim().toLowerCase() === wantSlug
+      ) || null;
+    if (!paper) return { status: 'not_found' };
+    const isFreeDemo = paper.isFreeDemo === true;
+    return {
+      status: 'ok',
+      paper,
+      isFreeDemo,
+      requiredPassPlan: isFreeDemo ? null : getRequiredPassPlanForPaper(paper),
+    };
+  } catch (err) {
+    console.warn('Supabase paper detail read failed; falling back to Firestore:', err);
+    return { status: 'unavailable' };
+  }
 }
 
 export function createPublicCatalogHandler(options: PublicCatalogServerOptions = {}) {
@@ -1441,6 +1521,56 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
         if (!isValidSlugOrId(examSlug) || !isValidSlugOrId(slug)) {
           setSecurityHeaders(res, 'no-store');
           return res.status(400).json({ ok: false, error: 'Invalid examSlug or paper slug.' });
+        }
+
+        // Supabase mode: paper detail Firestore se nahi. Demo par slim
+        // summary, paid par locked metadata hi milega; questions client
+        // get_paper_questions RPC se leta hai (pass check RPC ke andar).
+        // Mock unchanged. Rows unavailable = neeche purana Firestore flow.
+        if (kind !== 'mock' && isSupabaseBackendEnabled()) {
+          const supa = await loadSupabasePaperDetail(kind, examSlug, slug, fetchFn, now);
+          if (supa.status === 'not_found') {
+            setSecurityHeaders(res, 'public, max-age=60, s-maxage=120');
+            return res.status(404).json({
+              ok: false,
+              kind,
+              paper: null,
+              catalogVersion: hasExplicitVersion ? requestedVersion : 0,
+              cached: false,
+              stale: false,
+              quotaFallback: false,
+            });
+          }
+          if (supa.status === 'ok') {
+            if (!supa.isFreeDemo) {
+              setSecurityHeaders(res, 'private, no-store, max-age=0');
+              return res.status(403).json({
+                ok: false,
+                locked: true,
+                code: 'TEST_PASS_REQUIRED',
+                kind,
+                requiredPassPlan: supa.requiredPassPlan,
+                paper: toLockedPaperMetadata(supa.paper, kind === 'cbt'),
+                catalogVersion: hasExplicitVersion ? requestedVersion : 0,
+              });
+            }
+            setSecurityHeaders(res, 'public, max-age=60, s-maxage=300, stale-while-revalidate=86400');
+            return res.status(200).json({
+              ok: true,
+              kind,
+              paper: {
+                ...supa.paper,
+                isFreeDemo: true,
+                locked: false,
+                accessTier: 'free_demo',
+                requiredPassPlan: null,
+              },
+              catalogVersion: hasExplicitVersion ? requestedVersion : 0,
+              cached: false,
+              stale: false,
+              quotaFallback: false,
+            });
+          }
         }
 
         const resolveIsFreeDemoForPaper = async (paperDoc: Record<string, any>): Promise<boolean> => {

@@ -44,10 +44,17 @@ import {
 import { DEMO_FULL_LENGTH_MOCK_RECORD } from '../data/demoMockTest';
 import { fetchAuthorizedTestPassPaper } from './testPassService';
 import {
+  getRequiredPassPlanClient,
   selectFreeDemoPaperIdsClient,
   stripNonDemoPaperPayload,
   toPublicPaperMetaProjection,
 } from '../utils/testPassAccess';
+import {
+  isSupabaseActive,
+  supabaseGetPaperQuestions,
+  SupabaseRpcError,
+  type SupabasePaperQuestion,
+} from '../lib/supabase';
 
 export const VALID_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
 
@@ -857,6 +864,168 @@ function upsertFullPaperInMemory<T extends { id: string; slug?: string }>(
   return [record, ...list];
 }
 
+
+/**
+ * Supabase mode paper hydration (flag ON only; flag OFF par ye kabhi call
+ * nahi hota aur purana Firestore/resource=paper flow bilkul same rehta hai).
+ *
+ * Catalog summary (Supabase se, /api/public/catalog) ke upar question content
+ * sirf get_paper_questions RPC se aata hai — correct_key/explanation kabhi
+ * client par nahi. Access ka faisla RPC karta hai: demo sabko, paid paper
+ * par bina active pass ke 42501 ('pass_required') -> locked.
+ * Hydrated record sirf memory me rehta hai (localStorage/IndexedDB kabhi nahi),
+ * taaki paid questions public cache me persist na hon.
+ */
+type SupabaseHydrateResult = {
+  ok: boolean;
+  locked?: boolean;
+  code?: string;
+  userMessage?: string;
+  requiredPassPlan?: 'teaching' | 'all-govt';
+};
+
+function mapSupabaseQuestionsForPaper(
+  kind: 'pyq' | 'cbt',
+  paper: Record<string, any>,
+  rows: SupabasePaperQuestion[]
+): Record<string, any> {
+  const marks = typeof paper.marksPerCorrect === 'number' && paper.marksPerCorrect > 0
+    ? paper.marksPerCorrect
+    : 1;
+  const negative = typeof paper.negativeMarks === 'number'
+    ? -Math.abs(paper.negativeMarks)
+    : 0;
+  const sorted = [...rows]
+    .filter((row) => row && Number(row.q_no) > 0)
+    .sort((a, b) => a.q_no - b.q_no);
+  const hasFiveOptions = sorted.some((row) =>
+    (row.options || []).some((opt) => String(opt.key || '').toUpperCase() === 'E')
+  );
+  const questions = sorted.map((row) => {
+    const options = (Array.isArray(row.options) ? row.options : [])
+      .filter((opt) => opt && String(opt.key || '').trim())
+      .map((opt) => ({
+        label: String(opt.key).trim().toUpperCase(),
+        textEn: typeof opt.en === 'string' ? opt.en : '',
+        textHi: typeof opt.hi === 'string' ? opt.hi : '',
+      }));
+    if (kind === 'cbt') {
+      return {
+        questionNo: row.q_no,
+        sectionId: '',
+        subject: '',
+        topic: '',
+        chapter: '',
+        questionEn: typeof row.text_en === 'string' ? row.text_en : '',
+        questionHi: typeof row.text_hi === 'string' ? row.text_hi : '',
+        questionType: 'single_correct',
+        options,
+        // Answer key server par hi rehti hai; scoring /api/scoring/evaluate se.
+        correctAnswers: [],
+        explanationEn: '',
+        explanationHi: '',
+        difficulty: 'Medium',
+        marks,
+        negativeMarks: negative,
+      };
+    }
+    return {
+      questionNo: row.q_no,
+      questionEn: typeof row.text_en === 'string' ? row.text_en : '',
+      questionHi: typeof row.text_hi === 'string' ? row.text_hi : '',
+      options,
+      imagePath: typeof row.image_path === 'string' ? row.image_path : null,
+    };
+  });
+  const catalogTotal = typeof paper.totalQuestions === 'number' ? paper.totalQuestions : 0;
+  return {
+    ...paper,
+    __catalogSummary: false,
+    __supabaseQuestionsHydrated: true,
+    locked: false,
+    isFreeDemo: paper.isFreeDemo === true,
+    questions,
+    // Key-only paper par question rows kam/zero ho sakte hain; OMR grid
+    // catalog ke totalQuestions par hi chale, isliye max rakho.
+    totalQuestions: Math.max(catalogTotal, questions.length),
+    ...(kind === 'pyq'
+      ? {
+          // Client answer key Supabase mode me hai hi nahi; khaali rakho taaki
+          // galti se client scoring authoritative na lage (server primary hai).
+          answerKey: {},
+          optionsCount: hasFiveOptions ? 5 : 4,
+          optionLabels: hasFiveOptions ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'],
+        }
+      : {}),
+  };
+}
+
+async function hydrateSupabasePaperQuestions(
+  kind: 'pyq' | 'cbt',
+  examSlug: string,
+  paperSlug: string
+): Promise<SupabaseHydrateResult> {
+  const findPaper = (): Record<string, any> | null => {
+    const list = kind === 'cbt' ? cachedCBTPapers : cachedPYQPapers;
+    return (
+      (list.find((item) => item.examSlug === examSlug && item.slug === paperSlug) as
+        | Record<string, any>
+        | undefined) || null
+    );
+  };
+
+  let paper = findPaper();
+  if (!paper) {
+    // Deep-link par catalog abhi load nahi hua hoga; pehle catalog lao
+    // (Supabase mode me server catalog Supabase rows se banta hai).
+    await fetchPublishedCMSFromFirestore().catch(() => undefined);
+    paper = findPaper();
+  }
+  if (!paper) {
+    return { ok: false, locked: true, code: 'PAPER_NOT_FOUND' };
+  }
+  if (paper.__supabaseQuestionsHydrated === true && paper.__catalogSummary !== true) {
+    return { ok: true };
+  }
+
+  let rows: SupabasePaperQuestion[];
+  try {
+    rows = await supabaseGetPaperQuestions(String(paper.id));
+  } catch (err) {
+    const rpcErr = err instanceof SupabaseRpcError ? err : null;
+    if (rpcErr && (rpcErr.code === '42501' || /pass_required/i.test(rpcErr.message))) {
+      return {
+        ok: false,
+        locked: true,
+        code: 'TEST_PASS_REQUIRED',
+        requiredPassPlan: getRequiredPassPlanClient(paper),
+      };
+    }
+    return {
+      ok: false,
+      locked: true,
+      code: 'TEST_PASS_UNAVAILABLE',
+      requiredPassPlan: getRequiredPassPlanClient(paper),
+      userMessage: 'Paper load nahi ho paaya. Kripya dobara koshish karein.',
+    };
+  }
+
+  const hydrated = mapSupabaseQuestionsForPaper(kind, paper, rows);
+  if (kind === 'cbt') {
+    const normalized = normalizeCBTPaperRecord(hydrated as unknown as CBTPaperRecord);
+    if (normalized) {
+      cachedCBTPapers = normalizeCBTPaperList(upsertFullPaperInMemory(cachedCBTPapers, normalized));
+    }
+  } else {
+    const normalized = normalizePYQPaperRecord(hydrated as unknown as PYQPaperRecord);
+    if (normalized) {
+      cachedPYQPapers = normalizePYQPaperList(upsertFullPaperInMemory(cachedPYQPapers, normalized));
+    }
+  }
+  notifyCMSListeners();
+  return { ok: true };
+}
+
 /**
  * Lazily hydrates ONE full published paper (PYQ, CBT, or Mock) from IndexedDB or the
  * cached server endpoint (`/api/public/catalog?resource=paper`), avoiding full-collection reads.
@@ -868,6 +1037,13 @@ export async function fetchPublishedPaperDetailFromCacheOrServer(
   paperSlug: string
 ): Promise<boolean> {
   if (!examSlug || !paperSlug || typeof window === 'undefined') return false;
+
+  // Supabase mode: paper detail Firestore/resource=paper se nahi, catalog
+  // summary + get_paper_questions RPC se hydrate hota hai. Mock unchanged.
+  if (isSupabaseActive() && kind !== 'mock') {
+    const res = await hydrateSupabasePaperQuestions(kind, examSlug, paperSlug);
+    return res.ok;
+  }
 
   const isFullRecord = (rec: any): boolean =>
     Boolean(rec && rec.__catalogSummary !== true && (Array.isArray(rec.versions) || rec.answerKey || rec.questions));
@@ -1075,6 +1251,23 @@ export async function hydratePaperWithTestPassAuth(
     return { ok: false, locked: true };
   }
   const authKey = getAuthorizedPaperKey(kind, examSlug, paperSlug);
+  // Supabase mode: authorize + questions ek hi RPC se (pass check RPC ke
+  // andar hai). Firestore test-pass paper endpoint yahan call nahi hota.
+  if (isSupabaseActive()) {
+    const res = await hydrateSupabasePaperQuestions(kind, examSlug, paperSlug);
+    if (res.ok) {
+      authorizedPaperKeys.add(authKey);
+      return { ok: true };
+    }
+    authorizedPaperKeys.delete(authKey);
+    return {
+      ok: false,
+      locked: res.locked,
+      requiredPassPlan: res.requiredPassPlan,
+      code: res.code,
+      userMessage: res.userMessage,
+    };
+  }
   const res = await fetchAuthorizedTestPassPaper({ kind, examSlug, slug: paperSlug });
   if (!res.ok || !res.paper) {
     authorizedPaperKeys.delete(authKey);

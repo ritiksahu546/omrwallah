@@ -60,10 +60,12 @@ import {
   applyServerEvaluationToUnifiedResult,
   isCompetitiveServerOnlyPaper,
   isPaperEligibleForServerScoring,
+  isSupabaseServerScoredPaper,
   requestServerSideScoring,
   requestStartServerAttempt,
 } from '../../services/omrFirebaseService';
 import { auth } from '../../lib/firebase';
+import { isSupabaseActive } from '../../lib/supabase';
 
 const LazyPdfViewer = lazy(() => import('../../components/pyq/LazyPdfViewer'));
 
@@ -90,6 +92,11 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
 }) => {
   const authCtx = useOptionalAuth();
   const ownerScope = resolveOwnerScope(authCtx?.user?.uid);
+  // Supabase mode me session useOptionalAuth se aata hai (Firebase
+  // auth.currentUser wahan hamesha null hai); flag OFF par purana Firebase
+  // gate bilkul same. authCtx.user.getIdToken() Supabase mode me Supabase
+  // access token deta hai (AuthContext adapter).
+  const workspaceUser = isSupabaseActive() ? authCtx?.user ?? null : auth.currentUser;
   const [cmsVersion, setCmsVersion] = useState<number>(0);
   const [isHydratingPaper, setIsHydratingPaper] = useState<boolean>(false);
   const [retryNonce, setRetryNonce] = useState<number>(0);
@@ -115,7 +122,9 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
     [mode, examSlug, paperSlug, cmsVersion]
   );
 
-  const attemptKey = `${examSlug || ''}:${paperSlug || ''}:${retryNonce}`;
+  const attemptKey = `${examSlug || ''}:${paperSlug || ''}:${retryNonce}${
+    isSupabaseActive() ? `:${authCtx?.user?.uid || 'guest'}` : ''
+  }`;
   activeAttemptKeyRef.current = attemptKey;
   const isPublishedSummaryOnly = Boolean(
     publishedPaper &&
@@ -333,8 +342,11 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
       }
     };
 
-    if (isCompetitiveServerOnlyPaper(paper)) {
-      if (!auth.currentUser) {
+    // Supabase mode me har published paper server-scored hai (answer key
+    // client par hai hi nahi), isliye start bhi server-authorized primary.
+    // Flag OFF par isSupabaseServerScoredPaper hamesha false = purana flow.
+    if (isCompetitiveServerOnlyPaper(paper) || isSupabaseServerScoredPaper(paper)) {
+      if (!workspaceUser) {
         showToast(
           'Please sign in to start this competitive exam with server-authorized scoring.',
           'error'
@@ -343,7 +355,7 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
       }
       void (async () => {
         try {
-          const idToken = await auth.currentUser?.getIdToken();
+          const idToken = await workspaceUser?.getIdToken();
           if (!idToken) {
             showToast('Authentication required to start this competitive exam.', 'error');
             return;
@@ -375,7 +387,7 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
     const newAttemptId = generateAttemptId(paper.id);
     const deadline = now + paper.durationMinutes * 60 * 1000;
     activateSession(newAttemptId, now, deadline);
-  }, [ownerScope, showToast]);
+  }, [ownerScope, showToast, workspaceUser]);
 
   const finalizeSubmission = useCallback(
     (
@@ -480,12 +492,13 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
         onNavigate(`results?attempt=${encodeURIComponent(finalAttempt.attemptId)}`);
       };
 
-      const isLockedCompetitive = isCompetitiveServerOnlyPaper(targetPaper);
+      const isLockedCompetitive =
+        isCompetitiveServerOnlyPaper(targetPaper) || isSupabaseServerScoredPaper(targetPaper);
       const canRequestServerScoring =
-        isPaperEligibleForServerScoring(targetPaper) && Boolean(auth.currentUser);
+        isPaperEligibleForServerScoring(targetPaper) && Boolean(workspaceUser);
 
       if (isLockedCompetitive) {
-        if (!auth.currentUser) {
+        if (!workspaceUser) {
           releaseAttemptSubmitLock(targetAttemptId, lockOwner);
           isSubmittingRef.current = false;
           showToast(
@@ -496,7 +509,7 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
         }
         void (async () => {
           try {
-            const idToken = await auth.currentUser?.getIdToken();
+            const idToken = await workspaceUser?.getIdToken();
             const serverRes = idToken
               ? await requestServerSideScoring(idToken, {
                   paperId: targetPaper.id,
@@ -574,10 +587,10 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
       persistAndFinish(evaluated);
 
       // For signed-in users on eligible published papers, opportunistically verify on server
-      if (canRequestServerScoring && auth.currentUser) {
+      if (canRequestServerScoring && workspaceUser) {
         void (async () => {
           try {
-            const idToken = await auth.currentUser?.getIdToken();
+            const idToken = await workspaceUser?.getIdToken();
             if (!idToken) return;
             const serverRes = await requestServerSideScoring(idToken, {
               paperId: targetPaper.id,
@@ -597,13 +610,18 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
         })();
       }
     },
-    [activePaper, attemptId, startedAtMs, answers, onRecordTestResult, onNavigate, showToast, ownerScope]
+    [activePaper, attemptId, startedAtMs, answers, onRecordTestResult, onNavigate, showToast, ownerScope, workspaceUser]
   );
 
   // Initialize published paper session (check for resumable incomplete session!)
   useEffect(() => {
     if (mode !== 'published' || !publishedPaper) return;
     if (authCtx?.loading) return;
+    // Supabase mode me session tabhi start karo jab paper unlock + questions
+    // hydrate ho jayein; warna locked paper par server start fail hoga aur
+    // unlock ke baad session kabhi activate nahi hoga. Flag OFF par guard
+    // aur deps dono purane jaise (neeche conditional deps dekho).
+    if (isSupabaseActive() && (isPublishedPassLocked || isPublishedSummaryOnly)) return;
     hasStartedTrackingRef.current = false;
 
     // Clean up any legacy guest 0-answer checkpoint when signed in
@@ -638,7 +656,14 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
 
     startFreshSessionForPaper(publishedPaper);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, publishedPaper?.id, ownerScope, authCtx?.loading]);
+  }, [
+    mode,
+    publishedPaper?.id,
+    ownerScope,
+    authCtx?.loading,
+    isSupabaseActive() ? isPublishedPassLocked : false,
+    isSupabaseActive() ? isPublishedSummaryOnly : false,
+  ]);
 
   // Wall-clock countdown timer (immune to tab sleep & preserves original deadlineAt after refresh)
   useEffect(() => {
@@ -1167,6 +1192,44 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
     );
   }
 
+  // Supabase mode: questions hydrate hone tak aadha workspace mat dikhao.
+  if (
+    isSupabaseActive() &&
+    mode === 'published' &&
+    publishedPaper &&
+    isPublishedSummaryOnly &&
+    sessionPhase !== 'result' &&
+    !attemptId
+  ) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
+        <div className="max-w-md w-full ow-card p-7 text-center space-y-4">
+          {isHydratingPaper ? (
+            <>
+              <div className="w-8 h-8 border-2 border-[#1E1B4B]/20 border-t-[#1E1B4B] rounded-full animate-spin mx-auto" />
+              <h1 className="text-lg font-bold text-slate-900">Loading Paper...</h1>
+              <p className="text-xs sm:text-sm text-slate-600">Questions load ho rahe hain.</p>
+            </>
+          ) : (
+            <>
+              <h1 className="text-lg font-bold text-slate-900">Paper Load Nahi Hua</h1>
+              <p className="text-xs sm:text-sm text-slate-600">
+                {passCheckError || 'Questions load nahi ho paaye. Kripya dobara koshish karein.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => setRetryNonce((n) => n + 1)}
+                className="ow-btn-primary px-5 py-2.5 text-sm"
+              >
+                Try Again
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   // 4. Student-Owned Local PDF Practice Setup Screen
   if (mode === 'local' && sessionPhase === 'setup') {
     return (
@@ -1434,6 +1497,27 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
       : activePaper.pdfSourceType === 'external'
       ? activePaper.externalPdfUrl
       : activePaper.pdfUrl;
+
+  // Supabase mode me PDF URL catalog me nahi aata; question text
+  // get_paper_questions RPC se hydrated record par hota hai. PDF na ho to
+  // wahi left panel me dikhao (flag OFF par ye hamesha khaali = purana UI).
+  const supabaseQuestions: Array<{
+    questionNo: number;
+    questionEn?: string;
+    questionHi?: string;
+    options?: Array<{ label: string; textEn?: string; textHi?: string }>;
+  }> =
+    isSupabaseActive() && mode === 'published' && !pdfSrc
+      ? ((activePaper as unknown as { questions?: unknown[] }).questions || []).filter(
+          (q): q is { questionNo: number; questionEn?: string; questionHi?: string } =>
+            Boolean(
+              q &&
+                typeof q === 'object' &&
+                (((q as { questionEn?: string }).questionEn || '').trim() ||
+                  ((q as { questionHi?: string }).questionHi || '').trim())
+            )
+        )
+      : [];
 
   const renderOmrPanel = () => (
     <div className="h-full flex flex-col bg-white overflow-hidden">
@@ -1740,7 +1824,45 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
             mobileTab === 'pdf' ? 'flex' : 'hidden'
           } lg:flex lg:col-span-7 flex-col min-h-0 w-full h-full p-2 sm:p-3 overflow-hidden`}
         >
-          {isOfficialLinkOnly ? (
+          {supabaseQuestions.length > 0 ? (
+            <div className="flex-1 overflow-y-auto bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-5">
+              {supabaseQuestions.map((q) => (
+                <div
+                  key={q.questionNo}
+                  className={`rounded-lg border p-3 sm:p-4 space-y-2 ${
+                    currentQuestion === q.questionNo
+                      ? 'border-[#1E1B4B] bg-indigo-50/40'
+                      : 'border-slate-200'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setCurrentQuestion(q.questionNo)}
+                    className="text-xs font-bold text-[#1E1B4B] cursor-pointer"
+                  >
+                    Question {q.questionNo}
+                    {answers[q.questionNo] ? ` • Marked ${answers[q.questionNo]}` : ''}
+                  </button>
+                  {q.questionEn && (
+                    <p className="text-sm text-slate-800 whitespace-pre-wrap">{q.questionEn}</p>
+                  )}
+                  {q.questionHi && (
+                    <p className="text-sm text-slate-700 whitespace-pre-wrap">{q.questionHi}</p>
+                  )}
+                  {Array.isArray(q.options) && q.options.length > 0 && (
+                    <ul className="space-y-1 text-sm text-slate-700">
+                      {q.options.map((opt) => (
+                        <li key={opt.label}>
+                          <strong>{opt.label}.</strong>{' '}
+                          {[opt.textEn, opt.textHi].filter(Boolean).join(' / ')}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : isOfficialLinkOnly ? (
             <div className="flex-1 flex items-center justify-center bg-white border border-slate-200 rounded-xl p-6 sm:p-8 overflow-y-auto">
               <div className="max-w-md w-full space-y-4 text-center">
                 <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-[#1E1B4B] flex items-center justify-center mx-auto">

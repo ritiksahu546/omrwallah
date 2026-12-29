@@ -170,7 +170,7 @@ check(`api/ backend flag sirf _lib/supabaseServer.ts padhta hai (${apiFlagReader
   apiFlagReaders.every((f) => f === 'api/_lib/supabaseServer.ts'));
 
 // --- Nayi wiring: aayi hai to invariants, nahi to PENDING ---
-if (client.includes('/rpc/get_paper_questions')) {
+if (client.includes('supabaseGetPaperQuestions') && client.includes('get_paper_questions')) {
   check('client questions RPC wrapper flag-gated hai', client.includes('isSupabaseActive'));
 } else {
   pend('client get_paper_questions wrapper (src/lib/supabase.ts)');
@@ -208,6 +208,24 @@ for (const [label, path] of [
     pend(`${label} (${path})`);
   }
 }
+
+// --- Workspace UI wiring: PYQ/CBT start+scoring Supabase session se,
+// questions get_paper_questions RPC se, paper detail Supabase rows se ---
+for (const [label, path] of [
+  ['PYQ workspace', 'src/pages/pyq/PYQPracticeWorkspace.tsx'],
+  ['CBT workspace', 'src/pages/cbt/CBTExamWorkspace.tsx'],
+] as const) {
+  const text = read(path);
+  check(`${label} useOptionalAuth + isSupabaseServerScoredPaper wiring`,
+    text.includes('useOptionalAuth') && text.includes('isSupabaseServerScoredPaper'));
+  check(`${label} auth.currentUser sirf flag-off fallback (1 jagah)`,
+    (text.match(/auth\.currentUser/g) || []).length <= 2);
+}
+const cmsService = read('src/services/cmsFirestoreService.ts');
+check('paper hydration supabaseGetPaperQuestions RPC se, flag-gated',
+  cmsService.includes('supabaseGetPaperQuestions') && cmsService.includes('isSupabaseActive'));
+check('catalog resource=paper Supabase detail path (loadSupabasePaperDetail)',
+  catalog.includes('loadSupabasePaperDetail'));
 
 if (failed) {
   console.error(`${failed} check FAIL${pending ? `, ${pending} wiring PENDING` : ''}`);

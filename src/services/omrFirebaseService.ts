@@ -851,10 +851,11 @@ const SUPABASE_UUID_RE =
 /**
  * Supabase mode me har published uuid paper server-scored hai (answer key
  * client par hai hi nahi), demo samet — access ka faisla server RPC
- * (can_access_paper) karta hai. competitiveLocked yahan jaan-boojh kar
- * true NAHI kiya: workspace us flag par Firebase auth.currentUser gate
- * lagata hai, jo Supabase mode me hamesha null hai aur practice band kar
- * dega. Register gate UI layer ka kaam hai.
+ * (can_access_paper) karta hai. Workspace (PYQ/CBT) is predicate par
+ * server start + server scoring primary chalata hai aur session
+ * useOptionalAuth se leta hai; competitiveLocked flag isliye nahi badla
+ * gaya taaki flag OFF par Firebase behaviour bilkul same rahe.
+ * Register gate UI layer ka kaam hai.
  */
 export const isSupabaseServerScoredPaper = (
   paper: ServerScoringEligiblePaper | null | undefined

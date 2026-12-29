@@ -28,6 +28,8 @@ import { BookmarkButton } from '../../components/common/BookmarkButton';
 import { getRequiredPassPlanClient, isPaperDetailUnlocked } from '../../utils/testPassAccess';
 import { findManifestPaper } from '../../utils/manifestPaper';
 import { ManifestPaperInfo } from '../../components/common/ManifestPaperInfo';
+import { useOptionalAuth } from '../../context/AuthContext';
+import { isSupabaseActive } from '../../lib/supabase';
 
 interface CBTPaperDetailPageProps {
   examSlug: string;
@@ -40,6 +42,7 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
   paperSlug,
   onNavigate,
 }) => {
+  const authCtx = useOptionalAuth();
   const [cmsVersion, setCmsVersion] = useState<number>(0);
   const [isHydratingPaper, setIsHydratingPaper] = useState<boolean>(false);
   const [retryNonce, setRetryNonce] = useState<number>(0);
@@ -64,7 +67,11 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
     [examSlug, paperSlug, cmsVersion]
   );
 
-  const attemptKey = `${examSlug}:${paperSlug}:${retryNonce}`;
+  // Supabase mode me login ke baad paper access dobara check ho, isliye
+  // attemptKey me uid; flag OFF par key bilkul purani wali.
+  const attemptKey = `${examSlug}:${paperSlug}:${retryNonce}${
+    isSupabaseActive() ? `:${authCtx?.user?.uid || 'guest'}` : ''
+  }`;
   activeAttemptKeyRef.current = attemptKey;
   const isSummaryOnly = Boolean(
     paper && (paper as unknown as { __catalogSummary?: boolean }).__catalogSummary === true
