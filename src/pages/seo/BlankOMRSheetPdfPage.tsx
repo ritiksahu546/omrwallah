@@ -287,9 +287,9 @@ export const BlankOMRSheetPdfPage: React.FC<BlankOMRSheetPdfPageProps> = ({
             <div
               role="status"
               aria-live="polite"
-              className="max-w-3xl mx-auto mt-3 p-3.5 sm:px-5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left shadow-xs"
+              className="w-full max-w-3xl mx-auto mt-3 p-3.5 sm:px-5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col gap-3 text-left shadow-xs"
             >
-              <div className="min-w-0">
+              <div className="min-w-0 w-full">
                 <div className="text-xs font-extrabold text-emerald-900">
                   {lastDownloadedItem.questions}Q Blank PDF download started
                 </div>

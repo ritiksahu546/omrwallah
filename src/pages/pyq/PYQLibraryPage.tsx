@@ -19,7 +19,7 @@ import {
 import { listExams } from '../../services/adminDataService';
 import { listPublishedPYQPapers } from '../../services/pyqDataService';
 import { listPublishedCBTPapers } from '../../services/cbtDataService';
-import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
+import { hasLoadedPublicCatalog, subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
 import { PYQPaperRecord } from '../../types/pyq';
 import { trackOMREvent } from '../../utils/analytics';
 import {
@@ -27,8 +27,9 @@ import {
   resolvePaperAccessBadge,
   selectFreeDemoPaperIdsClient,
 } from '../../utils/testPassAccess';
-import { useActiveTestPassPlan } from '../../hooks/useActiveTestPassPlan';
-import { PaperContentTypeBadge } from '../../components/common/PaperContentTypeBadge';
+import { useActiveTestPassPlanState } from '../../hooks/useActiveTestPassPlan';
+import { PaperContentTypeBadge, paperContentType } from '../../components/common/PaperContentTypeBadge';
+import { findSiblingCbtPaper } from '../../utils/siblingPaper';
 import { sortPapersForHub } from '../../utils/paperHubOrder';
 
 interface PYQLibraryPageProps {
@@ -50,7 +51,8 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
   const [selectedLanguage, setSelectedLanguage] = useState<string>('All');
   const [page, setPage] = useState<number>(1);
   const [cmsVersion, setCmsVersion] = useState<number>(0);
-  const activePassPlan = useActiveTestPassPlan();
+  const { plan: activePassPlan, checking: passChecking } = useActiveTestPassPlanState();
+  const catalogReady = hasLoadedPublicCatalog();
 
   useEffect(() => {
     return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
@@ -202,7 +204,9 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
               <div className="bg-slate-50 border border-slate-200/90 rounded-xl px-4 py-3">
                 <div className="text-slate-500">Published Papers Here</div>
                 <div className="font-bold text-[#1E1B4B] tabular-nums mt-0.5">
-                  {`${allPublished.length} Paper${allPublished.length === 1 ? '' : 's'}`}
+                  {catalogReady
+                    ? `${allPublished.length} Paper${allPublished.length === 1 ? '' : 's'}`
+                    : 'Load ho raha hai…'}
                 </div>
               </div>
               <div className="bg-slate-50 border border-slate-200/90 rounded-xl px-4 py-3">
@@ -281,11 +285,15 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
 
         {/* Results Count */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-          <span>
-            Showing <strong className="text-slate-900 tabular-nums">{paginatedPapers.length}</strong>{' '}
-            of <strong className="text-slate-900 tabular-nums">{filteredPapers.length}</strong>{' '}
-            published paper{filteredPapers.length === 1 ? '' : 's'}
-          </span>
+          {catalogReady ? (
+            <span>
+              Showing <strong className="text-slate-900 tabular-nums">{paginatedPapers.length}</strong>{' '}
+              of <strong className="text-slate-900 tabular-nums">{filteredPapers.length}</strong>{' '}
+              published paper{filteredPapers.length === 1 ? '' : 's'}
+            </span>
+          ) : (
+            <span className="font-semibold text-slate-500">Papers load ho rahe hain…</span>
+          )}
           {activeExam && (
             <button
               type="button"
@@ -329,7 +337,13 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
         )}
 
         {/* Paper Cards Grid OR Helpful Empty State */}
-        {paginatedPapers.length === 0 ? (
+        {!catalogReady ? (
+          <div className="ow-card p-8 sm:p-10 text-center max-w-2xl mx-auto" role="status" aria-live="polite">
+            <div className="w-10 h-10 mx-auto mb-3.5 rounded-full border-4 border-slate-200 border-t-[#1E1B4B] animate-spin" aria-hidden="true" />
+            <h2 className="text-lg font-extrabold text-slate-900">Papers load ho rahe hain…</h2>
+            <p className="text-sm text-slate-600 mt-2">Ek second — poori library aa rahi hai.</p>
+          </div>
+        ) : paginatedPapers.length === 0 ? (
           <div className="ow-card p-8 sm:p-10 text-center max-w-2xl mx-auto">
             <div className="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-100 text-[#1E1B4B] flex items-center justify-center mx-auto mb-3.5">
               <FileText className="w-6 h-6" />
@@ -384,6 +398,16 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
                 key={paper.id}
                 paper={paper}
                 access={resolvePaperAccessBadge(paper as unknown as Record<string, any>, demoIds, activePassPlan)}
+                passChecking={passChecking}
+                hasSiblingText={Boolean(
+                  paperContentType(paper) === 'key-only' &&
+                    findSiblingCbtPaper(
+                      paper,
+                      allPublishedGlobalCBT.filter(
+                        (c) => paperContentType(c) === 'full'
+                      )
+                    )
+                )}
                 onNavigate={onNavigate}
               />
             ))}
@@ -518,8 +542,11 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
 const PaperCard: React.FC<{
   paper: PYQPaperRecord;
   access: ClientPaperAccessResult;
+  passChecking?: boolean;
+  hasSiblingText?: boolean;
   onNavigate: (route: string) => void;
-}> = ({ paper, access, onNavigate }) => {
+}> = ({ paper, access, passChecking = false, hasSiblingText = false, onNavigate }) => {
+  const accessPending = access.locked && passChecking;
   const isDemo = paper.isDemonstration || paper.paperType === 'demonstration';
   const isMock = !isDemo && paper.paperType === 'mock';
   const isOfficialLinkOnly =
@@ -565,7 +592,11 @@ const PaperCard: React.FC<{
             <span aria-hidden="true">•</span>
             <span>{paper.examMode.toUpperCase()}</span>
           </span>
-          {access.locked ? (
+          {accessPending ? (
+            <span className="inline-flex items-center gap-1 font-bold text-slate-600 bg-slate-100 border border-slate-300 px-2 py-0.5 rounded-md text-[11px]">
+              Access check ho raha hai…
+            </span>
+          ) : access.locked ? (
             <span className="inline-flex items-center gap-1 font-bold text-amber-800 bg-amber-50 border border-amber-300 px-2 py-0.5 rounded-md text-[11px]">
               <Lock className="w-3 h-3 shrink-0" />
               {access.badgeLabel}
@@ -591,7 +622,7 @@ const PaperCard: React.FC<{
           <p className="text-xs text-slate-500 mt-1 line-clamp-1">{paper.hindiTitle}</p>
         )}
 
-        <PaperContentTypeBadge paper={paper} className="mt-2 self-start" />
+        <PaperContentTypeBadge paper={paper} hasSiblingText={hasSiblingText} className="mt-2 self-start" />
 
         <div className="mt-2.5 sm:mt-4 pt-2.5 sm:pt-3.5 border-t border-slate-100 grid grid-cols-2 gap-y-1.5 sm:gap-y-2 gap-x-3 text-xs text-slate-600">
           <div className="flex items-center gap-1.5 min-w-0">
@@ -624,7 +655,15 @@ const PaperCard: React.FC<{
         </div>
 
         <div className="mt-3 sm:mt-5 pt-2.5 sm:pt-3.5 border-t border-slate-100 flex items-center gap-2.5">
-          {access.locked ? (
+          {accessPending ? (
+            <button
+              type="button"
+              disabled
+              className="flex-1 px-3.5 py-2.5 min-h-[44px] ow-btn-secondary text-xs opacity-70 cursor-wait"
+            >
+              Access check ho raha hai…
+            </button>
+          ) : access.locked ? (
             <button
               type="button"
               onClick={() => onNavigate('test-pass')}

@@ -828,6 +828,7 @@ export interface ServerScoringResponse {
     q_no: number;
     your_key: string | null;
     correct_key: string;
+    accepted_keys?: string[];
     status: 'correct' | 'wrong' | 'skipped' | 'bonus';
     marks_awarded: number;
     explanation_en?: string | null;
@@ -934,55 +935,312 @@ export const applyServerEvaluationToUnifiedResult = (
       ? serverRes.totalQuestions
       : base.totalQuestions;
 
+  // Client-side evaluated reviews me question text/options/section hota hai
+  // (key nahi); server review me key/status/marks hota hai (text nahi).
+  // Dono merge karo — pehle sirf server review rakha jata tha, isliye
+  // review me Accepted "—" aur section analytics "Not Evaluated"/0%
+  // dikhta tha, jabki headline score server ka sahi tha.
+  const baseReviewByQ = new Map(
+    (base.questionReviews || []).map((r) => [r.questionNo, r])
+  );
+  const marksPerQ =
+    typeof serverRes.marksPerQuestion === 'number' && serverRes.marksPerQuestion > 0
+      ? serverRes.marksPerQuestion
+      : base.marksPerCorrect > 0
+        ? base.marksPerCorrect
+        : 1;
+
   const mappedReviews =
     Array.isArray(serverRes.review) && serverRes.review.length > 0
-      ? serverRes.review.map((entry) => ({
-          questionNo: Number(entry.q_no) || 0,
-          sectionName: '',
-          subject: '',
-          studentAnswer: entry.your_key || null,
-          acceptedAnswers:
-            entry.correct_key && entry.correct_key !== 'ALL' ? [entry.correct_key] : [],
-          isBonus: entry.status === 'bonus',
-          isDropped: false,
-          status:
-            entry.status === 'correct'
-              ? ('correct' as const)
-              : entry.status === 'wrong'
-              ? ('incorrect' as const)
-              : entry.status === 'bonus'
+      ? serverRes.review.map((entry) => {
+          const qNo = Number(entry.q_no) || 0;
+          const baseRev = baseReviewByQ.get(qNo);
+          const isBonus = entry.status === 'bonus' || entry.correct_key === 'ALL';
+          const acceptedFromServer = (
+            Array.isArray(entry.accepted_keys) && entry.accepted_keys.length > 0
+              ? entry.accepted_keys
+              : entry.correct_key && entry.correct_key !== 'ALL'
+                ? [entry.correct_key]
+                : []
+          )
+            .map((a) => String(a).trim().toUpperCase())
+            .filter(Boolean);
+          const acceptedAnswers = isBonus
+            ? (baseRev?.options || []).map((o) => o.label.toUpperCase())
+            : acceptedFromServer;
+          const hasKey = isBonus || acceptedAnswers.length > 0;
+          return {
+            questionNo: qNo,
+            sectionName: baseRev?.sectionName || '',
+            subject: baseRev?.subject || '',
+            studentAnswer: entry.your_key || baseRev?.studentAnswer || null,
+            acceptedAnswers,
+            answerType: isBonus
               ? ('bonus' as const)
-              : ('unattempted' as const),
-          marksAwarded: Number(entry.marks_awarded) || 0,
-          maxQuestionMarks:
-            typeof serverRes.marksPerQuestion === 'number' && serverRes.marksPerQuestion > 0
-              ? serverRes.marksPerQuestion
-              : base.maximumMarks > 0 && evaluatedTotal > 0
-              ? base.maximumMarks / evaluatedTotal
-              : 0,
-          explanation: entry.explanation_en || undefined,
-          explanationHi: entry.explanation_hi || undefined,
-        }))
+              : acceptedAnswers.length > 1
+                ? ('multi' as const)
+                : ('single' as const),
+            isBonus,
+            isDropped: false,
+            status: !hasKey
+              ? ('not_evaluated' as const)
+              : entry.status === 'correct'
+                ? ('correct' as const)
+                : entry.status === 'wrong'
+                  ? ('incorrect' as const)
+                  : entry.status === 'bonus'
+                    ? (entry.your_key ? ('correct' as const) : ('bonus' as const))
+                    : ('unattempted' as const),
+            marksAwarded: hasKey ? Number(entry.marks_awarded) || 0 : 0,
+            maxQuestionMarks: hasKey ? marksPerQ : 0,
+            questionText: baseRev?.questionText,
+            questionTextHi: baseRev?.questionTextHi,
+            options: baseRev?.options,
+            questionType: baseRev?.questionType || ('single_correct' as const),
+            explanation: entry.explanation_en || baseRev?.explanation || undefined,
+            explanationHi: entry.explanation_hi || baseRev?.explanationHi || undefined,
+          };
+        })
       : null;
+
+  // Jhootha score kabhi nahi: server review aaya lekin kisi question ki
+  // key hi nahi hai to score/accuracy mat dikhao — result ko
+  // not-evaluated rakho, sirf attempted count sach hai.
+  if (mappedReviews) {
+    const evaluatedCount = mappedReviews.filter(
+      (r) => r.status !== 'not_evaluated'
+    ).length;
+    if (evaluatedCount === 0) {
+      const { serverEvaluationId: _ignored, ...rest } = base;
+      return {
+        ...rest,
+        questionReviews: mappedReviews,
+        correct: 0,
+        incorrect: 0,
+        unattempted: 0,
+        dropped: 0,
+        notEvaluated: evaluatedTotal,
+        evaluatedQuestionsCount: 0,
+        answerKeyStatus: 'missing',
+        positiveMarks: 0,
+        negativeMarks: 0,
+        bonusMarks: 0,
+        finalScore: 0,
+        maximumMarks: 0,
+        percentage: 0,
+        accuracy: 0,
+        sectionPerformance: [],
+        subjectPerformance: [],
+        verifiedByServer: false,
+        scoringSource: 'client_practice',
+      };
+    }
+  }
+
+  const reviews = mappedReviews || base.questionReviews || [];
+  const correct = mappedReviews
+    ? reviews.filter((r) => r.status === 'correct').length
+    : typeof serverRes.correct === 'number'
+      ? serverRes.correct
+      : base.correct;
+  const incorrect = mappedReviews
+    ? reviews.filter((r) => r.status === 'incorrect').length
+    : typeof serverRes.wrong === 'number'
+      ? serverRes.wrong
+      : base.incorrect;
+  const notEvaluated = mappedReviews
+    ? reviews.filter((r) => r.status === 'not_evaluated').length
+    : 0;
+  const evaluatedQuestionsCount = mappedReviews
+    ? reviews.length - notEvaluated
+    : evaluatedTotal;
+  const attempted = mappedReviews
+    ? reviews.filter((r) => Boolean(r.studentAnswer)).length
+    : typeof serverRes.attempted === 'number'
+      ? serverRes.attempted
+      : base.attempted;
+  const unattempted = mappedReviews
+    ? reviews.filter((r) => r.status === 'unattempted').length
+    : typeof serverRes.unattempted === 'number'
+      ? serverRes.unattempted
+      : base.unattempted;
+  const positiveMarks = mappedReviews
+    ? reviews
+        .filter((r) => r.status === 'correct' && !r.isBonus)
+        .reduce((sum, r) => sum + r.marksAwarded, 0)
+    : base.positiveMarks;
+  const bonusMarks = mappedReviews
+    ? reviews
+        .filter((r) => r.isBonus)
+        .reduce((sum, r) => sum + r.marksAwarded, 0)
+    : base.bonusMarks;
+  const negativeMarks = mappedReviews
+    ? Math.abs(
+        reviews
+          .filter((r) => r.status === 'incorrect')
+          .reduce((sum, r) => sum + r.marksAwarded, 0)
+      )
+    : base.negativeMarks;
+  const maximumMarks =
+    typeof serverRes.maxScore === 'number' && serverRes.maxScore > 0
+      ? serverRes.maxScore
+      : mappedReviews
+        ? reviews.reduce((sum, r) => sum + r.maxQuestionMarks, 0)
+        : base.maximumMarks;
+  const finalScore =
+    typeof serverRes.score === 'number' ? serverRes.score : base.finalScore;
+  const evaluatedAttempted = correct + incorrect;
+
+  // Section/subject performance merged reviews se dobara banao — client
+  // evaluation me key nahi thi, isliye purane section rows sab
+  // not-evaluated (maxScore 0) the.
+  const sectionPerformance = mappedReviews
+    ? (base.sectionPerformance.length > 0
+        ? base.sectionPerformance.map((sec) => ({
+            sectionName: sec.sectionName,
+            subject: sec.subject,
+            startQ: sec.startQ,
+            endQ: sec.endQ,
+            rows: reviews.filter(
+              (r) => r.questionNo >= sec.startQ && r.questionNo <= sec.endQ
+            ),
+          }))
+        : Array.from(
+            reviews.reduce((map, r) => {
+              const name = r.sectionName || 'Full Paper';
+              const bucket = map.get(name) || {
+                sectionName: name,
+                subject: r.subject || name,
+                startQ: r.questionNo,
+                endQ: r.questionNo,
+                rows: [] as typeof reviews,
+              };
+              bucket.startQ = Math.min(bucket.startQ, r.questionNo);
+              bucket.endQ = Math.max(bucket.endQ, r.questionNo);
+              bucket.rows.push(r);
+              map.set(name, bucket);
+              return map;
+            }, new Map<string, { sectionName: string; subject: string; startQ: number; endQ: number; rows: typeof reviews }>()).values()
+          )
+      ).map((sec) => {
+        const sCorrect = sec.rows.filter((r) => r.status === 'correct').length;
+        const sIncorrect = sec.rows.filter((r) => r.status === 'incorrect').length;
+        const sBonusRows = sec.rows.filter((r) => r.isBonus);
+        const sScore = sec.rows.reduce((sum, r) => sum + r.marksAwarded, 0);
+        const sMax = sec.rows.reduce((sum, r) => sum + r.maxQuestionMarks, 0);
+        const sEval = sCorrect + sIncorrect;
+        return {
+          sectionName: sec.sectionName,
+          subject: sec.subject,
+          startQ: sec.startQ,
+          endQ: sec.endQ,
+          totalQuestions: sec.rows.length,
+          attempted: sec.rows.filter((r) => Boolean(r.studentAnswer)).length,
+          correct: sCorrect,
+          incorrect: sIncorrect,
+          unattempted: sec.rows.filter((r) => r.status === 'unattempted').length,
+          dropped: sec.rows.filter((r) => r.status === 'bonus').length,
+          ...(sec.rows.some((r) => r.status === 'not_evaluated')
+            ? {
+                notEvaluated: sec.rows.filter(
+                  (r) => r.status === 'not_evaluated'
+                ).length,
+              }
+            : {}),
+          positiveMarks: sec.rows
+            .filter((r) => r.status === 'correct' && !r.isBonus)
+            .reduce((sum, r) => sum + r.marksAwarded, 0),
+          negativeMarks: Math.abs(
+            sec.rows
+              .filter((r) => r.status === 'incorrect')
+              .reduce((sum, r) => sum + r.marksAwarded, 0)
+          ),
+          bonusMarks: sBonusRows.reduce((sum, r) => sum + r.marksAwarded, 0),
+          score: Math.round(sScore * 100) / 100,
+          maxScore: Math.round(sMax * 100) / 100,
+          accuracy: sEval > 0 ? Math.round((sCorrect / sEval) * 10000) / 100 : 0,
+          percentage: sMax > 0 ? Math.round((sScore / sMax) * 10000) / 100 : 0,
+        };
+      })
+    : base.sectionPerformance;
+
+  const subjectPerformance = mappedReviews
+    ? Array.from(
+        reviews
+          .reduce((map, r) => {
+            const subject = r.subject || r.sectionName || 'General';
+            const bucket = map.get(subject) || ([] as typeof reviews);
+            bucket.push(r);
+            map.set(subject, bucket);
+            return map;
+          }, new Map<string, typeof reviews>())
+          .entries()
+      ).map(([subject, rows]) => {
+        const sCorrect = rows.filter((r) => r.status === 'correct').length;
+        const sIncorrect = rows.filter((r) => r.status === 'incorrect').length;
+        const sScore = rows.reduce((sum, r) => sum + r.marksAwarded, 0);
+        const sMax = rows.reduce((sum, r) => sum + r.maxQuestionMarks, 0);
+        const sEval = sCorrect + sIncorrect;
+        return {
+          subject,
+          totalQuestions: rows.length,
+          attempted: rows.filter((r) => Boolean(r.studentAnswer)).length,
+          correct: sCorrect,
+          incorrect: sIncorrect,
+          unattempted: rows.filter((r) => r.status === 'unattempted').length,
+          dropped: rows.filter((r) => r.status === 'bonus').length,
+          ...(rows.some((r) => r.status === 'not_evaluated')
+            ? {
+                notEvaluated: rows.filter((r) => r.status === 'not_evaluated')
+                  .length,
+              }
+            : {}),
+          score: Math.round(sScore * 100) / 100,
+          maxScore: Math.round(sMax * 100) / 100,
+          accuracy: sEval > 0 ? Math.round((sCorrect / sEval) * 10000) / 100 : 0,
+          percentage: sMax > 0 ? Math.round((sScore / sMax) * 10000) / 100 : 0,
+        };
+      })
+    : base.subjectPerformance;
 
   return {
     ...base,
     ...(mappedReviews ? { questionReviews: mappedReviews } : {}),
     totalQuestions: evaluatedTotal,
-    finalScore: typeof serverRes.score === 'number' ? serverRes.score : base.finalScore,
-    maximumMarks: typeof serverRes.maxScore === 'number' ? serverRes.maxScore : base.maximumMarks,
-    percentage: typeof serverRes.percentage === 'number' ? serverRes.percentage : base.percentage,
-    accuracy: typeof serverRes.accuracy === 'number' ? serverRes.accuracy : base.accuracy,
-    correct: typeof serverRes.correct === 'number' ? serverRes.correct : base.correct,
-    incorrect: typeof serverRes.wrong === 'number' ? serverRes.wrong : base.incorrect,
-    unattempted:
-      typeof serverRes.unattempted === 'number' ? serverRes.unattempted : base.unattempted,
-    dropped: typeof serverRes.dropped === 'number' ? serverRes.dropped : base.dropped,
-    attempted: typeof serverRes.attempted === 'number' ? serverRes.attempted : base.attempted,
-    // Trusted server evaluation scored all questions server-side without exposing answer keys
-    evaluatedQuestionsCount: evaluatedTotal,
-    notEvaluated: 0,
-    answerKeyStatus: 'complete',
+    attempted,
+    correct,
+    incorrect,
+    unattempted,
+    dropped: mappedReviews
+      ? reviews.filter((r) => r.status === 'bonus').length
+      : typeof serverRes.dropped === 'number'
+        ? serverRes.dropped
+        : base.dropped,
+    notEvaluated,
+    evaluatedQuestionsCount,
+    answerKeyStatus:
+      evaluatedQuestionsCount === 0
+        ? 'missing'
+        : evaluatedQuestionsCount < evaluatedTotal
+          ? 'partial'
+          : 'complete',
+    positiveMarks: Math.round(positiveMarks * 100) / 100,
+    negativeMarks: Math.round(negativeMarks * 100) / 100,
+    bonusMarks: Math.round(bonusMarks * 100) / 100,
+    finalScore,
+    maximumMarks,
+    percentage:
+      maximumMarks > 0
+        ? Math.round((finalScore / maximumMarks) * 10000) / 100
+        : typeof serverRes.percentage === 'number'
+          ? serverRes.percentage
+          : base.percentage,
+    accuracy:
+      evaluatedAttempted > 0
+        ? Math.round((correct / evaluatedAttempted) * 10000) / 100
+        : 0,
+    sectionPerformance,
+    subjectPerformance,
     verifiedByServer: true,
     serverEvaluationId: serverRes.evaluationId,
     scoringSource: 'server_verified',

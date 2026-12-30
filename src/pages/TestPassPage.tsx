@@ -127,7 +127,9 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
 
   const availability = useMemo(() => {
     const exams = listExams().filter((e) => e.status === 'published');
-    const papers = [...listPublishedPYQPapers(), ...listPublishedCBTPapers()];
+    const pyqPapers = listPublishedPYQPapers();
+    const cbtPapers = listPublishedCBTPapers();
+    const papers = [...pyqPapers, ...cbtPapers];
     const demoIds = selectFreeDemoPaperIdsClient(papers);
     type AvailabilityRow = {
       slug: string;
@@ -136,6 +138,8 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
       demo: number;
       locked: number;
       total: number;
+      pyq: number;
+      cbt: number;
     };
     const bySlug = new Map<string, AvailabilityRow>();
     for (const exam of exams) {
@@ -155,6 +159,8 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
         demo: 0,
         locked: 0,
         total: 0,
+        pyq: 0,
+        cbt: 0,
       });
     }
     for (const paper of papers) {
@@ -169,6 +175,8 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
           demo: 0,
           locked: 0,
           total: 0,
+          pyq: 0,
+          cbt: 0,
         };
         bySlug.set(slug, row);
       }
@@ -180,6 +188,8 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
       if (access.isFreeDemo) row.demo += 1;
       else row.locked += 1;
       row.total += 1;
+      if ((paper as { examMode?: string }).examMode === 'cbt') row.cbt += 1;
+      else row.pyq += 1;
     }
     const rows = [...bySlug.values()].sort(
       (a, b) => b.total - a.total || a.name.localeCompare(b.name)
@@ -949,6 +959,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
                     <th className="py-3 px-4 sm:px-6">Exam</th>
                     <th className="py-3 px-4">Kaunsa Pass</th>
+                    <th className="py-3 px-4">Total Papers (PYQ + CBT)</th>
                     <th className="py-3 px-4">Free Demo Papers</th>
                     <th className="py-3 px-4">Locked Papers (Test Pass)</th>
                     <th className="py-3 px-4">Status</th>
@@ -982,6 +993,11 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                         </td>
                         <td className="py-3 px-4 text-slate-700">{planLabel}</td>
                         <td className="py-3 px-4 text-slate-700 tabular-nums">
+                          {cmsVersion === 0 && availability.totalPapers <= 20
+                            ? '—'
+                            : `${row.total} (${row.pyq} PYQ + ${row.cbt} CBT)`}
+                        </td>
+                        <td className="py-3 px-4 text-slate-700 tabular-nums">
                           {cmsVersion === 0 && availability.totalPapers <= 20 ? '—' : row.demo}
                         </td>
                         <td className="py-3 px-4 text-slate-700 tabular-nums">
@@ -993,7 +1009,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                   })}
                   {availability.rows.length === 0 && (
                     <tr>
-                      <td className="py-3 px-4 sm:px-6 text-slate-600" colSpan={5}>
+                      <td className="py-3 px-4 sm:px-6 text-slate-600" colSpan={6}>
                         Catalog load ho raha hai — exam-wise counts jald dikhenge.
                       </td>
                     </tr>

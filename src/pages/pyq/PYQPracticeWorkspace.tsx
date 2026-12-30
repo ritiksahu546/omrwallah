@@ -56,7 +56,7 @@ import {
 import { trackOMREvent } from '../../utils/analytics';
 import { PYQResultView } from './PYQResultView';
 import { useOptionalAuth } from '../../context/AuthContext';
-import { resolveOwnerScope } from '../../services/studentWorkspaceService';
+import { recordStudentPdfDownload, resolveOwnerScope } from '../../services/studentWorkspaceService';
 import {
   applyServerEvaluationToUnifiedResult,
   isCompetitiveServerOnlyPaper,
@@ -333,7 +333,7 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
       setAttemptId(newAttemptId);
       setStartedAtMs(now);
       setDeadlineAtMs(deadline);
-      setRemainingSeconds(Math.max(1, Math.ceil((deadline - Date.now()) / 1000)));
+      setRemainingSeconds(Math.max(1, paper.durationMinutes * 60));
       setAnswers({});
       setCurrentQuestion(1);
       setActiveSectionId('all');
@@ -541,7 +541,7 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
                 })
               : null;
             const merged = applyServerEvaluationToUnifiedResult(
-              { ...evaluated, questionReviews: [] },
+              evaluated,
               serverRes
             );
             if (!merged.verifiedByServer) {
@@ -568,7 +568,7 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
                 accuracy: 0,
                 sectionPerformance: [],
                 subjectPerformance: [],
-                questionReviews: [],
+                questionReviews: evaluated.questionReviews,
                 verifiedByServer: false,
                 serverEvaluationId: undefined,
                 scoringSource: 'client_practice',
@@ -595,7 +595,7 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
               accuracy: 0,
               sectionPerformance: [],
               subjectPerformance: [],
-              questionReviews: [],
+              questionReviews: evaluated.questionReviews,
               verifiedByServer: false,
               serverEvaluationId: undefined,
               scoringSource: 'client_practice',
@@ -692,7 +692,16 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
     if (sessionPhase !== 'active' || !deadlineAtMs || !activePaper) return;
 
     const tick = () => {
-      const left = Math.max(0, Math.ceil((deadlineAtMs - Date.now()) / 1000));
+      // Server deadline me submission grace judta hai; exam timer
+      // startedAt + duration par hi khatm ho.
+      const examEndsAt =
+        startedAtMs > 0
+          ? startedAtMs + activePaper.durationMinutes * 60 * 1000
+          : deadlineAtMs;
+      const left = Math.max(
+        0,
+        Math.ceil((Math.min(deadlineAtMs, examEndsAt) - Date.now()) / 1000)
+      );
       setRemainingSeconds(left);
       if (left <= 0 && !isSubmittingRef.current) {
         finalizeSubmission('auto_timer');
@@ -702,7 +711,7 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
     tick();
     const timer = window.setInterval(tick, 1000);
     return () => window.clearInterval(timer);
-  }, [sessionPhase, deadlineAtMs, activePaper, finalizeSubmission]);
+  }, [sessionPhase, deadlineAtMs, startedAtMs, activePaper, finalizeSubmission]);
 
   // Auto-save active session ONLY once at least one answer is marked (prevents phantom 0-answer checkpoints)
   useEffect(() => {
@@ -1652,6 +1661,19 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
       await downloadBrandedPdfForPaper(activePaper as unknown as Record<string, any>, {
         isRegistered: true,
       });
+      // Dashboard Downloads me paper PDF bhi gina jaye (pehle sirf
+      // result PDF record hota tha, isliye download ke baad bhi 0).
+      recordStudentPdfDownload(
+        {
+          resultId: activePaper.id,
+          title: activePaper.title,
+          examName: activePaper.examName,
+          mode: 'pyq',
+          fileName: `${activePaper.slug}-omrwallah-paper.pdf`,
+          scoreSummary: 'Question Paper PDF + OMR Sheet',
+        },
+        ownerScope
+      );
       showToast('OMRWallah PDF download ho gaya.', 'success');
     } catch (err) {
       showToast(

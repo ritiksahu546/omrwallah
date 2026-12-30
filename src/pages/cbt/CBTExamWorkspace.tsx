@@ -509,7 +509,7 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
                 })
               : null;
             const merged = applyServerEvaluationToUnifiedResult(
-              { ...evaluated, questionReviews: [] },
+              evaluated,
               serverRes
             );
             if (!merged.verifiedByServer) {
@@ -536,7 +536,7 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
                 accuracy: 0,
                 sectionPerformance: [],
                 subjectPerformance: [],
-                questionReviews: [],
+                questionReviews: evaluated.questionReviews,
                 verifiedByServer: false,
                 serverEvaluationId: undefined,
                 scoringSource: 'client_practice',
@@ -563,7 +563,7 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
               accuracy: 0,
               sectionPerformance: [],
               subjectPerformance: [],
-              questionReviews: [],
+              questionReviews: evaluated.questionReviews,
               verifiedByServer: false,
               serverEvaluationId: undefined,
               scoringSource: 'client_practice',
@@ -653,7 +653,11 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
     if (stage !== 'active' || !session) return;
 
     const tick = () => {
-      const secsLeft = Math.max(0, Math.ceil((session.deadlineAt - Date.now()) / 1000));
+      const examEndsAt = session.startedAt + session.durationSeconds * 1000;
+      const secsLeft = Math.max(
+        0,
+        Math.ceil((Math.min(session.deadlineAt, examEndsAt) - Date.now()) / 1000)
+      );
       setRemainingSeconds(secsLeft);
       if (secsLeft <= 0) {
         finalizeAttemptRef.current(session, 'timeout');
@@ -698,7 +702,7 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
     };
     saveActiveCBTSession(fresh, ownerScope);
     setSession(fresh);
-    setRemainingSeconds(Math.max(1, Math.ceil((deadlineAtMs - Date.now()) / 1000)));
+    setRemainingSeconds(durationSeconds);
     setStage('active');
 
     if (analyticsNamespace === 'mock') {
@@ -1465,8 +1469,21 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
       {/* Section Heading */}
       <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-800 flex items-center justify-between">
         <span className="truncate">{currentSection?.name || 'Questions'}</span>
-        <span className="text-[11px] text-slate-500 font-semibold">
-          {totalAnsweredCount}/{safeQuestions.length}
+        <span className="text-[11px] text-slate-500 font-semibold tabular-nums">
+          {currentSection
+            ? `${safeQuestions.filter(
+                (q) =>
+                  q.questionNo >= currentSection.startQ &&
+                  q.questionNo <= currentSection.endQ &&
+                  Boolean(session.answers[q.questionNo])
+              ).length}/${
+                safeQuestions.filter(
+                  (q) =>
+                    q.questionNo >= currentSection.startQ &&
+                    q.questionNo <= currentSection.endQ
+                ).length
+              } is section me`
+            : `${totalAnsweredCount}/${safeQuestions.length}`}
         </span>
       </div>
 

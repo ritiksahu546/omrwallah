@@ -403,7 +403,11 @@ let cachedCategories: CategoryRecord[] = (() => {
   );
   if (loaded.length === 0) return SEED_CATEGORIES;
   const known = new Set(loaded.map((c) => c.slug));
-  return [...loaded, ...SEED_CATEGORIES.filter((c) => !known.has(c.slug))];
+  const knownIds = new Set(loaded.map((c) => c.id));
+  return [
+    ...loaded,
+    ...SEED_CATEGORIES.filter((c) => !known.has(c.slug) && !knownIds.has(c.id)),
+  ];
 })();
 let cachedExams: ExamRecord[] = (() => {
   const loaded = normalizeExamList(
@@ -591,6 +595,7 @@ export function setCachedExams(exams: ExamRecord[]): void {
 export function setCachedPYQPapers(papers: PYQPaperRecord[]): void {
   const normalized = normalizePYQPaperList(papers);
   cachedPYQPapers = normalized;
+  publicCatalogLoadedFlag = true;
   writeStorage(CMS_STORAGE_KEYS.pyqPapers, normalized);
   notifyCMSListeners();
 }
@@ -598,6 +603,7 @@ export function setCachedPYQPapers(papers: PYQPaperRecord[]): void {
 export function setCachedCBTPapers(papers: CBTPaperRecord[]): void {
   const normalized = normalizeCBTPaperList(papers);
   cachedCBTPapers = normalized;
+  publicCatalogLoadedFlag = true;
   writeStorage(CMS_STORAGE_KEYS.cbtPapers, normalized);
   notifyCMSListeners();
 }
@@ -658,6 +664,22 @@ let lastCatalogQuotaDegraded = false;
 let lastCatalogSnapshotFallback = false;
 let lastCatalogSnapshotAt: string | null = null;
 let hasHydratedPublicIdb = false;
+let publicCatalogLoadedFlag = false;
+
+/**
+ * Asli catalog load ho chuka hai kya? First paint par cache me sirf
+ * bundled demo seed hota hai (1 PYQ + 1 CBT) — tab count/empty state
+ * dikhana galat hai ("1 Papers", "0 of 0 Koi paper nahi mila").
+ * UI isse loading state dikhaye jab tak ye true na ho.
+ */
+export function hasLoadedPublicCatalog(): boolean {
+  return (
+    publicCatalogLoadedFlag ||
+    publicCatalogVersionMem > 0 ||
+    cachedPYQPapers.length > 1 ||
+    cachedCBTPapers.length > 1
+  );
+}
 let serverCatalogEndpointUnavailable = false;
 
 export function isPublicCatalogQuotaDegraded(): boolean {
@@ -755,7 +777,10 @@ if (typeof window !== 'undefined') {
           cachedSettings = { ...DEFAULT_PLATFORM_SETTINGS, ...v.settings };
           changed = true;
         }
-        if (changed) notifyCMSListeners();
+        if (changed) {
+          publicCatalogLoadedFlag = true;
+          notifyCMSListeners();
+        }
       }
       const qEntry = await readPublicCacheEntry<QuestionBankRecord[]>('questions');
       if (qEntry?.value && Array.isArray(qEntry.value) && qEntry.value.length > 0) {
@@ -1585,6 +1610,7 @@ export async function fetchPublishedCMSFromFirestore(options?: {
           setCachedSettings(d.settings);
         }
 
+        publicCatalogLoadedFlag = true;
         // Payload known remote version se peeche hai = CDN stale copy.
         // Use fresh mat maano: sync time/schema mark nahi hoga, agli
         // load par dobara fresh fetch hoga.

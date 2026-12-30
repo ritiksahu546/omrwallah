@@ -31,7 +31,7 @@ import { listCategories, listExams } from '../services/adminDataService';
 import { listPublishedPYQPapers } from '../services/pyqDataService';
 import { listPublishedCBTPapers } from '../services/cbtDataService';
 import { listPublishedMockTests } from '../services/mockTestService';
-import { subscribeToCMSUpdates } from '../services/cmsFirestoreService';
+import { hasLoadedPublicCatalog, subscribeToCMSUpdates } from '../services/cmsFirestoreService';
 import { TEMPLATES_DATA } from '../data/templates';
 import { HOME_FAQS } from '../data/homeFaqs';
 import { trackOMREvent } from '../utils/analytics';
@@ -82,13 +82,20 @@ export const HomePage: React.FC<HomePageProps> = ({
   }, []);
 
   // Real catalog & library data only (zero fabricated counts, testimonials, or rankings)
-  const categories = useMemo(
-    () =>
-      (Array.isArray(listCategories()) ? listCategories() : [])
-        .filter((c) => c && c.status === 'published')
-        .sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999)),
-    [cmsVersion]
-  );
+  const categories = useMemo(() => {
+    const seenIds = new Set<string>();
+    return (Array.isArray(listCategories()) ? listCategories() : [])
+      .filter((c) => {
+        if (!c || c.status !== 'published') return false;
+        // Catalog 'cat-other' (Government Exams) + seed 'cat-other'
+        // (Other) dono jud jate the — ek hi stream do baar, dono 25.
+        if (seenIds.has(c.id)) return false;
+        seenIds.add(c.id);
+        return true;
+      })
+      .sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999));
+  }, [cmsVersion]);
+  const catalogReady = hasLoadedPublicCatalog();
 
   const exams = useMemo(
     () =>
@@ -137,8 +144,27 @@ export const HomePage: React.FC<HomePageProps> = ({
     onNavigate(route);
   };
 
-  const getExamModes = (exam: ExamRecord | null | undefined): string[] =>
-    Array.isArray(exam?.supportedModes) ? exam.supportedModes : [];
+  const getExamModes = (exam: ExamRecord | null | undefined): string[] => {
+    // supportedModes seed se aata hai aur purana pad sakta hai (CTET me
+    // cbt tha hi nahi, jabki 14 CBT live hain) — asal papers se mode
+    // banao, seed sirf fallback.
+    const modes = new Set<string>(
+      Array.isArray(exam?.supportedModes) ? exam.supportedModes : []
+    );
+    if (exam?.slug) {
+      if (pyqPapers.some((p) => p.examSlug === exam.slug)) {
+        modes.add('pyq');
+        modes.add('omr');
+      }
+      if (cbtPapers.some((p) => p.examSlug === exam.slug)) modes.add('cbt');
+      if (mockTests.some((m) => (m as { examSlug?: string }).examSlug === exam.slug)) {
+        modes.add('mock');
+      } else {
+        modes.delete('mock');
+      }
+    }
+    return Array.from(modes);
+  };
 
   const getPrimaryRouteForExam = (exam: ExamRecord): string => {
     const modes = getExamModes(exam);
@@ -299,7 +325,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 >
                   <Search className="w-4 h-4 text-slate-400 ml-2.5 shrink-0" />
                   <input
-                    type="search"
+                    type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search exam (e.g. CTET, SSC CGL, NEET, JEE, RRB NTPC)…"
@@ -899,7 +925,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 route: 'pyq',
                 href: '/pyq',
                 icon: BookOpen,
-                badge: `${pyqPapers.length} Papers`,
+                badge: catalogReady ? `${pyqPapers.length} Papers` : 'Load ho raha hai…',
               },
               {
                 title: 'CBT Practice',
@@ -907,7 +933,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 route: 'cbt',
                 href: '/cbt',
                 icon: Monitor,
-                badge: `${cbtPapers.length} Tests`,
+                badge: catalogReady ? `${cbtPapers.length} Tests` : 'Load ho raha hai…',
               },
               {
                 title: 'Mock Tests & Drills',
@@ -915,7 +941,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 route: 'mock-tests',
                 href: '/mock-tests',
                 icon: ClipboardList,
-                badge: `${mockTests.length} Mocks`,
+                badge: catalogReady ? `${mockTests.length} Mocks` : 'Load ho raha hai…',
               },
             ].map((card) => {
               const Icon = card.icon;
@@ -1461,7 +1487,9 @@ export const HomePage: React.FC<HomePageProps> = ({
 
           {/* Categories PW-style filter chips */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5">
-            {categories.map((cat) => {
+            {categories
+              .filter((cat) => (examCountByCategory[cat.id] || 0) > 0)
+              .map((cat) => {
               const count = examCountByCategory[cat.id] || 0;
               const isSelected = selectedCategoryId === cat.id;
               const sampleChips = sampleExamsByCat[cat.id] || [];
@@ -1488,7 +1516,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         {cat.name}
                       </h3>
                       <span className="text-[10px] font-mono font-bold text-[#047857] bg-emerald-100/70 px-1.5 py-0.5 rounded tabular-nums shrink-0">
-                        {count}
+                        {count} exams
                       </span>
                     </div>
                     {cat.hindiName && (

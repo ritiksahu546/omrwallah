@@ -16,12 +16,12 @@ import {
 import { listExams } from '../../services/adminDataService';
 import { listPublishedCBTPapers } from '../../services/cbtDataService';
 import { listPublishedPYQPapers } from '../../services/pyqDataService';
-import { subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
+import { hasLoadedPublicCatalog, subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
 import {
   resolvePaperAccessBadge,
   selectFreeDemoPaperIdsClient,
 } from '../../utils/testPassAccess';
-import { useActiveTestPassPlan } from '../../hooks/useActiveTestPassPlan';
+import { useActiveTestPassPlanState } from '../../hooks/useActiveTestPassPlan';
 import { PaperContentTypeBadge } from '../../components/common/PaperContentTypeBadge';
 import { sortPapersForHub } from '../../utils/paperHubOrder';
 
@@ -44,7 +44,8 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
   const [languageFilter, setLanguageFilter] = useState<string>('all');
   const [page, setPage] = useState(1);
   const [cmsVersion, setCmsVersion] = useState<number>(0);
-  const activePassPlan = useActiveTestPassPlan();
+  const { plan: activePassPlan, checking: passChecking } = useActiveTestPassPlanState();
+  const catalogReady = hasLoadedPublicCatalog();
 
   useEffect(() => {
     return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
@@ -227,7 +228,13 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
         </div>
 
         {/* Paper Grid or Helpful Empty State */}
-        {pagedPapers.length === 0 ? (
+        {!catalogReady ? (
+          <div className="ow-card p-10 text-center max-w-2xl mx-auto" role="status" aria-live="polite">
+            <div className="w-10 h-10 mx-auto mb-3.5 rounded-full border-4 border-slate-200 border-t-[#1E1B4B] animate-spin" aria-hidden="true" />
+            <h2 className="text-lg font-extrabold text-slate-900">CBT papers load ho rahe hain…</h2>
+            <p className="text-sm text-slate-600 mt-1.5">Ek second — poori library aa rahi hai.</p>
+          </div>
+        ) : pagedPapers.length === 0 ? (
           <div className="ow-card p-10 text-center max-w-2xl mx-auto">
             <Monitor className="w-10 h-10 text-slate-300 mx-auto mb-3" />
             <h2 className="text-lg font-extrabold text-slate-900">
@@ -284,7 +291,11 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
                         <span aria-hidden="true">•</span>
                         <span>{paper.year}</span>
                       </span>
-                      {access.locked ? (
+                      {access.locked && passChecking ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-300 text-[10px] font-extrabold uppercase">
+                          Access check ho raha hai…
+                        </span>
+                      ) : access.locked ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-300 text-[10px] font-extrabold uppercase">
                           <Lock size={11} />
                           {access.badgeLabel}
@@ -362,7 +373,15 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
                     >
                       Paper Details
                     </button>
-                    {access.locked ? (
+                    {access.locked && passChecking ? (
+                      <button
+                        type="button"
+                        disabled
+                        className="flex-1 ow-btn-secondary px-3 py-2 text-xs opacity-70 cursor-wait"
+                      >
+                        Access check ho raha hai…
+                      </button>
+                    ) : access.locked ? (
                       <button
                         type="button"
                         onClick={() => onNavigate('test-pass')}

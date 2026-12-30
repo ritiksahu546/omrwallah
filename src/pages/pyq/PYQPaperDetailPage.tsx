@@ -17,6 +17,8 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { getPublishedPYQPaperBySlug } from '../../services/pyqDataService';
+import { listPublishedCBTPapers } from '../../services/cbtDataService';
+import { findSiblingCbtPaper } from '../../utils/siblingPaper';
 import {
   fetchPublishedPaperDetailFromCacheOrServer,
   hydratePaperWithTestPassAuth,
@@ -91,6 +93,20 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
   );
   const isUnlocked = isPaperDetailUnlocked(paper as unknown as Record<string, any>, isServerUnlocked);
   const isPassLocked = Boolean(paper && !isUnlocked);
+  const hasSiblingText = useMemo(
+    () =>
+      Boolean(
+        paper &&
+          paperContentType(paper) === 'key-only' &&
+          findSiblingCbtPaper(
+            paper,
+            listPublishedCBTPapers().filter((c) => paperContentType(c) === 'full')
+          )
+      ),
+    // cmsVersion catalog load par sibling dobara dhundhne ke liye hai.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [paper, cmsVersion]
+  );
 
   useEffect(() => {
     if (!examSlug || !paperSlug) return;
@@ -476,8 +492,15 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                 <p className="text-sm text-slate-600">{paper.hindiTitle}</p>
               )}
 
-              <PaperContentTypeBadge paper={paper} />
-              {paperContentType(paper) === 'key-only' && (
+              <PaperContentTypeBadge paper={paper} hasSiblingText={hasSiblingText} />
+              {paperContentType(paper) === 'key-only' && hasSiblingText && (
+                <p className="text-xs sm:text-sm text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5 leading-relaxed max-w-2xl">
+                  Practice workspace me <strong>question paper PDF ek side aur OMR
+                  sheet dusri side</strong> dikhega — paper dekhkar bubble bharo,
+                  submit par answer key se score milega.
+                </p>
+              )}
+              {paperContentType(paper) === 'key-only' && !hasSiblingText && (
                 <p className="text-xs sm:text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5 leading-relaxed max-w-2xl">
                   Is paper me <strong>question text shamil nahi hai</strong> —
                   aapko answer key + OMR sheet milti hai. Apne paas wale
@@ -523,7 +546,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                     Unlock with Test Pass
                   </button>
                   <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 leading-relaxed">
-                    {paperContentType(paper) === 'key-only' ? (
+                    {paperContentType(paper) === 'key-only' && !hasSiblingText ? (
                       <>
                         <strong>{requiredPassLabel}</strong> se is{' '}
                         <strong>Key-Only Paper</strong> ki answer key + OMR

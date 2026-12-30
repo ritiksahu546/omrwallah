@@ -210,6 +210,52 @@ export function resolveAttemptQuestionReviews(
     return mapUnifiedReviews(unifiedResult!.questionReviews, answersMap, unifiedOptionLabels);
   }
 
+  // 2b. Saved reviews me server ki accepted answers hain to wahi sach hai;
+  // catalog paper ke questions me key nahi hoti (server-only scoring),
+  // usse review banega to Accepted khaali dikhega. Text/options ke liye
+  // catalog se enrich karo, status/accepted saved review se rakho.
+  const savedReviews =
+    result.questionReviews && result.questionReviews.length > 0
+      ? result.questionReviews
+      : unifiedResult?.questionReviews;
+  const savedHasAccepted = Boolean(
+    savedReviews?.some(
+      (r) =>
+        (Array.isArray(r.acceptedAnswers) && r.acceptedAnswers.length > 0) ||
+        r.isBonus ||
+        r.status === 'bonus'
+    )
+  );
+  if (savedReviews && savedReviews.length > 0 && savedHasAccepted) {
+    const enrichPaper = findMatchingCBTPaper(result, ownerScope);
+    const enrichByQ = new Map(
+      (enrichPaper?.questions || []).map((q) => [q.questionNo, q])
+    );
+    const enriched = savedReviews.map((r) => {
+      const q = enrichByQ.get(r.questionNo);
+      if (!q) return r;
+      const sec = enrichPaper?.sections?.find(
+        (secRow) => r.questionNo >= secRow.startQ && r.questionNo <= secRow.endQ
+      );
+      return {
+        ...r,
+        sectionName: r.sectionName || sec?.name || q.subject || '',
+        subject: r.subject || q.subject || '',
+        questionText: r.questionText || q.questionEn,
+        questionTextHi: r.questionTextHi || q.questionHi,
+        options:
+          r.options && r.options.length > 0
+            ? r.options
+            : (q.options || []).map((opt) => ({
+                label: opt.label,
+                textEn: opt.textEn,
+                textHi: opt.textHi,
+              })),
+      };
+    });
+    return mapUnifiedReviews(enriched, answersMap, unifiedOptionLabels);
+  }
+
   // 3. Look up matching CBT / Mock / Custom paper from catalog or bundled demo seeds
   const cbtPaper = findMatchingCBTPaper(result, ownerScope);
   if (cbtPaper && cbtPaper.questions && cbtPaper.questions.length > 0) {

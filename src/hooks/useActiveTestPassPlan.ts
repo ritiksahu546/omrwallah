@@ -31,16 +31,24 @@ function fetchPlan(uid: string): Promise<TestPassPlanId | null> {
   return promise;
 }
 
-export function useActiveTestPassPlan(): TestPassPlanId | null {
+export function useActiveTestPassPlanState(): {
+  plan: TestPassPlanId | null;
+  /** Signed-in user ka pass check abhi chal raha hai — tab tak cards par
+   * locked CTA mat dikhao (pass holder ko locked flash hota tha). */
+  checking: boolean;
+} {
   const authCtx = useOptionalAuth();
   const uid = authCtx?.user?.uid || null;
   const [plan, setPlan] = useState<TestPassPlanId | null>(null);
+  const [checking, setChecking] = useState<boolean>(Boolean(uid));
 
   useEffect(() => {
     if (!uid) {
       setPlan(null);
+      setChecking(false);
       return;
     }
+    setChecking(true);
     let cancelled = false;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     const load = (isRetry: boolean) => {
@@ -48,6 +56,7 @@ export function useActiveTestPassPlan(): TestPassPlanId | null {
         .then((result) => {
           if (cancelled) return;
           setPlan(result);
+          if (result || isRetry) setChecking(false);
           // Bridge/status transient fail ho to ek baar retry — warna
           // cards is mount par hamesha locked chipke rahenge.
           if (!result && !isRetry) {
@@ -57,7 +66,10 @@ export function useActiveTestPassPlan(): TestPassPlanId | null {
           }
         })
         .catch(() => {
-          if (!cancelled) setPlan(null);
+          if (!cancelled) {
+            setPlan(null);
+            setChecking(false);
+          }
         });
     };
     load(false);
@@ -67,5 +79,9 @@ export function useActiveTestPassPlan(): TestPassPlanId | null {
     };
   }, [uid]);
 
-  return plan;
+  return { plan, checking };
+}
+
+export function useActiveTestPassPlan(): TestPassPlanId | null {
+  return useActiveTestPassPlanState().plan;
 }

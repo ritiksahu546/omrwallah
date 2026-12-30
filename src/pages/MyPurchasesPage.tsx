@@ -101,7 +101,7 @@ function remainingDays(p: Purchase): number | null {
   if (!p.expiresAt) return null;
   const expiry = new Date(p.expiresAt).getTime();
   if (!Number.isFinite(expiry)) return null;
-  return Math.ceil((expiry - Date.now()) / 86_400_000);
+  return Math.max(0, Math.floor((expiry - Date.now()) / 86_400_000));
 }
 
 function formatPrice(p: Purchase): string {
@@ -434,7 +434,9 @@ export const MyPurchasesPage: React.FC<MyPurchasesPageProps> = ({ onNavigate }) 
                         <th className="py-3 pr-4 font-bold">Purchased</th>
                         <th className="py-3 pr-4 font-bold">Status</th>
                         <th className="py-3 pr-4 font-bold">Expiry</th>
-                        <th className="py-3 pr-4 font-bold">Order Ref</th>
+                        {purchases.some((row) => row.orderId) && (
+                          <th className="py-3 pr-4 font-bold">Order Ref</th>
+                        )}
                         <th className="py-3 font-bold">Action</th>
                       </tr>
                     </thead>
@@ -475,9 +477,11 @@ export const MyPurchasesPage: React.FC<MyPurchasesPageProps> = ({ onNavigate }) 
                                 <span className="text-slate-500">Lifetime / PDF</span>
                               )}
                             </td>
-                            <td className="py-4 pr-4 font-mono text-xs text-slate-600 break-all max-w-[160px]">
-                              {p.orderId || '—'}
-                            </td>
+                            {purchases.some((row) => row.orderId) && (
+                              <td className="py-4 pr-4 font-mono text-xs text-slate-600 break-all max-w-[160px]">
+                                {p.orderId || 'Granted'}
+                              </td>
+                            )}
                             <td className="py-4">{renderActions(p)}</td>
                           </tr>
                         );

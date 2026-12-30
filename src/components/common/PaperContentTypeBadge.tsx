@@ -26,9 +26,23 @@ export function paperContentType(paper: {
 export const PaperContentTypeBadge: React.FC<{
   paper: { hasQuestionText?: boolean; contentType?: string };
   className?: string;
-}> = ({ paper, className = '' }) => {
+  /** Isi paper ke CBT version me full question text hai (workspace me
+   * paper PDF side-by-side dikhta hai) — tab "question text shamil
+   * nahi" bolna galat hai. */
+  hasSiblingText?: boolean;
+}> = ({ paper, className = '', hasSiblingText = false }) => {
   const type = paperContentType(paper);
   if (!type) return null;
+  if (type === 'key-only' && hasSiblingText) {
+    return (
+      <span
+        className={`inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-bold leading-snug text-emerald-900 ${className}`}
+      >
+        <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        Question Paper + OMR Sheet (paper dekhkar practice)
+      </span>
+    );
+  }
   if (type === 'key-only') {
     return (
       <span

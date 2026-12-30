@@ -773,9 +773,8 @@ export function resolveAnswerKeyStatus(res: {
       if (hasKey) evaluatedCount++;
       else notEvaluatedCount++;
     }
-    if (isVerifiedServer && evaluatedCount === 0) {
-      return { status: 'complete', evaluatedCount: total, notEvaluatedCount: 0 };
-    }
+    // Reviews maujood hain aur ek bhi evaluated nahi = key sach me nahi
+    // hai; server-verified label ke naam par score mat dikhao.
     const finalNotEvaluated = Math.max(notEvaluatedCount, Math.max(0, total - evaluatedCount));
     const status =
       evaluatedCount === 0 ? 'missing' : evaluatedCount < total ? 'partial' : 'complete';

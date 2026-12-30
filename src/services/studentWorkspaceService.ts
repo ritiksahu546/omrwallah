@@ -833,6 +833,7 @@ export function buildStudentDashboardAnalytics(
     }));
 
   const subjectPerformance: SubjectPerformanceAggregate[] = Array.from(subjectMap.entries())
+    .filter(([, data]) => data.totalMaxScore > 0)
     .map(([, data]) => {
       const pct =
         data.totalMaxScore > 0
@@ -858,6 +859,7 @@ export function buildStudentDashboardAnalytics(
     .sort((a, b) => b.accuracy - a.accuracy);
 
   const sectionPerformance: SectionPerformanceAggregate[] = Array.from(sectionMap.entries())
+    .filter(([, data]) => data.maxScore > 0)
     .map(([, data]) => {
       const evaluated = data.correct + data.wrong;
       const accuracy = evaluated > 0 ? Math.round((data.correct / evaluated) * 100) : 0;
