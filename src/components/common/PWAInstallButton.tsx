@@ -103,13 +103,15 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
       {variant === 'banner' && (
         <aside
           aria-label="App installation prompt"
-          className={`w-full bg-emerald-50/90 text-slate-900 border-t border-emerald-200/80 px-4 py-3 ${className}`}
+          className={`flex min-h-[68px] w-full items-center bg-emerald-50/90 text-slate-900 border-t border-emerald-200/80 px-4 py-3 ${className}`}
         >
           <div className="ow-container px-0! flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <img
                 src="/pwa-192x192.png"
                 alt="OMRWallah App"
+                width={32}
+                height={32}
                 className="w-8 h-8 rounded-lg shadow-2xs border border-emerald-200 shrink-0"
               />
               <div className="min-w-0">
@@ -203,6 +205,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               <img
                 src="/pwa-192x192.png"
                 alt="OMRWallah App"
+                width={32}
+                height={32}
                 className="w-12 h-12 rounded-xl shadow-xs border border-slate-200"
               />
               <div>

@@ -136,6 +136,30 @@ export const HomePage: React.FC<HomePageProps> = ({
     [pyqPapers]
   );
 
+  // Continue Practice: asal adhura local session ho tabhi card dikhe.
+  const continuePractice = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      let best: { paperId: string; answered: number; updatedAt: number } | null = null;
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i) || '';
+        if (!key.startsWith('omrwallah_v23_pyq_session_')) continue;
+        const session = JSON.parse(localStorage.getItem(key) || 'null');
+        if (!session || session.status !== 'in_progress' || !session.paperId) continue;
+        const answered = session.answers ? Object.keys(session.answers).length : 0;
+        if (!best || (session.updatedAt || 0) > best.updatedAt) {
+          best = { paperId: session.paperId, answered, updatedAt: session.updatedAt || 0 };
+        }
+      }
+      if (!best) return null;
+      const paper = pyqPapers.find((p) => p.id === best.paperId);
+      if (!paper) return null;
+      return { title: paper.title, examSlug: paper.examSlug, slug: paper.slug, answered: best.answered };
+    } catch {
+      return null;
+    }
+  }, [pyqPapers, cmsVersion]);
+
   const examCountByCategory = useMemo(() => {
     const map: Record<string, number> = {};
     for (const exam of exams) {
@@ -352,7 +376,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Exam या paper खोजें…"
+            placeholder="Search CTET, NEET, SSC, OMR..."
             aria-label="Exam ya paper khojen"
             className="min-h-[44px] w-full min-w-0 bg-transparent px-[8px] text-[14px] text-[#17243e] placeholder:text-[#66748a] focus:outline-none"
           />
@@ -440,7 +464,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 route: 'practice',
                 label: 'OMR Practice',
                 sub: 'Bubbles bharke check karo',
-                count: catalogReady ? `${pyqPapers.length} papers live` : null,
+                count: 'Free practice',
                 icon: <ListChecks className="h-[21px] w-[21px]" aria-hidden="true" />,
                 chip: 'bg-[#e9f0ff] text-[#2463eb]',
                 source: 'mobile_home_omr_card',
@@ -458,7 +482,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 route: 'pyq',
                 label: 'PYQ Papers',
                 sub: 'PDF + OMR + CBT',
-                count: catalogReady ? `${pyqPapers.length} papers live` : null,
+                count: catalogReady ? `PYQ Library • ${pyqPapers.length} papers` : null,
                 icon: <Files className="h-[21px] w-[21px]" aria-hidden="true" />,
                 chip: 'bg-[#fff2de] text-[#b76c20]',
                 source: 'mobile_home_pyq_card',
@@ -485,6 +509,60 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <span className="mt-auto text-[10px] font-semibold tabular-nums text-[#66748a]">
                   {card.count || 'Load ho raha hai…'}
                 </span>
+              </a>
+            ))}
+          </div>
+        </section>
+
+        {continuePractice && (
+          <a
+            href={`/pyq/${continuePractice.examSlug}/${continuePractice.slug}/practice`}
+            onClick={(e) => {
+              if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                e.preventDefault();
+                navigateWithTracking(
+                  `pyq/${continuePractice.examSlug}/${continuePractice.slug}/practice`,
+                  'mobile_home_continue_practice'
+                );
+              }
+            }}
+            className="mt-[14px] flex min-h-[64px] w-full items-center gap-[11px] rounded-[13px] border border-[#c9dcff] bg-[#e9f0ff] px-[12px] py-[10px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb]"
+          >
+            <span className="grid h-[39px] w-[39px] shrink-0 place-items-center rounded-[11px] bg-white text-[#2463eb]">
+              <Play className="h-[20px] w-[20px]" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <strong className="block text-[13px] font-bold leading-tight">Continue Practice</strong>
+              <small className="line-clamp-1 text-[11px] leading-snug text-[#43536b]">
+                {continuePractice.title} • {continuePractice.answered} jawab bhare
+              </small>
+            </span>
+            <ChevronRight className="h-[16px] w-[16px] shrink-0 text-[#43536b]" aria-hidden="true" />
+          </a>
+        )}
+
+        {/* Quick Access */}
+        <section className="mt-[17px]" aria-label="Quick access">
+          <div className="grid grid-cols-4 gap-[8px]">
+            {[
+              { route: 'omr-sheet-pdf', label: 'OMR PDFs', icon: <Download className="h-[20px] w-[20px]" aria-hidden="true" /> },
+              { route: 'creator', label: 'Creator', icon: <PenTool className="h-[20px] w-[20px]" aria-hidden="true" /> },
+              { route: 'pyq/local-practice', label: 'Upload PDF', icon: <FileUp className="h-[20px] w-[20px]" aria-hidden="true" /> },
+              { route: 'student-tools', label: 'All Tools', icon: <SlidersHorizontal className="h-[20px] w-[20px]" aria-hidden="true" /> },
+            ].map((tool) => (
+              <a
+                key={tool.route}
+                href={`/${tool.route}`}
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                    e.preventDefault();
+                    navigateWithTracking(tool.route, 'mobile_home_quick_access');
+                  }
+                }}
+                className="flex min-h-[68px] min-w-0 flex-col items-center justify-center gap-[5px] rounded-[11px] border border-[#e2e8f1] bg-white px-[4px] py-[8px] text-center text-[11px] font-[650] leading-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb]"
+              >
+                <span className="text-[#2463eb]">{tool.icon}</span>
+                <span className="line-clamp-2">{tool.label}</span>
               </a>
             ))}
           </div>

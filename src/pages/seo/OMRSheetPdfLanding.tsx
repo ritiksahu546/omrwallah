@@ -200,24 +200,27 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
     }
   };
 
+  const thumbWebp = (item: StaticOMRPdfItem) =>
+    item.previewImage.replace(/-preview\.png$/, '-preview-thumb.webp');
+
   const renderMobilePdfCard = (item: StaticOMRPdfItem) => (
-    <article key={item.id} className="rounded-[16px] border border-[#e2e8f1] bg-white p-3.5">
+    <article key={item.id} className="rounded-[16px] border border-[#e2e8f1] bg-white p-3">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-[28px] font-extrabold leading-none text-[#17243e]">{item.questions}</p>
+          <p className="text-[24px] font-extrabold leading-none text-[#17243e]">{item.questions}</p>
           <p className="mt-1.5 text-[12px] font-semibold text-[#66748a]">Questions • A4 PDF</p>
         </div>
         <MobileBadge tone="free">Free</MobileBadge>
       </div>
       <button type="button" onClick={() => setPreviewItem(item)} aria-label={`Preview ${item.title}`} className="mt-3 block w-full overflow-hidden rounded-[12px] border border-[#e2e8f1] bg-[#f5f7fb] p-2">
-        <img src={item.previewImage} alt={item.imageAlt} width={item.imageWidth} height={item.imageHeight} loading="lazy" decoding="async" className="mx-auto h-[150px] w-auto max-w-full object-contain" />
+        <img src={thumbWebp(item)} alt={item.imageAlt} width={360} height={509} loading="lazy" decoding="async" className="mx-auto aspect-[360/509] h-[118px] w-auto max-w-full object-contain" />
       </button>
       <p className="mt-2.5 line-clamp-2 min-h-[34px] text-[12px] font-semibold leading-snug text-[#66748a]">{item.shortTitle || item.title}</p>
       {item.patternNote && (
-        <p className="mt-1 line-clamp-2 text-[11px] font-medium leading-snug text-[#8a97ad]">{item.patternNote}</p>
+        <p className="mt-1 line-clamp-2 text-[11px] font-medium leading-snug text-[#5b6b82]">{item.patternNote}</p>
       )}
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <a href={item.pdfPath} download={item.pdfFilename} onClick={() => handleStaticDownloadClick(item, 'omr-sheet-pdf')} className={`${mobilePrimaryButtonClass} min-h-[46px] px-2 text-[14px]`}>PDF</a>
+        <a href={item.pdfPath} download={item.pdfFilename} onClick={() => handleStaticDownloadClick(item, 'omr-sheet-pdf')} className={`${mobilePrimaryButtonClass} min-h-[46px] px-2 text-[13px]`}>Download PDF</a>
         <button type="button" onClick={() => handleLaunchPractice(item)} className={`${mobileSecondaryButtonClass} min-h-[46px] px-2 text-[14px]`}>Practice</button>
       </div>
     </article>
@@ -555,7 +558,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                     aria-label={`Preview full A4 ${item.title}`}
                   >
                     <img
-                      src={item.previewImage}
+                      src={thumbWebp(item)}
                       alt={item.imageAlt}
                       width={item.imageWidth}
                       height={item.imageHeight}
@@ -687,7 +690,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                   aria-label={`Preview full A4 ${item.title}`}
                 >
                   <img
-                    src={item.previewImage}
+                    src={thumbWebp(item)}
                     alt={item.imageAlt}
                     width={item.imageWidth}
                     height={item.imageHeight}

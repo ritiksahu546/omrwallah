@@ -363,6 +363,11 @@ async function main() {
       );
     }
 
+    // 5b. Halki WebP thumbnail (mobile card ke liye, asal PNG preview/OG ke liye rehta hai)
+    const sharp = (await import('sharp')).default;
+    const thumbPath = finalPngPath.replace(/-preview\.png$/, '-preview-thumb.webp');
+    await sharp(finalPngPath).resize({ width: 360 }).webp({ quality: 55 }).toFile(thumbPath);
+
     const pdfKb = (pdfBytes.length / 1024).toFixed(1);
     const pngKb = (fs.statSync(finalPngPath).size / 1024).toFixed(1);
     console.log(

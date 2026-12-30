@@ -323,7 +323,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <div className="h-9 w-22 rounded-xl bg-slate-200/80 animate-pulse" />
               </div>
             ) : user ? (
-              <div className="flex items-center justify-end gap-2 relative sm:min-w-[164px]">
+              <div className="hidden items-center justify-end gap-2 relative md:flex sm:min-w-[164px]">
                 <button
                   type="button"
                   onClick={() => onNavigate('creator')}

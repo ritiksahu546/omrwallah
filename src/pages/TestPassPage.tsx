@@ -725,6 +725,36 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
             );
           })}
 
+          <MobileSectionTitle className="pt-3">Dono plan ki tulna</MobileSectionTitle>
+          <section className="overflow-hidden rounded-[16px] border border-[#e2e8f1] bg-white">
+            <table className="w-full text-left text-[12px]">
+              <thead>
+                <tr className="bg-[#f5f7fb] text-[#17243e]">
+                  <th className="px-3 py-2.5 font-extrabold">Feature</th>
+                  <th className="px-3 py-2.5 font-extrabold">Teaching ₹149</th>
+                  <th className="px-3 py-2.5 font-extrabold">All Govt ₹299</th>
+                </tr>
+              </thead>
+              <tbody className="font-medium text-[#43536b]">
+                {[
+                  ['Live papers', `${teachingPaperCount} teaching`, `${availability.totalPapers} sabhi`],
+                  ['Teaching exams', '✓', '✓'],
+                  ['Baaki govt exams', '—', '✓'],
+                  ['PYQ PDF + OMR + CBT', '✓', '✓'],
+                  ['Naye papers automatic', '✓', '✓'],
+                  ['Validity', '6 months', '6 months'],
+                  ['Auto-renewal', 'Nahi', 'Nahi'],
+                ].map(([feature, teaching, allGovt]) => (
+                  <tr key={feature} className="border-t border-[#eef2f7]">
+                    <td className="px-3 py-2.5 font-bold text-[#17243e]">{feature}</td>
+                    <td className="px-3 py-2.5">{teaching}</td>
+                    <td className="px-3 py-2.5">{allGovt}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+
           <MobileSectionTitle className="pt-3">Live availability</MobileSectionTitle>
           <div className="space-y-3">
             {availability.rows.map((row) => (

@@ -1563,7 +1563,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
               <div
                 aria-busy="true"
                 aria-label="Loading page content"
-                className="min-h-[60vh] flex-1 ow-container py-6 sm:py-10 space-y-6 animate-pulse"
+                className="min-h-[115vh] flex-1 ow-container py-6 sm:py-10 space-y-6 animate-pulse"
               >
                 <div className="space-y-3 max-w-xl">
                   <div className="h-4 w-28 rounded-md bg-slate-200" />
