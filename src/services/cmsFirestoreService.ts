@@ -619,6 +619,10 @@ let hasHydratedPublicIdb = false;
 let serverCatalogEndpointUnavailable = false;
 
 export function isPublicCatalogQuotaDegraded(): boolean {
+  // Supabase mode me catalog Supabase se aata hai; purani Firebase calls ka
+  // Firestore cooldown (sessionStorage) Daily Limit nahi bolna chahiye.
+  // Sirf asal catalog quotaFallback (lastCatalogQuotaDegraded) maano.
+  if (isSupabaseActive()) return lastCatalogQuotaDegraded;
   return lastCatalogQuotaDegraded || isFirestoreQuotaCooldownActive();
 }
 
@@ -976,9 +980,11 @@ async function hydrateSupabasePaperQuestions(
 
   let paper = findPaper();
   if (!paper) {
-    // Deep-link par catalog abhi load nahi hua hoga; pehle catalog lao
-    // (Supabase mode me server catalog Supabase rows se banta hai).
-    await fetchPublishedCMSFromFirestore().catch(() => undefined);
+    // Deep-link par catalog abhi load nahi hua hoga, ya stale browser cache
+    // (6h TTL) me naya imported paper nahi hoga. force:true fresh-cache
+    // early-return bypass karke catalog ek baar sach me refresh karta hai;
+    // workspace ka Try Again (retryNonce) bhi yahi path phir chalata hai.
+    await fetchPublishedCMSFromFirestore({ force: true }).catch(() => undefined);
     paper = findPaper();
   }
   if (!paper) {
@@ -1424,6 +1430,9 @@ export async function fetchPublishedCMSFromFirestore(options?: {
     if (typeof window !== 'undefined' && !sitemapOnly) {
       const vParam =
         publicCatalogVersionMem > 0 ? `&v=${encodeURIComponent(String(publicCatalogVersionMem))}` : '';
+      // force refresh par CDN ka purana catalog copy bhi bypass ho; server
+      // is param ko ignore karta hai, sirf URL distinct banta hai.
+      const refreshParam = options?.force ? `&refresh=${Date.now()}` : '';
       const apiRes = await fetchJsonFromPublicCatalogApi<{
         ok: boolean;
         categories?: CategoryRecord[];
@@ -1434,7 +1443,7 @@ export async function fetchPublishedCMSFromFirestore(options?: {
         settings?: PlatformSettingsRecord | null;
         catalogVersion?: number;
         quotaFallback?: boolean;
-      }>(`resource=catalog&limit=200${vParam}`);
+      }>(`resource=catalog&limit=200${vParam}${refreshParam}`);
 
       if (apiRes.status === 'ok' && apiRes.data) {
         const d = apiRes.data;

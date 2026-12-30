@@ -790,6 +790,22 @@ function deriveCtetSections(params: {
 }
 
 /**
+ * Supabase import par catalogVersion apne aap badhe, isliye version data se
+ * derive hota hai: latest paper updated_at (epoch-seconds) * 1000 + paper
+ * count. Firestore settings/platform ka catalogVersion Supabase import se
+ * bump nahi hota tha, isliye client ka stale cache (6h TTL + version check)
+ * naya paper kabhi refresh nahi karta tha. Derived value hamesha purane
+ * Firestore version (live = 1) se bada aur har import/update par badhne
+ * wala hai; client use max() se store karta hai.
+ */
+function deriveSupabaseCatalogVersion(latestUpdatedAt: string | null, paperCount: number): number {
+  const latestMs = latestUpdatedAt ? Date.parse(latestUpdatedAt) : NaN;
+  if (!Number.isFinite(latestMs) || latestMs <= 0) return 0;
+  const countPart = Math.min(Math.max(Math.floor(paperCount) || 0, 0), 999);
+  return Math.floor(latestMs / 1000) * 1000 + countPart;
+}
+
+/**
  * Supabase rows -> wahi PublicCatalogPayload shape jo Firestore path deta hai
  * (Phase 2 step 6). pdf_path select hi nahi hota; locked/demo flags slim
  * summary se hi aate hain. mode='both' paper dono list (OMR + CBT) me jata hai.
@@ -886,7 +902,12 @@ function mapSupabaseCatalogRows(
     cbtPapers,
     mockTests: [],
     settings: null,
-    catalogVersion: Math.max(targetVersion, forcedVersionFloor, 1),
+    catalogVersion: Math.max(
+      targetVersion,
+      forcedVersionFloor,
+      deriveSupabaseCatalogVersion(latestUpdatedAt, rows.papers.length),
+      1
+    ),
     catalogUpdatedAt: latestUpdatedAt,
     generatedAt: new Date(nowMs).toISOString(),
   });
@@ -966,6 +987,36 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
     catalogVersion: number;
     catalogUpdatedAt: string | null;
   }> => {
+    // Supabase mode me version Firestore settings/platform par nirbhar nahi:
+    // wahi derived version jo catalog payload deta hai (latest paper
+    // updated_at + count), taaki import ke baad client stale cache refresh
+    // kare. versionCache ka 1-min TTL hi is read ko cache karta hai.
+    // Supabase rows na milein / read fail ho to purana Firestore path.
+    if (isSupabaseBackendEnabled()) {
+      try {
+        const rows = await fetchSupabaseCatalogRows(fetchFn as typeof fetch);
+        const payload = rows ? mapSupabaseCatalogRows(rows, 0, nowFn()) : null;
+        if (payload) {
+          const now = nowFn();
+          const version = Math.max(
+            payload.catalogVersion,
+            versionCache?.version || 0,
+            catalogCache?.version || 0
+          );
+          versionCache = {
+            value: { catalogVersion: version, catalogUpdatedAt: payload.catalogUpdatedAt },
+            version,
+            cachedAt: now,
+            expiresAt: now + versionTtlMs,
+            staleUntil: now + swrWindowMs,
+          };
+          return versionCache.value;
+        }
+        console.warn('Supabase catalog empty/unconfigured; version Firestore fallback.');
+      } catch (err) {
+        console.warn('Supabase catalog version read failed; Firestore fallback:', err);
+      }
+    }
     const config = getConfig();
     let doc: Record<string, any> | null = null;
     try {
