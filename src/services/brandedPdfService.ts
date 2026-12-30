@@ -72,6 +72,79 @@ async function fetchSupabaseAnswerKey(paperId: string): Promise<BrandedPdfAnswer
   }
 }
 
+export interface BrandedPdfPreviewResult {
+  bytes: Uint8Array;
+  fileName: string;
+  pageCount: number;
+  questionCount: number;
+}
+
+/**
+ * Workspace split-view preview ke liye branded paper PDF bytes.
+ * Answer key isme KABHI nahi jati (practice ke dauran leak na ho) —
+ * server key fetch hi nahi hota, local record me key ho to bhi
+ * generate ko null bhejte hain. Key-only paper (question text nahi)
+ * par preview nahi banega; caller honest note dikhayega.
+ * Access: caller workspace pehle hi register/pass gate paar kar chuka
+ * hota hai aur questions usi authorized record se aate hain.
+ */
+export async function buildBrandedPdfPreviewForPaper(
+  paper: Record<string, any>
+): Promise<BrandedPdfPreviewResult> {
+  if (!paper || !paper.id) {
+    throw new BrandedPdfError('NO_DATA', 'Paper data load nahi hua. Dobara try karein.');
+  }
+  const local = extractBrandedPdfData(paper);
+  const questions = local.questions.filter(
+    (q) => (q.textEn || '').trim() || (q.textHi || '').trim()
+  );
+  if (questions.length === 0) {
+    throw new BrandedPdfError(
+      'NO_DATA',
+      'Is paper ka question text uplabdh nahi hai (key-only paper), isliye PDF preview nahi ban sakta.'
+    );
+  }
+  const totalQuestions = Math.max(Number(paper.totalQuestions) || 0, questions.length);
+  const optionLabels =
+    Array.isArray(paper.optionLabels) && paper.optionLabels.length >= 2
+      ? paper.optionLabels.map((l: unknown) => String(l).toUpperCase())
+      : questions.some((q) => (q.options || []).some((o) => o.label === 'E'))
+        ? ['A', 'B', 'C', 'D', 'E']
+        : ['A', 'B', 'C', 'D'];
+  const { bytes, fileName, pageCount } = await generateBrandedPaperPdf({
+    title: String(paper.title || 'Question Paper'),
+    hindiTitle: typeof paper.hindiTitle === 'string' ? paper.hindiTitle : undefined,
+    examName: String(paper.examName || 'Exam'),
+    year: Number(paper.year) || undefined,
+    shift: typeof paper.shift === 'string' && paper.shift ? paper.shift : undefined,
+    paperCode:
+      typeof paper.paperCode === 'string' && paper.paperCode ? paper.paperCode : undefined,
+    language: typeof paper.language === 'string' ? paper.language : undefined,
+    totalQuestions,
+    totalMarks: Number(paper.totalMarks) || undefined,
+    durationMinutes: Number(paper.durationMinutes) || undefined,
+    marksPerCorrect: Number(paper.marksPerCorrect) || undefined,
+    negativeMarks: Number(paper.negativeMarks) || 0,
+    sections: Array.isArray(paper.sections)
+      ? paper.sections
+          .filter((sec: any) => sec && sec.name && Number(sec.startQ) > 0)
+          .map((sec: any) => ({
+            name: String(sec.name),
+            startQ: Number(sec.startQ),
+            endQ: Number(sec.endQ) || Number(sec.startQ),
+          }))
+      : undefined,
+    instructions: Array.isArray(paper.instructions)
+      ? paper.instructions.filter((l: unknown) => typeof l === 'string' && l.trim())
+      : undefined,
+    questions,
+    answerKey: null,
+    optionLabels,
+    fileName: `OMRWallah-${String(paper.examSlug || 'exam')}-${String(paper.slug || 'paper')}.pdf`,
+  });
+  return { bytes, fileName, pageCount, questionCount: questions.length };
+}
+
 export async function downloadBrandedPdfForPaper(
   paper: Record<string, any>,
   opts: { isRegistered: boolean }

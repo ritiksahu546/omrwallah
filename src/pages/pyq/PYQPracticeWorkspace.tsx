@@ -67,7 +67,10 @@ import {
 } from '../../services/omrFirebaseService';
 import { auth } from '../../lib/firebase';
 import { isSupabaseActive } from '../../lib/supabase';
-import { downloadBrandedPdfForPaper } from '../../services/brandedPdfService';
+import {
+  buildBrandedPdfPreviewForPaper,
+  downloadBrandedPdfForPaper,
+} from '../../services/brandedPdfService';
 import { extractBrandedPdfData } from '../../utils/brandedPaperPdf';
 
 const LazyPdfViewer = lazy(() => import('../../components/pyq/LazyPdfViewer'));
@@ -292,6 +295,13 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
   const [currentQuestion, setCurrentQuestion] = useState<number>(1);
   const [activeSectionId, setActiveSectionId] = useState<string>('all');
   const [mobileTab, setMobileTab] = useState<'pdf' | 'omr'>('pdf');
+  // Split view: left me branded paper PDF (default) ya question text,
+  // right me OMR. Mobile par Paper|OMR tab pehle jaisa hi hai.
+  const [paperView, setPaperView] = useState<'pdf' | 'text'>('pdf');
+  const [previewPdfBytes, setPreviewPdfBytes] = useState<Uint8Array | null>(null);
+  const [previewPdfPaperId, setPreviewPdfPaperId] = useState<string>('');
+  const [isBuildingPreviewPdf, setIsBuildingPreviewPdf] = useState<boolean>(false);
+  const [previewPdfError, setPreviewPdfError] = useState<string>('');
   const [pdfPage, setPdfPage] = useState<number>(1);
   const [pdfZoom, setPdfZoom] = useState<number>(1);
   const [autoNext, setAutoNext] = useState<boolean>(false);
@@ -1002,6 +1012,44 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
     for (let q = sec.startQ; q <= sec.endQ; q++) list.push(q);
     return list;
   }, [activeSectionId, activePaper]);
+
+  // Split view: branded paper PDF preview (bina answer key) ek baar
+  // banao jab paper ka question text uplabdh ho. Key-only paper par
+  // preview nahi banega — left panel honest note/card dikhayega.
+  useEffect(() => {
+    if (mode !== 'published' || !activePaper || paperView !== 'pdf') return;
+    if (previewPdfPaperId === activePaper.id && (previewPdfBytes || previewPdfError)) return;
+    const hasText = extractBrandedPdfData(
+      activePaper as unknown as Record<string, any>
+    ).questions.some((q) => (q.textEn || '').trim() || (q.textHi || '').trim());
+    if (!hasText) return;
+    let cancelled = false;
+    setIsBuildingPreviewPdf(true);
+    setPreviewPdfError('');
+    buildBrandedPdfPreviewForPaper(activePaper as unknown as Record<string, any>)
+      .then((res) => {
+        if (cancelled) return;
+        setPreviewPdfBytes(res.bytes);
+        setPreviewPdfPaperId(activePaper.id);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setPreviewPdfBytes(null);
+        setPreviewPdfPaperId(activePaper.id);
+        setPreviewPdfError(
+          err instanceof Error ? err.message : 'Paper PDF preview nahi ban paaya.'
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setIsBuildingPreviewPdf(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // activePaper identity cmsVersion par badalta hai; paper id guard
+    // dobara build rokta hai.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, activePaper?.id, paperView]);
 
   // 1. Missing published paper fallback
   if (mode === 'published' && !publishedPaper) {
@@ -1884,6 +1932,79 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
           } lg:flex lg:col-span-7 flex-col min-h-0 w-full h-full p-2 sm:p-3 overflow-hidden`}
         >
           {textQuestions.length > 0 ? (
+            <div className="flex-1 min-h-0 flex flex-col gap-2">
+              {/* Paper PDF | Questions toggle — OMR right side sticky panel me rehta hai */}
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setPaperView('pdf')}
+                    aria-pressed={paperView === 'pdf'}
+                    className={`px-3 py-1.5 rounded-md cursor-pointer ${
+                      paperView === 'pdf'
+                        ? 'bg-[#1E1B4B] text-white'
+                        : 'text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    Paper PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaperView('text')}
+                    aria-pressed={paperView === 'text'}
+                    className={`px-3 py-1.5 rounded-md cursor-pointer ${
+                      paperView === 'text'
+                        ? 'bg-[#1E1B4B] text-white'
+                        : 'text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    Questions
+                  </button>
+                </div>
+                <span className="hidden sm:inline text-[11px] text-slate-500">
+                  Paper dekhkar saath wali OMR me bubble bharo. Answer key submit ke baad milegi.
+                </span>
+              </div>
+              {paperView === 'pdf' ? (
+                isBuildingPreviewPdf || (!previewPdfBytes && !previewPdfError) ? (
+                  <div className="flex-1 flex items-center justify-center bg-white border border-slate-200 rounded-xl text-xs text-slate-600 gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    OMRWallah paper PDF ban raha hai…
+                  </div>
+                ) : previewPdfError ? (
+                  <div className="flex-1 flex flex-col items-center justify-center bg-white border border-slate-200 rounded-xl p-6 text-center gap-3">
+                    <p className="text-xs sm:text-sm text-slate-600">{previewPdfError}</p>
+                    <button
+                      type="button"
+                      onClick={() => setPaperView('text')}
+                      className="ow-btn-primary px-4 py-2 text-xs"
+                    >
+                      Questions Dekho
+                    </button>
+                  </div>
+                ) : (
+                  <Suspense
+                    fallback={
+                      <div className="flex-1 flex items-center justify-center bg-white border border-slate-200 rounded-xl text-xs text-slate-600">
+                        Loading Question Paper PDF viewer…
+                      </div>
+                    }
+                  >
+                    <LazyPdfViewer
+                      data={previewPdfBytes}
+                      title={activePaper.title}
+                      allowDownload={false}
+                      downloadFileName={activePaper.pdfFileName || `${activePaper.slug}.pdf`}
+                      currentPage={pdfPage}
+                      onPageChange={setPdfPage}
+                      zoom={pdfZoom}
+                      onZoomChange={setPdfZoom}
+                      compact
+                      className="flex-1 min-h-0"
+                    />
+                  </Suspense>
+                )
+              ) : (
             <div className="flex-1 overflow-y-auto bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-5">
               {textQuestions.map((q) => (
                 <div
@@ -1921,6 +2042,8 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
                 </div>
               ))}
             </div>
+              )}
+            </div>
           ) : isOfficialLinkOnly ? (
             <div className="flex-1 flex items-center justify-center bg-white border border-slate-200 rounded-xl p-6 sm:p-8 overflow-y-auto">
               <div className="max-w-md w-full space-y-4 text-center">
@@ -1932,9 +2055,10 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
                     OMRWallah PDF — Answer Key + OMR Sheet
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    Is paper ka question text uplabdh nahi hai (key-only paper). OMRWallah-branded
-                    PDF download karein — usme OMR bubble sheet aur poori answer key milegi.
-                    Saath wali Digital OMR Sheet par practice jaari rakhein.
+                    Is paper ka question text uplabdh nahi hai (key-only paper), isliye paper
+                    PDF preview yahan nahi dikh sakta. OMRWallah-branded PDF download karein —
+                    usme OMR bubble sheet aur poori answer key milegi. Agar aapke paas paper
+                    hai to saath wali Digital OMR Sheet par practice jaari rakhein.
                   </p>
                 </div>
                 <button
