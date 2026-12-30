@@ -823,11 +823,11 @@ function deriveSupabaseCatalogVersion(latestUpdatedAt: string | null, paperCount
   const latestMs = latestUpdatedAt ? Date.parse(latestUpdatedAt) : NaN;
   if (!Number.isFinite(latestMs) || latestMs <= 0) return 0;
   const countPart = Math.min(Math.max(Math.floor(paperCount) || 0, 0), 999);
-  // +1_000_000 schema bump (2026-12-30): hasQuestionText/contentType flag
-  // judne par client ka purana catalog cache (bina flag) invalidate ho,
-  // warna key-only label TTL tak dikhta hi nahi. Constant permanent hai,
-  // isliye version hamesha monotonic rehta hai.
-  return Math.floor(latestMs / 1000) * 1000 + countPart + 1_000_000;
+  // Schema bumps: +1_000_000 (2026-12-30) hasQuestionText/contentType flag;
+  // +1_000_000 aur (2026-12-30) demo-flag fix + full pagination — client ka
+  // purana catalog cache (galat demo, 200-truncated list, stale counts)
+  // invalidate ho. Constant permanent hai, version hamesha monotonic rehta hai.
+  return Math.floor(latestMs / 1000) * 1000 + countPart + 2_000_000;
 }
 
 /**

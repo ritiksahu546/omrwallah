@@ -1448,10 +1448,38 @@ export async function fetchPublishedCMSFromFirestore(options?: {
         settings?: PlatformSettingsRecord | null;
         catalogVersion?: number;
         quotaFallback?: boolean;
+        pagination?: { limit?: number; offset?: number; totalPyq?: number; totalCbt?: number; totalMocks?: number };
       }>(`resource=catalog&limit=200${vParam}${refreshParam}`);
 
       if (apiRes.status === 'ok' && apiRes.data) {
         const d = apiRes.data;
+        // API ek page me max 200 deta hai; totals usse zyada hon to bache
+        // pages offset se lao. Pehle sirf pehla page aata tha, isliye
+        // 205 PYQ par admin/homepage count 200 (ya purana cache 167) dikhta tha.
+        const totalPyq = d.pagination?.totalPyq ?? 0;
+        const totalCbt = d.pagination?.totalCbt ?? 0;
+        const totalMocks = d.pagination?.totalMocks ?? 0;
+        const pageSize = d.pagination?.limit || 200;
+        let offset = pageSize;
+        while (
+          offset < Math.max(totalPyq, totalCbt, totalMocks) &&
+          ((d.pyqPapers?.length ?? 0) < totalPyq ||
+            (d.cbtPapers?.length ?? 0) < totalCbt ||
+            (d.mockTests?.length ?? 0) < totalMocks)
+        ) {
+          const pageRes = await fetchJsonFromPublicCatalogApi<typeof d>(
+            `resource=catalog&limit=${pageSize}&offset=${offset}${vParam}${refreshParam}`
+          );
+          if (pageRes.status !== 'ok' || !pageRes.data) break;
+          const mergeById = <T extends { id?: string }>(base: T[] | undefined, extra: T[] | undefined): T[] => {
+            const seen = new Set((base ?? []).map((x) => x?.id));
+            return [...(base ?? []), ...(extra ?? []).filter((x) => x?.id && !seen.has(x.id))];
+          };
+          d.pyqPapers = mergeById(d.pyqPapers, pageRes.data.pyqPapers);
+          d.cbtPapers = mergeById(d.cbtPapers, pageRes.data.cbtPapers);
+          d.mockTests = mergeById(d.mockTests, pageRes.data.mockTests);
+          offset += pageSize;
+        }
         if (typeof d.catalogVersion === 'number' && d.catalogVersion > 0) {
           setLocalPublicCatalogVersion(d.catalogVersion);
         }

@@ -63,6 +63,8 @@ export interface ClientDemoSelectionCandidate {
   mode?: unknown;
   paperType?: unknown;
   isDemonstration?: unknown;
+  isFreeDemo?: unknown;
+  is_demo?: unknown;
   status?: unknown;
   organizationId?: unknown;
   isPremium?: unknown;
@@ -181,13 +183,43 @@ function parseSortableYear(raw: unknown): number {
   return Number.isFinite(n) && n > 0 ? n : Number.POSITIVE_INFINITY;
 }
 
+function isExplicitDemo(paper: ClientDemoSelectionCandidate): boolean {
+  // Import/DB demo flag (Supabase is_demo -> catalog isFreeDemo) hi asal
+  // demo hai; use ignore karke oldest paper demo ban raha tha (2026-12-30 bug).
+  return (
+    paper.isFreeDemo === true ||
+    paper.is_demo === true ||
+    paper.isDemonstration === true ||
+    paper.paperType === 'demonstration'
+  );
+}
+
 function compareDemoCandidates(
   a: ClientDemoSelectionCandidate,
   b: ClientDemoSelectionCandidate
 ): number {
-  const aExplicitDemo = a.isDemonstration === true || a.paperType === 'demonstration';
-  const bExplicitDemo = b.isDemonstration === true || b.paperType === 'demonstration';
+  const aExplicitDemo = isExplicitDemo(a);
+  const bExplicitDemo = isExplicitDemo(b);
   if (aExplicitDemo !== bExplicitDemo) return aExplicitDemo ? -1 : 1;
+
+  if (aExplicitDemo && bExplicitDemo) {
+    // Multiple flagged hon to latest year wala demo; fir latest createdAt.
+    const aYear = parseSortableYear(a.year);
+    const bYear = parseSortableYear(b.year);
+    const aYearVal = aYear === Number.POSITIVE_INFINITY ? -Infinity : aYear;
+    const bYearVal = bYear === Number.POSITIVE_INFINITY ? -Infinity : bYear;
+    if (aYearVal !== bYearVal) return bYearVal - aYearVal;
+    const aCreated = parseSortableCreatedAt(a.createdAt);
+    const bCreated = parseSortableCreatedAt(b.createdAt);
+    const aCreatedVal = aCreated === Number.POSITIVE_INFINITY ? -Infinity : aCreated;
+    const bCreatedVal = bCreated === Number.POSITIVE_INFINITY ? -Infinity : bCreated;
+    if (aCreatedVal !== bCreatedVal) return bCreatedVal - aCreatedVal;
+    const aId = typeof a.id === 'string' ? a.id : '';
+    const bId = typeof b.id === 'string' ? b.id : '';
+    if (aId < bId) return -1;
+    if (aId > bId) return 1;
+    return 0;
+  }
 
   const aCreated = parseSortableCreatedAt(a.createdAt);
   const bCreated = parseSortableCreatedAt(b.createdAt);

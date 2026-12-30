@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useOptionalAuth } from '../context/AuthContext';
-import { getValidSupabaseSession, isSupabaseActive } from '../lib/supabase';
 import { checkTestPassStatus, type TestPassPlanId } from '../services/testPassService';
 
 // Library cards ko pass-aware banane ke liye ek baar status fetch.
@@ -12,10 +11,11 @@ function fetchPlan(uid: string): Promise<TestPassPlanId | null> {
   const existing = cache.get(uid);
   if (existing) return existing;
   const promise = (async (): Promise<TestPassPlanId | null> => {
-    if (isSupabaseActive()) {
-      const session = await getValidSupabaseSession().catch(() => null);
-      if (!session?.accessToken) return null;
-    }
+    // Session pre-check mat karo: Firebase login hai par Supabase session
+    // bridge nahi hua ho to purana code bina check kiye null de deta tha,
+    // hub cards locked dikhte the jabki detail page (jo bridge karta hai)
+    // UNLOCKED dikhata tha. checkTestPassStatus khud bridge karke status
+    // lata hai — hub aur detail ab ek hi raaste se agree karenge.
     const res = await checkTestPassStatus().catch(() => null);
     if (res && res.ok && res.hasActivePass && res.pass?.planId) {
       return res.pass.planId;
@@ -42,15 +42,28 @@ export function useActiveTestPassPlan(): TestPassPlanId | null {
       return;
     }
     let cancelled = false;
-    fetchPlan(uid)
-      .then((result) => {
-        if (!cancelled) setPlan(result);
-      })
-      .catch(() => {
-        if (!cancelled) setPlan(null);
-      });
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    const load = (isRetry: boolean) => {
+      fetchPlan(uid)
+        .then((result) => {
+          if (cancelled) return;
+          setPlan(result);
+          // Bridge/status transient fail ho to ek baar retry — warna
+          // cards is mount par hamesha locked chipke rahenge.
+          if (!result && !isRetry) {
+            retryTimer = setTimeout(() => {
+              if (!cancelled) load(true);
+            }, 4000);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setPlan(null);
+        });
+    };
+    load(false);
     return () => {
       cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
     };
   }, [uid]);
 
