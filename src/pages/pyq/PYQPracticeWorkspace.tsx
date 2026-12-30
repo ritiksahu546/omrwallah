@@ -75,6 +75,12 @@ import {
 import { BrandedPdfQuestion, extractBrandedPdfData } from '../../utils/brandedPaperPdf';
 import { listPublishedCBTPapers } from '../../services/cbtDataService';
 import { findSiblingCbtPaper } from '../../utils/siblingPaper';
+import {
+  MobileInfoStrip,
+  MobilePrototypePage,
+  mobileInputClass,
+  mobilePrimaryButtonClass,
+} from '../../components/common/MobilePrototype';
 
 const LazyPdfViewer = lazy(() => import('../../components/pyq/LazyPdfViewer'));
 
@@ -252,6 +258,7 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
   const [localOptionsCount, setLocalOptionsCount] = useState<4 | 5 | 6>(4);
   const [localDroppedPolicy, setLocalDroppedPolicy] = useState<DroppedQuestionPolicy>('bonus_all');
   const [localBulkKeyText, setLocalBulkKeyText] = useState<string>('');
+  const [localPreset, setLocalPreset] = useState<string>('custom');
   const [localPaperRecord, setLocalPaperRecord] = useState<PYQPaperRecord | null>(null);
 
   const localKeyValidation = useMemo(() => {
@@ -1354,8 +1361,125 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
 
   // 4. Student-Owned Local PDF Practice Setup Screen
   if (mode === 'local' && sessionPhase === 'setup') {
+    const applyLocalPreset = (presetId: string) => {
+      setLocalPreset(presetId);
+      const presets: Record<string, { questions: number; duration: number; correct: number; negative: number; options: 4 | 5 | 6 }> = {
+        'quick-25': { questions: 25, duration: 25, correct: 1, negative: 0, options: 4 },
+        'standard-50': { questions: 50, duration: 60, correct: 1, negative: 0, options: 4 },
+        ctet: { questions: 150, duration: 150, correct: 1, negative: 0, options: 4 },
+        upsc: { questions: 100, duration: 120, correct: 2, negative: 0.66, options: 4 },
+        neet: { questions: 180, duration: 180, correct: 4, negative: 1, options: 4 },
+      };
+      const preset = presets[presetId];
+      if (!preset) return;
+      setLocalTotalQ(preset.questions);
+      setLocalDurationMin(preset.duration);
+      setLocalMarksCorrect(preset.correct);
+      setLocalNegativeMarks(preset.negative);
+      setLocalOptionsCount(preset.options);
+    };
+
     return (
-      <div className="min-h-screen bg-[#F8FAFC] py-8 px-4 sm:px-6 lg:px-8">
+      <>
+        <MobilePrototypePage
+          routeLabel="/pyq/local-practice"
+          title="Upload your question paper"
+          description="Choose your own PDF, then configure the OMR response sheet."
+          onBack={() => onNavigate('pyq')}
+        >
+          <section className="space-y-4 rounded-[18px] border border-[#e2e8f1] bg-white p-5">
+            <label className="block cursor-pointer rounded-[16px] border-2 border-dashed border-[#b9d0f7] bg-[#e9f0ff]/60 px-4 py-6 text-center">
+              <FileUp className="mx-auto h-7 w-7 text-[#2463eb]" />
+              <span className="mt-3 block text-[16px] font-bold text-[#17243e]">Choose question paper PDF</span>
+              <span className="mt-1 block break-all text-[13px] font-medium text-[#66748a]">
+                {localPdfName ? `${localPdfName} (${((localPdfBytes?.byteLength || 0) / 1024).toFixed(1)} KB)` : 'No file chosen'}
+              </span>
+              <span className="mt-2 block text-[13px] font-semibold text-[#2463eb]">Stays on your device. No server upload.</span>
+              <input type="file" accept="application/pdf,.pdf" onChange={handleSelectLocalPdf} className="sr-only" />
+            </label>
+
+            <label className="block">
+              <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Exam preset</span>
+              <select value={localPreset} onChange={(event) => applyLocalPreset(event.target.value)} className={mobileInputClass}>
+                <option value="custom">Custom</option>
+                <option value="quick-25">Quick 25</option>
+                <option value="standard-50">Standard 50</option>
+                <option value="ctet">CTET 150</option>
+                <option value="upsc">UPSC 100</option>
+                <option value="neet">NEET 180</option>
+              </select>
+            </label>
+            <label className="block">
+              <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Test name</span>
+              <input type="text" value={localTitle} onChange={(event) => setLocalTitle(event.target.value)} className={mobileInputClass} />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block">
+                <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Questions</span>
+                <input type="number" min={5} max={200} inputMode="numeric" value={localTotalQ} onChange={(event) => { setLocalPreset('custom'); setLocalTotalQ(parseInt(event.target.value, 10) || 50); }} className={mobileInputClass} />
+              </label>
+              <label className="block">
+                <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Options</span>
+                <select value={localOptionsCount} onChange={(event) => setLocalOptionsCount(([4, 5, 6] as const).includes(parseInt(event.target.value, 10) as 4 | 5 | 6) ? (parseInt(event.target.value, 10) as 4 | 5 | 6) : 4)} className={mobileInputClass}>
+                  <option value={4}>A–D (4)</option>
+                  <option value={5}>A–E (5)</option>
+                  <option value={6}>A–F (6)</option>
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Duration (minutes)</span>
+                <input type="number" min={1} max={360} inputMode="numeric" value={localDurationMin} onChange={(event) => { setLocalPreset('custom'); setLocalDurationMin(parseInt(event.target.value, 10) || 60); }} className={mobileInputClass} />
+              </label>
+              <label className="block">
+                <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Correct marks</span>
+                <input type="number" step="0.25" min={0.25} inputMode="decimal" value={localMarksCorrect} onChange={(event) => { setLocalPreset('custom'); setLocalMarksCorrect(parseFloat(event.target.value) || 1); }} className={mobileInputClass} />
+              </label>
+              <label className="block">
+                <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Wrong deduction</span>
+                <input type="number" step="0.05" min={0} inputMode="decimal" value={localNegativeMarks} onChange={(event) => { setLocalPreset('custom'); setLocalNegativeMarks(parseFloat(event.target.value) || 0); }} className={mobileInputClass} />
+              </label>
+              <label className="block">
+                <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Dropped questions</span>
+                <select value={localDroppedPolicy} onChange={(event) => setLocalDroppedPolicy(event.target.value as DroppedQuestionPolicy)} className={mobileInputClass}>
+                  <option value="bonus_all">Bonus to all</option>
+                  <option value="bonus_attempted">Bonus if attempted</option>
+                  <option value="exclude_from_max">Exclude from max</option>
+                </select>
+              </label>
+            </div>
+            <label className="block">
+              <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Answer key (optional)</span>
+              <textarea
+                rows={4}
+                value={localBulkKeyText}
+                onChange={(event) => setLocalBulkKeyText(event.target.value)}
+                aria-invalid={localKeyValidation.errors.length > 0}
+                placeholder="1:A, 2:B|C, 3:ALL, 4:DROPPED"
+                className="w-full rounded-[13px] border border-[#dbe4f0] bg-[#f5f7fb] px-4 py-3 font-mono text-[13px] text-[#17243e] outline-none placeholder:text-[#8a97aa] focus:border-[#2463eb] focus:bg-white"
+              />
+            </label>
+            {localKeyValidation.errors.length > 0 ? (
+              <p role="alert" className="rounded-[13px] bg-red-50 px-3.5 py-3 text-[13px] font-semibold leading-relaxed text-red-700">
+                Answer key me {localKeyValidation.errors.length} error hai. Pehla: {localKeyValidation.errors[0]}
+              </p>
+            ) : localKeyValidation.status === 'complete' ? (
+              <MobileInfoStrip>Complete answer key — all {localKeyValidation.totalQ} questions evaluable.</MobileInfoStrip>
+            ) : localKeyValidation.status === 'partial' ? (
+              <MobileInfoStrip>Partial answer key — {localKeyValidation.keyedCount} of {localKeyValidation.totalQ} evaluable.</MobileInfoStrip>
+            ) : (
+              <MobileInfoStrip>Answer key nahi doge to score ki jagah response aur time summary milega.</MobileInfoStrip>
+            )}
+            <button
+              type="button"
+              disabled={!localPdfBytes || localKeyValidation.errors.length > 0}
+              onClick={handleStartLocalPractice}
+              className={`${mobilePrimaryButtonClass} w-full`}
+            >
+              Start split-view practice
+            </button>
+          </section>
+        </MobilePrototypePage>
+      <div className="hidden min-h-screen bg-[#F8FAFC] py-8 px-4 sm:px-6 lg:px-8 md:block">
         <div className="max-w-3xl mx-auto space-y-6">
           <button
             type="button"
@@ -1605,6 +1729,7 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
           </div>
         </div>
       </div>
+      </>
     );
   }
 

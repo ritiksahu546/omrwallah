@@ -26,6 +26,16 @@ import {
 import { trackOMREvent, trackPurchaseEvent } from '../utils/analytics';
 import { AuthModal } from '../components/common/AuthModal';
 import { useAuth } from '../context/AuthContext';
+import {
+  MobileBadge,
+  MobileInfoStrip,
+  MobileListRow,
+  MobilePrototypePage,
+  MobileSectionTitle,
+  mobileInputClass,
+  mobilePrimaryButtonClass,
+  mobileSecondaryButtonClass,
+} from '../components/common/MobilePrototype';
 
 const PENDING_CHECKOUT_KEY = 'omr_pending_checkout';
 
@@ -624,8 +634,155 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
     }
   };
 
+  const teachingRows = availability.rows.filter((row) => row.categoryId === 'cat-teaching' && row.total > 0);
+  const teachingPaperCount = teachingRows.reduce((sum, row) => sum + row.total, 0);
+  const teachingExamNames = teachingRows.map((row) => row.name).join(', ');
+
   return (
-    <div className="bg-[#F8FAFC] min-h-screen py-6 sm:py-10 px-4 sm:px-6 lg:px-8">
+    <>
+      <MobilePrototypePage
+        routeLabel="/test-pass"
+        title="OMRWallah Test Pass"
+        description="One-time payment · six months · no auto-renewal"
+        onBack={() => onNavigate('home')}
+      >
+        <div className="space-y-4">
+          <MobileInfoStrip>
+            Free OMR tools and local PDF practice stay free. Only actual live catalog papers are included.
+          </MobileInfoStrip>
+
+          {activePass && (
+            <section className="rounded-[16px] border border-[#bfe9dc] bg-[#e6f8f1] p-4">
+              <p className="text-[16px] font-extrabold text-[#087f68]">{activePass.planName} active hai</p>
+              <p className="mt-1 text-[13px] font-medium leading-relaxed text-[#17243e]">
+                Valid till {formatPassExpiryDate(activePass.expiresAt) || '6 calendar months'} • Order {activePass.orderId}
+              </p>
+            </section>
+          )}
+          {!activePass && expiredPass && (
+            <section className="rounded-[16px] border border-[#f3d5a4] bg-[#fff2de] p-4">
+              <p className="text-[16px] font-extrabold text-[#b76c20]">{expiredPass.planName} expire ho chuka hai</p>
+              <p className="mt-1 text-[13px] font-medium text-[#17243e]">Validity {formatPassExpiryDate(expiredPass.expiresAt)} ko khatam hui thi.</p>
+            </section>
+          )}
+          {feedback && (
+            <section className={`rounded-[16px] border p-4 text-[14px] font-semibold leading-relaxed ${feedback.type === 'success' ? 'border-[#bfe9dc] bg-[#e6f8f1] text-[#087f68]' : feedback.type === 'error' ? 'border-red-200 bg-red-50 text-red-700' : 'border-[#c9dcff] bg-[#e9f0ff] text-[#2463eb]'}`}>
+              {feedback.message}
+              {feedback.paymentId && <span className="mt-1 block break-all font-mono text-[12px]">Payment ID: {feedback.paymentId}</span>}
+            </section>
+          )}
+
+          {TEST_PASS_PLAN_LIST.map((plan) => {
+            const covered = isPlanCovered(plan.planId);
+            const isTeaching = plan.planId === 'teaching';
+            const checklist = isTeaching
+              ? [
+                  teachingPaperCount > 0
+                    ? `${teachingPaperCount} live teaching papers${teachingExamNames ? ` • ${teachingExamNames}` : ''}`
+                    : 'Teaching papers catalog me live hote hi shamil honge',
+                  'PYQ PDF + Digital OMR + CBT, jahan available hai',
+                  'Validity ke dauran naye teaching papers automatic shamil',
+                  'One demo paper free after registration, jahan papers live hain',
+                ]
+              : [
+                  `${availability.totalPapers} live papers • ${availability.liveExamCount} exams`,
+                  'Teaching + baaki sabhi live exam categories',
+                  'PYQ PDF + Digital OMR + CBT, jahan available hai',
+                  'Validity ke dauran naye papers automatic shamil',
+                ];
+            return (
+              <section key={plan.planId} className="rounded-[18px] border border-[#e2e8f1] bg-white p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-[22px] font-extrabold leading-tight text-[#17243e]">{plan.name}</h2>
+                    <p className="mt-2 text-[24px] font-extrabold leading-none text-[#17243e]">
+                      ₹{plan.priceRupees} <span className="text-[15px] font-semibold text-[#66748a]">/ 6 months</span>
+                    </p>
+                  </div>
+                  <MobileBadge tone="pass">{isTeaching ? 'Teaching' : 'Best value'}</MobileBadge>
+                </div>
+                <ul className="mt-5 space-y-3">
+                  {checklist.map((item) => (
+                    <li key={item} className="flex gap-2.5 text-[14px] font-medium leading-relaxed text-[#17243e]">
+                      <CheckCircle2 className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#087f68]" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  disabled={covered || checkingOutPlan !== null}
+                  onClick={() => void handleBuyPlan(plan)}
+                  className={`${mobilePrimaryButtonClass} mt-5 w-full`}
+                >
+                  {covered
+                    ? 'Pass active hai'
+                    : checkingOutPlan === plan.planId
+                      ? checkoutStage === 'verifying' ? 'Payment verify ho raha hai…' : 'Checkout khul raha hai…'
+                      : `Choose ${plan.name}`}
+                </button>
+              </section>
+            );
+          })}
+
+          <MobileSectionTitle className="pt-3">Live availability</MobileSectionTitle>
+          <div className="space-y-3">
+            {availability.rows.map((row) => (
+              <MobileListRow
+                key={row.slug}
+                icon={row.cbt > 0 && row.pyq === 0 ? <Monitor className="h-5 w-5" /> : <BookOpen className="h-5 w-5" />}
+                title={row.name}
+                subtitle={row.total > 0 ? `${row.total} live • ${row.pyq} PYQ • ${row.cbt} CBT • ${row.demo} demo • ${row.locked} pass` : 'Papers jald aa rahe hain'}
+                onClick={() => onNavigate(`pyq/${row.slug}`)}
+              />
+            ))}
+          </div>
+
+          <MobileSectionTitle className="pt-3">Already bought?</MobileSectionTitle>
+          <section className="rounded-[16px] border border-[#e2e8f1] bg-white p-4">
+            <p className="text-[14px] font-medium leading-relaxed text-[#66748a]">
+              Guest buyers Order ID aur Payment ID se pass recover karein. Signed-in buyers account se check karein.
+            </p>
+            <button type="button" disabled={isCheckingAccount} onClick={() => void handleCheckSignedInPass()} className={`${mobileSecondaryButtonClass} mt-4 w-full`}>
+              {isCheckingAccount ? 'Account check ho raha hai…' : 'Check account pass'}
+            </button>
+            <form onSubmit={(event) => void handleRecoverByIds(event)} className="mt-4 space-y-3">
+              <label className="block">
+                <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Order ID</span>
+                <input id="mobile-tp-recovery-order" type="text" value={recoveryOrderId} onChange={(event) => setRecoveryOrderId(event.target.value)} placeholder="order_..." autoComplete="off" className={`${mobileInputClass} font-mono`} />
+              </label>
+              <label className="block">
+                <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Payment ID</span>
+                <input id="mobile-tp-recovery-payment" type="text" value={recoveryPaymentId} onChange={(event) => setRecoveryPaymentId(event.target.value)} placeholder="pay_..." autoComplete="off" className={`${mobileInputClass} font-mono`} />
+              </label>
+              <button type="submit" disabled={isRecovering} className={`${mobilePrimaryButtonClass} w-full`}>
+                {isRecovering ? 'Verify ho raha hai…' : 'Verify & Recover Pass'}
+              </button>
+            </form>
+            {recoveryError && <p className="mt-3 rounded-[13px] bg-[#fff2de] px-3.5 py-3 text-[13px] font-semibold leading-relaxed text-[#8a5414]">{recoveryError}</p>}
+          </section>
+
+          <MobileInfoStrip>
+            Kuch papers key-only hote hain — answer key + OMR sheet, question text nahi. Kharidne se pehle paper card par content label dekho. Refund rules ke liye Refund Policy page dekho.
+          </MobileInfoStrip>
+          <div className="grid grid-cols-2 gap-2.5">
+            <button type="button" onClick={() => onNavigate('pyq')} className={mobileSecondaryButtonClass}>PYQ demos</button>
+            <button type="button" onClick={() => onNavigate('cbt')} className={mobileSecondaryButtonClass}>CBT demos</button>
+          </div>
+          <button type="button" onClick={() => onNavigate('refund')} className={`${mobileSecondaryButtonClass} w-full`}>Refund Policy</button>
+
+          <MobileSectionTitle className="pt-3">Questions</MobileSectionTitle>
+          <div className="space-y-3">
+            {TEST_PASS_FAQS.map((faq) => (
+              <details key={faq.question} className="rounded-[16px] border border-[#e2e8f1] bg-white p-4">
+                <summary className="cursor-pointer text-[15px] font-bold leading-snug text-[#17243e]">{faq.question}</summary>
+                <p className="mt-2 text-[14px] font-medium leading-relaxed text-[#66748a]">{faq.answer}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </MobilePrototypePage>
+    <div className="hidden bg-[#F8FAFC] min-h-screen py-6 sm:py-10 px-4 sm:px-6 lg:px-8 md:block">
       <div className="max-w-6xl mx-auto space-y-10 sm:space-y-14">
         <Breadcrumbs
           items={[
@@ -1189,6 +1346,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
           </a>
         </section>
       </div>
+    </div>
       <AuthModal
         isOpen={authModalOpen}
         mode="login"
@@ -1223,6 +1381,6 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
           }
         }}
       />
-    </div>
+    </>
   );
 };

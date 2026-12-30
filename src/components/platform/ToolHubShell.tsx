@@ -1,7 +1,14 @@
-import React from 'react';
-import { HelpCircle, ArrowRight } from 'lucide-react';
+import React, { useState } from 'react';
+import { HelpCircle, ArrowRight, Wrench } from 'lucide-react';
 import { Breadcrumbs } from '../common/Breadcrumbs';
 import { PlatformHubMeta, PlatformFeatureMeta } from '../../data/platformCatalog';
+import {
+  MobileBadge,
+  MobileInfoStrip,
+  MobilePrototypePage,
+  MobileSearchInput,
+  MobileSectionTitle,
+} from '../common/MobilePrototype';
 
 export interface ToolFaqItem {
   q: string;
@@ -18,6 +25,9 @@ interface ToolHubShellProps {
   relatedLinks?: PlatformFeatureMeta[];
   onNavigate: (route: string) => void;
   children: React.ReactNode;
+  mobileTools?: PlatformFeatureMeta[];
+  activeToolId?: string;
+  onSelectMobileTool?: (toolId: string) => void;
 }
 
 export const ToolHubShell: React.FC<ToolHubShellProps> = ({
@@ -30,20 +40,74 @@ export const ToolHubShell: React.FC<ToolHubShellProps> = ({
   relatedLinks,
   onNavigate,
   children,
+  mobileTools,
+  activeToolId,
+  onSelectMobileTool,
 }) => {
+  const [mobileSearch, setMobileSearch] = useState('');
+  const filteredMobileTools = (mobileTools || []).filter((tool) => {
+    const query = mobileSearch.trim().toLowerCase();
+    return !query || `${tool.title} ${tool.shortDesc}`.toLowerCase().includes(query);
+  });
+
   return (
-    <div className="bg-[#F8FAFC] min-h-screen py-6 sm:py-8 px-4 sm:px-6 lg:px-8">
+    <>
+      <MobilePrototypePage
+        routeLabel={hub.path}
+        title={hub.shortTitle}
+        description="Free utilities • no account required • local processing where applicable."
+        onBack={() => onNavigate('home')}
+        flushBottom
+      >
+        <div className="space-y-4">
+          <MobileSearchInput value={mobileSearch} onChange={setMobileSearch} placeholder="Find a tool..." label={`Search ${hub.shortTitle}`} />
+          {mobileTools && mobileTools.length > 0 ? (
+            <div className="grid grid-cols-2 gap-3">
+              {filteredMobileTools.map((tool) => {
+                const active = activeToolId === tool.id;
+                return (
+                  <button
+                    key={tool.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onSelectMobileTool?.(tool.id)}
+                    className={`rounded-[16px] border bg-white p-3.5 text-left transition ${active ? 'border-[#2463eb] ring-2 ring-[#2463eb]/15' : 'border-[#e2e8f1]'}`}
+                  >
+                    <span className="flex items-start justify-between gap-2">
+                      <span className="grid h-[42px] w-[42px] place-items-center rounded-[12px] bg-[#e9f0ff] text-[#2463eb]">
+                        <Wrench className="h-5 w-5" />
+                      </span>
+                      <MobileBadge tone="free">Free</MobileBadge>
+                    </span>
+                    <span className="mt-3 block min-h-[42px] text-[15px] font-bold leading-snug text-[#17243e]">{tool.title}</span>
+                    <span className="mt-2 block text-[13px] font-bold text-[#2463eb]">{active ? 'Open below' : 'Open tool'}</span>
+                  </button>
+                );
+              })}
+              {filteredMobileTools.length === 0 && (
+                <div className="col-span-2"><MobileInfoStrip>Is search se koi tool nahi mila.</MobileInfoStrip></div>
+              )}
+            </div>
+          ) : (
+            <MobileInfoStrip>{hub.description}</MobileInfoStrip>
+          )}
+          <MobileSectionTitle className="pt-2">Tool workspace</MobileSectionTitle>
+        </div>
+      </MobilePrototypePage>
+    <div className="bg-[#f5f7fb] px-6 pb-32 pt-0 md:min-h-screen md:bg-[#F8FAFC] md:px-6 md:py-8 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-8 sm:space-y-10 min-w-0">
-        <Breadcrumbs
-          items={[
-            { label: 'Home', route: 'home', path: '/' },
-            { label: hub.title },
-          ]}
-          onNavigate={onNavigate}
-        />
+        <div className="hidden md:block">
+          <Breadcrumbs
+            items={[
+              { label: 'Home', route: 'home', path: '/' },
+              { label: hub.title },
+            ]}
+            onNavigate={onNavigate}
+          />
+        </div>
 
         {/* Hub Header */}
-        <header className="space-y-3">
+        <header className="hidden space-y-3 md:block">
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={`inline-flex items-center px-2.5 py-1 rounded-lg border text-[11px] font-bold uppercase tracking-wider ${hub.accentBadge}`}
@@ -62,14 +126,14 @@ export const ToolHubShell: React.FC<ToolHubShellProps> = ({
           </p>
         </header>
 
-        {notice}
+        <div className="hidden md:block">{notice}</div>
 
         {/* Primary Interactive Workspace */}
         <main className="min-w-0">{children}</main>
 
         {/* Step-by-Step Instructions (GEO/AEO friendly) */}
         {instructions && instructions.length > 0 && (
-          <section className="ow-card p-5 sm:p-7 space-y-4">
+          <section className="ow-card hidden p-5 sm:p-7 space-y-4 md:block">
             <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
               How to Use {hub.shortTitle}
             </h2>
@@ -91,7 +155,7 @@ export const ToolHubShell: React.FC<ToolHubShellProps> = ({
 
         {/* Visible FAQs (matched verbatim with Schema.org FAQPage) */}
         {faqs && faqs.length > 0 && (
-          <section className="space-y-4">
+          <section className="hidden space-y-4 md:block">
             <div className="flex items-center gap-2">
               <HelpCircle className={`w-5 h-5 ${hub.accentText}`} />
               <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
@@ -111,7 +175,7 @@ export const ToolHubShell: React.FC<ToolHubShellProps> = ({
 
         {/* Related Platform Tools */}
         {relatedLinks && relatedLinks.length > 0 && (
-          <section className="space-y-3">
+          <section className="hidden space-y-3 md:block">
             <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
               Explore More Free Tools on OMRWallah
             </h2>
@@ -146,5 +210,6 @@ export const ToolHubShell: React.FC<ToolHubShellProps> = ({
         )}
       </div>
     </div>
+    </>
   );
 };

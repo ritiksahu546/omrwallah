@@ -401,10 +401,13 @@ export const ImageToolsHub: React.FC<ImageToolsHubProps> = ({ onNavigate, routeS
         TEACHER_TOOLS_LIST[0],
       ]}
       onNavigate={onNavigate}
+      mobileTools={IMAGE_TOOLS_LIST}
+      activeToolId={activeTool}
+      onSelectMobileTool={(id) => switchTool(id as ImageToolId)}
     >
       <div className="space-y-6">
         {/* Tool Selector */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+        <div className="hidden grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 md:grid">
           {IMAGE_TOOLS_LIST.map((tool) => {
             const Icon = TOOL_ICONS[tool.id as ImageToolId];
             const active = activeTool === tool.id;

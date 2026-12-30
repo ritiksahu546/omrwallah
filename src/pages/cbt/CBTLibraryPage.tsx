@@ -24,6 +24,18 @@ import {
 import { useActiveTestPassPlanState } from '../../hooks/useActiveTestPassPlan';
 import { PaperContentTypeBadge } from '../../components/common/PaperContentTypeBadge';
 import { sortPapersForHub } from '../../utils/paperHubOrder';
+import { BookmarkButton } from '../../components/common/BookmarkButton';
+import { paperContentType } from '../../components/common/PaperContentTypeBadge';
+import {
+  MobileBadge,
+  MobileChip,
+  MobileInfoStrip,
+  MobileListRow,
+  MobilePrototypePage,
+  MobileSearchInput,
+  mobilePrimaryButtonClass,
+  mobileSecondaryButtonClass,
+} from '../../components/common/MobilePrototype';
 
 interface CBTLibraryPageProps {
   examSlug?: string;
@@ -43,6 +55,9 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
   const [yearFilter, setYearFilter] = useState<string>('all');
   const [languageFilter, setLanguageFilter] = useState<string>('all');
   const [page, setPage] = useState(1);
+  const [mobileCategory, setMobileCategory] = useState<'all' | 'teaching' | 'government'>('all');
+  const [mobileExamSearch, setMobileExamSearch] = useState('');
+  const [mobileAccess, setMobileAccess] = useState<'all' | 'demo' | 'pass' | 'unlocked'>('all');
   const [cmsVersion, setCmsVersion] = useState<number>(0);
   const { plan: activePassPlan, checking: passChecking } = useActiveTestPassPlanState();
   const catalogReady = hasLoadedPublicCatalog();
@@ -93,12 +108,167 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
     }), demoIds);
   }, [activeExamSlug, yearFilter, languageFilter, search, cmsVersion, demoIds]);
 
+  const mobileExamRows = useMemo(() => {
+    const counts = new Map<string, number>();
+    allPublishedPapers.forEach((paper) => counts.set(paper.examSlug, (counts.get(paper.examSlug) || 0) + 1));
+    const query = mobileExamSearch.trim().toLowerCase();
+    return exams
+      .map((exam) => ({
+        exam,
+        count: counts.get(exam.slug) || 0,
+        category: exam.categoryId === 'cat-teaching' ? 'Teaching' : 'Government',
+      }))
+      .filter(({ exam, category }) => {
+        if (mobileCategory === 'teaching' && category !== 'Teaching') return false;
+        if (mobileCategory === 'government' && category !== 'Government') return false;
+        if (!query) return true;
+        return [exam.name, exam.englishName, exam.hindiName, exam.slug]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+          .includes(query);
+      })
+      .sort((a, b) => b.count - a.count || a.exam.name.localeCompare(b.exam.name));
+  }, [allPublishedPapers, exams, mobileCategory, mobileExamSearch]);
+
+  const mobileHubPapers = useMemo(
+    () =>
+      filteredPapers.filter((paper) => {
+        if (mobileAccess === 'all') return true;
+        const access = resolvePaperAccessBadge(
+          paper as unknown as Record<string, any>,
+          demoIds,
+          activePassPlan
+        );
+        if (mobileAccess === 'demo') return access.isFreeDemo;
+        if (mobileAccess === 'pass') return access.locked;
+        return !access.locked && !access.isFreeDemo;
+      }),
+    [activePassPlan, demoIds, filteredPapers, mobileAccess]
+  );
+  const mobileTotalPages = Math.max(1, Math.ceil(mobileHubPapers.length / PAGE_SIZE));
+  const mobileSafePage = Math.min(page, mobileTotalPages);
+  const mobilePaginatedPapers = mobileHubPapers.slice(
+    (mobileSafePage - 1) * PAGE_SIZE,
+    mobileSafePage * PAGE_SIZE
+  );
+  const currentExamPaperCount = currentExam
+    ? allPublishedPapers.filter((paper) => paper.examSlug === currentExam.slug).length
+    : 0;
+
   const totalPages = Math.max(1, Math.ceil(filteredPapers.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const pagedPapers = filteredPapers.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-20">
+    <>
+      <MobilePrototypePage
+        routeLabel={currentExam ? `/cbt/${currentExam.slug}` : '/cbt'}
+        title={currentExam ? `${currentExam.name} CBT` : 'CBT Practice'}
+        description={
+          currentExam
+            ? 'Search year, shift and paper language.'
+            : 'Practice in the computer-based exam interface.'
+        }
+        onBack={() => onNavigate(currentExam ? 'cbt' : 'home')}
+      >
+        {!currentExam ? (
+          <div className="space-y-4">
+            <MobileSearchInput value={mobileExamSearch} onChange={setMobileExamSearch} placeholder="Search exams..." label="Search exams" />
+            <div className="flex flex-wrap gap-2.5">
+              <MobileChip active={mobileCategory === 'all'} onClick={() => setMobileCategory('all')}>All</MobileChip>
+              <MobileChip active={mobileCategory === 'teaching'} onClick={() => setMobileCategory('teaching')}>Teaching</MobileChip>
+              <MobileChip active={mobileCategory === 'government'} onClick={() => setMobileCategory('government')}>Government</MobileChip>
+            </div>
+            <MobileInfoStrip>One demo paper free after registration in exams with live papers. Remaining live papers require Test Pass.</MobileInfoStrip>
+            <div className="space-y-3">
+              {mobileExamRows.map(({ exam, count, category }) => (
+                <MobileListRow
+                  key={exam.id}
+                  icon={<Monitor className="h-5 w-5" />}
+                  title={exam.name}
+                  subtitle={catalogReady && count === 0 ? `${category} • Papers jald aa rahe hain` : `${category} • Browse available papers${catalogReady ? ` • ${count} live` : ''}`}
+                  onClick={() => onNavigate(`cbt/${exam.slug}`)}
+                />
+              ))}
+              {mobileExamRows.length === 0 && <MobileInfoStrip>Is search se koi exam nahi mila.</MobileInfoStrip>}
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <MobileSearchInput
+              value={search}
+              onChange={(value) => { setSearch(value); setPage(1); }}
+              placeholder="Search papers or shifts..."
+              label="Search papers or shifts"
+            />
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block">
+                <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Year</span>
+                <select aria-label="Filter by year" value={yearFilter} onChange={(event) => { setYearFilter(event.target.value); setPage(1); }} className="h-[52px] w-full rounded-[13px] border border-[#dbe4f0] bg-[#f5f7fb] px-3.5 text-[15px] font-semibold text-[#17243e] outline-none focus:border-[#2463eb]">
+                  <option value="all">All years</option>
+                  {availableYears.map((year) => <option key={year} value={String(year)}>{year}</option>)}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Access</span>
+                <select aria-label="Filter by access" value={mobileAccess} onChange={(event) => { setMobileAccess(event.target.value as typeof mobileAccess); setPage(1); }} className="h-[52px] w-full rounded-[13px] border border-[#dbe4f0] bg-[#f5f7fb] px-3.5 text-[15px] font-semibold text-[#17243e] outline-none focus:border-[#2463eb]">
+                  <option value="all">All papers</option>
+                  <option value="demo">Free demo</option>
+                  <option value="pass">Test Pass</option>
+                  <option value="unlocked">Unlocked</option>
+                </select>
+              </label>
+            </div>
+            <MobileInfoStrip>
+              {catalogReady ? `${currentExamPaperCount} live paper${currentExamPaperCount === 1 ? '' : 's'} • One demo paper free after registration. Remaining live papers require Test Pass.` : 'CBT papers load ho rahe hain…'}
+            </MobileInfoStrip>
+            <div className="space-y-3">
+              {mobilePaginatedPapers.map((paper) => {
+                const access = resolvePaperAccessBadge(paper as unknown as Record<string, any>, demoIds, activePassPlan);
+                const contentLabel = paperContentType(paper) === 'key-only' ? 'Answer key + CBT practice' : 'Question paper + answer key, where available';
+                return (
+                  <article key={paper.id} className="rounded-[16px] border border-[#e2e8f1] bg-white p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <h2 className="min-w-0 text-[17px] font-bold leading-snug text-[#17243e]">{paper.title}</h2>
+                      {access.locked && passChecking ? <MobileBadge>Checking</MobileBadge> : access.isFreeDemo ? <MobileBadge tone="free">Free demo</MobileBadge> : access.locked ? <MobileBadge tone="pass">Pass</MobileBadge> : <MobileBadge tone="free">Unlocked</MobileBadge>}
+                    </div>
+                    <p className="mt-2 text-[14px] font-medium leading-relaxed text-[#66748a]">{contentLabel} • {paper.totalQuestions} Qs • {paper.durationMinutes} min • {paper.year} • {paper.language}</p>
+                    <div className="mt-4 grid grid-cols-2 gap-2.5">
+                      {access.locked ? (
+                        <>
+                          <button type="button" onClick={() => onNavigate(`cbt/${paper.examSlug}/${paper.slug}`)} className={mobileSecondaryButtonClass}>View details</button>
+                          <button type="button" onClick={() => onNavigate('test-pass')} className={mobilePrimaryButtonClass}>View Pass</button>
+                        </>
+                      ) : (
+                        <>
+                          <button type="button" onClick={() => onNavigate(`cbt/${paper.examSlug}/${paper.slug}`)} className={mobilePrimaryButtonClass}>View details</button>
+                          <BookmarkButton itemType="cbt" itemId={paper.id} examSlug={paper.examSlug} examName={paper.examName} slug={paper.slug} title={paper.title} route={`cbt/${paper.examSlug}/${paper.slug}`} attemptRoute={`cbt/${paper.examSlug}/${paper.slug}/attempt`} questionCount={paper.totalQuestions} durationMinutes={paper.durationMinutes} language={paper.language} isDemonstration={paper.isDemonstration || paper.paperType === 'demonstration'} variant="prototype" label="Save" savedLabel="Saved" className="w-full" />
+                        </>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+              {catalogReady && mobilePaginatedPapers.length === 0 && (
+                <div className="rounded-[16px] border border-[#e2e8f1] bg-white p-5 text-center">
+                  <p className="text-[15px] font-bold text-[#17243e]">No matching papers</p>
+                  <p className="mt-1 text-[13px] font-medium text-[#66748a]">Search ya filter badalkar dekho.</p>
+                  <button type="button" onClick={() => onNavigate('pyq')} className={`${mobilePrimaryButtonClass} mt-4 w-full`}>PYQ Library</button>
+                </div>
+              )}
+            </div>
+            {mobileTotalPages > 1 && (
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2.5">
+                <button type="button" disabled={mobileSafePage <= 1} onClick={() => setPage(mobileSafePage - 1)} className={mobileSecondaryButtonClass}>Previous</button>
+                <span className="text-[13px] font-bold text-[#66748a]">{mobileSafePage} / {mobileTotalPages}</span>
+                <button type="button" disabled={mobileSafePage >= mobileTotalPages} onClick={() => setPage(mobileSafePage + 1)} className={mobileSecondaryButtonClass}>Next</button>
+              </div>
+            )}
+          </div>
+        )}
+      </MobilePrototypePage>
+    <div className="hidden min-h-screen bg-[#F8FAFC] pb-20 md:block">
       {/* Header Section */}
       <section className="bg-white border-b border-slate-200/90">
         <div className="ow-container py-3 sm:py-8">
@@ -486,5 +656,6 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
         </details>
       </div>
     </div>
+    </>
   );
 };

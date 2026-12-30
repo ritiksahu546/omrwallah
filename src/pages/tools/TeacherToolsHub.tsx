@@ -323,10 +323,13 @@ export const TeacherToolsHub: React.FC<TeacherToolsHubProps> = ({ onNavigate, ro
         },
       ]}
       onNavigate={onNavigate}
+      mobileTools={TEACHER_TOOLS_LIST}
+      activeToolId={activeTool}
+      onSelectMobileTool={(id) => selectTool(id as TeacherToolId)}
     >
       <div className="space-y-6">
         {/* Tool Bar */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+        <div className="hidden grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 md:grid">
           {TEACHER_TOOLS_LIST.map((tool) => {
             const Icon = TOOL_ICONS[tool.id as TeacherToolId];
             const active = activeTool === tool.id;

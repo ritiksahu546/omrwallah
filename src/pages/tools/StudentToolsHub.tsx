@@ -154,10 +154,13 @@ export const StudentToolsHub: React.FC<StudentToolsHubProps> = ({ onNavigate, ro
         TEACHER_TOOLS_LIST[4],
       ]}
       onNavigate={onNavigate}
+      mobileTools={STUDENT_TOOLS_LIST}
+      activeToolId={activeTool}
+      onSelectMobileTool={selectTool}
     >
       <div className="space-y-6">
         {/* Grouped 14-Tool Selector */}
-        <div className="space-y-4">
+        <div className="hidden space-y-4 md:block">
           {STUDENT_TOOL_GROUPS.map((group) => {
             const tools = group.toolIds
               .map((id) => STUDENT_TOOLS_LIST.find((t) => t.id === id))

@@ -34,6 +34,13 @@ import { DEFAULT_OMR_CONFIG } from '../data/templates';
 import { OMRConfig, OMRSectionConfig, PracticeLaunchConfig, QuestionLayout } from '../types/omr';
 import { AnswerKeyModal, generateVariedAnswerKey } from '../components/omr/AnswerKeyModal';
 import { trackOMREvent } from '../utils/analytics';
+import {
+  MobileInfoStrip,
+  MobilePrototypePage,
+  mobileInputClass,
+  mobilePrimaryButtonClass,
+  mobileSecondaryButtonClass,
+} from '../components/common/MobilePrototype';
 import { loadAppSettings, saveAppSettings } from '../utils/appSettings';
 import {
   MARKING_SCHEMES,
@@ -541,6 +548,24 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     }
     return false;
   });
+  const [mobileSetupOpen, setMobileSetupOpen] = useState<boolean>(() => {
+    if (initialPracticeConfig) return false;
+    if (!initialSavedSession) return true;
+    const hasAnswers = Object.keys(initialSavedSession.markedAnswers || {}).length > 0;
+    const hasStarted =
+      initialSavedSession.timerRunning ||
+      initialSavedSession.secondsLeft < initialSavedSession.totalDurationSeconds;
+    return !hasAnswers && !hasStarted;
+  });
+  const [mobileDraft, setMobileDraft] = useState(() => ({
+    presetId: activePresetId,
+    testName: examName,
+    questions: String(questionsCount),
+    options: String(optionsCount),
+    duration: String(Math.max(1, Math.round(totalDurationSeconds / 60))),
+    correct: String(markingCorrect),
+    wrong: String(markingWrong),
+  }));
   const [showPalette, setShowPalette] = useState<boolean>(false);
   const [showShortcutsModal, setShowShortcutsModal] = useState<boolean>(false);
   const [showMoreMenu, setShowMoreMenu] = useState<boolean>(false);
@@ -1234,9 +1259,161 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     showToast('All marked bubbles and review flags cleared. Answer key and settings preserved.', 'info');
   };
 
+  const handleMobilePresetChange = (presetId: string) => {
+    const preset = EXAM_PRESETS.find((item) => item.id === presetId);
+    if (!preset) {
+      setMobileDraft((draft) => ({ ...draft, presetId }));
+      return;
+    }
+    handleSelectPreset(preset);
+    const defaults = loadAppSettings();
+    setMobileDraft({
+      presetId: preset.id,
+      testName: preset.name,
+      questions: String(preset.questionsCount),
+      options: '4',
+      duration: String(preset.durationMinutes),
+      correct: String(preset.markingCorrect ?? defaults.defaultMarkingCorrect),
+      wrong: String(preset.markingWrong ?? defaults.defaultMarkingWrong),
+    });
+  };
+
+  const handleMobileStartPractice = () => {
+    const nextQuestions = Number(mobileDraft.questions);
+    const nextOptions = normalizeOptionsCount(Number(mobileDraft.options));
+    const nextDuration = Number(mobileDraft.duration);
+    const nextCorrect = Number(mobileDraft.correct);
+    const nextWrong = Number(mobileDraft.wrong);
+    if (!Number.isInteger(nextQuestions) || nextQuestions < 5 || nextQuestions > 200) {
+      showToast('Questions 5 se 200 ke beech rakho.', 'error');
+      return;
+    }
+    if (!Number.isFinite(nextDuration) || nextDuration < 1 || nextDuration > 300) {
+      showToast('Duration 1 se 300 minutes ke beech rakho.', 'error');
+      return;
+    }
+    if (!Number.isFinite(nextCorrect) || nextCorrect <= 0 || !Number.isFinite(nextWrong) || nextWrong > 0) {
+      showToast('Correct marks positive aur wrong deduction zero ya negative rakho.', 'error');
+      return;
+    }
+    const nextName = mobileDraft.testName.trim() || 'Practice test';
+    const preset = EXAM_PRESETS.find((item) => item.id === mobileDraft.presetId);
+    const changed =
+      nextQuestions !== questionsCount ||
+      nextOptions !== optionsCount ||
+      Math.round(nextDuration * 60) !== totalDurationSeconds ||
+      nextCorrect !== markingCorrect ||
+      nextWrong !== markingWrong ||
+      nextName !== examName;
+    if (changed) {
+      sessionSubmittedRef.current = false;
+      isSubmittingRef.current = false;
+      setPendingExpiredSession(null);
+      setAttemptId(createAttemptId());
+      setQuestionsCount(nextQuestions);
+      setActivePresetId(preset && preset.questionsCount === nextQuestions ? preset.id : 'custom');
+      setExamName(nextName);
+      setOptionsCount(nextOptions);
+      setCustomSections(preset && preset.questionsCount === nextQuestions ? preset.sections : undefined);
+      const nextSeconds = Math.round(nextDuration * 60);
+      setTotalDurationSeconds(nextSeconds);
+      setSecondsLeft(nextSeconds);
+      setDeadlineAt(Date.now() + nextSeconds * 1000);
+      setMarkingCorrect(nextCorrect);
+      setMarkingWrong(nextWrong);
+      setMarkedAnswers({});
+      setMarkedForReview({});
+      setCurrentActiveQ(1);
+      sessionTrackedRef.current = false;
+      try {
+        localStorage.setItem('omrwallah_practice_q_count', String(nextQuestions));
+        localStorage.setItem(
+          'omrwallah_practice_preset_id',
+          preset && preset.questionsCount === nextQuestions ? preset.id : 'custom'
+        );
+      } catch {
+        // local preference save na ho to practice phir bhi chalegi
+      }
+    } else {
+      setDeadlineAt(Date.now() + secondsLeft * 1000);
+    }
+    if (!sessionTrackedRef.current) {
+      sessionTrackedRef.current = true;
+      trackOMREvent('practice_started', {
+        template_id: preset && preset.questionsCount === nextQuestions ? preset.id : 'custom',
+        question_count: nextQuestions,
+        options_count: nextOptions,
+        source_page: 'mobile_practice_setup',
+      });
+    }
+    setMobileSetupOpen(false);
+    setTimerRunning(true);
+  };
+
   return (
+    <>
+      {mobileSetupOpen && (
+        <MobilePrototypePage
+          routeLabel="/practice"
+          title="Digital OMR practice"
+          description="Choose an exam preset or customize your timed session."
+          onBack={() => onNavigate?.('home')}
+        >
+          <section className="space-y-4 rounded-[18px] border border-[#e2e8f1] bg-white p-5">
+            <label className="block">
+              <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Exam preset</span>
+              <select value={mobileDraft.presetId} onChange={(event) => handleMobilePresetChange(event.target.value)} className={mobileInputClass}>
+                {EXAM_PRESETS.map((preset) => (
+                  <option key={preset.id} value={preset.id}>{preset.name}</option>
+                ))}
+                {!EXAM_PRESETS.some((preset) => preset.id === mobileDraft.presetId) && (
+                  <option value={mobileDraft.presetId}>Custom practice</option>
+                )}
+              </select>
+            </label>
+            <label className="block">
+              <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Test name</span>
+              <input type="text" value={mobileDraft.testName} onChange={(event) => setMobileDraft((draft) => ({ ...draft, testName: event.target.value }))} placeholder="Practice test" className={mobileInputClass} />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block">
+                <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Questions</span>
+                <input type="number" min={5} max={200} inputMode="numeric" value={mobileDraft.questions} onChange={(event) => setMobileDraft((draft) => ({ ...draft, questions: event.target.value }))} className={mobileInputClass} />
+              </label>
+              <label className="block">
+                <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Options</span>
+                <select value={mobileDraft.options} onChange={(event) => setMobileDraft((draft) => ({ ...draft, options: event.target.value }))} className={mobileInputClass}>
+                  <option value="4">4 options</option>
+                  <option value="5">5 options</option>
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Duration (minutes)</span>
+                <input type="number" min={1} max={300} inputMode="numeric" value={mobileDraft.duration} onChange={(event) => setMobileDraft((draft) => ({ ...draft, duration: event.target.value }))} className={mobileInputClass} />
+              </label>
+              <label className="block">
+                <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Correct marks</span>
+                <input type="number" step="0.25" inputMode="decimal" value={mobileDraft.correct} onChange={(event) => setMobileDraft((draft) => ({ ...draft, correct: event.target.value }))} className={mobileInputClass} />
+              </label>
+              <label className="block">
+                <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Wrong deduction</span>
+                <input type="number" step="0.25" max={0} inputMode="decimal" value={mobileDraft.wrong} onChange={(event) => setMobileDraft((draft) => ({ ...draft, wrong: event.target.value }))} className={mobileInputClass} />
+              </label>
+              <div>
+                <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Answer key</span>
+                <button type="button" onClick={() => setShowAnswerKeyModal(true)} className={`${mobileSecondaryButtonClass} w-full px-2 text-[14px]`}>Optional key</button>
+              </div>
+            </div>
+            <MobileInfoStrip>Timer Start dabane par chalega. Jawab aur result isi browser me save honge.</MobileInfoStrip>
+            <button type="button" onClick={handleMobileStartPractice} className={`${mobilePrimaryButtonClass} w-full`}>Start practice</button>
+            <button type="button" onClick={() => onNavigate?.('pyq/local-practice')} className={`${mobileSecondaryButtonClass} w-full`}>Upload Your PDF</button>
+          </section>
+        </MobilePrototypePage>
+      )}
     <div
-      className={`omr-practice-page flex flex-col flex-1 w-full ${
+      className={`omr-practice-page flex-col flex-1 w-full ${
+        mobileSetupOpen ? 'hidden md:flex' : 'flex'
+      } ${
         paperTheme === 'dark' ? 'bg-slate-950 text-slate-100' : 'bg-slate-100 text-slate-900'
       } relative select-none`}
     >
@@ -2689,6 +2866,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
         </div>
       )}
 
+    </div>
       {/* Answer Key Modal configured with dynamic totalQuestions */}
       <AnswerKeyModal
         isOpen={showAnswerKeyModal}
@@ -2730,6 +2908,6 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
         title={`Exam Answer Key (${questionsCount} Questions)`}
         showToast={showToast}
       />
-    </div>
+    </>
   );
 };

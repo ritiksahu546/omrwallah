@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   GraduationCap,
   ArrowRight,
@@ -9,12 +9,22 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { RelatedToolsSection } from '../../components/common/RelatedToolsSection';
+import {
+  MobileChip,
+  MobileInfoStrip,
+  MobileListRow,
+  MobilePrototypePage,
+  MobileSearchInput,
+  MobileSectionTitle,
+} from '../../components/common/MobilePrototype';
 
 interface ExamHubPageProps {
   onNavigate: (route: string) => void;
 }
 
 export const ExamHubPage: React.FC<ExamHubPageProps> = ({ onNavigate }) => {
+  const [mobileSearch, setMobileSearch] = useState('');
+  const [mobileCategory, setMobileCategory] = useState<'all' | 'teaching' | 'government'>('all');
   const exams = [
     {
       id: 'neet',
@@ -179,8 +189,51 @@ export const ExamHubPage: React.FC<ExamHubPageProps> = ({ onNavigate }) => {
     },
   ];
 
+  const mobileExams = exams.filter((exam) => {
+    const teaching = exam.tag === 'Teaching Eligibility';
+    if (mobileCategory === 'teaching' && !teaching) return false;
+    if (mobileCategory === 'government' && teaching) return false;
+    const query = mobileSearch.trim().toLowerCase();
+    return !query || `${exam.title} ${exam.fullTitle} ${exam.tag}`.toLowerCase().includes(query);
+  });
+
   return (
-    <div className="bg-[#F8FAFC] min-h-screen py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
+    <>
+      <MobilePrototypePage
+        routeLabel="/exams"
+        title="Exam guides"
+        description="Free OMR sheets, available exam papers and practice formats."
+        onBack={() => onNavigate('home')}
+      >
+        <div className="space-y-4">
+          <MobileSearchInput value={mobileSearch} onChange={setMobileSearch} placeholder="Search exams..." label="Search exam guides" />
+          <div className="flex flex-wrap gap-2.5">
+            <MobileChip active={mobileCategory === 'all'} onClick={() => setMobileCategory('all')}>All</MobileChip>
+            <MobileChip active={mobileCategory === 'teaching'} onClick={() => setMobileCategory('teaching')}>Teaching</MobileChip>
+            <MobileChip active={mobileCategory === 'government'} onClick={() => setMobileCategory('government')}>Government</MobileChip>
+          </div>
+          <MobileInfoStrip>Guides are practice formats. Always verify the exact pattern in the official exam notice.</MobileInfoStrip>
+          <div className="space-y-3">
+            {mobileExams.map((exam) => (
+              <MobileListRow
+                key={exam.id}
+                icon={<GraduationCap className="h-5 w-5" />}
+                title={exam.title.replace(' OMR Sheet', '')}
+                subtitle={`${exam.tag} • ${exam.questions}`}
+                onClick={() => onNavigate(exam.route)}
+              />
+            ))}
+            {mobileExams.length === 0 && <MobileInfoStrip>Is search se koi exam guide nahi mila.</MobileInfoStrip>}
+          </div>
+          <MobileSectionTitle className="pt-3">Practice options</MobileSectionTitle>
+          <div className="space-y-3">
+            <MobileListRow icon={<FileSpreadsheet className="h-5 w-5" />} title="PYQ papers" subtitle="Browse available papers" onClick={() => onNavigate('pyq')} />
+            <MobileListRow icon={<Clock className="h-5 w-5" />} title="CBT tests" subtitle="Computer-based practice" onClick={() => onNavigate('cbt')} />
+            <MobileListRow icon={<FileDown className="h-5 w-5" />} title="OMR Sheet PDFs" subtitle="Free printable A4 sheets" onClick={() => onNavigate('omr-sheet-pdf')} />
+          </div>
+        </div>
+      </MobilePrototypePage>
+    <div className="hidden bg-[#F8FAFC] min-h-screen py-8 sm:py-12 px-4 sm:px-6 lg:px-8 md:block">
       <div className="max-w-5xl mx-auto space-y-12">
         {/* Header */}
         <div className="text-center space-y-4">
@@ -408,6 +461,7 @@ export const ExamHubPage: React.FC<ExamHubPageProps> = ({ onNavigate }) => {
         />
       </div>
     </div>
+    </>
   );
 };
 

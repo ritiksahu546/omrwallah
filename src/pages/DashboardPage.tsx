@@ -56,6 +56,14 @@ import {
 } from '../utils/localProgressStore';
 
 const DashboardCharts = lazy(() => import('../components/dashboard/DashboardCharts'));
+import {
+  MobileInfoStrip,
+  MobileListRow,
+  MobilePrototypePage,
+  MobileSectionTitle,
+  mobilePrimaryButtonClass,
+  mobileSecondaryButtonClass,
+} from '../components/common/MobilePrototype';
 
 interface DashboardPageProps {
   onNavigate: (route: string) => void;
@@ -258,8 +266,91 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     },
   ];
 
+  const latestAttempt = analytics.attempts[0];
+
   return (
-    <div className="w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6 min-w-0 box-border">
+    <>
+      <MobilePrototypePage
+        routeLabel="/dashboard"
+        title="Student dashboard"
+        description="Your practice history and next steps."
+        onBack={() => onNavigate('home')}
+      >
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <section className="rounded-[16px] border border-[#e2e8f1] bg-white p-4">
+              <p className="text-[13px] font-semibold text-[#66748a]">Practice sessions</p>
+              <p className="mt-2 text-[28px] font-extrabold leading-none text-[#17243e]">{analytics.totalTests}</p>
+            </section>
+            <section className="rounded-[16px] border border-[#e2e8f1] bg-white p-4">
+              <p className="text-[13px] font-semibold text-[#66748a]">Saved papers</p>
+              <p className="mt-2 text-[28px] font-extrabold leading-none text-[#17243e]">{bookmarks.length}</p>
+            </section>
+          </div>
+
+          {isGuest && (
+            <section className="rounded-[16px] border border-[#c9dcff] bg-[#e9f0ff] p-4">
+              <p className="text-[14px] font-semibold leading-relaxed text-[#2463eb]">
+                Guest data is saved in this browser. Sign in free to sync your practice and saved papers.
+              </p>
+              <button type="button" onClick={() => (onOpenAuth ? onOpenAuth('login') : onNavigate('login'))} className={`${mobilePrimaryButtonClass} mt-3 w-full`}>
+                Sign in / register
+              </button>
+            </section>
+          )}
+
+          <MobileSectionTitle className="pt-2">Continue learning</MobileSectionTitle>
+          <div className="space-y-3">
+            <MobileListRow
+              icon={<Play className="h-5 w-5" />}
+              title="Resume practice"
+              subtitle={latestAttempt ? `Last: ${latestAttempt.title}` : 'No active sample session'}
+              onClick={() => onNavigate('practice')}
+            />
+            <MobileListRow icon={<ClipboardList className="h-5 w-5" />} title="Practice results" subtitle="Your response review" onClick={() => onNavigate('results')} />
+            <MobileListRow
+              icon={<Bookmark className="h-5 w-5" />}
+              title="Saved papers"
+              subtitle={`${bookmarks.length} bookmarked exam${bookmarks.length === 1 ? '' : 's'}`}
+              onClick={() => setActiveTab(activeTab === 'bookmarks' ? 'overview' : 'bookmarks')}
+            />
+            <MobileListRow icon={<FileText className="h-5 w-5" />} title="Saved sheets" subtitle={`${effectiveSavedSheetsCount} created OMR sheet${effectiveSavedSheetsCount === 1 ? '' : 's'}`} onClick={() => onNavigate('saved')} />
+            <MobileListRow icon={<TrendingUp className="h-5 w-5" />} title="Analytics" subtitle="Practice trends" onClick={() => onNavigate('analytics')} />
+          </div>
+
+          {activeTab === 'bookmarks' && (
+            <section className="space-y-3">
+              <MobileSectionTitle>Saved papers</MobileSectionTitle>
+              {bookmarks.length === 0 ? (
+                <MobileInfoStrip>Abhi koi saved paper nahi hai. PYQ ya CBT paper par Save dabao.</MobileInfoStrip>
+              ) : (
+                bookmarks.map((bm) => (
+                  <article key={bm.id} className="rounded-[16px] border border-[#e2e8f1] bg-white p-4">
+                    <p className="text-[12px] font-bold uppercase tracking-wide text-[#2463eb]">{bm.itemType} • {bm.examName}</p>
+                    <h3 className="mt-1 text-[16px] font-bold leading-snug text-[#17243e]">{bm.title}</h3>
+                    <p className="mt-1 text-[13px] font-medium text-[#66748a]">{bm.questionCount} Qs • {bm.durationMinutes} min{bm.language ? ` • ${bm.language}` : ''}</p>
+                    <div className="mt-3 grid grid-cols-3 gap-2">
+                      <button type="button" onClick={() => onNavigate(bm.attemptRoute)} className={`${mobilePrimaryButtonClass} px-2 text-[13px]`}>Start</button>
+                      <button type="button" onClick={() => onNavigate(bm.route)} className={`${mobileSecondaryButtonClass} px-2 text-[13px]`}>Details</button>
+                      <button type="button" onClick={() => handleRemoveBookmark(bm.id)} className={`${mobileSecondaryButtonClass} px-2 text-[13px]`}>Remove</button>
+                    </div>
+                  </article>
+                ))
+              )}
+            </section>
+          )}
+
+          <MobileSectionTitle className="pt-2">More</MobileSectionTitle>
+          <div className="space-y-3">
+            <MobileListRow icon={<Receipt className="h-5 w-5" />} title="My Purchases" subtitle="Test Pass and orders" onClick={() => onNavigate('my-purchases')} />
+            <MobileListRow icon={<FolderUp className="h-5 w-5" />} title="Upload Own PDF" subtitle="Local PDF practice" onClick={() => onNavigate('pyq/local-practice')} />
+            <MobileListRow icon={<BookOpen className="h-5 w-5" />} title="PYQ Library" subtitle="Browse available papers" onClick={() => onNavigate('pyq')} />
+            <MobileListRow icon={<Monitor className="h-5 w-5" />} title="CBT Practice" subtitle="Computer-based tests" onClick={() => onNavigate('cbt')} />
+            <MobileListRow icon={<Target className="h-5 w-5" />} title="Mock Tests" subtitle="Timed practice tests" onClick={() => onNavigate('mock-tests')} />
+          </div>
+        </div>
+      </MobilePrototypePage>
+    <div className="hidden w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6 min-w-0 box-border md:block">
       {/* Profile Summary Header */}
       <header className="ow-card p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="min-w-0 space-y-1.5">
@@ -1400,5 +1491,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         </a>
       </div>
     </div>
+    </>
   );
 };

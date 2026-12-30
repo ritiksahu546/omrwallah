@@ -353,10 +353,13 @@ export const PdfToolsHub: React.FC<PdfToolsHubProps> = ({ onNavigate, routeSearc
         STUDENT_TOOLS_LIST[2],
       ]}
       onNavigate={onNavigate}
+      mobileTools={PDF_TOOLS_LIST}
+      activeToolId={activeTool}
+      onSelectMobileTool={(id) => resetWorkspace(id as PdfToolId)}
     >
       <div className="space-y-6">
         {/* Tool Selector */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+        <div className="hidden grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 md:grid">
           {PDF_TOOLS_LIST.map((tool) => {
             const Icon = TOOL_ICONS[tool.id as PdfToolId];
             const active = activeTool === tool.id;

@@ -13,8 +13,21 @@ import {
   ShieldCheck,
   CheckCircle2,
   Info,
+  FileText,
 } from 'lucide-react';
 import { getPublishedCBTPaperBySlug } from '../../services/cbtDataService';
+import { listPublishedPYQPapers } from '../../services/pyqDataService';
+import { findSiblingCbtPaper } from '../../utils/siblingPaper';
+import { paperContentType } from '../../components/common/PaperContentTypeBadge';
+import {
+  MobileBadge,
+  MobileInfoStrip,
+  MobileListRow,
+  MobilePrototypePage,
+  MobileSectionTitle,
+  mobilePrimaryButtonClass,
+  mobileSecondaryButtonClass,
+} from '../../components/common/MobilePrototype';
 import {
   fetchPublishedPaperDetailFromCacheOrServer,
   hydratePaperWithTestPassAuth,
@@ -82,6 +95,11 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
   );
   const isUnlocked = isPaperDetailUnlocked(paper as unknown as Record<string, any>, isServerUnlocked);
   const isPassLocked = Boolean(paper && !isUnlocked);
+  const siblingPyqPaper = useMemo(
+    () => (paper ? findSiblingCbtPaper(paper, listPublishedPYQPapers()) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [paper, cmsVersion]
+  );
 
   useEffect(() => {
     if (!examSlug || !paperSlug) return;
@@ -304,7 +322,95 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
       : 'All Govt Exam Pass (₹299 / 6 months)';
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-20">
+    <>
+      <MobilePrototypePage
+        routeLabel={`/cbt/${paper.examSlug}/${paper.slug}`}
+        title={paper.title}
+        description="Check the content label and exam instructions."
+        onBack={() => onNavigate(`cbt/${paper.examSlug}`)}
+      >
+        <div className="space-y-4">
+          <section className="rounded-[16px] border border-[#e2e8f1] bg-white p-4">
+            <div className="flex flex-wrap gap-2">
+              {isPassLocked ? (
+                <MobileBadge tone="pass">{requiredPassPlan === 'teaching' ? 'Teaching Pass' : 'All Govt Pass'}</MobileBadge>
+              ) : isFreeDemoAccess ? (
+                <MobileBadge tone="free">Free demo</MobileBadge>
+              ) : (
+                <MobileBadge tone="free">Unlocked</MobileBadge>
+              )}
+              <MobileBadge>{paperContentType(paper) === 'key-only' ? 'Key-only' : 'Full paper'}</MobileBadge>
+              {isDemo && <MobileBadge tone="pass">Sample demo</MobileBadge>}
+              {!isDemo && paper.paperType === 'mock' && <MobileBadge>Practice mock</MobileBadge>}
+            </div>
+            <h2 className="mt-4 text-[20px] font-extrabold leading-tight text-[#17243e]">Computer-based test</h2>
+            <p className="mt-2 text-[14px] font-medium leading-relaxed text-[#66748a]">
+              Questions, language and palette • {paper.totalQuestions} Qs • {paper.totalMarks} marks • {paper.durationMinutes} min • {paper.year} • {paper.language}
+            </p>
+            {(isDemo || paper.paperType === 'mock') && (
+              <p className="mt-2 text-[13px] font-semibold leading-relaxed text-[#b76c20]">
+                {isDemo ? 'Demonstration / sample — not an official PYQ.' : 'Original practice mock — not an official exam board paper.'}
+              </p>
+            )}
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
+              <BookmarkButton
+                itemType="cbt"
+                itemId={paper.id}
+                examSlug={paper.examSlug}
+                examName={paper.examName}
+                slug={paper.slug}
+                title={paper.title}
+                route={`cbt/${paper.examSlug}/${paper.slug}`}
+                attemptRoute={`cbt/${paper.examSlug}/${paper.slug}/attempt`}
+                questionCount={paper.totalQuestions}
+                durationMinutes={paper.durationMinutes}
+                language={paper.language}
+                isDemonstration={isDemo}
+                variant="prototype"
+                label="Save paper"
+                savedLabel="Saved"
+                className="w-full"
+              />
+              <button
+                type="button"
+                onClick={() => onNavigate(isPassLocked ? 'test-pass' : `cbt/${paper.examSlug}/${paper.slug}/attempt`)}
+                className={mobilePrimaryButtonClass}
+              >
+                {isPassLocked ? 'View Pass' : isFreeDemoAccess ? 'Start demo' : 'Start CBT'}
+              </button>
+            </div>
+            {passCheckError && <p className="mt-3 text-[13px] font-semibold text-red-600">{passCheckError}</p>}
+          </section>
+
+          <MobileSectionTitle className="pt-2">Choose exam mode</MobileSectionTitle>
+          <div className="space-y-3">
+            <MobileListRow
+              icon={<Monitor className="h-5 w-5" />}
+              title="Computer-based test"
+              subtitle="Questions, language and palette"
+              onClick={() => onNavigate(isPassLocked ? 'test-pass' : `cbt/${paper.examSlug}/${paper.slug}/attempt`)}
+            />
+            <MobileListRow
+              icon={<FileText className="h-5 w-5" />}
+              title="Digital OMR"
+              subtitle={siblingPyqPaper ? 'Split-view question paper and bubbles' : 'Is paper ka OMR version abhi available nahi hai'}
+              disabled={!siblingPyqPaper}
+              onClick={siblingPyqPaper ? () => onNavigate(`pyq/${siblingPyqPaper.examSlug}/${siblingPyqPaper.slug}`) : undefined}
+            />
+          </div>
+          <MobileInfoStrip>
+            {isPassLocked
+              ? `Is paper ke liye ${requiredPassLabel} chahiye. Free OMR tools aur local PDF practice free rahenge.`
+              : isFreeDemoAccess
+                ? 'Ye free demo paper hai. Registration ke baad CBT attempt kar sakte ho.'
+                : 'Ye paper tumhare account ke liye unlocked hai.'}
+          </MobileInfoStrip>
+          <button type="button" onClick={() => onNavigate(`cbt/${paper.examSlug}`)} className={`${mobileSecondaryButtonClass} w-full`}>
+            More {paper.examName} CBT papers
+          </button>
+        </div>
+      </MobilePrototypePage>
+    <div className="hidden min-h-screen bg-[#F8FAFC] pb-20 md:block">
       {/* Header Banner */}
       <section className="bg-white border-b border-slate-200/90">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-12">
@@ -588,5 +694,6 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
         </section>
       </div>
     </div>
+    </>
   );
 };

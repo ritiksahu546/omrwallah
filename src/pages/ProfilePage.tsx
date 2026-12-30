@@ -1,7 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { User, Mail, School, Award, Shield, Save, CheckCircle2, AlertCircle } from 'lucide-react';
+import { User, Mail, School, Award, Shield, Save, CheckCircle2, AlertCircle, BarChart3, Bookmark, FileText, LayoutDashboard, ListChecks } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { AccountDataDeletionSection } from '../components/common/AccountDataDeletionSection';
+import {
+  MobileBadge,
+  MobileListRow,
+  MobilePrototypePage,
+  MobileSectionTitle,
+  mobilePrimaryButtonClass,
+} from '../components/common/MobilePrototype';
 
 interface ProfilePageProps {
   showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
@@ -100,10 +107,49 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     .toUpperCase();
 
   return (
-    <div className="ow-container max-w-4xl py-6 sm:py-8 lg:py-10 space-y-6">
+    <>
+      <MobilePrototypePage
+        title="My account"
+        description="Manage your learning and account access."
+        onBack={() => onNavigate?.('home')}
+        flushBottom
+      >
+        <div className="space-y-4">
+          <section className="rounded-[16px] border border-[#e2e8f1] bg-white p-4">
+            <div className="flex items-center gap-3.5">
+              <span className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-[12px] bg-[#e9f0ff] text-[#2463eb]">
+                <User className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="truncate text-[17px] font-bold text-[#17243e]">{user ? name || 'Student account' : 'Student account'}</h2>
+                  <MobileBadge>{userProfile?.plan || 'Free'} Plan</MobileBadge>
+                </div>
+                <p className="mt-1 truncate text-[13px] font-medium text-[#66748a]">{user ? email || 'Signed in' : 'Account preview'}</p>
+              </div>
+            </div>
+            {!user && onOpenAuth && (
+              <button type="button" onClick={() => onOpenAuth('login')} className={`${mobilePrimaryButtonClass} mt-4 w-full`}>
+                Sign in / register
+              </button>
+            )}
+          </section>
+
+          <MobileSectionTitle className="pt-2">My learning</MobileSectionTitle>
+          <div className="space-y-3">
+            <MobileListRow icon={<LayoutDashboard className="h-5 w-5" />} title="Dashboard" subtitle="Practice progress" onClick={() => onNavigate?.('dashboard')} />
+            <MobileListRow icon={<ListChecks className="h-5 w-5" />} title="My results" subtitle="Review attempts" onClick={() => onNavigate?.('results')} />
+            <MobileListRow icon={<Bookmark className="h-5 w-5" />} title="Saved papers" subtitle="Bookmarked exams" onClick={() => onNavigate?.('dashboard')} />
+            <MobileListRow icon={<FileText className="h-5 w-5" />} title="Saved sheets" subtitle="Created OMR sheets" onClick={() => onNavigate?.('saved')} />
+            <MobileListRow icon={<BarChart3 className="h-5 w-5" />} title="Analytics" subtitle="Practice trends" onClick={() => onNavigate?.('analytics')} />
+          </div>
+          <MobileSectionTitle className="pt-2">Profile details</MobileSectionTitle>
+        </div>
+      </MobilePrototypePage>
+    <div className="ow-container max-w-4xl px-6 pb-32 pt-0 space-y-6 md:px-6 md:py-8 lg:py-10">
       
       {!user && (
-        <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-4 md:flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <AlertCircle className="w-5 h-5 text-[#1E1B4B] flex-shrink-0" />
             <p className="text-xs text-[#1E1B4B] font-semibold">
@@ -123,7 +169,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       )}
 
       {/* Top Banner */}
-      <div className="ow-card p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6">
+      <div className="ow-card p-6 sm:p-8 hidden md:flex flex-col sm:flex-row items-center gap-6">
         <div className="w-20 h-20 rounded-2xl bg-[#1E1B4B] text-white font-extrabold text-2xl flex items-center justify-center shadow-md shadow-indigo-950/15">
           {initials}
         </div>
@@ -235,5 +281,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       />
 
     </div>
+    </>
   );
 };

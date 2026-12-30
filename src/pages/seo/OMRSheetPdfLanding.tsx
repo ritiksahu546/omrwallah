@@ -23,6 +23,15 @@ import {
 } from '../../data/staticPdfs';
 import { PracticeLaunchConfig } from '../../types/omr';
 import { trackOMREvent } from '../../utils/analytics';
+import {
+  MobileBadge,
+  MobileInfoStrip,
+  MobileListRow,
+  MobilePrototypePage,
+  MobileSectionTitle,
+  mobilePrimaryButtonClass,
+  mobileSecondaryButtonClass,
+} from '../../components/common/MobilePrototype';
 
 interface OMRSheetPdfLandingProps {
   onNavigate: (route: string) => void;
@@ -156,8 +165,69 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
     }
   };
 
+  const renderMobilePdfCard = (item: StaticOMRPdfItem) => (
+    <article key={item.id} className="rounded-[16px] border border-[#e2e8f1] bg-white p-3.5">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="text-[28px] font-extrabold leading-none text-[#17243e]">{item.questions}</p>
+          <p className="mt-1.5 text-[12px] font-semibold text-[#66748a]">Questions • A4 PDF</p>
+        </div>
+        <MobileBadge tone="free">Free</MobileBadge>
+      </div>
+      <button type="button" onClick={() => setPreviewItem(item)} aria-label={`Preview ${item.title}`} className="mt-3 block w-full overflow-hidden rounded-[12px] border border-[#e2e8f1] bg-[#f5f7fb] p-2">
+        <img src={item.previewImage} alt={item.imageAlt} width={item.imageWidth} height={item.imageHeight} loading="lazy" decoding="async" className="mx-auto h-[150px] w-auto max-w-full object-contain" />
+      </button>
+      <p className="mt-2.5 line-clamp-2 min-h-[34px] text-[12px] font-semibold leading-snug text-[#66748a]">{item.shortTitle || item.title}</p>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <a href={item.pdfPath} download={item.pdfFilename} onClick={() => handleStaticDownloadClick(item, 'omr-sheet-pdf')} className={`${mobilePrimaryButtonClass} min-h-[46px] px-2 text-[14px]`}>PDF</a>
+        <button type="button" onClick={() => handleLaunchPractice(item)} className={`${mobileSecondaryButtonClass} min-h-[46px] px-2 text-[14px]`}>Practice</button>
+      </div>
+    </article>
+  );
+
   return (
-    <div className="bg-[#F8FAFC] min-h-screen py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
+    <>
+      <MobilePrototypePage
+        routeLabel="/omr-sheet-pdf"
+        title="OMR Sheet PDFs"
+        description="Free, printable A4 answer sheets. Choose your question count."
+        onBack={() => onNavigate('home')}
+      >
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            {BLANK_STATIC_OMR_PDFS.map(renderMobilePdfCard)}
+          </div>
+          {lastDownloadedItem && (
+            <MobileInfoStrip>
+              {lastDownloadedItem.questions}Q PDF download ho gaya. Ab isi count par online practice bhi kar sakte ho.
+              <button type="button" onClick={() => handleLaunchPractice(lastDownloadedItem, true)} className={`${mobilePrimaryButtonClass} mt-3 w-full`}>
+                Practice {lastDownloadedItem.questions}Q
+              </button>
+            </MobileInfoStrip>
+          )}
+          <MobileSectionTitle className="pt-2">CTET sheets</MobileSectionTitle>
+          <div className="grid grid-cols-2 gap-3">
+            {CTET_STATIC_OMR_PDFS.map(renderMobilePdfCard)}
+          </div>
+          <MobileSectionTitle className="pt-2">More free tools</MobileSectionTitle>
+          <div className="space-y-3">
+            <MobileListRow icon={<Sliders className="h-5 w-5" />} title="OMR Sheet Creator" subtitle="Custom count and sections" onClick={() => onNavigate('creator')} />
+            <MobileListRow icon={<Printer className="h-5 w-5" />} title="Free templates" subtitle="Exam-wise A4 layouts" onClick={() => onNavigate('templates')} />
+            <MobileListRow icon={<Play className="h-5 w-5" />} title="Digital OMR practice" subtitle="Timer and instant result" onClick={() => onNavigate('practice')} />
+            <MobileListRow icon={<FolderUp className="h-5 w-5" />} title="Upload Your PDF" subtitle="Apne paper ke saath practice" onClick={() => onNavigate('pyq/local-practice')} />
+          </div>
+          <MobileSectionTitle className="pt-2">Questions</MobileSectionTitle>
+          <div className="space-y-3">
+            {faqs.map((faq) => (
+              <details key={faq.q} className="rounded-[16px] border border-[#e2e8f1] bg-white p-4">
+                <summary className="cursor-pointer text-[15px] font-bold leading-snug text-[#17243e]">{faq.q}</summary>
+                <p className="mt-2 text-[14px] font-medium leading-relaxed text-[#66748a]">{faq.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </MobilePrototypePage>
+    <div className="hidden bg-[#F8FAFC] min-h-screen py-8 sm:py-12 px-4 sm:px-6 lg:px-8 md:block">
       <div className="max-w-6xl mx-auto space-y-12 sm:space-y-14">
         <Breadcrumbs
           items={[
@@ -691,6 +761,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
         </div>
       </div>
 
+    </div>
       {/* Full A4 Sheet Preview Modal (preserves dynamic vector PDF download & customization) */}
       <TemplatePreviewModal
         title={previewItem ? `${previewItem.title} — Full A4 Preview` : ''}
@@ -736,6 +807,6 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
       />
 
       {pdfRenderHost}
-    </div>
+    </>
   );
 };

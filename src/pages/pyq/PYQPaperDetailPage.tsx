@@ -38,6 +38,15 @@ import {
   paperContentType,
 } from '../../components/common/PaperContentTypeBadge';
 import { useOptionalAuth } from '../../context/AuthContext';
+import {
+  MobileBadge,
+  MobileInfoStrip,
+  MobileListRow,
+  MobilePrototypePage,
+  MobileSectionTitle,
+  mobilePrimaryButtonClass,
+  mobileSecondaryButtonClass,
+} from '../../components/common/MobilePrototype';
 import { isSupabaseActive } from '../../lib/supabase';
 
 interface PYQPaperDetailPageProps {
@@ -93,19 +102,20 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
   );
   const isUnlocked = isPaperDetailUnlocked(paper as unknown as Record<string, any>, isServerUnlocked);
   const isPassLocked = Boolean(paper && !isUnlocked);
-  const hasSiblingText = useMemo(
+  const siblingCbtPaper = useMemo(
     () =>
-      Boolean(
-        paper &&
-          paperContentType(paper) === 'key-only' &&
-          findSiblingCbtPaper(
+      paper
+        ? findSiblingCbtPaper(
             paper,
             listPublishedCBTPapers().filter((c) => paperContentType(c) === 'full')
           )
-      ),
+        : null,
     // cmsVersion catalog load par sibling dobara dhundhne ke liye hai.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [paper, cmsVersion]
+  );
+  const hasSiblingText = Boolean(
+    paper && paperContentType(paper) === 'key-only' && siblingCbtPaper
   );
 
   useEffect(() => {
@@ -386,8 +396,108 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
     }
   };
 
+  const mobileContentLabel =
+    paperContentType(paper) === 'key-only'
+      ? hasSiblingText
+        ? 'Answer key + OMR sheet • CBT question text available'
+        : 'Answer key + OMR sheet • Question text is not included'
+      : 'Question paper + answer key, where available';
+
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-20">
+    <>
+      <MobilePrototypePage
+        routeLabel={`/pyq/${paper.examSlug}/${paper.slug}`}
+        title={paper.title}
+        description="Check the content label and exam instructions."
+        onBack={() => onNavigate(`pyq/${paper.examSlug}`)}
+      >
+        <div className="space-y-4">
+          <section className="rounded-[16px] border border-[#e2e8f1] bg-white p-4">
+            <div className="flex flex-wrap gap-2">
+              {isPassLocked ? (
+                <MobileBadge tone="pass">{requiredPassPlan === 'teaching' ? 'Teaching Pass' : 'All Govt Pass'}</MobileBadge>
+              ) : isFreeDemoAccess ? (
+                <MobileBadge tone="free">Free demo</MobileBadge>
+              ) : (
+                <MobileBadge tone="free">Unlocked</MobileBadge>
+              )}
+              <MobileBadge>{paperContentType(paper) === 'key-only' ? 'Key-only' : 'Full paper'}</MobileBadge>
+              {isDemo && <MobileBadge tone="pass">Sample demo</MobileBadge>}
+              {!isDemo && isMockOrPractice && <MobileBadge>Practice mock</MobileBadge>}
+            </div>
+            <h2 className="mt-4 text-[20px] font-extrabold leading-tight text-[#17243e]">
+              {paperContentType(paper) === 'key-only' ? 'Answer key + OMR sheet' : 'Question paper + answer key'}
+            </h2>
+            <p className="mt-2 text-[14px] font-medium leading-relaxed text-[#66748a]">
+              {mobileContentLabel} • {paper.totalQuestions} Qs • {paper.totalMarks} marks • {paper.durationMinutes} min • {paper.year} • {paper.language}
+            </p>
+            {(isDemo || isMockOrPractice) && (
+              <p className="mt-2 text-[13px] font-semibold leading-relaxed text-[#b76c20]">
+                {isDemo ? 'Demonstration / sample — not an official PYQ.' : 'Original practice mock — not an official exam board paper.'}
+              </p>
+            )}
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
+              <BookmarkButton
+                itemType="pyq"
+                itemId={paper.id}
+                examSlug={paper.examSlug}
+                examName={paper.examName}
+                slug={paper.slug}
+                title={paper.title}
+                route={`pyq/${paper.examSlug}/${paper.slug}`}
+                attemptRoute={`pyq/${paper.examSlug}/${paper.slug}/practice`}
+                questionCount={paper.totalQuestions}
+                durationMinutes={paper.durationMinutes}
+                language={paper.language}
+                isDemonstration={isDemo}
+                variant="prototype"
+                label="Save paper"
+                savedLabel="Saved"
+                className="w-full"
+              />
+              <button
+                type="button"
+                disabled={isDownloadingPdf}
+                onClick={() => (isPassLocked ? onNavigate('test-pass') : void handleBrandedPdfDownload())}
+                className={mobilePrimaryButtonClass}
+              >
+                {isDownloadingPdf ? 'Preparing…' : isPassLocked ? 'View Pass' : 'PDF download'}
+              </button>
+            </div>
+            {pdfDownloadError && (
+              <p className="mt-3 text-[13px] font-semibold leading-relaxed text-red-600">{pdfDownloadError}</p>
+            )}
+          </section>
+
+          <MobileSectionTitle className="pt-2">Choose exam mode</MobileSectionTitle>
+          <div className="space-y-3">
+            <MobileListRow
+              icon={<FileText className="h-5 w-5" />}
+              title="Digital OMR"
+              subtitle="Split-view question paper and bubbles"
+              onClick={() => onNavigate(isPassLocked ? 'test-pass' : `pyq/${paper.examSlug}/${paper.slug}/practice`)}
+            />
+            <MobileListRow
+              icon={<PlayCircle className="h-5 w-5" />}
+              title="Computer-based test"
+              subtitle={siblingCbtPaper ? 'Questions, language and palette' : 'Is paper ka CBT version abhi available nahi hai'}
+              disabled={!siblingCbtPaper}
+              onClick={siblingCbtPaper ? () => onNavigate(`cbt/${siblingCbtPaper.examSlug}/${siblingCbtPaper.slug}`) : undefined}
+            />
+          </div>
+          <MobileInfoStrip>
+            {isPassLocked
+              ? `Is paper ke liye ${requiredPassLabel} chahiye. Free OMR tools aur local PDF practice free rahenge.`
+              : isFreeDemoAccess
+                ? 'Ye free demo paper hai. Registration ke baad practice aur PDF download kar sakte ho.'
+                : 'Ye paper tumhare account ke liye unlocked hai.'}
+          </MobileInfoStrip>
+          <button type="button" onClick={() => onNavigate(`pyq/${paper.examSlug}`)} className={`${mobileSecondaryButtonClass} w-full`}>
+            More {paper.examName} papers
+          </button>
+        </div>
+      </MobilePrototypePage>
+    <div className="hidden min-h-screen bg-[#F8FAFC] pb-20 md:block">
       {/* Header Band */}
       <section className="bg-white border-b border-slate-200/90">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-10">
@@ -782,5 +892,6 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
         </aside>
       </div>
     </div>
+    </>
   );
 };
