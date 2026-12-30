@@ -98,6 +98,33 @@ export const CMS_STORAGE_KEYS = {
   legacyAuditLogs: 'omrwallah_audit_logs_v1',
 } as const;
 
+// Client catalog cache schema. Jab bhi catalog payload ka matlab badle
+// (demo selection, pagination, naye flags) is number ko badhao — purane
+// build ka localStorage/IndexedDB catalog naye bundle par khud ignore
+// hokar fresh fetch hoga, user ko cache clear nahi karna padega.
+// v3 (2026-12-30): demo-flag fix + full pagination ke baad stale cache
+// (galat demo, 200-truncated list) Chrome me atka reh gaya tha.
+const CLIENT_CATALOG_CACHE_SCHEMA = 3;
+const CMS_CACHE_SCHEMA_KEY = 'omrwallah_cms_cache_schema_v1';
+
+function isClientCatalogCacheSchemaCurrent(): boolean {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return true;
+  try {
+    return Number(localStorage.getItem(CMS_CACHE_SCHEMA_KEY) || 0) === CLIENT_CATALOG_CACHE_SCHEMA;
+  } catch {
+    return false;
+  }
+}
+
+function markClientCatalogCacheSchemaCurrent(): void {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(CMS_CACHE_SCHEMA_KEY, String(CLIENT_CATALOG_CACHE_SCHEMA));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 function readStorage<T>(key: string, fallback: T): T {
   if (typeof window === 'undefined' || typeof localStorage === 'undefined') return fallback;
   try {
@@ -428,15 +455,22 @@ function sanitizeStartupPapers<T extends Record<string, any>>(
   return combined;
 }
 
+// Schema mismatch = purane build ka catalog; stored list ignore karo,
+// fresh fetch aate hi sahi list (demo/count) dikhegi.
+const clientCacheSchemaCurrentAtBoot = isClientCatalogCacheSchemaCurrent();
 let cachedPYQPapers: PYQPaperRecord[] = normalizePYQPaperList(
   sanitizeStartupPapers(
-    readStorage<PYQPaperRecord[]>(CMS_STORAGE_KEYS.pyqPapers, [BUNDLED_DEMO_PYQ_PAPER]),
+    clientCacheSchemaCurrentAtBoot
+      ? readStorage<PYQPaperRecord[]>(CMS_STORAGE_KEYS.pyqPapers, [BUNDLED_DEMO_PYQ_PAPER])
+      : [BUNDLED_DEMO_PYQ_PAPER],
     BUNDLED_DEMO_PYQ_PAPER
   )
 );
 let cachedCBTPapers: CBTPaperRecord[] = normalizeCBTPaperList(
   sanitizeStartupPapers(
-    readStorage<CBTPaperRecord[]>(CMS_STORAGE_KEYS.cbtPapers, [BUNDLED_DEMO_CBT_PAPER]),
+    clientCacheSchemaCurrentAtBoot
+      ? readStorage<CBTPaperRecord[]>(CMS_STORAGE_KEYS.cbtPapers, [BUNDLED_DEMO_CBT_PAPER])
+      : [BUNDLED_DEMO_CBT_PAPER],
     BUNDLED_DEMO_CBT_PAPER
   )
 );
@@ -448,7 +482,9 @@ let cachedQuestions: QuestionBankRecord[] = (() => {
   return Array.isArray(raw) ? raw.filter((q) => Boolean(q && typeof q === 'object' && q.id)) : [];
 })();
 let cachedMockTests: MockTestRecord[] = normalizeMockTestList(
-  readStorage<MockTestRecord[]>(CMS_STORAGE_KEYS.mockTests, [DEMO_FULL_LENGTH_MOCK_RECORD])
+  clientCacheSchemaCurrentAtBoot
+    ? readStorage<MockTestRecord[]>(CMS_STORAGE_KEYS.mockTests, [DEMO_FULL_LENGTH_MOCK_RECORD])
+    : [DEMO_FULL_LENGTH_MOCK_RECORD]
 );
 let cachedSettings: PlatformSettingsRecord = (() => {
   const raw = readStorage<PlatformSettingsRecord>(
@@ -602,7 +638,7 @@ const CMS_PUBLIC_VERSION_KEY = 'omrwallah_cms_public_version_v1';
 const CMS_VERSION_CHECK_TS_KEY = 'omrwallah_cms_version_check_ts_v1';
 const CMS_QUESTIONS_SYNC_TS_KEY = 'omrwallah_cms_questions_last_sync_v1';
 const CMS_PUBLIC_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours browser cache TTL (SWR refreshes in background)
-const CMS_VERSION_CHECK_INTERVAL_MS = 10 * 60 * 1000; // Check tiny version doc at most once per 10 mins per browser
+const CMS_VERSION_CHECK_INTERVAL_MS = 60 * 1000; // Version endpoint CDN-cached hai; 10-min throttle se naya deploy/import der tak dikhta hi nahi tha
 let inFlightPublicFetch: Promise<void> | null = null;
 let inFlightQuestionsFetch: Promise<void> | null = null;
 let inFlightVersionCheck: Promise<number | null> | null = null;
@@ -664,6 +700,12 @@ function setLocalPublicCatalogVersion(version: number): void {
 if (typeof window !== 'undefined') {
   void (async () => {
     try {
+      if (!isClientCatalogCacheSchemaCurrent()) {
+        // Purane schema ka IndexedDB catalog (galat demo/count) kabhi
+        // hydrate mat karo; saaf karke fresh fetch par chhodo.
+        await clearAllPublicCacheEntries();
+        return;
+      }
       const entry = await readPublicCacheEntry<{
         categories?: CategoryRecord[];
         exams?: ExamRecord[];
@@ -674,6 +716,9 @@ if (typeof window !== 'undefined') {
       }>('catalog');
       if (entry?.value && !hasHydratedPublicIdb) {
         hasHydratedPublicIdb = true;
+        // Fresh fetch pehle aa gaya ho to purana IDB entry use overwrite
+        // na kare; version peeche hai to entry stale hai, ignore karo.
+        if (entry.version < publicCatalogVersionMem) return;
         if (entry.version > publicCatalogVersionMem) {
           setLocalPublicCatalogVersion(entry.version);
         }
@@ -1412,15 +1457,19 @@ export async function fetchPublishedCMSFromFirestore(options?: {
   sitemapOnly?: boolean;
   includeQuestions?: boolean;
 }): Promise<void> {
-  if (!options?.force && typeof window !== 'undefined') {
+  let knownRemoteVersion = 0;
+  const schemaStale =
+    typeof window !== 'undefined' && !isClientCatalogCacheSchemaCurrent();
+  if (!options?.force && !schemaStale && typeof window !== 'undefined') {
     const isFresh = isBrowserPublicCacheFresh();
     if (isFresh) {
-      // Lightweight version check (cached 10 min in browser + 60s on server/CDN)
+      // Lightweight version check (60s browser throttle + 60s server/CDN)
       // Triggers background refresh immediately if admin published/edited content!
       const remoteVer = await checkRemoteCatalogVersion(false);
       if (remoteVer === null || remoteVer <= publicCatalogVersionMem) {
         return;
       }
+      knownRemoteVersion = remoteVer;
     }
   }
   if (inFlightPublicFetch && !options?.force) {
@@ -1433,11 +1482,17 @@ export async function fetchPublishedCMSFromFirestore(options?: {
 
     // 1. Browser fast-path: shared server/CDN-cached slim catalog endpoint
     if (typeof window !== 'undefined' && !sitemapOnly) {
+      // v me hamesha sabse naya known version bhejo. Purana version
+      // bhejne se CDN usi purane URL ka stale catalog (galat demo,
+      // truncated list) 6h s-maxage tak deta rehta tha — naya version
+      // URL distinct banata hai, CDN miss hokar fresh payload aata hai.
+      const requestVersion = Math.max(publicCatalogVersionMem, knownRemoteVersion);
       const vParam =
-        publicCatalogVersionMem > 0 ? `&v=${encodeURIComponent(String(publicCatalogVersionMem))}` : '';
-      // force refresh par CDN ka purana catalog copy bhi bypass ho; server
-      // is param ko ignore karta hai, sirf URL distinct banta hai.
-      const refreshParam = options?.force ? `&refresh=${Date.now()}` : '';
+        requestVersion > 0 ? `&v=${encodeURIComponent(String(requestVersion))}` : '';
+      // force/schema-stale refresh par CDN ka purana catalog copy bhi
+      // bypass ho; server is param ko ignore karta hai, sirf URL
+      // distinct banta hai.
+      const refreshParam = options?.force || schemaStale ? `&refresh=${Date.now()}` : '';
       const apiRes = await fetchJsonFromPublicCatalogApi<{
         ok: boolean;
         categories?: CategoryRecord[];
@@ -1529,19 +1584,30 @@ export async function fetchPublishedCMSFromFirestore(options?: {
           setCachedSettings(d.settings);
         }
 
-        await writePublicCacheEntry(
-          'catalog',
-          {
-            categories: cachedCategories,
-            exams: cachedExams,
-            pyqPapers: cachedPYQPapers,
-            cbtPapers: cachedCBTPapers,
-            mockTests: cachedMockTests,
-            settings: cachedSettings,
-          },
-          publicCatalogVersionMem
-        );
-        if (!d.quotaFallback) {
+        // Payload known remote version se peeche hai = CDN stale copy.
+        // Use fresh mat maano: sync time/schema mark nahi hoga, agli
+        // load par dobara fresh fetch hoga.
+        const payloadIsStale =
+          knownRemoteVersion > 0 &&
+          typeof d.catalogVersion === 'number' &&
+          d.catalogVersion < knownRemoteVersion;
+        if (!payloadIsStale) {
+          await writePublicCacheEntry(
+            'catalog',
+            {
+              categories: cachedCategories,
+              exams: cachedExams,
+              pyqPapers: cachedPYQPapers,
+              cbtPapers: cachedCBTPapers,
+              mockTests: cachedMockTests,
+              settings: cachedSettings,
+            },
+            publicCatalogVersionMem
+          );
+          markClientCatalogCacheSchemaCurrent();
+          hasHydratedPublicIdb = true;
+        }
+        if (!d.quotaFallback && !payloadIsStale) {
           recordBrowserPublicSyncTime();
         }
         if (options?.includeQuestions === true) {
