@@ -18,6 +18,7 @@ interface MobilePrototypePageProps {
   children: React.ReactNode;
   className?: string;
   flushBottom?: boolean;
+  compactTitle?: boolean;
 }
 
 export const MobilePrototypePage: React.FC<MobilePrototypePageProps> = ({
@@ -28,6 +29,7 @@ export const MobilePrototypePage: React.FC<MobilePrototypePageProps> = ({
   children,
   className = '',
   flushBottom = false,
+  compactTitle = false,
 }) => (
   <div className={`${flushBottom ? '' : 'min-h-screen'} bg-[#f5f7fb] px-6 ${flushBottom ? 'pb-5' : 'pb-32'} pt-[18px] text-[#17243e] md:hidden ${className}`}>
     {onBack && (
@@ -40,7 +42,7 @@ export const MobilePrototypePage: React.FC<MobilePrototypePageProps> = ({
       </button>
     )}
     {routeLabel && <div className="mb-2.5 text-[13px] font-medium text-[#66748a]">{routeLabel}</div>}
-    <h1 className="text-[29px] font-extrabold leading-[1.16] tracking-[-0.025em] text-[#17243e]">
+    <h1 className={compactTitle ? 'line-clamp-2 text-[22px] font-extrabold leading-[1.2] tracking-[-0.02em] text-[#17243e]' : 'text-[29px] font-extrabold leading-[1.16] tracking-[-0.025em] text-[#17243e]'}>
       {title}
     </h1>
     {description && (

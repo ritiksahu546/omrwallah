@@ -165,7 +165,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
             <article
               key={banner.id}
               aria-hidden={i !== index}
-              className="relative flex min-h-[186px] w-full shrink-0 items-center overflow-hidden p-[17px] max-[350px]:p-[13px]"
+              className="relative flex min-h-[168px] w-full shrink-0 items-center overflow-hidden p-[17px] max-[350px]:p-[13px]"
               style={{ background: banner.gradient }}
             >
               {banner.imageUrl && (
@@ -181,7 +181,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
                 <span className="text-[10px] font-[650] leading-none tracking-[1px] text-[#b5d4ff]">
                   {banner.eyebrow}
                 </span>
-                <HeadingTag className="my-[6px] text-[23px] font-[780] leading-[1.2] tracking-[-0.8px] max-[350px]:text-[21px]">
+                <HeadingTag className="my-[6px] text-[21px] font-[780] leading-[1.2] tracking-[-0.8px] max-[350px]:text-[21px]">
                   {banner.heading}
                 </HeadingTag>
                 <p className="m-0 line-clamp-2 text-[11px] leading-snug text-[#dceaff]">

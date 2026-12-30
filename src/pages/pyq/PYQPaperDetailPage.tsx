@@ -15,8 +15,10 @@ import {
   Lock,
   PlayCircle,
   ShieldCheck,
+  Share2,
+  Flag,
 } from 'lucide-react';
-import { getPublishedPYQPaperBySlug } from '../../services/pyqDataService';
+import { getPublishedPYQPaperBySlug, listPublishedPYQPapers } from '../../services/pyqDataService';
 import { listPublishedCBTPapers } from '../../services/cbtDataService';
 import { findSiblingCbtPaper } from '../../utils/siblingPaper';
 import {
@@ -71,6 +73,8 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
   const [passCheckError, setPassCheckError] = useState<string | null>(null);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState<boolean>(false);
   const [pdfDownloadError, setPdfDownloadError] = useState<string | null>(null);
+  const [descExpanded, setDescExpanded] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
 
   useEffect(() => {
     return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
@@ -396,6 +400,26 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
     }
   };
 
+  const similarPapers = listPublishedPYQPapers()
+    .filter((p) => p.id !== paper.id && p.examSlug === paper.examSlug)
+    .sort((a, b) => (b.year || 0) - (a.year || 0))
+    .slice(0, 4);
+
+  const handleSharePaper = async () => {
+    const url = `https://omrwallah.in/pyq/${paper.examSlug}/${paper.slug}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: paper.title, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 2000);
+    } catch {
+      // user ne share cancel kiya — kuch mat karo
+    }
+  };
+
   const mobileContentLabel =
     paperContentType(paper) === 'key-only'
       ? hasSiblingText
@@ -408,12 +432,12 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
       <MobilePrototypePage
         routeLabel={`/pyq/${paper.examSlug}/${paper.slug}`}
         title={paper.title}
-        description="Check the content label and exam instructions."
+        compactTitle
         onBack={() => onNavigate(`pyq/${paper.examSlug}`)}
       >
-        <div className="space-y-4">
+        <div className="space-y-4 pb-24">
           <section className="rounded-[16px] border border-[#e2e8f1] bg-white p-4">
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {isPassLocked ? (
                 <MobileBadge tone="pass">{requiredPassPlan === 'teaching' ? 'Teaching Pass' : 'All Govt Pass'}</MobileBadge>
               ) : isFreeDemoAccess ? (
@@ -422,21 +446,83 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                 <MobileBadge tone="free">Unlocked</MobileBadge>
               )}
               <MobileBadge>{paperContentType(paper) === 'key-only' ? 'Key-only' : 'Full paper'}</MobileBadge>
-              {isDemo && <MobileBadge tone="pass">Sample demo</MobileBadge>}
-              {!isDemo && isMockOrPractice && <MobileBadge>Practice mock</MobileBadge>}
+              {paper.officialSourceUrl && !isDemo && !isMockOrPractice ? (
+                <MobileBadge tone="free">✓ Verified source</MobileBadge>
+              ) : isDemo ? (
+                <MobileBadge tone="pass">Sample demo</MobileBadge>
+              ) : isMockOrPractice ? (
+                <MobileBadge>Practice mock</MobileBadge>
+              ) : null}
             </div>
-            <h2 className="mt-4 text-[20px] font-extrabold leading-tight text-[#17243e]">
-              {paperContentType(paper) === 'key-only' ? 'Answer key + OMR sheet' : 'Question paper + answer key'}
-            </h2>
-            <p className="mt-2 text-[14px] font-medium leading-relaxed text-[#66748a]">
-              {mobileContentLabel} • {paper.totalQuestions} Qs • {paper.totalMarks} marks • {paper.durationMinutes} min • {paper.year} • {paper.language}
+            <p className="mt-3 text-[12px] font-semibold tabular-nums leading-relaxed text-[#66748a]">
+              {[
+                paper.pdfPageCount > 0 ? `${paper.pdfPageCount} pages` : null,
+                paper.pdfSizeBytes > 0
+                  ? paper.pdfSizeBytes >= 1024 * 1024
+                    ? `${(paper.pdfSizeBytes / (1024 * 1024)).toFixed(1)} MB`
+                    : `${Math.max(1, Math.round(paper.pdfSizeBytes / 1024))} KB`
+                  : null,
+                paper.year ? String(paper.year) : null,
+                paper.language || null,
+                `${paper.totalQuestions} Qs`,
+                `${paper.durationMinutes} min`,
+              ]
+                .filter(Boolean)
+                .join(' • ')}
             </p>
+            <p
+              className={`mt-2 text-[13px] font-medium leading-relaxed text-[#66748a] ${descExpanded ? '' : 'line-clamp-3'}`}
+            >
+              {paper.metaDescription ||
+                `${mobileContentLabel}. ${paper.examName} ${paper.year} paper — ${paper.totalQuestions} questions, ${paper.totalMarks} marks, ${paper.durationMinutes} minutes. PDF dekho, fir digital OMR par timed practice karke turant result jaancho.`}
+            </p>
+            <button
+              type="button"
+              onClick={() => setDescExpanded((v) => !v)}
+              aria-expanded={descExpanded}
+              className="mt-1 flex min-h-[44px] items-center text-[13px] font-bold text-[#2463eb]"
+            >
+              {descExpanded ? 'कम पढ़ें' : 'और पढ़ें'}
+            </button>
             {(isDemo || isMockOrPractice) && (
-              <p className="mt-2 text-[13px] font-semibold leading-relaxed text-[#b76c20]">
+              <p className="text-[13px] font-semibold leading-relaxed text-[#b76c20]">
                 {isDemo ? 'Demonstration / sample — not an official PYQ.' : 'Original practice mock — not an official exam board paper.'}
               </p>
             )}
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => onNavigate(isPassLocked ? 'test-pass' : `pyq/${paper.examSlug}/${paper.slug}/practice`)}
+                className={mobilePrimaryButtonClass}
+              >
+                PDF देखें
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate(isPassLocked ? 'test-pass' : `pyq/${paper.examSlug}/${paper.slug}/practice`)}
+                className={mobilePrimaryButtonClass}
+              >
+                OMR Practice करें
+              </button>
+            </div>
+            <div className="mt-2.5 grid grid-cols-4 gap-2">
+              <button
+                type="button"
+                disabled={isDownloadingPdf}
+                onClick={() => (isPassLocked ? onNavigate('test-pass') : void handleBrandedPdfDownload())}
+                className="flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-[11px] border border-[#dbe4f0] bg-white text-[11px] font-bold text-[#2463eb] disabled:opacity-50"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                {isDownloadingPdf ? '…' : 'Download'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSharePaper()}
+                className="flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-[11px] border border-[#dbe4f0] bg-white text-[11px] font-bold text-[#2463eb]"
+              >
+                <Share2 className="h-4 w-4" aria-hidden="true" />
+                {shareCopied ? 'Copied' : 'Share'}
+              </button>
               <BookmarkButton
                 itemType="pyq"
                 itemId={paper.id}
@@ -451,17 +537,17 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                 language={paper.language}
                 isDemonstration={isDemo}
                 variant="prototype"
-                label="Save paper"
+                label="Save"
                 savedLabel="Saved"
                 className="w-full"
               />
               <button
                 type="button"
-                disabled={isDownloadingPdf}
-                onClick={() => (isPassLocked ? onNavigate('test-pass') : void handleBrandedPdfDownload())}
-                className={mobilePrimaryButtonClass}
+                onClick={() => onNavigate('contact')}
+                className="flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-[11px] border border-[#dbe4f0] bg-white text-[11px] font-bold text-[#2463eb]"
               >
-                {isDownloadingPdf ? 'Preparing…' : isPassLocked ? 'View Pass' : 'PDF download'}
+                <Flag className="h-4 w-4" aria-hidden="true" />
+                Report
               </button>
             </div>
             {pdfDownloadError && (
@@ -492,9 +578,57 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                 ? 'Ye free demo paper hai. Registration ke baad practice aur PDF download kar sakte ho.'
                 : 'Ye paper tumhare account ke liye unlocked hai.'}
           </MobileInfoStrip>
+
+          {similarPapers.length > 0 && (
+            <>
+              <MobileSectionTitle className="pt-2">इसी तरह के Papers</MobileSectionTitle>
+              <div className="space-y-2.5">
+                {similarPapers.map((similar) => (
+                  <button
+                    key={similar.id}
+                    type="button"
+                    onClick={() => onNavigate(`pyq/${similar.examSlug}/${similar.slug}`)}
+                    className="flex min-h-[64px] w-full items-center gap-3 rounded-[14px] border border-[#e2e8f1] bg-white px-3.5 py-3 text-left"
+                  >
+                    <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] bg-[#e9f0ff] text-[#2463eb]">
+                      <FileText className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-2 text-[13px] font-bold leading-tight text-[#17243e]">
+                        {similar.title}
+                      </span>
+                      <span className="mt-0.5 block text-[11px] font-medium text-[#66748a]">
+                        {similar.examName} • {similar.year} • {similar.totalQuestions} Qs
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
           <button type="button" onClick={() => onNavigate(`pyq/${paper.examSlug}`)} className={`${mobileSecondaryButtonClass} w-full`}>
             More {paper.examName} papers
           </button>
+        </div>
+
+        {/* Sticky bottom CTA — bottom nav ke upar */}
+        <div className="fixed inset-x-0 bottom-[64px] z-40 border-t border-[#e2e8f1] bg-white/95 px-4 py-2.5 backdrop-blur md:hidden">
+          <div className="mx-auto grid max-w-[560px] grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => onNavigate(isPassLocked ? 'test-pass' : `pyq/${paper.examSlug}/${paper.slug}/practice`)}
+              className="flex min-h-[48px] items-center justify-center rounded-[12px] border border-[#2463eb] bg-white text-[14px] font-bold text-[#2463eb]"
+            >
+              PDF देखें
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate(isPassLocked ? 'test-pass' : `pyq/${paper.examSlug}/${paper.slug}/practice`)}
+              className="flex min-h-[48px] items-center justify-center rounded-[12px] bg-[#2463eb] text-[14px] font-bold text-white"
+            >
+              OMR Practice करें
+            </button>
+          </div>
         </div>
       </MobilePrototypePage>
     <div className="hidden min-h-screen bg-[#F8FAFC] pb-20 md:block">

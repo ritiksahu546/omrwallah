@@ -350,6 +350,17 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
                   </article>
                 );
               })}
+              {!catalogReady && (
+                <div className="space-y-3" aria-label="Papers load ho rahe hain">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div key={i} className="rounded-[16px] border border-[#e2e8f1] bg-white p-4">
+                      <div className="h-4 w-2/3 animate-pulse rounded bg-[#e8edf5]" />
+                      <div className="mt-2 h-3 w-1/2 animate-pulse rounded bg-[#e8edf5]" />
+                      <div className="mt-3 h-11 animate-pulse rounded-[12px] bg-[#e8edf5]" />
+                    </div>
+                  ))}
+                </div>
+              )}
               {catalogReady && mobilePaginatedPapers.length === 0 && (
                 <div className="rounded-[16px] border border-[#e2e8f1] bg-white p-5 text-center">
                   <p className="text-[15px] font-bold text-[#17243e]">No matching papers</p>

@@ -124,6 +124,18 @@ export const HomePage: React.FC<HomePageProps> = ({
     return Array.isArray(list) ? list : [];
   }, [cmsVersion]);
 
+  const latestPyqPapers = useMemo(
+    () =>
+      [...pyqPapers]
+        .sort(
+          (a, b) =>
+            (b.year || 0) - (a.year || 0) ||
+            String(b.examDate || '').localeCompare(String(a.examDate || ''))
+        )
+        .slice(0, 5),
+    [pyqPapers]
+  );
+
   const examCountByCategory = useMemo(() => {
     const map: Record<string, number> = {};
     for (const exam of exams) {
@@ -273,7 +285,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     // Catalog load hone se pehle seed count par galat chip flash na ho —
     // tab tak pinned fallback hi dikhe, load hote hi live count lagega.
     const selected: ExamRecord[] = catalogReady
-      ? [...pinned, ...rest].slice(0, 4)
+      ? [...pinned, ...rest].slice(0, 8)
       : [];
     if (selected.length < 4) {
       for (const slug of ['ctet', 'mp-tet', 'upsc', 'uppsc']) {
@@ -330,20 +342,91 @@ export const HomePage: React.FC<HomePageProps> = ({
       {/* blue #2463eb/#e9f0ff, green #087f68/#e6f8f1, orange #b76c20/#fff2de */}
       {/* ================================================================== */}
       <div className="omr-mobile-design-font bg-[#f5f7fb] px-[15px] pb-[20px] pt-[15px] text-[#17243e] max-[350px]:px-[10px] max-[350px]:pb-[18px] max-[350px]:pt-[11px] md:hidden">
-        {/* Hero banner carousel (auto-sliding, admin-managed) */}
-        <MobileHeroCarousel
-          onNavigate={(route) => navigateWithTracking(route, 'mobile_hero_banner')}
-          liveLineFor={(bannerId) => {
-            if (!catalogReady) return null;
-            if (bannerId === 'pyq-library') return `${pyqPapers.length} papers live.`;
-            if (bannerId === 'cbt-demo') return `${cbtPapers.length} tests live.`;
-            if (bannerId === 'test-pass') return `${pyqPapers.length + cbtPapers.length} papers live.`;
-            if (bannerId === 'mock-tests') return `${mockTests.length} mocks live.`;
-            return null;
-          }}
-        />
+        {/* Search — header ke turant neeche, asal exam search */}
+        <form
+          onSubmit={handleSearchSubmit}
+          className="relative flex items-center rounded-[13px] border border-[#dbe4f0] bg-white p-[5px] shadow-[0_2px_10px_rgba(23,36,62,0.06)] focus-within:border-[#2463eb] focus-within:ring-2 focus-within:ring-[#2463eb]/20"
+        >
+          <Search className="ml-[8px] h-5 w-5 shrink-0 text-[#66748a]" aria-hidden="true" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Exam या paper खोजें…"
+            aria-label="Exam ya paper khojen"
+            className="min-h-[44px] w-full min-w-0 bg-transparent px-[8px] text-[14px] text-[#17243e] placeholder:text-[#66748a] focus:outline-none"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear exam search"
+              className="grid min-h-[44px] min-w-[44px] shrink-0 cursor-pointer place-items-center text-[#66748a]"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+          <button
+            type="submit"
+            className="min-h-[44px] shrink-0 cursor-pointer rounded-[9px] bg-[#2463eb] px-[14px] text-[12px] font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb]"
+          >
+            Search
+          </button>
+          {searchQuery.trim().length > 0 && (
+            <div className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-[13px] border border-[#e2e8f1] bg-white shadow-[0_12px_32px_rgba(23,36,62,0.16)]">
+              {searchResults.length === 0 ? (
+                <button
+                  type="button"
+                  onClick={() => navigateWithTracking(`pyq?q=${encodeURIComponent(searchQuery.trim())}`, 'mobile_home_search_empty')}
+                  className="flex min-h-[44px] w-full items-center px-4 py-3 text-left text-[13px] font-semibold text-[#2463eb]"
+                >
+                  “{searchQuery.trim()}” PYQ library me khojen
+                </button>
+              ) : (
+                searchResults.map((exam) => (
+                  <button
+                    key={exam.id}
+                    type="button"
+                    onClick={() =>
+                      navigateWithTracking(
+                        `${getPrimaryRouteForExam(exam)}?q=${encodeURIComponent(searchQuery.trim())}`,
+                        'mobile_home_search_result'
+                      )
+                    }
+                    className="flex min-h-[44px] w-full items-center justify-between gap-3 border-b border-[#eef2f7] px-4 py-3 text-left last:border-b-0"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-[13px] font-bold text-[#17243e]">
+                        {exam.shortName || exam.name}
+                      </span>
+                      <span className="block truncate text-[11px] text-[#66748a]">
+                        {categoryNameById[exam.categoryId] || 'Exam papers'}
+                      </span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#66748a]" aria-hidden="true" />
+                  </button>
+                ))
+              )}
+            </div>
+          )}
+        </form>
 
-        {/* Choose your practice */}
+        {/* Hero banner carousel (auto-sliding, admin-managed) */}
+        <div className="mt-[14px]">
+          <MobileHeroCarousel
+            onNavigate={(route) => navigateWithTracking(route, 'mobile_hero_banner')}
+            liveLineFor={(bannerId) => {
+              if (!catalogReady) return null;
+              if (bannerId === 'pyq-library') return `${pyqPapers.length} papers live.`;
+              if (bannerId === 'cbt-demo') return `${cbtPapers.length} tests live.`;
+              if (bannerId === 'test-pass') return `${pyqPapers.length + cbtPapers.length} papers live.`;
+              if (bannerId === 'mock-tests') return `${mockTests.length} mocks live.`;
+              return null;
+            }}
+          />
+        </div>
+
+        {/* 3 primary action */}
         <section className="mt-[19px]" aria-label="Choose your practice">
           <div className="mb-[10px] flex items-center justify-between gap-[7px]">
             <h2 className="m-0 text-[16px] font-[730] leading-tight tracking-[-0.3px]">
@@ -351,82 +434,63 @@ export const HomePage: React.FC<HomePageProps> = ({
             </h2>
             <span className="text-[10px] font-semibold text-[#087f68]">Free to start</span>
           </div>
-          <div className="grid grid-cols-2 gap-[10px]">
-            <a
-              href="/practice"
-              onClick={(e) => {
-                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                  e.preventDefault();
-                  navigateWithTracking('practice', 'mobile_home_omr_card');
-                }
-              }}
-              className="flex min-w-0 flex-col items-start gap-[7px] rounded-[13px] border border-[#e2e8f1] bg-white p-[13px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb] max-[350px]:p-[10px]"
-            >
-              <span className="grid h-[39px] w-[39px] shrink-0 place-items-center rounded-[11px] bg-[#e9f0ff] text-[#2463eb]">
-                <ListChecks className="h-[22px] w-[22px]" aria-hidden="true" />
-              </span>
-              <strong className="text-[14px] leading-tight tracking-[-0.2px]">OMR Practice</strong>
-              <span className="text-[11px] leading-[1.3] text-[#66748a]">
-                Fill bubbles &amp; evaluate
-              </span>
-              <span className="mt-[3px] flex items-center gap-[5px] text-[12px] font-bold leading-none text-[#2463eb]">
-                Start free
-                <ArrowRight className="h-[13px] w-[13px]" aria-hidden="true" />
-              </span>
-              <span className="text-[10px] font-semibold tabular-nums text-[#66748a]">
-                {catalogReady ? `${pyqPapers.length} papers live` : 'Load ho raha hai…'}
-              </span>
-            </a>
-            <a
-              href="/cbt"
-              onClick={(e) => {
-                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                  e.preventDefault();
-                  navigateWithTracking('cbt', 'mobile_home_cbt_card');
-                }
-              }}
-              className="flex min-w-0 flex-col items-start gap-[7px] rounded-[13px] border border-[#e2e8f1] bg-white p-[13px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#087f68] max-[350px]:p-[10px]"
-            >
-              <span className="grid h-[39px] w-[39px] shrink-0 place-items-center rounded-[11px] bg-[#e6f8f1] text-[#087f68]">
-                <MonitorCheck className="h-[22px] w-[22px]" aria-hidden="true" />
-              </span>
-              <strong className="text-[14px] leading-tight tracking-[-0.2px]">CBT Practice</strong>
-              <span className="text-[11px] leading-[1.3] text-[#66748a]">
-                Real exam simulator
-              </span>
-              <span className="mt-[3px] flex items-center gap-[5px] text-[12px] font-bold leading-none text-[#087f68]">
-                Try demo
-                <ArrowRight className="h-[13px] w-[13px]" aria-hidden="true" />
-              </span>
-              <span className="text-[10px] font-semibold tabular-nums text-[#66748a]">
-                {catalogReady ? `${cbtPapers.length} tests live` : 'Load ho raha hai…'}
-              </span>
-            </a>
+          <div className="grid grid-cols-3 gap-[8px]">
+            {[
+              {
+                route: 'practice',
+                label: 'OMR Practice',
+                sub: 'Bubbles bharke check karo',
+                count: catalogReady ? `${pyqPapers.length} papers live` : null,
+                icon: <ListChecks className="h-[21px] w-[21px]" aria-hidden="true" />,
+                chip: 'bg-[#e9f0ff] text-[#2463eb]',
+                source: 'mobile_home_omr_card',
+              },
+              {
+                route: 'cbt',
+                label: 'CBT Test',
+                sub: 'Real exam simulator',
+                count: catalogReady ? `${cbtPapers.length} tests live` : null,
+                icon: <MonitorCheck className="h-[21px] w-[21px]" aria-hidden="true" />,
+                chip: 'bg-[#e6f8f1] text-[#087f68]',
+                source: 'mobile_home_cbt_card',
+              },
+              {
+                route: 'pyq',
+                label: 'PYQ Papers',
+                sub: 'PDF + OMR + CBT',
+                count: catalogReady ? `${pyqPapers.length} papers live` : null,
+                icon: <Files className="h-[21px] w-[21px]" aria-hidden="true" />,
+                chip: 'bg-[#fff2de] text-[#b76c20]',
+                source: 'mobile_home_pyq_card',
+              },
+            ].map((card) => (
+              <a
+                key={card.route}
+                href={`/${card.route}`}
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                    e.preventDefault();
+                    navigateWithTracking(card.route, card.source);
+                  }
+                }}
+                className="flex min-h-[128px] min-w-0 flex-col items-start gap-[6px] rounded-[13px] border border-[#e2e8f1] bg-white p-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb] max-[350px]:p-[9px]"
+              >
+                <span className={`grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] ${card.chip}`}>
+                  {card.icon}
+                </span>
+                <strong className="line-clamp-2 min-h-[34px] text-[13px] leading-tight tracking-[-0.2px]">
+                  {card.label}
+                </strong>
+                <span className="line-clamp-2 text-[10px] leading-[1.3] text-[#66748a]">{card.sub}</span>
+                <span className="mt-auto text-[10px] font-semibold tabular-nums text-[#66748a]">
+                  {card.count || 'Load ho raha hai…'}
+                </span>
+              </a>
+            ))}
           </div>
-          <a
-            href="/pyq"
-            onClick={(e) => {
-              if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                e.preventDefault();
-                navigateWithTracking('pyq', 'mobile_home_pyq_row');
-              }
-            }}
-            className="mt-[10px] flex w-full items-center gap-[11px] rounded-[13px] border border-[#e2e8f1] bg-white px-[12px] py-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b76c20]"
-          >
-            <span className="grid h-[39px] w-[39px] shrink-0 place-items-center rounded-[11px] bg-[#fff2de] text-[#b76c20]">
-              <Files className="h-[22px] w-[22px]" aria-hidden="true" />
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-              <strong className="text-[13px] font-bold leading-tight tracking-[-0.15px]">
-                Previous Year Papers
-              </strong>
-              <small className="text-[11px] leading-snug text-[#66748a]">PDF + OMR + CBT</small>
-            </span>
-            <ChevronRight className="h-[16px] w-[16px] shrink-0 text-[#66748a]" aria-hidden="true" />
-          </a>
         </section>
 
-        {/* Popular exams */}
+        {/* Popular exams — horizontal scroll, sirf asal content wale */}
         <section className="mt-[19px]" aria-label="Popular exams">
           <div className="mb-[10px] flex items-center justify-between gap-[7px]">
             <h2 className="m-0 text-[16px] font-[730] leading-tight tracking-[-0.3px]">
@@ -440,35 +504,105 @@ export const HomePage: React.FC<HomePageProps> = ({
                   navigateWithTracking('pyq', 'mobile_home_popular_view_all');
                 }
               }}
-              className="flex items-center gap-[2px] text-[11px] font-semibold text-[#2463eb] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb]"
+              className="flex min-h-[44px] items-center gap-[2px] px-1 text-[11px] font-semibold text-[#2463eb] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb]"
             >
               View all
               <ChevronRight className="h-[14px] w-[14px]" aria-hidden="true" />
             </a>
           </div>
-          <div className="grid grid-cols-4 gap-[7px]">
-            {mobilePopularExams.map((exam) => (
-              <a
-                key={exam.label}
-                href={`/${exam.route}`}
-                onClick={(e) => {
-                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                    e.preventDefault();
-                    navigateWithTracking(exam.route, 'mobile_home_popular_exam');
-                  }
-                }}
-                className="flex min-h-[63px] min-w-0 flex-col items-center justify-center gap-[6px] rounded-[11px] border border-[#e2e8f1] bg-white px-[2px] py-[9px] text-center text-[11px] font-[650] leading-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb]"
-              >
-                <span className="grid h-[30px] w-[30px] place-items-center rounded-[8px] bg-[#e9f0ff] text-[12px] font-[750] text-[#2463eb]">
-                  {exam.initials}
-                </span>
-                {exam.label}
-              </a>
-            ))}
-          </div>
+          {!catalogReady ? (
+            <div className="flex gap-[8px] overflow-hidden" aria-label="Popular exams load ho rahe hain">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="h-[72px] w-[76px] shrink-0 animate-pulse rounded-[11px] bg-[#e8edf5]" />
+              ))}
+            </div>
+          ) : (
+            <div className="-mx-[15px] flex gap-[8px] overflow-x-auto px-[15px] pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {mobilePopularExams.map((exam) => (
+                <a
+                  key={exam.label}
+                  href={`/${exam.route}`}
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking(exam.route, 'mobile_home_popular_exam');
+                    }
+                  }}
+                  className="flex min-h-[72px] w-[76px] shrink-0 flex-col items-center justify-center gap-[6px] rounded-[11px] border border-[#e2e8f1] bg-white px-[4px] py-[9px] text-center text-[11px] font-[650] leading-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb]"
+                >
+                  <span className="grid h-[30px] w-[30px] place-items-center rounded-[8px] bg-[#e9f0ff] text-[12px] font-[750] text-[#2463eb]">
+                    {exam.initials}
+                  </span>
+                  <span className="line-clamp-2">{exam.label}</span>
+                </a>
+              ))}
+            </div>
+          )}
         </section>
 
-        {/* Test Pass strip */}
+        {/* Latest PYQ — asal catalog se */}
+        <section className="mt-[19px]" aria-label="Latest PYQ papers">
+          <div className="mb-[10px] flex items-center justify-between gap-[7px]">
+            <h2 className="m-0 text-[16px] font-[730] leading-tight tracking-[-0.3px]">
+              Latest PYQ
+            </h2>
+            <a
+              href="/pyq"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  navigateWithTracking('pyq', 'mobile_home_latest_view_all');
+                }
+              }}
+              className="flex min-h-[44px] items-center gap-[2px] px-1 text-[11px] font-semibold text-[#2463eb] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb]"
+            >
+              View all
+              <ChevronRight className="h-[14px] w-[14px]" aria-hidden="true" />
+            </a>
+          </div>
+          {!catalogReady ? (
+            <div className="space-y-[8px]" aria-label="Papers load ho rahe hain">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="h-[68px] animate-pulse rounded-[13px] bg-[#e8edf5]" />
+              ))}
+            </div>
+          ) : latestPyqPapers.length === 0 ? (
+            <p className="rounded-[13px] border border-[#e2e8f1] bg-white p-4 text-[12px] font-medium text-[#66748a]">
+              Abhi koi paper live nahi hai.
+            </p>
+          ) : (
+            <div className="space-y-[8px]">
+              {latestPyqPapers.map((paper) => (
+                <a
+                  key={paper.id}
+                  href={`/pyq/${paper.examSlug}/${paper.slug}`}
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking(`pyq/${paper.examSlug}/${paper.slug}`, 'mobile_home_latest_pyq');
+                    }
+                  }}
+                  className="flex min-h-[68px] w-full items-center gap-[11px] rounded-[13px] border border-[#e2e8f1] bg-white px-[12px] py-[10px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb]"
+                >
+                  <span className="grid h-[39px] w-[39px] shrink-0 place-items-center rounded-[11px] bg-[#e9f0ff] text-[#2463eb]">
+                    <FileText className="h-[20px] w-[20px]" aria-hidden="true" />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+                    <strong className="line-clamp-2 text-[13px] font-bold leading-tight tracking-[-0.15px]">
+                      {paper.title}
+                    </strong>
+                    <small className="text-[11px] leading-snug text-[#66748a]">
+                      {paper.examName} • {paper.year} • {paper.totalQuestions} Qs
+                    </small>
+                  </span>
+                  <ChevronRight className="h-[16px] w-[16px] shrink-0 text-[#66748a]" aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Test Pass slim banner */}
         <a
           href="/test-pass"
           onClick={(e) => {
@@ -478,12 +612,12 @@ export const HomePage: React.FC<HomePageProps> = ({
               navigateWithTracking('test-pass', 'mobile_home_pass_strip');
             }
           }}
-          className="mt-[17px] flex w-full items-center gap-[11px] rounded-[13px] bg-[#fff2de] px-[12px] py-[11px] text-[#17243e] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b76c20]"
+          className="mt-[17px] flex min-h-[56px] w-full items-center gap-[11px] rounded-[13px] bg-[#fff2de] px-[12px] py-[10px] text-[#17243e] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b76c20]"
         >
           <span className="grid h-[32px] w-[32px] shrink-0 place-items-center text-[#b76c20]">
             <Crown className="h-[22px] w-[22px]" aria-hidden="true" />
           </span>
-          <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+          <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
             <strong className="text-[13px] font-bold leading-tight tracking-[-0.15px]">
               Unlock all live papers
             </strong>
@@ -497,37 +631,37 @@ export const HomePage: React.FC<HomePageProps> = ({
           <ChevronRight className="h-[16px] w-[16px] shrink-0 text-[#66748a]" aria-hidden="true" />
         </a>
 
-        {/* Exam search (existing functionality, design ke baad) */}
-        <form
-          onSubmit={handleSearchSubmit}
-          className="mt-[19px] flex items-center rounded-[13px] border border-[#e2e8f1] bg-white p-[5px] focus-within:border-[#2463eb] focus-within:ring-2 focus-within:ring-[#2463eb]/20"
-        >
-          <Search className="ml-[8px] h-4 w-4 shrink-0 text-[#66748a]" aria-hidden="true" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search exam (e.g. CTET, SSC CGL, NEET)…"
-            aria-label="Search competitive exams on OMRWallah"
-            className="w-full min-w-0 bg-transparent px-[8px] py-[8px] text-[13px] text-[#17243e] placeholder:text-[#66748a] focus:outline-none"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              aria-label="Clear exam search"
-              className="shrink-0 cursor-pointer p-[6px] text-[#66748a]"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          )}
-          <button
-            type="submit"
-            className="min-h-[38px] shrink-0 cursor-pointer rounded-[9px] bg-[#2463eb] px-[14px] py-[8px] text-[12px] font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb]"
-          >
-            Search
-          </button>
-        </form>
+        {/* Planners / tools */}
+        <section className="mt-[19px]" aria-label="Planners and tools">
+          <h2 className="m-0 mb-[10px] text-[16px] font-[730] leading-tight tracking-[-0.3px]">
+            Planners &amp; tools
+          </h2>
+          <div className="grid grid-cols-4 gap-[8px]">
+            {[
+              { route: 'exam-planner', label: 'Exam Planner', icon: <Calendar className="h-[20px] w-[20px]" aria-hidden="true" /> },
+              { route: 'omr-sheet-pdf', label: 'OMR PDFs', icon: <Download className="h-[20px] w-[20px]" aria-hidden="true" /> },
+              { route: 'creator', label: 'OMR Creator', icon: <PenTool className="h-[20px] w-[20px]" aria-hidden="true" /> },
+              { route: 'pyq/local-practice', label: 'Upload PDF', icon: <FileUp className="h-[20px] w-[20px]" aria-hidden="true" /> },
+            ].map((tool) => (
+              <a
+                key={tool.route}
+                href={`/${tool.route}`}
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                    e.preventDefault();
+                    navigateWithTracking(tool.route, 'mobile_home_tools');
+                  }
+                }}
+                className="flex min-h-[72px] min-w-0 flex-col items-center justify-center gap-[6px] rounded-[11px] border border-[#e2e8f1] bg-white px-[4px] py-[9px] text-center text-[11px] font-[650] leading-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb]"
+              >
+                <span className="grid h-[30px] w-[30px] place-items-center rounded-[8px] bg-[#e9f0ff] text-[#2463eb]">
+                  {tool.icon}
+                </span>
+                <span className="line-clamp-2">{tool.label}</span>
+              </a>
+            ))}
+          </div>
+        </section>
       </div>
 
       {/* ================================================================== */}
