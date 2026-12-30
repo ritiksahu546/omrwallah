@@ -76,6 +76,10 @@ export interface ClientDemoSelectionCandidate {
   visibilityMode?: unknown;
   createdAt?: unknown;
   year?: unknown;
+  slug?: unknown;
+  title?: unknown;
+  englishTitle?: unknown;
+  title_en?: unknown;
 }
 
 export type ClientDemoSelectionMode = 'omr' | 'cbt';
@@ -186,12 +190,19 @@ function parseSortableYear(raw: unknown): number {
 function isExplicitDemo(paper: ClientDemoSelectionCandidate): boolean {
   // Import/DB demo flag (Supabase is_demo -> catalog isFreeDemo) hi asal
   // demo hai; use ignore karke oldest paper demo ban raha tha (2026-12-30 bug).
-  return (
-    paper.isFreeDemo === true ||
-    paper.is_demo === true ||
-    paper.isDemonstration === true ||
-    paper.paperType === 'demonstration'
-  );
+  // isDemonstration/paperType='demonstration' yahan nahi: wo sample paper hai,
+  // asal paper hote hue sample demo nahi banna chahiye (CTET OMR bug, 30 Dec).
+  return paper.isFreeDemo === true || paper.is_demo === true;
+}
+
+/** Sample/demonstration paper — asal PYQ nahi. */
+function isSamplePaper(paper: ClientDemoSelectionCandidate): boolean {
+  if (paper.isDemonstration === true || paper.paperType === 'demonstration') return true;
+  const haystack = [paper.slug, paper.title, paper.englishTitle, paper.title_en]
+    .filter((v): v is string => typeof v === 'string')
+    .join(' ')
+    .toLowerCase();
+  return /\b(sample|demonstration)\b/.test(haystack);
 }
 
 function compareDemoCandidates(
@@ -202,33 +213,18 @@ function compareDemoCandidates(
   const bExplicitDemo = isExplicitDemo(b);
   if (aExplicitDemo !== bExplicitDemo) return aExplicitDemo ? -1 : 1;
 
-  if (aExplicitDemo && bExplicitDemo) {
-    // Multiple flagged hon to latest year wala demo; fir latest createdAt.
-    const aYear = parseSortableYear(a.year);
-    const bYear = parseSortableYear(b.year);
-    const aYearVal = aYear === Number.POSITIVE_INFINITY ? -Infinity : aYear;
-    const bYearVal = bYear === Number.POSITIVE_INFINITY ? -Infinity : bYear;
-    if (aYearVal !== bYearVal) return bYearVal - aYearVal;
-    const aCreated = parseSortableCreatedAt(a.createdAt);
-    const bCreated = parseSortableCreatedAt(b.createdAt);
-    const aCreatedVal = aCreated === Number.POSITIVE_INFINITY ? -Infinity : aCreated;
-    const bCreatedVal = bCreated === Number.POSITIVE_INFINITY ? -Infinity : bCreated;
-    if (aCreatedVal !== bCreatedVal) return bCreatedVal - aCreatedVal;
-    const aId = typeof a.id === 'string' ? a.id : '';
-    const bId = typeof b.id === 'string' ? b.id : '';
-    if (aId < bId) return -1;
-    if (aId > bId) return 1;
-    return 0;
-  }
-
-  const aCreated = parseSortableCreatedAt(a.createdAt);
-  const bCreated = parseSortableCreatedAt(b.createdAt);
-  if (aCreated !== bCreated) return aCreated - bCreated;
-
+  // Flagged ho ya na ho, demo latest asal paper: pehle latest year,
+  // fir latest createdAt, fir id ascending (deterministic).
   const aYear = parseSortableYear(a.year);
   const bYear = parseSortableYear(b.year);
-  if (aYear !== bYear) return aYear - bYear;
-
+  const aYearVal = aYear === Number.POSITIVE_INFINITY ? -Infinity : aYear;
+  const bYearVal = bYear === Number.POSITIVE_INFINITY ? -Infinity : bYear;
+  if (aYearVal !== bYearVal) return bYearVal - aYearVal;
+  const aCreated = parseSortableCreatedAt(a.createdAt);
+  const bCreated = parseSortableCreatedAt(b.createdAt);
+  const aCreatedVal = aCreated === Number.POSITIVE_INFINITY ? -Infinity : aCreated;
+  const bCreatedVal = bCreated === Number.POSITIVE_INFINITY ? -Infinity : bCreated;
+  if (aCreatedVal !== bCreatedVal) return bCreatedVal - aCreatedVal;
   const aId = typeof a.id === 'string' ? a.id : '';
   const bId = typeof b.id === 'string' ? b.id : '';
   if (aId < bId) return -1;
@@ -255,8 +251,12 @@ export function selectFreeDemoPaperIdsClient(papers: ClientDemoSelectionCandidat
   const demoIds = new Set<string>();
   for (const candidates of groups.values()) {
     if (candidates.length === 0) continue;
-    candidates.sort(compareDemoCandidates);
-    const winnerId = typeof candidates[0]?.id === 'string' ? candidates[0].id.trim() : '';
+    // Asal paper hai to sample kabhi demo nahi; sample tabhi jab group me
+    // sirf sample hi ho (jaise SSC CGL CBT, jahan asal paper abhi nahi hai).
+    const realCandidates = candidates.filter((c) => !isSamplePaper(c));
+    const pool = realCandidates.length > 0 ? realCandidates : candidates;
+    pool.sort(compareDemoCandidates);
+    const winnerId = typeof pool[0]?.id === 'string' ? pool[0].id.trim() : '';
     if (winnerId) demoIds.add(winnerId);
   }
   return demoIds;

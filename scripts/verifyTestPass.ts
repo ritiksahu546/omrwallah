@@ -655,22 +655,24 @@ async function runTests() {
     const demoA = selectFreeDemoPaperIds(listA);
     const demoB = selectFreeDemoPaperIds([...listA].reverse());
     assert.deepEqual([...demoA].sort(), [...demoB].sort(), 'must be order-independent');
+    // Sample/demonstration asal paper ke hote hue demo nahi banta;
+    // bina flagged ke latest asal paper demo hai.
     assert.deepEqual([...demoA].sort(), [
-      'ctet-cbt-demo',
-      'ctet-omr-demo',
-      'mp-police-cbt-demo',
-      'mp-police-omr-demo',
+      'ctet-cbt-2',
+      'ctet-omr-2',
+      'mp-police-cbt-2',
+      'mp-police-omr-2',
       'single-omr',
       'ssc-omr-1',
     ]);
-    assert.equal(demoA.has('ctet-omr-demo'), true, 'explicit demonstration wins within OMR');
-    assert.equal(demoA.has('ctet-cbt-demo'), true, 'CTET-like exam gets a CBT demo too');
-    assert.equal(demoA.has('ctet-cbt-2'), false, 'second CTET CBT paper stays locked');
-    assert.equal(demoA.has('ctet-omr-2'), false, 'second CTET OMR paper stays locked');
-    assert.equal(demoA.has('mp-police-cbt-demo'), true);
-    assert.equal(demoA.has('mp-police-omr-demo'), true);
-    assert.equal(demoA.has('mp-police-cbt-2'), false);
-    assert.equal(demoA.has('mp-police-omr-2'), false);
+    assert.equal(demoA.has('ctet-omr-demo'), false, 'sample OMR demo nahi jab asal paper hai');
+    assert.equal(demoA.has('ctet-cbt-2'), true, 'latest asal CBT paper demo');
+    assert.equal(demoA.has('ctet-cbt-demo'), false, 'purana CBT paper locked');
+    assert.equal(demoA.has('ctet-omr-2'), true, 'asal OMR paper demo');
+    assert.equal(demoA.has('mp-police-cbt-demo'), false);
+    assert.equal(demoA.has('mp-police-omr-demo'), false);
+    assert.equal(demoA.has('mp-police-cbt-2'), true);
+    assert.equal(demoA.has('mp-police-omr-2'), true);
     assert.equal(demoA.has('single-omr'), true, 'single-mode exam receives only its available mode');
     assert.equal(demoA.has('legacy-mode-missing'), false);
     assert.equal(demoA.has('legacy-mode-conflict'), false);
@@ -752,11 +754,11 @@ async function runTests() {
       examId: 'exam-ctet',
       examSlug: 'ctet',
       categoryId: 'cat-teaching',
-      slug: 'ctet-demo-paper',
+      slug: 'ctet-free-demo-paper',
       title: 'CTET Demo Paper',
       year: 2024,
       createdAt: '2025-01-01T00:00:00.000Z',
-      isDemonstration: true,
+      isFreeDemo: true,
       allowPdfDownload: true,
       pdfSourceType: 'external',
       externalPdfUrl: 'https://cdn.example.org/ctet-demo.pdf',
@@ -792,11 +794,11 @@ async function runTests() {
       examId: 'exam-ctet',
       examSlug: 'ctet',
       categoryId: 'cat-teaching',
-      slug: 'ctet-cbt-demo-paper',
+      slug: 'ctet-cbt-free-demo-paper',
       title: 'CTET Demo CBT',
       year: 2024,
       createdAt: '2025-01-01T00:00:00.000Z',
-      isDemonstration: true,
+      isFreeDemo: true,
       questions: [{ id: 'q1', text: 'CTET CBT Demo Q1' }],
     };
     const ctetCbtPaidDoc = {
@@ -821,11 +823,11 @@ async function runTests() {
       examId: 'exam-ssc-cgl',
       examSlug: 'ssc-cgl',
       categoryId: 'cat-ssc',
-      slug: 'ssc-demo-paper',
+      slug: 'ssc-free-demo-paper',
       title: 'SSC CGL Demo CBT',
       year: 2024,
       createdAt: '2025-01-01T00:00:00.000Z',
-      isDemonstration: true,
+      isFreeDemo: true,
       questions: [{ id: 'q1', text: 'SSC Demo Q1' }],
     };
     const sscPaidDoc = {
@@ -976,7 +978,7 @@ async function runTests() {
     });
     const catDemo = createMockResponse();
     await publicCatalogHandler(
-      { method: 'GET', query: { resource: 'paper', kind: 'pyq', examSlug: 'ctet', slug: 'ctet-demo-paper' } },
+      { method: 'GET', query: { resource: 'paper', kind: 'pyq', examSlug: 'ctet', slug: 'ctet-free-demo-paper' } },
       catDemo.res
     );
     assert.equal(catDemo.getStatus(), 200);
@@ -984,7 +986,7 @@ async function runTests() {
 
     const catCbtDemo = createMockResponse();
     await publicCatalogHandler(
-      { method: 'GET', query: { resource: 'paper', kind: 'cbt', examSlug: 'ctet', slug: 'ctet-cbt-demo-paper' } },
+      { method: 'GET', query: { resource: 'paper', kind: 'cbt', examSlug: 'ctet', slug: 'ctet-cbt-free-demo-paper' } },
       catCbtDemo.res
     );
     assert.equal(catCbtDemo.getStatus(), 200);
@@ -1065,7 +1067,7 @@ async function runTests() {
     // Demo paper open without auth (both paper JSON and PDF stream)
     const pd = createMockResponse();
     await paperHandler(
-      { method: 'POST', headers: { 'x-forwarded-for': '3.3.3.1' }, body: { kind: 'pyq', examSlug: 'ctet', slug: 'ctet-demo-paper' } },
+      { method: 'POST', headers: { 'x-forwarded-for': '3.3.3.1' }, body: { kind: 'pyq', examSlug: 'ctet', slug: 'ctet-free-demo-paper' } },
       pd.res
     );
     assert.equal(pd.getStatus(), 200);
@@ -1073,7 +1075,7 @@ async function runTests() {
 
     const pdd = createMockResponse();
     await pdfHandler(
-      { method: 'POST', headers: { 'x-forwarded-for': '3.3.3.1' }, body: { kind: 'pyq', examSlug: 'ctet', slug: 'ctet-demo-paper' } },
+      { method: 'POST', headers: { 'x-forwarded-for': '3.3.3.1' }, body: { kind: 'pyq', examSlug: 'ctet', slug: 'ctet-free-demo-paper' } },
       pdd.res
     );
     assert.equal(pdd.getStatus(), 200);
@@ -1363,7 +1365,7 @@ async function runTests() {
     );
     assert.deepEqual([...selectFreeDemoPaperIdsClient(candidates)].sort(), [
       'ctet-cbt-demo',
-      'ctet-omr-demo',
+      'ctet-omr-2',
       'mp-police-cbt-demo',
       'mp-police-omr-demo',
     ]);

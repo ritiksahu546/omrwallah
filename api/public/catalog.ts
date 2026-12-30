@@ -692,6 +692,8 @@ export async function loadPublishedPaperWithDemoStatus(params: {
           'visibilityMode',
           'createdAt',
           'year',
+          'slug',
+          'title',
         ],
         limitCount: 200,
       });
@@ -724,6 +726,11 @@ function repairMojibakeTitle(value: unknown): string {
         .replace(/\u00e2\u20ac\u201d/g, '\u2014')
         .replace(/\u00e2\u20ac\u201c/g, '\u2013')
         .replace(/\u00e2\u20ac\u2122/g, "'")
+        // Internal source note public title me leak hoti thi, jaise
+        // "(CIZU-1-23 key booklet 2471441)" — display se hatao, data waisa hi.
+        .replace(/\s*\([^)]*\bkey booklet\b[^)]*\)/gi, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim()
     : '';
 }
 
@@ -1852,6 +1859,8 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
                 'visibilityMode',
                 'createdAt',
                 'year',
+                'slug',
+                'title',
               ],
               limitCount: 200,
             });

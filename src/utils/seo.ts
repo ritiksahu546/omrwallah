@@ -388,6 +388,39 @@ export const ALL_PRERENDER_ROUTES: SitemapRouteEntry[] = [
   ...CANONICALIZED_SECONDARY_ROUTES,
 ];
 
+/**
+ * Har configured exam ke teeno hub (PYQ/CBT/Mock) prerender ke liye.
+ * Homepage/search har exam ke hub link deta hai, lekin pehle hub static page
+ * sirf tab banta tha jab us exam+mode ka published paper ho — zero-paper hub
+ * signed-out 404 deta tha (30 Dec audit: 21 homepage link dead). Library
+ * pages me honest empty state pehle se hai aur zero-paper hub SEO me
+ * noindex hai, isliye page banao, sitemap me mat dalo (thin page index
+ * nahi hona chahiye; paper aate hi hub sitemap me khud aa jayega).
+ */
+export function getConfiguredExamHubRoutes(
+  exams: Array<{ slug?: unknown; status?: unknown }>
+): SitemapRouteEntry[] {
+  const routes: SitemapRouteEntry[] = [];
+  const seen = new Set<string>();
+  for (const exam of exams || []) {
+    const slug = typeof exam?.slug === 'string' ? exam.slug.trim().toLowerCase() : '';
+    if (!/^[a-z0-9-]+$/.test(slug)) continue;
+    if (exam.status !== undefined && exam.status !== 'published') continue;
+    for (const prefix of ['pyq', 'cbt', 'mock-tests'] as const) {
+      const path = `/${prefix}/${slug}`;
+      if (seen.has(path)) continue;
+      seen.add(path);
+      routes.push({
+        routeKey: `${prefix}/${slug}`,
+        path,
+        changefreq: 'weekly',
+        priority: 0.85,
+      });
+    }
+  }
+  return routes;
+}
+
 export function getAllPrerenderRoutes(): SitemapRouteEntry[] {
   const dynamic = getAllPublishedSitemapRoutes();
   const seenPaths = new Set(dynamic.map((r) => r.path));

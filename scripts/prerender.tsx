@@ -12,7 +12,11 @@ import {
   buildStructuredDataJson,
   getAllPublishedSitemapRoutes,
   getAllPrerenderRoutes,
+  getConfiguredExamHubRoutes,
 } from '../src/utils/seo';
+import { sanitizePublicPaperTitle } from '../src/utils/publicTitle';
+import { selectFreeDemoPaperIds } from '../api/_lib/testPass';
+import { SEED_EXAMS } from '../src/data/seedCatalog';
 import { getRouteSEO } from '../src/utils/seoConfig';
 import {
   STATIC_OMR_PDFS,
@@ -22,6 +26,7 @@ import {
 } from '../src/data/staticPdfs';
 import {
   fetchPublishedCMSFromFirestore,
+  getCachedExams,
   setCachedCBTPapers,
   setCachedExams,
   setCachedPYQPapers,
@@ -227,6 +232,11 @@ async function fetchCatalogManifestRoutes(): Promise<CatalogManifestRoute[]> {
   const hydratePyq: Array<Record<string, unknown>> = [];
   const hydrateCbt: Array<Record<string, unknown>> = [];
   const seen = new Set<string>();
+  // Demo flag catalog API ke purane selector se aata hai; manifest me code ke
+  // current selector se recompute karo (sample demo wala CTET bug manifest
+  // SEO label me atka rehta tha).
+  const demoCandidates: Array<Record<string, unknown>> = [];
+  const routePaperIds: string[] = [];
   const pageSize = 200;
   for (let offset = 0; offset < 2000; offset += pageSize) {
     const res = await fetch(
@@ -265,13 +275,25 @@ async function fetchCatalogManifestRoutes(): Promise<CatalogManifestRoute[]> {
           positiveNumber(paper.totalQuestions) ?? positiveNumber(paper.questionCount);
         const durationMinutes = positiveNumber(paper.durationMinutes);
         const updatedAt = normalizeCatalogDate(paper.updatedAt);
+        demoCandidates.push({
+          id: typeof paper.id === 'string' ? paper.id : '',
+          examSlug,
+          mode: kind === 'pyq' ? 'omr' : kind === 'cbt' ? 'cbt' : 'mock',
+          slug,
+          title: typeof paper.title === 'string' ? paper.title : '',
+          year: paper.year,
+          createdAt: paper.createdAt,
+          isFreeDemo: paper.isFreeDemo === true,
+          status: 'published',
+        });
+        routePaperIds.push(typeof paper.id === 'string' ? paper.id : '');
         routes.push({
           kind,
           examSlug,
           slug,
           path: routePath,
           routeKey: `${prefix}/${examSlug}/${slug}`,
-          title: typeof paper.title === 'string' ? paper.title : '',
+          title: sanitizePublicPaperTitle(paper.title),
           examName: typeof paper.examName === 'string' ? paper.examName : '',
           isFreeDemo: paper.isFreeDemo === true,
           ...(totalQuestions ? { totalQuestions } : {}),
@@ -288,6 +310,11 @@ async function fetchCatalogManifestRoutes(): Promise<CatalogManifestRoute[]> {
     }
     if (pageCount < pageSize) break;
   }
+
+  const demoIds = selectFreeDemoPaperIds(demoCandidates as never);
+  routes.forEach((route, i) => {
+    route.isFreeDemo = demoIds.has(routePaperIds[i]);
+  });
 
   try {
     if (hydrateExams.length > 0) {
@@ -749,6 +776,15 @@ async function runPrerender() {
   // Build full list of indexable prerender routes PLUS dynamic exam hubs derived from published papers
   const prerenderRoutes = mergeExtraSitemapRoutes(getAllPrerenderRoutes(), catalogRoutes);
   const prerenderPathSet = new Set(prerenderRoutes.map((r) => r.path));
+  // Har configured exam (seed + live catalog) ke teeno hub prerender karo,
+  // chahe us mode me paper 0 ho — warna homepage ke hub link signed-out 404
+  // dete hain. Ye routes sitemap me nahi jate (zero-paper hub noindex hai).
+  for (const hub of getConfiguredExamHubRoutes([...SEED_EXAMS, ...getCachedExams()])) {
+    if (!prerenderPathSet.has(hub.path)) {
+      prerenderPathSet.add(hub.path);
+      prerenderRoutes.push(hub);
+    }
+  }
   const publishedPaperRoutes: Array<{ kind: 'pyq' | 'cbt' | 'mock'; examSlug: string; slug: string }> = [];
 
   for (const r of prerenderRoutes) {

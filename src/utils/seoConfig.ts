@@ -21,6 +21,7 @@ import { getPublishedCBTPaperBySlug, listPublishedCBTPapers } from '../services/
 import { getPublishedMockTestBySlug, listPublishedMockTests } from '../services/mockTestService';
 import PUBLISHED_CMS_ROUTES from '../data/publishedCmsRoutes.json';
 import { getRequiredPassPlanClient } from './testPassAccess';
+import { sanitizePublicPaperTitle } from './publicTitle';
 
 interface ManifestRouteEntry {
   kind: 'pyq' | 'cbt' | 'mock';
@@ -46,11 +47,19 @@ function manifestFactSuffix(entry: ManifestRouteEntry): string {
   return facts.length ? ` (${facts.join(', ')})` : '';
 }
 
-const MANIFEST_ROUTES: ManifestRouteEntry[] = Array.isArray(
-  (PUBLISHED_CMS_ROUTES as { routes?: ManifestRouteEntry[] })?.routes
-)
-  ? ((PUBLISHED_CMS_ROUTES as { routes: ManifestRouteEntry[] }).routes)
-  : [];
+const MANIFEST_ROUTES: ManifestRouteEntry[] = (
+  Array.isArray((PUBLISHED_CMS_ROUTES as { routes?: ManifestRouteEntry[] })?.routes)
+    ? (PUBLISHED_CMS_ROUTES as { routes: ManifestRouteEntry[] }).routes
+    : []
+).map((entry) => ({ ...entry, title: sanitizePublicPaperTitle(entry.title) }));
+
+/** "CTET (CTET)" jaisa dohra naam roko: englishName alag ho tabhi bracket me. */
+function examDisplayName(exam: { name: string; englishName?: string }): string {
+  const english = (exam.englishName || '').trim();
+  return english && english.toLowerCase() !== exam.name.trim().toLowerCase()
+    ? `${exam.name} (${english})`
+    : exam.name;
+}
 
 const UPPERCASE_SEO_TOKENS = new Set([
   'ctet',
@@ -1805,7 +1814,7 @@ export function getRouteSEO(route: string): SEOProps {
       if (exam) {
         return {
           title: `${exam.name} PYQ Papers — Digital OMR Practice & PDF | OMRWallah`,
-          description: `${exam.name} (${exam.englishName}) previous year papers OMRWallah ke split-view PDF viewer, Digital OMR bubble sheet aur instant scorecard ke saath practice karein. Jahan papers live hain, wahan 1 demo paper free registration ke baad free hai; baaki live papers Test Pass se khulte hain.`,
+          description: `${examDisplayName(exam)} previous year papers OMRWallah ke split-view PDF viewer, Digital OMR bubble sheet aur instant scorecard ke saath practice karein. Jahan papers live hain, wahan 1 demo paper free registration ke baad free hai; baaki live papers Test Pass se khulte hain.`,
           canonicalPath: `/pyq/${exam.slug}`,
           // Prevent thin/empty exam hubs from being indexed before published papers exist
           noindex: !hasPublished,
@@ -1938,7 +1947,7 @@ export function getRouteSEO(route: string): SEOProps {
       if (exam) {
         return {
           title: `${exam.name} Online CBT Practice Tests & Simulator | OMRWallah`,
-          description: `${exam.name} (${exam.englishName}) CBT practice papers authentic Indian CBT interface, 5-state palette, bilingual support aur instant PDF scorecard ke saath attempt karein. Jahan papers live hain, wahan 1 demo paper free registration ke baad free hai; baaki live papers Test Pass se khulte hain.`,
+          description: `${examDisplayName(exam)} CBT practice papers authentic Indian CBT interface, 5-state palette, bilingual support aur instant PDF scorecard ke saath attempt karein. Jahan papers live hain, wahan 1 demo paper free registration ke baad free hai; baaki live papers Test Pass se khulte hain.`,
           canonicalPath: `/cbt/${exam.slug}`,
           // Prevent empty exam hubs from being indexed before published CBT papers exist
           noindex: !hasPublished,
@@ -2084,7 +2093,7 @@ export function getRouteSEO(route: string): SEOProps {
       if (exam) {
         return {
           title: `${exam.name} Free Online Mock Tests & Practice Series | OMRWallah`,
-          description: `Practice ${exam.name} (${exam.englishName}) free online mock tests — Full-Length, Subject-Wise, Chapter-Wise, Topic-Wise, Daily Practice, and Custom Tests.`,
+          description: `Practice ${examDisplayName(exam)} free online mock tests — Full-Length, Subject-Wise, Chapter-Wise, Topic-Wise, Daily Practice, and Custom Tests.`,
           canonicalPath: `/mock-tests/${exam.slug}`,
           noindex: !hasPublished,
           type: 'website',

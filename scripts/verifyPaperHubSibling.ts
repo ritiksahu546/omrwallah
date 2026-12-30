@@ -9,6 +9,11 @@
 import { sortPapersForHub } from '../src/utils/paperHubOrder';
 import { findSiblingCbtPaper } from '../src/utils/siblingPaper';
 import { fetchQuestionTextPaperIds } from '../api/_lib/supabaseServer';
+import { getConfiguredExamHubRoutes } from '../src/utils/seo';
+import { getRouteSEO } from '../src/utils/seoConfig';
+import { sanitizePublicPaperTitle } from '../src/utils/publicTitle';
+import { selectFreeDemoPaperIds } from '../api/_lib/testPass';
+import { selectFreeDemoPaperIdsClient } from '../src/utils/testPassAccess';
 
 let passed = 0;
 let failed = 0;
@@ -96,6 +101,58 @@ assert(
     [...cbt, { id: 'c6', slug: 'ctet-paper-1-february-2026-cbt', examSlug: 'ctet', year: 2026 }]
   ) === null,
   'do candidate = ambiguity, null'
+);
+
+
+// --- Zero-paper hub routes (homepage link 404 bug) ---
+const hubRoutes = getConfiguredExamHubRoutes([
+  { slug: 'banking', status: 'published' },
+  { slug: 'rrb-ntpc', status: 'published' },
+  { slug: 'banking', status: 'published' },
+  { slug: 'draft-exam', status: 'draft' },
+  { slug: 'Bad Slug!', status: 'published' },
+]).map((r) => r.path);
+assert(
+  JSON.stringify(hubRoutes) ===
+    JSON.stringify([
+      '/pyq/banking', '/cbt/banking', '/mock-tests/banking',
+      '/pyq/rrb-ntpc', '/cbt/rrb-ntpc', '/mock-tests/rrb-ntpc',
+    ]),
+  'har configured exam ke teeno hub, dedupe, draft/invalid bahar',
+  hubRoutes.join(',')
+);
+
+// --- Sample demo exclusion ---
+const demoCandidates = [
+  { id: 'sample', examSlug: 'ctet', examMode: 'omr', slug: 'ctet-paper-1-demonstration-sample-30q', title: 'CTET Paper 1 Style Demonstration Sample Paper', year: 2026, isFreeDemo: true, status: 'published' },
+  { id: 'real-old', examSlug: 'ctet', examMode: 'omr', slug: 'ctet-2024', title: 'CTET 2024', year: 2024, status: 'published' },
+  { id: 'real-new', examSlug: 'ctet', examMode: 'omr', slug: 'ctet-2026', title: 'CTET Feb 2026', year: 2026, status: 'published' },
+  { id: 'ssc-sample', examSlug: 'ssc-cgl', examMode: 'cbt', slug: 'ssc-cgl-demonstration-sample-cbt-24q', title: 'SSC Sample', year: 2026, isFreeDemo: true, status: 'published' },
+];
+const serverDemo = selectFreeDemoPaperIds(demoCandidates as never);
+const clientDemo = selectFreeDemoPaperIdsClient(demoCandidates as never);
+assert(serverDemo.has('real-new') && !serverDemo.has('sample'), 'asal paper hai to sample demo nahi, latest asal demo');
+assert(serverDemo.has('ssc-sample'), 'sirf sample hai to wahi demo (SSC CGL)');
+assert(
+  JSON.stringify([...serverDemo].sort()) === JSON.stringify([...clientDemo].sort()),
+  'server/client demo selector parity'
+);
+
+// --- Public title sanitizer + dohra naam ---
+assert(
+  sanitizePublicPaperTitle('UPPSC PCS Prelims 2025 — GS Paper-1 (CIZU-1-23 key booklet 2471441) (OMR)') ===
+    'UPPSC PCS Prelims 2025 — GS Paper-1 (OMR)',
+  'internal key booklet note title se hata'
+);
+assert(
+  sanitizePublicPaperTitle('CTET Paper 2 (Set W) — Social Science') ===
+    'CTET Paper 2 (Set W) — Social Science',
+  'asal bracket note bana raha'
+);
+assert(
+  !getRouteSEO('pyq/ctet').description.includes('(CTET)'),
+  'hub description me dohra naam nahi',
+  getRouteSEO('pyq/ctet').description
 );
 
 // --- contentType pagination ---

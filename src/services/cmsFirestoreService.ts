@@ -43,6 +43,7 @@ import {
 } from '../data/demoCbtPaper';
 import { DEMO_FULL_LENGTH_MOCK_RECORD } from '../data/demoMockTest';
 import { fetchAuthorizedTestPassPaper } from './testPassService';
+import { sanitizePublicPaperTitle } from '../utils/publicTitle';
 import {
   getRequiredPassPlanClient,
   selectFreeDemoPaperIdsClient,
@@ -240,9 +241,9 @@ export function normalizePYQPaperRecord(raw: Partial<PYQPaperRecord> | null | un
   const optionsCount: 4 | 5 = raw.optionsCount === 5 ? 5 : 4;
   return {
     ...(raw as PYQPaperRecord),
-    title: typeof raw.title === 'string' ? raw.title : '',
+    title: sanitizePublicPaperTitle(raw.title),
     hindiTitle: typeof raw.hindiTitle === 'string' ? raw.hindiTitle : '',
-    englishTitle: typeof raw.englishTitle === 'string' ? raw.englishTitle : '',
+    englishTitle: sanitizePublicPaperTitle(raw.englishTitle),
     examName: typeof raw.examName === 'string' ? raw.examName : '',
     examSlug: typeof raw.examSlug === 'string' ? raw.examSlug : '',
     slug: typeof raw.slug === 'string' ? raw.slug : raw.id,
@@ -276,9 +277,9 @@ export function normalizeCBTPaperRecord(raw: Partial<CBTPaperRecord> | null | un
   if (!raw || typeof raw !== 'object' || !raw.id) return null;
   return {
     ...(raw as CBTPaperRecord),
-    title: typeof raw.title === 'string' ? raw.title : '',
+    title: sanitizePublicPaperTitle(raw.title),
     hindiTitle: typeof raw.hindiTitle === 'string' ? raw.hindiTitle : '',
-    englishTitle: typeof raw.englishTitle === 'string' ? raw.englishTitle : '',
+    englishTitle: sanitizePublicPaperTitle(raw.englishTitle),
     examName: typeof raw.examName === 'string' ? raw.examName : '',
     examSlug: typeof raw.examSlug === 'string' ? raw.examSlug : '',
     slug: typeof raw.slug === 'string' ? raw.slug : raw.id,
@@ -312,9 +313,9 @@ export function normalizeMockTestRecord(raw: Partial<MockTestRecord> | null | un
   const questions = Array.isArray(raw.questions) ? raw.questions : [];
   return {
     ...(raw as MockTestRecord),
-    title: typeof raw.title === 'string' ? raw.title : '',
+    title: sanitizePublicPaperTitle(raw.title),
     hindiTitle: typeof raw.hindiTitle === 'string' ? raw.hindiTitle : '',
-    englishTitle: typeof raw.englishTitle === 'string' ? raw.englishTitle : '',
+    englishTitle: sanitizePublicPaperTitle(raw.englishTitle),
     examName: typeof raw.examName === 'string' ? raw.examName : '',
     examSlug: typeof raw.examSlug === 'string' ? raw.examSlug : '',
     slug: typeof raw.slug === 'string' ? raw.slug : raw.id,

@@ -1,4 +1,5 @@
 import PUBLISHED_CMS_ROUTES from '../data/publishedCmsRoutes.json';
+import { sanitizePublicPaperTitle } from './publicTitle';
 
 export interface ManifestPaperEntry {
   kind: 'pyq' | 'cbt' | 'mock';
@@ -17,11 +18,11 @@ export interface ManifestPaperEntry {
   updatedAt?: string;
 }
 
-const MANIFEST_ROUTES: ManifestPaperEntry[] = Array.isArray(
-  (PUBLISHED_CMS_ROUTES as { routes?: ManifestPaperEntry[] })?.routes
-)
-  ? (PUBLISHED_CMS_ROUTES as { routes: ManifestPaperEntry[] }).routes
-  : [];
+const MANIFEST_ROUTES: ManifestPaperEntry[] = (
+  Array.isArray((PUBLISHED_CMS_ROUTES as { routes?: ManifestPaperEntry[] })?.routes)
+    ? (PUBLISHED_CMS_ROUTES as { routes: ManifestPaperEntry[] }).routes
+    : []
+).map((entry) => ({ ...entry, title: sanitizePublicPaperTitle(entry.title) }));
 
 /**
  * Build-time manifest lookup so prerendered paper pages show the real paper
