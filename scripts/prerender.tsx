@@ -20,7 +20,12 @@ import {
   CTET_STATIC_OMR_PDFS,
   StaticOMRPdfItem,
 } from '../src/data/staticPdfs';
-import { fetchPublishedCMSFromFirestore } from '../src/services/cmsFirestoreService';
+import {
+  fetchPublishedCMSFromFirestore,
+  setCachedCBTPapers,
+  setCachedExams,
+  setCachedPYQPapers,
+} from '../src/services/cmsFirestoreService';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -99,7 +104,7 @@ function setupBrowserShims(currentPathname = '/') {
 }
 
 function escapeHtmlAttr(str: string): string {
-  return str
+  return String(str ?? '')
     .replace(/&/g, '&amp;')
     .replace(/"/g, '&quot;')
     .replace(/</g, '&lt;')
@@ -216,6 +221,11 @@ function positiveNumber(value: unknown): number | undefined {
  */
 async function fetchCatalogManifestRoutes(): Promise<CatalogManifestRoute[]> {
   const routes: CatalogManifestRoute[] = [];
+  // Availability table jaise dynamic counts static HTML me bhi sahi aayein,
+  // isliye catalog payload ko CMS cache me hydrate karo (sirf routes nahi).
+  const hydrateExams: Array<Record<string, unknown>> = [];
+  const hydratePyq: Array<Record<string, unknown>> = [];
+  const hydrateCbt: Array<Record<string, unknown>> = [];
   const seen = new Set<string>();
   const pageSize = 200;
   for (let offset = 0; offset < 2000; offset += pageSize) {
@@ -225,10 +235,16 @@ async function fetchCatalogManifestRoutes(): Promise<CatalogManifestRoute[]> {
     if (!res.ok) throw new Error(`Catalog API HTTP ${res.status}`);
     const data = (await res.json()) as {
       ok?: boolean;
+      exams?: Array<Record<string, unknown>>;
       pyqPapers?: Array<Record<string, unknown>>;
       cbtPapers?: Array<Record<string, unknown>>;
       mockTests?: Array<Record<string, unknown>>;
     };
+    if (Array.isArray(data.exams) && data.exams.length > 0 && hydrateExams.length === 0) {
+      hydrateExams.push(...data.exams);
+    }
+    if (Array.isArray(data.pyqPapers)) hydratePyq.push(...data.pyqPapers);
+    if (Array.isArray(data.cbtPapers)) hydrateCbt.push(...data.cbtPapers);
     if (!data?.ok) throw new Error('Catalog API ok=false');
     let pageCount = 0;
     const groups: Array<[Array<Record<string, unknown>> | undefined, CatalogManifestRoute['kind'], string]> = [
@@ -271,6 +287,21 @@ async function fetchCatalogManifestRoutes(): Promise<CatalogManifestRoute[]> {
       }
     }
     if (pageCount < pageSize) break;
+  }
+
+  try {
+    if (hydrateExams.length > 0) {
+      setCachedExams(hydrateExams as never);
+    }
+    if (hydratePyq.length > 0) setCachedPYQPapers(hydratePyq as never);
+    if (hydrateCbt.length > 0) setCachedCBTPapers(hydrateCbt as never);
+    if (hydratePyq.length + hydrateCbt.length > 0) {
+      console.log(
+        `[SEO] Prerender catalog hydrate: ${hydrateExams.length} exams, ${hydratePyq.length} PYQ, ${hydrateCbt.length} CBT`
+      );
+    }
+  } catch (err) {
+    console.warn('[SEO] Prerender catalog hydrate warning:', err);
   }
 
   if (routes.length > 0) {
@@ -468,8 +499,10 @@ function injectSeoAndHtml(
       : `${BASE_URL}${seo.canonicalPath}`
     : BASE_URL;
 
-  const safeTitle = escapeHtmlAttr(seo.title);
-  const safeDesc = escapeHtmlAttr(seo.description);
+  const safeTitle = escapeHtmlAttr(seo.title || 'OMRWallah');
+  const safeDesc = escapeHtmlAttr(
+    seo.description || 'OMRWallah — free OMR sheet, PYQ aur CBT practice.'
+  );
   const ogImage = escapeHtmlAttr(seo.image || DEFAULT_OG_IMAGE);
   const robotsContent = seo.noindex
     ? 'noindex, nofollow'

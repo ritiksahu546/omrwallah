@@ -23,7 +23,10 @@ import {
   sanitizePhone,
 } from '../_lib/razorpay.js';
 import {
+  fetchSupabaseTestPassEntitlements,
   isSupabaseBackendEnabled,
+  isSupabaseUuid,
+  planIdForSupabasePassType,
   verifySupabaseAccessToken,
 } from '../_lib/supabaseServer.js';
 
@@ -152,6 +155,42 @@ export function createRazorpayOrderHandler(deps: CreateOrderHandlerDeps = {}) {
             ok: false,
             code: 'INVALID_AUTH_TOKEN',
             error: 'Your login session expired. Please sign in again or continue as guest.',
+          });
+          return;
+        }
+      }
+    }
+
+    // Duplicate purchase guard (server-side): signed-in user ka active
+    // pass is plan ko already cover karta ho to naya order mat banao.
+    // Entitlement read fail ho to checkout roko mat (fail-open) — client
+    // guard + webhook idempotency peeche hai.
+    if (
+      plan.productFamily === 'test-pass' &&
+      verifiedUid &&
+      isSupabaseBackendEnabled() &&
+      isSupabaseUuid(verifiedUid)
+    ) {
+      const ent = await fetchSupabaseTestPassEntitlements({
+        userId: verifiedUid,
+        fetchFn: fetchFn as typeof fetch,
+      }).catch(() => null);
+      if (ent && ent.ok) {
+        const active = ent.rows.find((row) => {
+          const rowPlanId = planIdForSupabasePassType(row.passType);
+          const covered = rowPlanId === plan.planId || rowPlanId === 'all-govt';
+          const notExpired = Date.parse(row.expiresAt || '') > nowMs;
+          const orderOk = !['refunded', 'cancelled', 'canceled', 'failed'].includes(
+            row.orderStatus || ''
+          );
+          return covered && notExpired && orderOk;
+        });
+        if (active) {
+          res.status(409).json({
+            ok: false,
+            code: 'ALREADY_ACTIVE',
+            error:
+              'Aapka Test Pass pehle se active hai — dobara kharidne ki zaroorat nahi hai. My Purchases me validity dekhein.',
           });
           return;
         }

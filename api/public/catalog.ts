@@ -883,6 +883,9 @@ function mapSupabaseCatalogRows(
           negativeMarks,
         }),
         sourceAttribution: '',
+        // Supabase mode me source PDF intentionally public nahi hai;
+        // 'none' se workspace branded-PDF card dikhata hai, khaali viewer nahi.
+        pdfSourceType: 'none',
         isFreeDemo: Boolean(paper.is_demo),
         status: 'published',
         publishedVersionNumber: 1,

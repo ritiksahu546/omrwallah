@@ -1281,8 +1281,20 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
     safeSections[0];
 
   const hasHindiText = Boolean(currentQuestion.questionHi && currentQuestion.questionHi.trim());
+  const hasEnglishText = Boolean(currentQuestion.questionEn && currentQuestion.questionEn.trim());
+  // Dono-tarfa fallback: jo language select hai uska text na ho to dusri
+  // language dikhao — blank question kabhi nahi (Hindi-medium sections me
+  // English translation import me nahi hota).
   const displayLang: 'English' | 'Hindi' =
-    session.language === 'Hindi' && hasHindiText ? 'Hindi' : 'English';
+    session.language === 'Hindi'
+      ? hasHindiText
+        ? 'Hindi'
+        : 'English'
+      : hasEnglishText
+        ? 'English'
+        : hasHindiText
+          ? 'Hindi'
+          : 'English';
 
   const currentAnswerRaw = session.answers[currentQNo] || '';
   const selectedTokens = currentAnswerRaw
@@ -1656,9 +1668,9 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
             <div className="max-w-3xl mx-auto space-y-5">
               <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-2xs">
                 <p className="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed whitespace-pre-line">
-                  {displayLang === 'Hindi' && currentQuestion.questionHi
-                    ? currentQuestion.questionHi
-                    : currentQuestion.questionEn}
+                  {displayLang === 'Hindi'
+                    ? currentQuestion.questionHi || currentQuestion.questionEn
+                    : currentQuestion.questionEn || currentQuestion.questionHi}
                 </p>
               </div>
 
@@ -1666,7 +1678,9 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
                 {currentQuestion.options.map((opt) => {
                   const isSelected = selectedTokens.includes(opt.label);
                   const optText =
-                    displayLang === 'Hindi' && opt.textHi ? opt.textHi : opt.textEn;
+                    displayLang === 'Hindi'
+                      ? opt.textHi || opt.textEn
+                      : opt.textEn || opt.textHi;
 
                   return (
                     <button

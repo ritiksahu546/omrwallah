@@ -97,6 +97,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
   const { user, loading: authLoading } = useAuth();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const pendingResumeRef = useRef(false);
+  const pendingAccountCheckRef = useRef(false);
   const [checkingOutPlan, setCheckingOutPlan] = useState<TestPassPlanId | null>(null);
   const [checkoutStage, setCheckoutStage] = useState<'idle' | 'creating' | 'verifying'>('idle');
   const [feedback, setFeedback] = useState<{
@@ -140,9 +141,16 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
     for (const exam of exams) {
       const examSlugKey = (exam.slug || '').trim().toLowerCase();
       if (!examSlugKey || bySlug.has(examSlugKey)) continue;
+      // MP TET ke live papers 'mp-tet' slug par hain (Varg 3 PSTET);
+      // alag 'mptet-varg-3' exam row zero dikha kar 'jald aa rahe' bolti
+      // thi jabki 20 papers live hain — duplicate row mat banao.
+      if (examSlugKey === 'mptet-varg-3') continue;
       bySlug.set(examSlugKey, {
         slug: examSlugKey,
-        name: exam.name || exam.slug,
+        name:
+          examSlugKey === 'mp-tet'
+            ? 'MP TET (Varg 3)'
+            : exam.name || exam.slug,
         categoryId: exam.categoryId,
         demo: 0,
         locked: 0,
@@ -227,7 +235,10 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
     return () => {
       mounted = false;
     };
-  }, []);
+    // Login baad me ho to bhi active pass auto-detect ho (duplicate
+    // purchase rokne ke liye Buy button covered state isi par hai).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   // Login (modal / Google redirect / email confirm) ke baad pending
   // checkout auto-resume — sirf taaza (15 min) pending par, ek hi baar.
@@ -253,8 +264,26 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
+  const isPlanCovered = (planId: string) =>
+    Boolean(
+      activePass &&
+        (activePass.planId === planId || activePass.planId === 'all-govt')
+    );
+
   const handleBuyPlan = async (plan: TestPassPlanMeta, options?: { skipAuthGate?: boolean }) => {
     if (checkoutInFlightRef.current) return;
+    // Duplicate purchase guard: active pass se covered plan dobara mat becho.
+    if (isPlanCovered(plan.planId)) {
+      setFeedback({
+        type: 'info',
+        message: `Aapka ${activePass?.planName || 'Test Pass'} pehle se active hai${
+          activePass?.expiresAt
+            ? ` (valid till ${formatPassExpiryDate(activePass.expiresAt)})`
+            : ''
+        } — dobara kharidne ki zaroorat nahi hai.`,
+      });
+      return;
+    }
     // Buy gate: order banne se pehle login mandatory. Selected plan
     // sessionStorage me preserve hota hai; login success par wahi
     // checkout auto-resume hota hai (guest recovery form alag se chalta hai).
@@ -502,8 +531,24 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
     }
   };
 
-  const handleCheckSignedInPass = async () => {
+  const handleCheckSignedInPass = async (options?: { skipAuthGate?: boolean }) => {
     if (isCheckingAccount) return;
+    // Guest ke paas session hai hi nahi — 'session expire' ki jagah
+    // seedha login modal kholo, login ke baad check auto chalega.
+    if (!options?.skipAuthGate && !user) {
+      if (authLoading) {
+        setFeedback({ type: 'info', message: 'Ek second, login check ho raha hai...' });
+        return;
+      }
+      pendingAccountCheckRef.current = true;
+      setRecoveryError(null);
+      setFeedback({
+        type: 'info',
+        message: 'Account ka pass check karne ke liye pehle free login karein — login ke baad pass apne aap check ho jayega.',
+      });
+      setAuthModalOpen(true);
+      return;
+    }
     setIsCheckingAccount(true);
     setRecoveryError(null);
     setFeedback(null);
@@ -668,6 +713,9 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
             {TEST_PASS_PLAN_LIST.map((plan) => {
               const isAllGovt = plan.planId === 'all-govt';
               const isLoading = checkingOutPlan === plan.planId;
+              const covered = isPlanCovered(plan.planId);
+              const isUpgrade =
+                Boolean(activePass) && !covered && plan.planId === 'all-govt';
               return (
                 <article
                   key={plan.planId}
@@ -725,7 +773,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                   <button
                     type="button"
                     onClick={() => void handleBuyPlan(plan)}
-                    disabled={checkingOutPlan !== null}
+                    disabled={checkingOutPlan !== null || covered}
                     aria-busy={isLoading}
                     className={`w-full min-h-[48px] px-5 py-3 text-sm font-bold rounded-xl inline-flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
                       isAllGovt
@@ -742,10 +790,18 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                             : 'Payment Khul Raha Hai...'}
                         </span>
                       </>
+                    ) : covered ? (
+                      <span>
+                        ✓ Active Hai
+                        {activePass?.expiresAt
+                          ? ` (valid till ${formatPassExpiryDate(activePass.expiresAt)})`
+                          : ''}
+                      </span>
                     ) : (
                       <>
                         <span>
-                          {plan.name} — ₹{plan.priceRupees} Lein
+                          {isUpgrade ? 'All Govt me Upgrade Karein' : plan.name} — ₹
+                          {plan.priceRupees} Lein
                         </span>
                         <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                       </>
@@ -870,8 +926,12 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                       }) === 'teaching'
                         ? 'Teaching ₹149'
                         : 'All Govt ₹299';
+                    // First paint par catalog loaded nahi hota (sirf bundled
+                    // demo papers) — tab zero rows ko 'jald aa rahe' mat bolo.
+                    const catalogReady =
+                      cmsVersion > 0 || availability.totalPapers > 20;
                     const statusLabel =
-                      availability.totalPapers === 0
+                      !catalogReady
                         ? 'Catalog load ho raha hai'
                         : row.total === 0
                           ? 'Papers jald aa rahe hain — abhi shamil nahi'
@@ -885,10 +945,10 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                         </td>
                         <td className="py-3 px-4 text-slate-700">{planLabel}</td>
                         <td className="py-3 px-4 text-slate-700 tabular-nums">
-                          {availability.totalPapers === 0 ? '—' : row.demo}
+                          {cmsVersion === 0 && availability.totalPapers <= 20 ? '—' : row.demo}
                         </td>
                         <td className="py-3 px-4 text-slate-700 tabular-nums">
-                          {availability.totalPapers === 0 ? '—' : row.locked}
+                          {cmsVersion === 0 && availability.totalPapers <= 20 ? '—' : row.locked}
                         </td>
                         <td className="py-3 px-4 text-slate-700">{statusLabel}</td>
                       </tr>
@@ -1087,6 +1147,10 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
         }}
         onSuccess={() => {
           setAuthModalOpen(false);
+          if (pendingAccountCheckRef.current) {
+            pendingAccountCheckRef.current = false;
+            void handleCheckSignedInPass({ skipAuthGate: true });
+          }
           // Login success par pending checkout yahin resume karo
           // (user state effect bhi chalega, par pending pehle hi saaf
           // ho jayega isliye double checkout nahi hoga).

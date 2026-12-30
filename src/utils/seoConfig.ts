@@ -2160,6 +2160,7 @@ export function getRouteSEO(route: string): SEOProps {
     'account',
     'forgot-password',
     'reset-password',
+    'my-purchases',
   ];
   const matchedPrivate = privateRoutes.find(
     (p) => route === p || route.startsWith(`${p}/`)

@@ -1499,17 +1499,20 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
   const timerUrgent = remainingSeconds <= 60;
   const timerWarn = !timerUrgent && remainingSeconds <= 300;
 
+  const rawPdfSrc =
+    activePaper.pdfSourceType === 'external'
+      ? activePaper.externalPdfUrl
+      : activePaper.pdfUrl;
+
+  // PDF src hi na ho (key-only / Supabase summary) to khaali viewer kabhi
+  // mat kholo — text panel ya branded-PDF card dikhega.
   const isOfficialLinkOnly =
     mode === 'published' &&
     (activePaper.pdfSourceType === 'none' ||
-      activePaper.redistributionPermission === 'official_link_only');
+      activePaper.redistributionPermission === 'official_link_only' ||
+      !rawPdfSrc);
 
-  const pdfSrc =
-    isOfficialLinkOnly
-      ? ''
-      : activePaper.pdfSourceType === 'external'
-      ? activePaper.externalPdfUrl
-      : activePaper.pdfUrl;
+  const pdfSrc = isOfficialLinkOnly ? '' : rawPdfSrc;
 
   // PDF src na ho to apne data ka question text left panel me dikhao:
   // Supabase mode me get_paper_questions RPC se hydrated record, Firebase
