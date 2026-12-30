@@ -348,6 +348,7 @@ const VALID_ADMIN_ROUTES = new Set([
   'admin/mock-tests/new',
   'admin/import',
   'admin/users',
+  'admin/banners',
   'admin/settings',
   'admin/settings/seo',
   'admin/settings/website',

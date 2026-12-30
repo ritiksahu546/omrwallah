@@ -537,3 +537,35 @@ export async function ensureSupabaseAccessToken(
   })();
   return bridgeInFlight;
 }
+
+/**
+ * Generic PostgREST table write (admin banner jaise config ke liye).
+ * Session token jata hai; RLS decide karega likh sakte ho ya nahi
+ * (hero_banners par sirf profiles.role='admin'). Anon key header me
+ * rehti hai, service-role kabhi nahi.
+ */
+export async function supabaseTableRequest(
+  method: 'POST' | 'PATCH' | 'DELETE',
+  table: string,
+  query: string,
+  body?: Record<string, unknown>,
+  extraHeaders?: Record<string, string>
+): Promise<void> {
+  if (!isSupabaseActive()) throw new Error('Supabase active nahi hai.');
+  const session = await getValidSupabaseSession();
+  if (!session) throw new Error('Sign in zaroori hai.');
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}${query ? `?${query}` : ''}`, {
+    method,
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${session.accessToken}`,
+      'Content-Type': 'application/json',
+      ...(extraHeaders || {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    throw new Error(`Supabase ${method} ${table} failed (${res.status}) ${detail.slice(0, 160)}`);
+  }
+}

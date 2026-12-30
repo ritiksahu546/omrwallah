@@ -56,6 +56,7 @@ const AdminCBTPaperEditorPage = lazy(() =>
   import('./AdminCBTPaperEditorPage').then((m) => ({ default: m.AdminCBTPaperEditorPage }))
 );
 import { AdminMockTestsListPage } from './AdminMockTestsListPage';
+import { AdminBannersPage } from './AdminBannersPage';
 import { AdminMockTestEditorPage } from './AdminMockTestEditorPage';
 import { PYQPaperRecord } from '../../types/pyq';
 import { CBTPaperRecord } from '../../types/cbt';
@@ -611,6 +612,10 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
           syncNotice={syncNotice}
         />
       );
+    }
+
+    if (currentRoute === 'admin/banners') {
+      return <AdminBannersPage showToast={showToast} />;
     }
 
     if (currentRoute === 'admin/audit-logs') {

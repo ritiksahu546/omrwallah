@@ -44,6 +44,7 @@ import { ExamRecord } from '../types/admin';
 import { PracticeLaunchConfig } from '../types/omr';
 
 const HomeBelowFoldDetails = lazy(() => import('../components/home/HomeBelowFoldDetails'));
+import { MobileHeroCarousel } from '../components/home/MobileHeroCarousel';
 
 interface HomePageProps {
   onNavigate: (route: string) => void;
@@ -329,61 +330,18 @@ export const HomePage: React.FC<HomePageProps> = ({
       {/* blue #2463eb/#e9f0ff, green #087f68/#e6f8f1, orange #b76c20/#fff2de */}
       {/* ================================================================== */}
       <div className="omr-mobile-design-font bg-[#f5f7fb] px-[15px] pb-[20px] pt-[15px] text-[#17243e] max-[350px]:px-[10px] max-[350px]:pb-[18px] max-[350px]:pt-[11px] md:hidden">
-        {/* Hero */}
-        <section className="relative flex min-h-[162px] items-center overflow-hidden rounded-[16px] bg-[linear-gradient(125deg,#112b5b,#194ead_110%)] p-[17px] text-white max-[350px]:p-[13px]">
-          <div className="relative z-[1]">
-            <span className="text-[10px] font-[650] leading-none tracking-[1px] text-[#b5d4ff]">
-              EXAM PRACTICE
-            </span>
-            <h1 className="my-[6px] text-[24px] font-[780] leading-[1.2] tracking-[-0.8px] max-[350px]:text-[22px]">
-              Practice karo.
-              <br />
-              Confidence badhao.
-            </h1>
-            <p className="m-0 text-[11px] leading-snug text-[#dceaff]">
-              OMR, CBT aur PYQ — ek hi jagah.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                trackOMREvent('homepage_interaction', {
-                  section_name: 'mobile_hero_start_practice',
-                  target_route: 'practice-sheet',
-                });
-                window.dispatchEvent(new Event('omr:open-practice-sheet'));
-              }}
-              className="mt-[14px] flex min-h-[39px] cursor-pointer items-center gap-[8px] rounded-[9px] bg-white px-[12px] py-[10px] text-[12px] font-bold leading-none text-[#1546a6] focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-            >
-              Start Practice
-              <ArrowRight className="h-[15px] w-[15px]" aria-hidden="true" />
-            </button>
-          </div>
-          <div
-            aria-hidden="true"
-            className="absolute right-[13px] top-[36px] h-[120px] w-[87px] rotate-[11deg] rounded-[7px] bg-[#f1f6ff] p-[10px] opacity-[0.96] shadow-[5px_6px_14px_rgba(7,24,45,0.47)] max-[350px]:right-[6px] max-[350px]:w-[70px] max-[350px]:opacity-75"
-          >
-            <div className="h-[7px] w-[52%] rounded-[2px] bg-[#2659b0]" />
-            <div className="my-[9px] grid grid-cols-4 gap-[4px]">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <span key={i} className="h-[4px] rounded-[2px] bg-[#baccec]" />
-              ))}
-            </div>
-            {[1, 3, 0, 2].map((filled, row) => (
-              <div key={row} className="mt-[6px] flex justify-between gap-[6px]">
-                {[0, 1, 2, 3].map((col) => (
-                  <b
-                    key={col}
-                    className={`h-[10px] w-[10px] rounded-full border ${
-                      col === filled
-                        ? 'border-[#2860c6] bg-[#2860c6]'
-                        : 'border-[#8eaddd]'
-                    }`}
-                  />
-                ))}
-              </div>
-            ))}
-          </div>
-        </section>
+        {/* Hero banner carousel (auto-sliding, admin-managed) */}
+        <MobileHeroCarousel
+          onNavigate={(route) => navigateWithTracking(route, 'mobile_hero_banner')}
+          liveLineFor={(bannerId) => {
+            if (!catalogReady) return null;
+            if (bannerId === 'pyq-library') return `${pyqPapers.length} papers live.`;
+            if (bannerId === 'cbt-demo') return `${cbtPapers.length} tests live.`;
+            if (bannerId === 'test-pass') return `${pyqPapers.length + cbtPapers.length} papers live.`;
+            if (bannerId === 'mock-tests') return `${mockTests.length} mocks live.`;
+            return null;
+          }}
+        />
 
         {/* Choose your practice */}
         <section className="mt-[19px]" aria-label="Choose your practice">

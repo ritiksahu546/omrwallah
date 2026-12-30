@@ -68,7 +68,10 @@ export type OMRAnalyticsEvent =
   | 'payment_failed'
   | 'payment_cancelled'
   | 'purchase_recovered'
-  | 'paid_pdf_downloaded';
+  | 'paid_pdf_downloaded'
+  | 'hero_banner_view'
+  | 'hero_banner_click'
+  | 'hero_banner_swipe';
 
 export interface OMRAnalyticsParams {
   exam_type?: string;
@@ -132,6 +135,11 @@ export interface OMRAnalyticsParams {
    * never reaches GA4. Also used as the permanent purchase dedupe key.
    */
   transaction_id?: string;
+  // Hero banner carousel (non-PII)
+  banner_id?: string;
+  banner_title?: string;
+  banner_position?: number;
+  banner_destination?: string;
 }
 
 type GtagCommand = 'event' | 'config' | 'js' | 'consent' | 'set';
@@ -616,6 +624,21 @@ export function trackOMREvent(
     : undefined;
   if (hashedTransactionId) {
     safeParams.transaction_id = hashedTransactionId;
+  }
+  if (params.banner_id) {
+    const val = sanitizeSafeLabel(params.banner_id, 60);
+    if (val) safeParams.banner_id = val;
+  }
+  if (params.banner_title) {
+    const val = sanitizeSafeLabel(params.banner_title, 80);
+    if (val) safeParams.banner_title = val;
+  }
+  if (typeof params.banner_position === 'number' && Number.isFinite(params.banner_position)) {
+    safeParams.banner_position = Math.max(1, Math.round(params.banner_position));
+  }
+  if (params.banner_destination) {
+    const val = sanitizeSafeLabel(params.banner_destination, 80);
+    if (val) safeParams.banner_destination = val;
   }
   safeParams.device_type =
     params.device_type === 'mobile' ||
