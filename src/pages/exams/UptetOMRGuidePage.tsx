@@ -13,6 +13,7 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { RelatedToolsSection } from '../../components/common/RelatedToolsSection';
+import { TestPassContextualCta } from '../../components/common/TestPassContextualCta';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { TemplatePreviewModal } from '../../components/omr/TemplatePreviewModal';
 import { useInstantOMRPdfDownload } from '../../hooks/useInstantOMRPdfDownload';
@@ -504,6 +505,14 @@ export const UptetOMRGuidePage: React.FC<UptetOMRGuidePageProps> = ({
             ))}
           </div>
         </section>
+
+        {/* Contextual Test Pass internal link (SEO) */}
+        <TestPassContextualCta
+          examName="UPTET"
+          planLabel="Teaching Pass ₹149"
+          source="uptet_guide"
+          onNavigate={onNavigate}
+        />
 
         <RelatedToolsSection
           title="Related Teaching Exam Guides &amp; OMR Tools"

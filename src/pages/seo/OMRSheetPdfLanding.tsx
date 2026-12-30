@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { RelatedToolsSection } from '../../components/common/RelatedToolsSection';
+import { TestPassContextualCta } from '../../components/common/TestPassContextualCta';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { TemplatePreviewModal } from '../../components/omr/TemplatePreviewModal';
 import { useInstantOMRPdfDownload } from '../../hooks/useInstantOMRPdfDownload';
@@ -638,6 +639,14 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
         </section>
 
         {/* Related Tools Section */}
+        {/* Contextual Test Pass internal link (SEO) */}
+        <TestPassContextualCta
+          examName="Live Exam"
+          planLabel="₹149 se shuru"
+          source="omr_sheet_pdf"
+          onNavigate={onNavigate}
+        />
+
         <RelatedToolsSection
           title="Related OMR Tools &amp; Resources"
           subtitle="Switch between printable blank PDFs, exam-specific templates, custom sheet design, and online timed practice."

@@ -13,6 +13,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { RelatedToolsSection } from '../../components/common/RelatedToolsSection';
+import { TestPassContextualCta } from '../../components/common/TestPassContextualCta';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { MPTET_VARG3_FAQS } from '../../data/examGuideFaqs';
 import { BLANK_STATIC_OMR_PDFS } from '../../data/staticPdfs';
@@ -328,6 +329,14 @@ export const MptetVarg3OMRGuidePage: React.FC<MptetVarg3OMRGuidePageProps> = ({
             ))}
           </div>
         </section>
+
+        {/* Contextual Test Pass internal link (SEO) */}
+        <TestPassContextualCta
+          examName="MP TET Varg 3"
+          planLabel="Teaching Pass ₹149"
+          source="mptet_varg3_guide"
+          onNavigate={onNavigate}
+        />
 
         <RelatedToolsSection
           title="Related Teaching Exam Guides &amp; Tools"

@@ -10,6 +10,7 @@ import {
   Download,
 } from 'lucide-react';
 import { RelatedToolsSection } from '../../components/common/RelatedToolsSection';
+import { TestPassContextualCta } from '../../components/common/TestPassContextualCta';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 
 interface SEOPageProps {
@@ -295,6 +296,14 @@ export const OnlineOMRSheetLanding: React.FC<SEOPageProps> = ({ onNavigate }) =>
         </div>
 
         {/* Related OMR Tools Section */}
+        {/* Contextual Test Pass internal link (SEO) */}
+        <TestPassContextualCta
+          examName="Live Exam"
+          planLabel="₹149 se shuru"
+          source="online_omr_sheet"
+          onNavigate={onNavigate}
+        />
+
         <RelatedToolsSection
           title="Related OMR Tools & Exam Guides"
           subtitle="Discover custom sheet generators, printable templates, and exam practice resources."

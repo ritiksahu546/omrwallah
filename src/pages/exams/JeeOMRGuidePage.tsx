@@ -11,6 +11,7 @@ import {
   Printer,
 } from 'lucide-react';
 import { RelatedToolsSection } from '../../components/common/RelatedToolsSection';
+import { TestPassContextualCta } from '../../components/common/TestPassContextualCta';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 
 interface ExamPageProps {
@@ -471,6 +472,14 @@ export const JeeOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectT
         </section>
 
         {/* Related Exam OMR Sheets Section */}
+        {/* Contextual Test Pass internal link (SEO) */}
+        <TestPassContextualCta
+          examName="JEE Main"
+          planLabel="All Govt Exam Pass ₹299"
+          source="jee_guide"
+          onNavigate={onNavigate}
+        />
+
         <RelatedToolsSection
           title="Related Exam OMR Sheets &amp; Tools"
           subtitle="Explore mock formats for medical, central university, and competitive exams."

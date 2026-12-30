@@ -12,6 +12,7 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { RelatedToolsSection } from '../../components/common/RelatedToolsSection';
+import { TestPassContextualCta } from '../../components/common/TestPassContextualCta';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { OMR_PREVIEW_IMAGE_HEIGHT, OMR_PREVIEW_IMAGE_WIDTH } from '../../data/staticPdfs';
 
@@ -604,6 +605,14 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
         </section>
 
         {/* Related Exam OMR Sheets Section */}
+        {/* Contextual Test Pass internal link (SEO) */}
+        <TestPassContextualCta
+          examName="NEET"
+          planLabel="All Govt Exam Pass ₹299"
+          source="neet_guide"
+          onNavigate={onNavigate}
+        />
+
         <RelatedToolsSection
           title="Related Exam OMR Sheets &amp; Tools"
           subtitle="Explore mock formats for engineering, central university, and competitive entrance exams."

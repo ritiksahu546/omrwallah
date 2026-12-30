@@ -12,6 +12,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { RelatedToolsSection } from '../../components/common/RelatedToolsSection';
+import { TestPassContextualCta } from '../../components/common/TestPassContextualCta';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { TemplatePreviewModal } from '../../components/omr/TemplatePreviewModal';
 import { useInstantOMRPdfDownload } from '../../hooks/useInstantOMRPdfDownload';
@@ -595,6 +596,14 @@ export const CtetOMRGuidePage: React.FC<CtetOMRGuidePageProps> = ({
         </section>
 
         {/* Related Exam OMR Sheets Section */}
+        {/* Contextual Test Pass internal link (SEO) */}
+        <TestPassContextualCta
+          examName="CTET"
+          planLabel="Teaching Pass ₹149"
+          source="ctet_guide"
+          onNavigate={onNavigate}
+        />
+
         <RelatedToolsSection
           title="Related OMR Sheets &amp; Practice Tools"
           subtitle="Explore blank printable PDFs, state TET templates, custom sheet creation, and timed digital practice."
