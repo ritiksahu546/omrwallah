@@ -916,6 +916,15 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
   }, []);
 
   useEffect(() => {
+    const onToast = (e: Event) => {
+      const detail = (e as CustomEvent<Omit<ToastMessage, 'id'>>).detail;
+      if (detail?.message) setToast({ ...detail, id: String(Date.now()) });
+    };
+    window.addEventListener('omr:toast', onToast);
+    return () => window.removeEventListener('omr:toast', onToast);
+  }, []);
+
+  useEffect(() => {
     if (!authRedirectError) return;
     showToast(authRedirectError, 'error');
     clearAuthRedirectError();

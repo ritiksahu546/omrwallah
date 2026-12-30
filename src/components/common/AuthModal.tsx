@@ -46,6 +46,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [resetSent, setResetSent] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -85,6 +86,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     if (activeMode === 'reset-password') {
       if (cleanPassword.length < 6) {
+        setFieldErrors({ password: 'Password kam se kam 6 character ka rakho' });
         setErrorMsg('Password should be at least 6 characters long.');
         return;
       }
@@ -105,15 +107,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       return;
     }
 
-    if (!cleanEmail) {
-      setErrorMsg('Please enter your email address.');
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setFieldErrors({ email: 'Sahi email likho, jaise name@example.com' });
+      setErrorMsg('Please enter a valid email address.');
       return;
     }
 
     if (!cleanPassword) {
+      setFieldErrors({ password: 'Password likho' });
       setErrorMsg('Please enter your password.');
       return;
     }
+    setFieldErrors({});
 
     if (activeMode === 'signup') {
       if (!name.trim()) {
@@ -121,6 +126,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         return;
       }
       if (cleanPassword.length < 6) {
+        setFieldErrors({ password: 'Password kam se kam 6 character ka rakho' });
         setErrorMsg('Password should be at least 6 characters long.');
         return;
       }
@@ -449,11 +455,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 type="email"
                 required
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => { setEmail(e.target.value); setFieldErrors((f) => ({ ...f, email: undefined })); }}
+                aria-invalid={Boolean(fieldErrors.email)}
                 placeholder="name@example.com"
-                className="h-[52px] w-full rounded-[13px] border border-[#dbe4f0] bg-[#f5f7fb] pl-10 pr-3 text-[15px] font-medium text-[#17243e] placeholder:text-[#8a97aa] outline-none transition focus:border-[#2463eb] focus:bg-white focus:ring-2 focus:ring-[#2463eb]/15 md:h-auto md:rounded-xl md:border-slate-300 md:bg-white md:py-2.5 md:pl-9 md:text-sm md:placeholder-slate-400 md:focus:border-[#047857] md:focus:ring-emerald-500/20"
+                className={`h-[52px] w-full rounded-[12px] border bg-[#f4f6fa] pl-10 pr-3 text-[15px] font-medium text-[#1a2436] placeholder:text-[#8a97ad] outline-none transition focus:bg-white focus:ring-2 md:h-auto md:rounded-xl md:bg-white md:py-2.5 md:pl-9 md:text-sm ${fieldErrors.email ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15' : 'border-[#e3e8f1] focus:border-[#1f5fe0] focus:ring-[#1f5fe0]/15'}`}
               />
             </div>
+            {fieldErrors.email && (
+              <p className="mt-1.5 text-[12.5px] font-semibold text-rose-600" role="alert">{fieldErrors.email}</p>
+            )}
           </div>
           )}
 
@@ -480,7 +490,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 type={showPassword ? 'text' : 'password'}
                 required
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => { setPassword(e.target.value); setFieldErrors((f) => ({ ...f, password: undefined })); }}
+                aria-invalid={Boolean(fieldErrors.password)}
                 placeholder="••••••••"
                 className="h-[52px] w-full rounded-[13px] border border-[#dbe4f0] bg-[#f5f7fb] pl-10 pr-11 text-[15px] font-medium text-[#17243e] placeholder:text-[#8a97aa] outline-none transition focus:border-[#2463eb] focus:bg-white focus:ring-2 focus:ring-[#2463eb]/15 md:h-auto md:rounded-xl md:border-slate-300 md:bg-white md:py-2.5 md:pl-9 md:pr-10 md:text-sm md:placeholder-slate-400 md:focus:border-[#047857] md:focus:ring-emerald-500/20"
               />

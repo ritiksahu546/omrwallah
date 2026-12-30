@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, Pause, Play } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { DEFAULT_HERO_BANNERS, HeroBanner, activeHeroBanners } from '../../data/heroBanners';
 import { loadHeroBanners } from '../../services/heroBannerService';
 import { trackOMREvent } from '../../utils/analytics';
@@ -9,6 +9,8 @@ interface MobileHeroCarouselProps {
   onNavigate: (route: string) => void;
   /** Live count line per banner id (homepage catalog se), optional. */
   liveLineFor?: (bannerId: string) => string | null;
+  /** Desktop homepage par bada preview layout. */
+  desktop?: boolean;
 }
 
 const AUTOPLAY_MS = 5000;
@@ -21,7 +23,7 @@ const AUTOPLAY_MS = 5000;
  * - H1 sirf pehli slide par (SEO stable), baki heading div
  * - GA4 hero_banner_view (har banner ek baar per mount), click, swipe
  */
-export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNavigate, liveLineFor }) => {
+export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNavigate, liveLineFor, desktop = false }) => {
   const [banners, setBanners] = useState<HeroBanner[]>(() => activeHeroBanners(DEFAULT_HERO_BANNERS));
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -138,7 +140,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
     <section
       aria-label="Featured"
       aria-roledescription="carousel"
-      className="relative overflow-hidden rounded-[16px] text-white shadow-[0_8px_20px_rgba(23,72,181,0.22)]"
+      className={`relative overflow-hidden text-white ${desktop ? 'rounded-[20px] shadow-[0_10px_28px_rgba(23,72,181,0.20)]' : 'rounded-[16px] shadow-[0_8px_20px_rgba(23,72,181,0.22)]'}`}
       onTouchStart={(e) => {
         touchStartX.current = e.touches[0].clientX;
       }}
@@ -166,8 +168,8 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
             <article
               key={banner.id}
               aria-hidden={i !== index}
-              className="relative flex min-h-[168px] w-full shrink-0 items-center overflow-hidden px-[20px] pb-[36px] pt-[20px] max-[350px]:px-[14px]"
-              style={{ background: banner.gradient }}
+              className={desktop ? "relative flex min-h-[340px] w-full shrink-0 items-center overflow-hidden px-[56px] pb-[52px] pt-[44px]" : "relative flex min-h-[168px] w-full shrink-0 items-center overflow-hidden px-[20px] pb-[36px] pt-[20px] max-[350px]:px-[14px]"}
+              style={{ background: banner.gradient.includes('gradient') ? (banner.gradient.match(/#[0-9a-f]{6}/i)?.[0] || '#173f8f') : banner.gradient }}
             >
               {banner.imageUrl && (
                 <img
@@ -178,14 +180,14 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
                   className="absolute inset-0 h-full w-full object-cover opacity-35"
                 />
               )}
-              <div className="relative z-[1] max-w-[62%]">
+              <div className={desktop ? "relative z-[1] max-w-[55%]" : "relative z-[1] max-w-[62%]"}>
                 <span className="inline-block rounded-full border border-white/25 bg-white/[0.14] px-[10px] py-[5px] text-[10.5px] font-bold uppercase leading-none tracking-[0.06em] text-white">
                   {liveLine ? liveLine.replace(/\.$/, '').toUpperCase() : banner.eyebrow}
                 </span>
-                <HeadingTag className="mb-0 mt-[8px] text-[21px] font-extrabold leading-[1.25] tracking-[-0.4px]">
+                <HeadingTag className={desktop ? "mb-0 mt-[14px] text-[42px] font-extrabold leading-[1.15] tracking-[-1px]" : "mb-0 mt-[8px] text-[21px] font-extrabold leading-[1.25] tracking-[-0.4px]"}>
                   {banner.heading}
                 </HeadingTag>
-                <p className="sr-only">
+                <p className={desktop ? "mb-0 mt-[12px] line-clamp-1 text-[16px] font-medium text-[#c7d7f5]" : "sr-only"}>
                   {banner.description}
                   {liveLine ? ` ${liveLine}` : ''}
                 </p>
@@ -193,7 +195,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
                   type="button"
                   tabIndex={i === index ? 0 : -1}
                   onClick={() => handleCta(banner, i + 1)}
-                  className="mt-[12px] flex min-h-[40px] cursor-pointer items-center gap-[6px] rounded-[10px] bg-white px-[16px] py-[10px] text-[13.5px] font-bold leading-none text-[#1748b5] shadow-[0_2px_6px_rgba(16,24,40,0.18)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  className={desktop ? "mt-[22px] flex min-h-[48px] cursor-pointer items-center gap-[8px] rounded-full bg-white px-[24px] py-[14px] text-[15px] font-bold leading-none text-[#1748b5] shadow-[0_4px_14px_rgba(16,24,40,0.20)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white" : "mt-[12px] flex min-h-[40px] cursor-pointer items-center gap-[6px] rounded-[10px] bg-white px-[16px] py-[10px] text-[13.5px] font-bold leading-none text-[#1748b5] shadow-[0_2px_6px_rgba(16,24,40,0.18)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white"}
                 >
                   {banner.ctaLabel}
                   <ArrowRight className="h-[15px] w-[15px]" aria-hidden="true" />
@@ -203,7 +205,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
               <BannerArt
                 bannerId={banner.id}
                 ctaUrl={banner.ctaUrl}
-                className="absolute right-[12px] top-1/2 h-[118px] w-[118px] -translate-y-1/2 rotate-[3deg] drop-shadow-[0_10px_16px_rgba(10,25,60,0.35)] max-[350px]:right-[2px] max-[350px]:h-[96px] max-[350px]:w-[96px]"
+                className={desktop ? "absolute right-[64px] top-1/2 h-[262px] w-[262px] -translate-y-1/2 rotate-[3deg] drop-shadow-[0_16px_28px_rgba(10,25,60,0.35)]" : "absolute right-[12px] top-1/2 h-[118px] w-[118px] -translate-y-1/2 rotate-[3deg] drop-shadow-[0_10px_16px_rgba(10,25,60,0.35)] max-[350px]:right-[2px] max-[350px]:h-[96px] max-[350px]:w-[96px]"}
               />
             </article>
           );
@@ -211,7 +213,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
       </div>
 
       {/* Dots + pause/play */}
-      <div className="absolute bottom-[8px] left-[14px] z-[2] flex items-center gap-[2px]">
+      <div className={desktop ? "absolute bottom-[20px] left-[56px] z-[2] flex items-center gap-[2px]" : "absolute bottom-[8px] left-[14px] z-[2] flex items-center gap-[2px]"}>
         {banners.map((banner, i) => (
           <button
             key={banner.id}
@@ -228,6 +230,26 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
           />
         ))}
       </div>
+      {desktop && count > 1 && (
+        <>
+          <button
+            type="button"
+            aria-label="Pichhla banner"
+            onClick={() => { goTo(index - 1); pauseTemporarily(); }}
+            className="absolute left-[16px] top-1/2 z-[2] grid h-[44px] w-[44px] -translate-y-1/2 place-items-center rounded-full bg-white/[0.16] text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            <ChevronLeft className="h-[20px] w-[20px]" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label="Agla banner"
+            onClick={() => { goTo(index + 1); pauseTemporarily(); }}
+            className="absolute right-[16px] top-1/2 z-[2] grid h-[44px] w-[44px] -translate-y-1/2 place-items-center rounded-full bg-white/[0.16] text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            <ChevronRight className="h-[20px] w-[20px]" aria-hidden="true" />
+          </button>
+        </>
+      )}
       {count > 1 && (
         <button
           type="button"

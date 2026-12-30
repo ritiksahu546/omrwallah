@@ -57,6 +57,11 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
   onNavigate,
 }) => {
   const [search, setSearch] = useState(initialSearchQuery);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearchQuery);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search), 180);
+    return () => window.clearTimeout(timer);
+  }, [search]);
   const [selectedExamSlug, setSelectedExamSlug] = useState<string>(examSlug || 'all');
   const [selectedYear, setSelectedYear] = useState<string>('all');
   const [selectedLanguage, setSelectedLanguage] = useState<string>('All');
@@ -115,8 +120,8 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
       if (effectiveExamFilter !== 'all' && p.examSlug !== effectiveExamFilter) return false;
       if (selectedYear !== 'all' && String(p.year) !== selectedYear) return false;
       if (selectedLanguage !== 'All' && p.language !== selectedLanguage) return false;
-      if (search.trim()) {
-        const q = search.trim().toLowerCase();
+      if (debouncedSearch.trim()) {
+        const q = debouncedSearch.trim().toLowerCase();
         const hay = [
           p.title,
           p.hindiTitle,
@@ -137,7 +142,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
       }
       return true;
     }), demoIds);
-  }, [allPublished, effectiveExamFilter, selectedYear, selectedLanguage, search, demoIds]);
+  }, [allPublished, effectiveExamFilter, selectedYear, selectedLanguage, debouncedSearch, demoIds]);
 
   const totalPages = Math.max(1, Math.ceil(filteredPapers.length / ITEMS_PER_PAGE));
   const safePage = Math.min(page, totalPages);

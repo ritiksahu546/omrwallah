@@ -13,6 +13,8 @@ import {
   ChevronDown,
   Receipt,
   UserRound,
+  Search,
+  ArrowRight as ArrowRightIcon,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -200,28 +202,20 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="flex items-center gap-[9px] md:gap-2.5 text-left group cursor-pointer focus:outline-none shrink-0"
           >
             <span className="grid h-[40px] w-[40px] shrink-0 place-items-center rounded-[10px] bg-[#1f5fe0] text-white md:hidden" aria-hidden="true"><BubbleGridIcon className="h-[24px] w-[24px]" /></span>
-            <div className="relative hidden rounded-full p-[1.5px] bg-[#047857]/10 ring-1 ring-[#047857]/30 shadow-xs shrink-0 transition-transform duration-200 group-hover:scale-105 md:block">
-              <img
-                src="/images/omrwallah-logo.png"
-                alt="OMRWallah logo"
-                width={40}
-                height={40}
-                fetchPriority="high"
-                decoding="async"
-                className="w-9 h-9 sm:w-10 sm:h-10 object-contain rounded-full block bg-white"
-              />
-            </div>
+            <span className="hidden h-[42px] w-[42px] shrink-0 place-items-center rounded-[11px] bg-[#1f5fe0] text-white md:grid" aria-hidden="true">
+              <BubbleGridIcon className="h-[25px] w-[25px]" />
+            </span>
             <div className="shrink-0">
               <div className="flex items-center gap-1.5 leading-none">
-                <span className="text-[18px] max-md:font-extrabold md:text-[21px] font-[800] tracking-[-0.65px] text-[#17243e] whitespace-nowrap md:font-extrabold md:text-xl md:tracking-tight md:text-[#0F172A] md:[font-family:'Outfit','Plus_Jakarta_Sans',sans-serif]">
-                  OMR<span className="text-[#1f5fe0] md:text-[#047857]">Wallah</span>
+                <span className="text-[18px] max-md:font-extrabold md:text-[21px] font-[800] tracking-[-0.65px] text-[#17243e] whitespace-nowrap md:font-extrabold md:text-xl md:tracking-tight md:text-[#1a2436]">
+                  OMR<span className="text-[#1f5fe0]">Wallah</span>
                 </span>
               </div>
               <p className="text-[11px] text-[#5d6b82] font-medium leading-none mt-[2px] md:hidden whitespace-nowrap">
                 Practice today. Perform better.
               </p>
-              <p className="text-[11px] text-slate-500 font-medium tracking-tight mt-0.5 hidden 2xl:block whitespace-nowrap">
-                Practice Today. Perform Better Tomorrow.
+              <p className="text-[11px] text-[#5d6b82] font-medium tracking-tight mt-0.5 hidden md:block whitespace-nowrap">
+                Practice today. Perform better.
               </p>
             </div>
           </a>
@@ -274,7 +268,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </button>
 
                   {isOpen && (
-                    <div className="absolute left-0 top-full pt-1.5 w-64 z-50">
+                    <div className="ow-menu-in absolute left-0 top-full pt-1.5 w-64 z-50">
                       <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl shadow-xl p-2 space-y-0.5">
                         {group.items.map((item) => (
                           <a
@@ -310,7 +304,31 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Action Buttons */}
           <div className="flex items-center gap-2 shrink-0">
-            <div className="hidden xl:flex">
+            <form
+              className="hidden h-[44px] w-[232px] items-center gap-2 rounded-[12px] border border-[#e3e8f1] bg-[#f4f6fa] py-0 pl-3.5 pr-1.5 transition-[width,background-color,border-color] duration-300 focus-within:w-[312px] focus-within:border-[#c7d7f5] focus-within:bg-white xl:flex"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const q = new FormData(e.currentTarget).get('q');
+                onNavigate(q ? `pyq?q=${encodeURIComponent(String(q).trim())}` : 'pyq');
+              }}
+            >
+              <Search className="h-[17px] w-[17px] shrink-0 text-[#8a97ad]" aria-hidden="true" />
+              <input
+                name="q"
+                type="search"
+                placeholder="CTET, UPSC, OMR…"
+                aria-label="Exam ya paper khojen"
+                className="min-w-0 flex-1 bg-transparent text-[13.5px] font-medium text-[#1a2436] outline-none placeholder:text-[#8a97ad]"
+              />
+              <button
+                type="submit"
+                aria-label="Search"
+                className="grid h-[34px] w-[34px] shrink-0 cursor-pointer place-items-center rounded-[9px] bg-[#1f5fe0] text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5fe0]"
+              >
+                <ArrowRightIcon className="h-[16px] w-[16px]" aria-hidden="true" />
+              </button>
+            </form>
+            <div className="hidden 2xl:flex">
               <PWAInstallButton variant="nav" />
             </div>
 

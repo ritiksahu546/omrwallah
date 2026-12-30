@@ -19,6 +19,22 @@ if (typeof window !== 'undefined') {
   });
 }
 
+if (typeof window !== 'undefined') {
+  const seenErrors = new Set<string>();
+  const reportError = (kind: string, message: string) => {
+    const key = `${kind}:${message.slice(0, 120)}`;
+    if (seenErrors.has(key) || seenErrors.size > 20) return;
+    seenErrors.add(key);
+    console.error('[OMRWallah error]', kind, message.slice(0, 300), window.location.pathname);
+    const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
+    gtag?.('event', 'app_error', { error_kind: kind, error_message: message.slice(0, 120), page_path: window.location.pathname });
+  };
+  window.addEventListener('error', (e) => reportError('window_error', e.message || 'unknown'));
+  window.addEventListener('unhandledrejection', (e) =>
+    reportError('unhandled_rejection', e.reason instanceof Error ? e.reason.message : String(e.reason || 'unknown'))
+  );
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Bookmark, BookmarkCheck } from 'lucide-react';
 import { useOptionalAuth } from '../../context/AuthContext';
+import { dispatchToast } from './Toast';
 import {
   BookmarkItemType,
   isItemBookmarked,
@@ -57,6 +58,9 @@ export const BookmarkButton: React.FC<BookmarkButtonProps> = ({
 
   const handleToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
+    const previous = saved;
+    setSaved(!previous); // optimistic: turant dikhe
+    try {
     const res = toggleStudentBookmark(
       {
         itemType,
@@ -75,6 +79,23 @@ export const BookmarkButton: React.FC<BookmarkButtonProps> = ({
       ownerScope
     );
     setSaved(res.bookmarked);
+    dispatchToast({
+      type: 'success',
+      message: res.bookmarked ? 'Paper save ho gaya' : 'Saved se hataya gaya',
+      actionLabel: 'Undo',
+      onAction: () => {
+        try {
+          const again = toggleStudentBookmark(
+            { itemType, itemId, examSlug, examName, slug, title, route, attemptRoute, questionCount, durationMinutes, language, isDemonstration },
+            ownerScope
+          );
+          setSaved(again.bookmarked);
+        } catch { /* undo fail: haal waisa hi */ }
+      },
+    });
+    } catch {
+      setSaved(previous); // fail ho to wapas
+    }
   };
 
   return (
@@ -87,7 +108,7 @@ export const BookmarkButton: React.FC<BookmarkButtonProps> = ({
         variant === 'prototype'
           ? `inline-flex min-h-[52px] items-center justify-center gap-1.5 rounded-[13px] border px-4 text-[15px] font-bold transition cursor-pointer ${
               saved
-                ? 'border-[#bfe9dc] bg-[#e6f8f1] text-[#087f68]'
+                ? 'border-[#c7d7f5] bg-[#eef3fd] text-[#1748b5]'
                 : 'border-[#dbe4f0] bg-white text-[#2463eb] active:bg-[#e9f0ff]'
             } ${className}`
           : `inline-flex items-center justify-center gap-1.5 rounded-xl border font-semibold transition-colors cursor-pointer ${
@@ -100,7 +121,7 @@ export const BookmarkButton: React.FC<BookmarkButtonProps> = ({
       }
     >
       {saved ? (
-        <BookmarkCheck className={`w-4 h-4 shrink-0 ${variant === 'prototype' ? 'text-[#087f68]' : 'text-[#047857]'}`} />
+        <BookmarkCheck key="saved" className={`ow-pop w-4 h-4 shrink-0 fill-current ${variant === 'prototype' ? 'text-[#1f5fe0]' : 'text-[#1f5fe0]'}`} />
       ) : (
         <Bookmark className={`w-4 h-4 shrink-0 ${variant === 'prototype' ? 'text-[#2463eb]' : 'text-slate-500'}`} />
       )}

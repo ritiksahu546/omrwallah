@@ -272,7 +272,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby="omr-practice-sheet-title"
-            className="omr-mobile-design-font absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-[20px] bg-white px-[20px] pt-[12px] text-[#1a2436] shadow-[0_-6px_30px_rgba(0,0,0,0.2)]"
+            className="ow-sheet-up omr-mobile-design-font absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-[20px] bg-white px-[20px] pt-[12px] text-[#1a2436] shadow-[0_-6px_30px_rgba(0,0,0,0.2)]"
             style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom))' }}
           >
             <span

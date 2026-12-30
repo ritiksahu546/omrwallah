@@ -881,7 +881,7 @@ async function fetchJsonFromPublicCatalogApi<T>(
     return { status: 'unavailable' };
   }
   try {
-    const res = await fetch(`/api/public/catalog?${queryString}`, { method: 'GET' });
+    const res = await fetch(`/api/public/catalog?${queryString}`, { method: 'GET', signal: AbortSignal.timeout(12000) });
     if (res.status === 403) {
       const ct = res.headers.get('content-type') || '';
       if (ct.includes('application/json')) {

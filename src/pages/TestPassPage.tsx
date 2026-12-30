@@ -831,7 +831,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
         />
 
         {/* Hero */}
-        <header className="ow-card bg-white p-6 sm:p-10 text-center space-y-4">
+        <header className="ow-card bg-white p-6 sm:p-10 text-left space-y-4">
           <div className="ow-kicker">6-Month One-Time Pass • PYQ PDF + OMR + CBT</div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-[1.15]">
             OMRWallah Test Pass
@@ -942,7 +942,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
 
         {/* Side-by-Side Comparison */}
         <section id="plans" className="space-y-6">
-          <div className="text-center max-w-2xl mx-auto space-y-2">
+          <div className="text-left max-w-2xl space-y-2">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
               Apna 6-Month Pass Chunein
             </h2>

@@ -352,7 +352,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
         />
 
         {/* Hero Section */}
-        <header className="text-center space-y-4">
+        <header className="text-left space-y-4">
           <div className="ow-kicker inline-flex items-center gap-2">
             <Download className="w-3.5 h-3.5" />
             <span>NO LOGIN REQUIRED • A4 BLACK &amp; WHITE PRINTABLE</span>

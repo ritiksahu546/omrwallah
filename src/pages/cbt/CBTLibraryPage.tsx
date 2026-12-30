@@ -51,6 +51,11 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
   onNavigate,
 }) => {
   const [search, setSearch] = useState(initialSearchQuery);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearchQuery);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search), 180);
+    return () => window.clearTimeout(timer);
+  }, [search]);
   const [selectedExamSlug, setSelectedExamSlug] = useState<string>(examSlug || 'all');
   const [yearFilter, setYearFilter] = useState<string>('all');
   const [languageFilter, setLanguageFilter] = useState<string>('all');
@@ -104,9 +109,9 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
       examSlug: activeExamSlug,
       year: yearFilter === 'all' ? undefined : Number(yearFilter),
       language: languageFilter === 'all' ? undefined : languageFilter,
-      search: search.trim() || undefined,
+      search: debouncedSearch.trim() || undefined,
     }), demoIds);
-  }, [activeExamSlug, yearFilter, languageFilter, search, cmsVersion, demoIds]);
+  }, [activeExamSlug, yearFilter, languageFilter, debouncedSearch, cmsVersion, demoIds]);
 
   const mobileExamRows = useMemo(() => {
     const counts = new Map<string, number>();
