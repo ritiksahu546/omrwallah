@@ -211,7 +211,11 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
               </div>
               <div className="bg-slate-50 border border-slate-200/90 rounded-xl px-4 py-3">
                 <div className="text-slate-500">Access</div>
-                <div className="font-bold text-[#1E1B4B] mt-0.5">1 Free Demo • Rest Test Pass</div>
+                <div className="font-bold text-[#1E1B4B] mt-0.5">
+                  {catalogReady && allPublished.length === 0
+                    ? 'Papers jald aa rahe hain'
+                    : '1 Free Demo • Rest Test Pass'}
+                </div>
               </div>
             </div>
           )}

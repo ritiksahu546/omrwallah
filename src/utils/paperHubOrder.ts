@@ -24,8 +24,13 @@ export function sortPapersForHub<T extends HubOrderPaper>(
   papers: T[],
   demoIds?: Set<string> | null
 ): T[] {
+  // demoIds diya gaya ho to wahi sach hai: cached payload ka baked
+  // isFreeDemo flag sample par atka ho to bhi sample pehla card nahi
+  // banega (CTET OMR demo re-test bug, 30 Dec).
   const isDemo = (p: T) =>
-    p.isFreeDemo === true || (typeof p.id === 'string' && demoIds?.has(p.id) === true);
+    demoIds
+      ? typeof p.id === 'string' && demoIds.has(p.id)
+      : p.isFreeDemo === true;
   return [...papers].sort((a, b) => {
     const aDemo = isDemo(a);
     const bDemo = isDemo(b);

@@ -196,7 +196,7 @@ function isExplicitDemo(paper: ClientDemoSelectionCandidate): boolean {
 }
 
 /** Sample/demonstration paper — asal PYQ nahi. */
-function isSamplePaper(paper: ClientDemoSelectionCandidate): boolean {
+export function isSamplePaperClient(paper: ClientDemoSelectionCandidate): boolean {
   if (paper.isDemonstration === true || paper.paperType === 'demonstration') return true;
   const haystack = [paper.slug, paper.title, paper.englishTitle, paper.title_en]
     .filter((v): v is string => typeof v === 'string')
@@ -253,7 +253,7 @@ export function selectFreeDemoPaperIdsClient(papers: ClientDemoSelectionCandidat
     if (candidates.length === 0) continue;
     // Asal paper hai to sample kabhi demo nahi; sample tabhi jab group me
     // sirf sample hi ho (jaise SSC CGL CBT, jahan asal paper abhi nahi hai).
-    const realCandidates = candidates.filter((c) => !isSamplePaper(c));
+    const realCandidates = candidates.filter((c) => !isSamplePaperClient(c));
     const pool = realCandidates.length > 0 ? realCandidates : candidates;
     pool.sort(compareDemoCandidates);
     const winnerId = typeof pool[0]?.id === 'string' ? pool[0].id.trim() : '';
@@ -282,8 +282,18 @@ export function resolvePaperAccessBadge(
   const hasExplicitServerFree =
     paper?.isFreeDemo === true && paper?.locked === false;
   const hasExplicitServerLocked = paper?.locked === true;
+  // Cached catalog ka baked isFreeDemo flag sample par atka ho sakta hai
+  // (CTET OMR demo bug re-test, 30 Dec): demoIds selector ne sample ko
+  // demo nahi chuna to baked flag ko kabhi mat maano.
+  const badgePaperId = typeof paper?.id === 'string' ? paper.id.trim() : '';
+  const sampleNotSelected = Boolean(
+    demoIds &&
+      badgePaperId &&
+      !demoIds.has(badgePaperId) &&
+      isSamplePaperClient(paper as ClientDemoSelectionCandidate)
+  );
 
-  if (hasExplicitServerFree) {
+  if (hasExplicitServerFree && !sampleNotSelected) {
     return {
       isFreeDemo: true,
       locked: false,

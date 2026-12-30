@@ -144,7 +144,10 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
             </h1>
             <p className="text-slate-600 text-xs sm:text-sm mt-1 sm:mt-1.5 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
               {currentExam
-                ? `Practice ${currentExam.name} with a 5-state Question Palette, bilingual EN/HI toggle, live countdown, and instant scorecard. 1 paper per exam is a free demo; remaining papers unlock with Test Pass.`
+                ? catalogReady &&
+                  !allPublishedPapers.some((p) => p.examSlug === currentExam.slug)
+                  ? `${currentExam.name} ke CBT papers jald aa rahe hain. Tab tak dusre exams ke free demo CBT paper se practice karein.`
+                  : `Practice ${currentExam.name} with a 5-state Question Palette, bilingual EN/HI toggle, live countdown, and instant scorecard. 1 paper per exam is a free demo; remaining papers unlock with Test Pass.`
                 : 'Experience SSC, Banking, Railway, and Teaching CBT tests with 5-state palette navigation, bilingual switching, auto-save resume, and PDF scorecards. 1 paper per exam is a free demo; full library unlocks with Test Pass.'}
             </p>
           </div>

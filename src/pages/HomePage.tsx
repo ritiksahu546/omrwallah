@@ -317,6 +317,45 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </a>
               </div>
 
+              {/* Mobile practice cards: CBT aur OMR dono upar hi dikhein,
+                  CBT chhupa na rahe (Ritik, 30 Dec). Desktop (lg+) unchanged. */}
+              <div className="grid grid-cols-2 gap-2.5 lg:hidden" aria-label="Practice options">
+                <a
+                  href="/cbt"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking('cbt', 'mobile_practice_cbt');
+                    }
+                  }}
+                  className="min-h-[88px] rounded-2xl bg-[#1E1B4B] text-white p-3.5 flex flex-col justify-between gap-2 shadow-sm active:scale-[0.99] transition-transform"
+                >
+                  <span className="inline-flex items-center gap-1.5 text-sm font-extrabold">
+                    <Monitor className="w-4 h-4 shrink-0" /> CBT Practice
+                  </span>
+                  <span className="text-[11px] font-semibold text-indigo-200 tabular-nums">
+                    {catalogReady ? `${cbtPapers.length} Tests live` : 'Load ho raha hai…'}
+                  </span>
+                </a>
+                <a
+                  href="/pyq"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      navigateWithTracking('pyq', 'mobile_practice_omr');
+                    }
+                  }}
+                  className="min-h-[88px] rounded-2xl bg-[#047857] text-white p-3.5 flex flex-col justify-between gap-2 shadow-sm active:scale-[0.99] transition-transform"
+                >
+                  <span className="inline-flex items-center gap-1.5 text-sm font-extrabold">
+                    <ClipboardList className="w-4 h-4 shrink-0" /> OMR Practice
+                  </span>
+                  <span className="text-[11px] font-semibold text-emerald-100 tabular-nums">
+                    {catalogReady ? `${pyqPapers.length} Papers live` : 'Load ho raha hai…'}
+                  </span>
+                </a>
+              </div>
+
               {/* Prominent Real Exam Search */}
               <div className="relative max-w-xl pt-1">
                 <form

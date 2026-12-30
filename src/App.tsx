@@ -716,6 +716,8 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const isCmsBackedRoute =
+      currentRoute === 'home' ||
+      currentRoute === 'test-pass' ||
       currentRoute === 'pyq' ||
       currentRoute.startsWith('pyq/') ||
       currentRoute === 'cbt' ||

@@ -13,7 +13,10 @@ import { getConfiguredExamHubRoutes } from '../src/utils/seo';
 import { getRouteSEO } from '../src/utils/seoConfig';
 import { sanitizePublicPaperTitle } from '../src/utils/publicTitle';
 import { selectFreeDemoPaperIds } from '../api/_lib/testPass';
-import { selectFreeDemoPaperIdsClient } from '../src/utils/testPassAccess';
+import {
+  resolvePaperAccessBadge,
+  selectFreeDemoPaperIdsClient,
+} from '../src/utils/testPassAccess';
 
 let passed = 0;
 let failed = 0;
@@ -137,6 +140,20 @@ assert(
   JSON.stringify([...serverDemo].sort()) === JSON.stringify([...clientDemo].sort()),
   'server/client demo selector parity'
 );
+// Cached baked flag sample par atka ho to bhi badge/order sample ko demo na mane
+const bakedSample = {
+  id: 'sample', examSlug: 'ctet', examMode: 'omr',
+  slug: 'ctet-paper-1-demonstration-sample-30q',
+  title: 'CTET Paper 1 Style Demonstration Sample Paper',
+  year: 2026, isFreeDemo: true, locked: false, status: 'published',
+};
+const bakedBadge = resolvePaperAccessBadge(bakedSample, clientDemo);
+assert(!bakedBadge.isFreeDemo, 'baked flag ke bawjud sample badge FREE DEMO nahi', bakedBadge.badgeLabel);
+const bakedOrder = sortPapersForHub(
+  [bakedSample, { id: 'real-new', slug: 'ctet-2026', title: 'CTET Feb 2026', year: 2026 }],
+  clientDemo
+).map((p) => p.id);
+assert(bakedOrder[0] === 'real-new', 'baked flag ke bawjud sample pehla card nahi', bakedOrder.join(','));
 
 // --- Public title sanitizer + dohra naam ---
 assert(

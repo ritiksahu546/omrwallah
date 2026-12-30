@@ -1909,9 +1909,9 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
                   <Info size={15} className="text-amber-700 shrink-0 mt-0.5" />
                   <span>
                     You have answered <strong>{totalAnsweredCount}</strong> of{' '}
-                    <strong>{safeQuestions.length}</strong> questions (
-                    {safeQuestions.length - totalAnsweredCount} unanswered). Are you sure you want
-                    to submit?
+                    <strong>{safeQuestions.length}</strong> questions{' '}
+                    {`(${safeQuestions.length - totalAnsweredCount} unanswered)`}. Are you sure
+                    you want to submit?
                   </span>
                 </div>
               ) : (

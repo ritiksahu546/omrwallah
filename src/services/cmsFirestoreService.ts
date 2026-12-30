@@ -47,6 +47,7 @@ import { sanitizePublicPaperTitle } from '../utils/publicTitle';
 import {
   getRequiredPassPlanClient,
   selectFreeDemoPaperIdsClient,
+  isSamplePaperClient,
   stripNonDemoPaperPayload,
   toPublicPaperMetaProjection,
 } from '../utils/testPassAccess';
@@ -105,7 +106,9 @@ export const CMS_STORAGE_KEYS = {
 // hokar fresh fetch hoga, user ko cache clear nahi karna padega.
 // v3 (2026-12-30): demo-flag fix + full pagination ke baad stale cache
 // (galat demo, 200-truncated list) Chrome me atka reh gaya tha.
-const CLIENT_CATALOG_CACHE_SCHEMA = 3;
+// v4 (2026-12-30 re-test): sample-demo baked flag + stale CBT count
+// (292 table) wala purana cache invalidate ho.
+const CLIENT_CATALOG_CACHE_SCHEMA = 4;
 const CMS_CACHE_SCHEMA_KEY = 'omrwallah_cms_cache_schema_v1';
 
 function isClientCatalogCacheSchemaCurrent(): boolean {
@@ -452,12 +455,33 @@ function sanitizeStartupPapers<T extends Record<string, any>>(
 ): T[] {
   const safeInput = Array.isArray(rawList) ? rawList.filter((p) => p && typeof p === 'object' && p.id) : [];
   if (safeInput.length === 0) return [bundledDemo];
+  // Bundled sample ko zabardasti demo mat banao: asal paper usi
+  // exam+mode me hai to sample demo kabhi nahi, chahe cached/baked
+  // flag kuch bhi ho (CTET OMR demo re-test bug, 30 Dec). Sirf-sample
+  // group (SSC CGL CBT) me flag bana rahega.
+  const groupKey = (p: Record<string, any>) =>
+    `${String(p.examSlug || '').toLowerCase()}|${String(p.examMode || p.mode || '').toLowerCase()}`;
+  const realGroups = new Set(
+    safeInput.filter((p) => !isSamplePaperClient(p as never)).map(groupKey)
+  );
   const combined = safeInput.map((p) => {
-    const isBundledDemo = p.id === bundledDemo.id && p.slug === bundledDemo.slug;
-    const isExplicitFreeDemo = p.isFreeDemo === true || isBundledDemo;
+    const sampleWithRealPaper =
+      isSamplePaperClient(p as never) && realGroups.has(groupKey(p));
+    const isExplicitFreeDemo = p.isFreeDemo === true && !sampleWithRealPaper;
     return stripNonDemoPaperPayload(p, isExplicitFreeDemo) as T;
   });
-  return combined;
+  // Ek hi slug ke do record (bundled sample id + catalog uuid) hon to
+  // catalog wala rakho, bundled duplicate hatao — count/demo dono
+  // bigadte the.
+  const bySlug = new Map<string, T>();
+  for (const p of combined) {
+    const key = `${String((p as Record<string, any>).examSlug || '')}|${String((p as Record<string, any>).slug || p.id)}`;
+    const existing = bySlug.get(key);
+    if (!existing || (existing.id === bundledDemo.id && p.id !== bundledDemo.id)) {
+      bySlug.set(key, p);
+    }
+  }
+  return [...bySlug.values()];
 }
 
 // Schema mismatch = purane build ka catalog; stored list ignore karo,
@@ -761,12 +785,34 @@ if (typeof window !== 'undefined') {
             changed = true;
           }
         }
+        // IDB ke baked demo flag par bharosa mat karo: selector se
+        // recompute karo taaki sample demo bankar wapas na aaye.
+        const idbDemoIds = selectFreeDemoPaperIdsClient([
+          ...((v.pyqPapers ?? []) as Array<Record<string, any>>),
+          ...((v.cbtPapers ?? []) as Array<Record<string, any>>),
+        ] as never);
         if (Array.isArray(v.pyqPapers) && v.pyqPapers.length > 0) {
-          cachedPYQPapers = normalizePYQPaperList(v.pyqPapers);
+          cachedPYQPapers = normalizePYQPaperList(
+            v.pyqPapers.map(
+              (p) =>
+                stripNonDemoPaperPayload(
+                  p as Record<string, any>,
+                  idbDemoIds.has(String((p as any).id || ''))
+                ) as PYQPaperRecord
+            )
+          );
           changed = true;
         }
         if (Array.isArray(v.cbtPapers) && v.cbtPapers.length > 0) {
-          cachedCBTPapers = normalizeCBTPaperList(v.cbtPapers);
+          cachedCBTPapers = normalizeCBTPaperList(
+            v.cbtPapers.map(
+              (p) =>
+                stripNonDemoPaperPayload(
+                  p as Record<string, any>,
+                  idbDemoIds.has(String((p as any).id || ''))
+                ) as CBTPaperRecord
+            )
+          );
           changed = true;
         }
         if (Array.isArray(v.mockTests) && v.mockTests.length > 0) {
@@ -1577,13 +1623,37 @@ export async function fetchPublishedCMSFromFirestore(options?: {
             setCachedExams([...normalizedExams, ...SEED_EXAMS]);
           }
         }
+        // Demo flag payload ke baked flag se nahi, selector se recompute
+        // karo: sample asal paper ke hote demo kabhi nahi banega, chahe
+        // server/cache flag kuch bhi bheje (30 Dec re-test bug).
+        const catalogDemoIds = selectFreeDemoPaperIdsClient([
+          ...((d.pyqPapers ?? []) as Array<Record<string, any>>),
+          ...((d.cbtPapers ?? []) as Array<Record<string, any>>),
+        ] as never);
+        const hasRealPaper = (
+          list: Array<Record<string, any>>,
+          examSlug: string,
+          mode: string
+        ) =>
+          list.some(
+            (p) =>
+              String(p.examSlug || '').toLowerCase() === examSlug &&
+              String(p.examMode || p.mode || '').toLowerCase() === mode &&
+              !isSamplePaperClient(p as never)
+          );
         if (Array.isArray(d.pyqPapers)) {
           const pyqList = normalizePYQPaperList(
             d.pyqPapers.map((p) =>
-              stripNonDemoPaperPayload(p as Record<string, any>, (p as any).isFreeDemo === true) as PYQPaperRecord
+              stripNonDemoPaperPayload(
+                p as Record<string, any>,
+                catalogDemoIds.has(String((p as any).id || ''))
+              ) as PYQPaperRecord
             )
           );
-          if (!pyqList.some((p) => p.id === BUNDLED_DEMO_PYQ_PAPER.id || p.slug === BUNDLED_DEMO_PYQ_PAPER.slug)) {
+          if (
+            !pyqList.some((p) => p.id === BUNDLED_DEMO_PYQ_PAPER.id || p.slug === BUNDLED_DEMO_PYQ_PAPER.slug) &&
+            !hasRealPaper(d.pyqPapers as Array<Record<string, any>>, 'ctet', 'omr')
+          ) {
             pyqList.push(BUNDLED_DEMO_PYQ_PAPER);
           }
           setCachedPYQPapers(pyqList);
@@ -1591,10 +1661,16 @@ export async function fetchPublishedCMSFromFirestore(options?: {
         if (Array.isArray(d.cbtPapers)) {
           const cbtList = normalizeCBTPaperList(
             d.cbtPapers.map((p) =>
-              stripNonDemoPaperPayload(p as Record<string, any>, (p as any).isFreeDemo === true) as CBTPaperRecord
+              stripNonDemoPaperPayload(
+                p as Record<string, any>,
+                catalogDemoIds.has(String((p as any).id || ''))
+              ) as CBTPaperRecord
             )
           );
-          if (!cbtList.some((p) => p.id === BUNDLED_DEMO_CBT_PAPER.id || p.slug === BUNDLED_DEMO_CBT_PAPER.slug)) {
+          if (
+            !cbtList.some((p) => p.id === BUNDLED_DEMO_CBT_PAPER.id || p.slug === BUNDLED_DEMO_CBT_PAPER.slug) &&
+            !hasRealPaper(d.cbtPapers as Array<Record<string, any>>, 'ssc-cgl', 'cbt')
+          ) {
             cbtList.push(BUNDLED_DEMO_CBT_PAPER);
           }
           setCachedCBTPapers(cbtList);

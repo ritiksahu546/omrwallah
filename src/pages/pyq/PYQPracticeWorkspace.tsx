@@ -1747,7 +1747,7 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
                       : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
                   }`}
                 >
-                  {sec.subject} ({secAnswered}/{secTotal})
+                  {sec.subject || sec.name} ({secAnswered}/{secTotal})
                 </button>
               );
             })}

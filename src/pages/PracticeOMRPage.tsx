@@ -797,6 +797,16 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
         ...DEFAULT_OMR_CONFIG.header,
         schoolName: 'OMRWALLAH SPEED MOCK PORTAL',
         examName: `${examName.toUpperCase()} (${questionsCount} Qs)`,
+        // Default header ka subjectName (Physics, Chemistry & Biology)
+        // har exam par leak ho raha tha (CTET par bhi). Asal section
+        // naam dikhao; section na ho to exam naam, galat subject kabhi nahi.
+        subjectName:
+          sections && sections.length > 0
+            ? sections
+                .map((s) => String(s.name || '').replace(/^Part\s+[IVX]+:\s*/i, '').trim())
+                .filter(Boolean)
+                .join(', ')
+            : examName,
         tagline: 'Simulate the Real Exam Hall Experience',
         timeDuration: `${Math.round(totalDurationSeconds / 60)} Mins`,
       },

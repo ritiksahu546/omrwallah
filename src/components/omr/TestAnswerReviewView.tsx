@@ -750,8 +750,8 @@ export const TestAnswerReviewView: React.FC<TestAnswerReviewViewProps> = ({
                               </>
                             ) : (
                               <>
-                                You answered <strong>{formattedStudentLabelEn}</strong> correctly (+
-                                {q.marksAwarded ?? 0} marks)
+                                You answered <strong>{formattedStudentLabelEn}</strong> correctly {' '}
+                                {`(+${q.marksAwarded ?? 0} marks)`}
                                 {isMultiAny && (
                                   <>
                                     . All accepted answers:{' '}
@@ -786,7 +786,7 @@ export const TestAnswerReviewView: React.FC<TestAnswerReviewViewProps> = ({
                                 <strong className="text-[#15803D]">
                                   {formattedCorrectLabelEn}
                                 </strong>{' '}
-                                ({q.marksAwarded ?? 0} marks).
+                                {`(${q.marksAwarded ?? 0} marks)`}.
                                 {isUiBoth && isMultiAny && (
                                   <span className="block text-[11px] text-rose-900 mt-0.5">
                                     मान्य उत्तर: <strong>{formattedCorrectLabelHi}</strong>
@@ -825,7 +825,7 @@ export const TestAnswerReviewView: React.FC<TestAnswerReviewViewProps> = ({
                                 <strong className="text-[#15803D]">
                                   {formattedCorrectLabelEn}
                                 </strong>{' '}
-                                (0 marks).
+                                {'(0 marks)'}.
                                 {isUiBoth && isMultiAny && (
                                   <span className="block text-[11px] text-slate-600 mt-0.5">
                                     मान्य उत्तर: <strong>{formattedCorrectLabelHi}</strong>
