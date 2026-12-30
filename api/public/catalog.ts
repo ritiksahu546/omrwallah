@@ -325,6 +325,21 @@ function toSlimPaperSummary(doc: Record<string, any>): Record<string, any> | nul
   // derivation — warna fallback serve hote hi galat title/sections wapas.
   const repairedTitle = repairMojibakeTitle(source.title) || repairMojibakeTitle(source.englishTitle);
   const repairedEnglishTitle = repairMojibakeTitle(source.englishTitle) || repairedTitle;
+  // Key-only jaankari (2026-12-30): kharidne se pehle card/detail par saaf
+  // label. Sirf KNOWN ho tab flag jata hai — Supabase path server-side
+  // questions text se derive karke deta hai; Firestore fallback me flag
+  // unknown ho to omit (galat label kabhi nahi). Full questions array
+  // maujood ho (detail doc) to wahi se derive karo.
+  let hasQuestionText: boolean | undefined;
+  if (typeof source.hasQuestionText === 'boolean') {
+    hasQuestionText = source.hasQuestionText;
+  } else if (Array.isArray(source.questions) && source.questions.length > 0) {
+    hasQuestionText = source.questions.some((q: any) =>
+      [q?.questionEn, q?.questionHi, q?.text_en, q?.text_hi, q?.text].some(
+        (value) => typeof value === 'string' && value.trim().length > 0
+      )
+    );
+  }
 
   return {
     id: doc.id,
@@ -368,6 +383,12 @@ function toSlimPaperSummary(doc: Record<string, any>): Record<string, any> | nul
     }),
     instructions: Array.isArray(source.instructions) ? source.instructions : [],
     tags: Array.isArray(doc.tags) ? doc.tags : [],
+    ...(hasQuestionText !== undefined
+      ? {
+          hasQuestionText,
+          contentType: hasQuestionText ? 'full' : 'key-only',
+        }
+      : {}),
     pdfSourceType: source.pdfSourceType,
     pdfUrl: source.pdfUrl,
     externalPdfUrl: source.externalPdfUrl,
@@ -802,7 +823,11 @@ function deriveSupabaseCatalogVersion(latestUpdatedAt: string | null, paperCount
   const latestMs = latestUpdatedAt ? Date.parse(latestUpdatedAt) : NaN;
   if (!Number.isFinite(latestMs) || latestMs <= 0) return 0;
   const countPart = Math.min(Math.max(Math.floor(paperCount) || 0, 0), 999);
-  return Math.floor(latestMs / 1000) * 1000 + countPart;
+  // +1_000_000 schema bump (2026-12-30): hasQuestionText/contentType flag
+  // judne par client ka purana catalog cache (bina flag) invalidate ho,
+  // warna key-only label TTL tak dikhta hi nahi. Constant permanent hai,
+  // isliye version hamesha monotonic rehta hai.
+  return Math.floor(latestMs / 1000) * 1000 + countPart + 1_000_000;
 }
 
 /**
@@ -837,6 +862,12 @@ function mapSupabaseCatalogRows(
   const pyqPapers: Record<string, any>[] = [];
   const cbtPapers: Record<string, any>[] = [];
   let latestUpdatedAt: string | null = null;
+  // null = question-text jaankari uplabdh nahi; flag omit hoga (galat
+  // label nahi). Set mile to har paper full/key-only pakka derive hota hai.
+  const questionTextPaperIds =
+    rows.questionTextPaperIds === null
+      ? null
+      : new Set(rows.questionTextPaperIds.map((id) => String(id)));
   for (const paper of rows.papers) {
     const exam = examById.get(String(paper.exam_id));
     if (!exam) continue;
@@ -883,6 +914,9 @@ function mapSupabaseCatalogRows(
           negativeMarks,
         }),
         sourceAttribution: '',
+        ...(questionTextPaperIds
+          ? { hasQuestionText: questionTextPaperIds.has(String(paper.id)) }
+          : {}),
         // Supabase mode me source PDF intentionally public nahi hai;
         // 'none' se workspace branded-PDF card dikhata hai, khaali viewer nahi.
         pdfSourceType: 'none',

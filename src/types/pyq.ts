@@ -190,6 +190,12 @@ export interface PYQPaperRecord {
   featuredImage: string;
   canonicalPath: string;
 
+  // Catalog content type (server-derived, 2026-12-30): 'key-only' = sirf
+  // answer key + OMR sheet, question text nahi. Undefined = unknown
+  // (label mat dikhao).
+  hasQuestionText?: boolean;
+  contentType?: 'full' | 'key-only';
+
   // Competitive / Trusted Server-Side Scoring Governance (optional)
   competitiveLocked?: boolean;
   scoringMode?: 'client_practice' | 'server_only';

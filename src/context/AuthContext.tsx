@@ -17,8 +17,8 @@ import {
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, googleProvider } from '../lib/firebase';
 import {
-  bridgeFirebaseSessionToSupabase,
   consumeSupabaseAuthHash,
+  ensureSupabaseAccessToken,
   getStoredSupabaseSession,
   getValidSupabaseSession,
   isSupabaseActive,
@@ -177,14 +177,31 @@ function supabaseSessionToAuthUser(session: SupabaseSession): User {
     emailVerified: session.user.emailVerified,
     providerData: [{ providerId: 'password', email: session.user.email }],
     metadata: {},
-    getIdToken: async () => {
-      const valid = await getValidSupabaseSession();
-      return valid?.accessToken || session.accessToken;
+    getIdToken: async (forceRefresh?: boolean) => {
+      // Expired token kabhi return nahi (2026-12-30 fix) — pehle stored
+      // expired accessToken fallback me chala jata tha aur API 401 deti
+      // thi, jabki navbar signed-in dikhta tha. Session sach me khatam
+      // ho to saaf error; caller re-bridge/sign-in prompt dikhayega.
+      const valid = await getValidSupabaseSession(forceRefresh === true);
+      if (valid?.accessToken) return valid.accessToken;
+      throw withAuthErrorCode(
+        'Login session expire ho gaya hai. Dobara sign in karein.',
+        'auth/session-expired'
+      );
     },
-    getIdTokenResult: async () => ({
-      token: (await getValidSupabaseSession())?.accessToken || session.accessToken,
-      authTime: new Date().toISOString(),
-    }),
+    getIdTokenResult: async (forceRefresh?: boolean) => {
+      const valid = await getValidSupabaseSession(forceRefresh === true);
+      if (!valid?.accessToken) {
+        throw withAuthErrorCode(
+          'Login session expire ho gaya hai. Dobara sign in karein.',
+          'auth/session-expired'
+        );
+      }
+      return {
+        token: valid.accessToken,
+        authTime: new Date().toISOString(),
+      };
+    },
   };
   return adapter as unknown as User;
 }
@@ -206,9 +223,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const authWriteInProgressRef = React.useRef<boolean>(false);
   // Kaunsa backend current session de raha hai (flag off par hamesha 'firebase')
   const authBackendRef = React.useRef<'firebase' | 'supabase' | null>(null);
-  // Firebase->Supabase bridge: uid-wise ek hi attempt (loop guard),
-  // in-flight promise shared taaki listener + sign-in flow race na karein.
-  const bridgeAttemptedRef = React.useRef<Set<string>>(new Set());
+  // Firebase->Supabase bridge: uid-wise last-attempt time. Pehle one-shot
+  // guard tha — ek transient fail ya session expire+refresh-fail ke baad
+  // recovery kabhi nahi hoti thi (navbar signed-in, pass/purchases 401).
+  // Ab cooldown ke baad retry allowed hai (2026-12-30 fix); in-flight
+  // promise shared taaki listener + sign-in flow race na karein.
+  const bridgeAttemptedRef = React.useRef<Map<string, number>>(new Map());
   const bridgeInFlightRef = React.useRef<Map<string, Promise<boolean>>>(new Map());
 
   // Supabase session -> user + profile (profiles row best-effort, baaki local cache)
@@ -274,21 +294,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!isSupabaseActive() || !firebaseUser?.uid) return Promise.resolve(false);
     const inFlight = bridgeInFlightRef.current.get(firebaseUser.uid);
     if (inFlight) return inFlight;
-    if (bridgeAttemptedRef.current.has(firebaseUser.uid)) return Promise.resolve(false);
-    bridgeAttemptedRef.current.add(firebaseUser.uid);
+    const lastAttemptAt = bridgeAttemptedRef.current.get(firebaseUser.uid) || 0;
+    if (Date.now() - lastAttemptAt < 30_000) return Promise.resolve(false);
+    bridgeAttemptedRef.current.set(firebaseUser.uid, Date.now());
     const promise = (async (): Promise<boolean> => {
       try {
-        const existing = await getValidSupabaseSession().catch(() => null);
-        if (existing) {
-          await applySupabaseSession(existing);
-          return true;
+        // Central helper: valid session ho to wahi, warna bridge (dedupe +
+        // cooldown helper ke andar bhi hai, services ke saath shared).
+        const token = await ensureSupabaseAccessToken(() =>
+          firebaseUser.getIdToken()
+        );
+        const session = token
+          ? await getValidSupabaseSession().catch(() => null)
+          : null;
+        if (!session) {
+          throw new Error('Supabase session bridge nahi ho saka.');
         }
-        const idToken = await firebaseUser.getIdToken();
-        const session = await bridgeFirebaseSessionToSupabase(idToken);
         await applySupabaseSession(
           session,
           firebaseUser.displayName ? { name: firebaseUser.displayName } : undefined
         );
+        bridgeAttemptedRef.current.delete(firebaseUser.uid);
         return true;
       } catch (err) {
         console.warn('Firebase->Supabase bridge failed:', err);

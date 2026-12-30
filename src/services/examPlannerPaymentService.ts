@@ -1,5 +1,5 @@
 import { auth } from '../lib/firebase';
-import { getValidSupabaseSession, isSupabaseActive } from '../lib/supabase';
+import { ensureSupabaseAccessToken, isSupabaseActive } from '../lib/supabase';
 
 export type ExamPlannerPlanId = 'basic' | 'complete';
 
@@ -213,22 +213,23 @@ export function loadRazorpayCheckoutScript(): Promise<boolean> {
   return checkoutScriptPromise;
 }
 
-async function buildAuthHeaders(): Promise<Record<string, string>> {
+async function buildAuthHeaders(forceSessionRefresh = false): Promise<Record<string, string>> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
-  // VITE_BACKEND=supabase par pehle Supabase session token bhejo;
-  // na mile to neeche Firebase token fallback. Flag off = purana behaviour.
+  // VITE_BACKEND=supabase par SIRF Supabase session token bhejo — server
+  // supabase mode me sirf wahi verify karta hai. Session missing/expired
+  // ho to central helper Firebase login se bridge karke naya Supabase
+  // session banata hai (2026-12-30 fix); pehle Firebase token fallback
+  // API ko chala jata tha aur 401 'session verify nahi ho saka' aata tha.
+  // Firebase token API ko kabhi nahi jata. Flag off = purana behaviour.
   if (isSupabaseActive()) {
-    try {
-      const session = await getValidSupabaseSession();
-      if (session?.accessToken) {
-        headers.Authorization = `Bearer ${session.accessToken}`;
-        return headers;
-      }
-    } catch {
-      // Supabase token na mile to Firebase fallback par jao
-    }
+    const token = await ensureSupabaseAccessToken(
+      async () => (auth?.currentUser ? auth.currentUser.getIdToken() : null),
+      { force: forceSessionRefresh },
+    ).catch(() => null);
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return headers;
   }
   try {
     const user = auth?.currentUser;
@@ -243,6 +244,38 @@ async function buildAuthHeaders(): Promise<Record<string, string>> {
   }
   return headers;
 }
+
+/**
+ * Auth header ke saath fetch; 401 aaye to ek baar session re-bridge/refresh
+ * karke retry (2026-12-30 session fix). Dusri baar bhi 401 ho to wahi
+ * response caller ko jata hai — 'session expire' loop kabhi nahi.
+ * makeBody headers dekh kar body banata hai (guest order/payment IDs sirf
+ * bina-token request me jate hain).
+ */
+async function authFetch(
+  url: string,
+  init: { method?: string; signal?: AbortSignal; makeBody?: (headers: Record<string, string>) => string },
+): Promise<Response> {
+  const headers = await buildAuthHeaders();
+  const res = await fetch(url, {
+    method: init.method || 'POST',
+    headers,
+    body: init.makeBody ? init.makeBody(headers) : undefined,
+    ...(init.signal ? { signal: init.signal } : {}),
+  });
+  if (res.status !== 401 || !isSupabaseActive()) return res;
+  const retryHeaders = await buildAuthHeaders(true);
+  if (!retryHeaders.Authorization || retryHeaders.Authorization === headers.Authorization) {
+    return res;
+  }
+  return fetch(url, {
+    method: init.method || 'POST',
+    headers: retryHeaders,
+    body: init.makeBody ? init.makeBody(retryHeaders) : undefined,
+    ...(init.signal ? { signal: init.signal } : {}),
+  });
+}
+
 
 function mapServerErrorToHinglish(code?: string, status?: number): string {
   if (code === 'PAYMENTS_NOT_CONFIGURED' || status === 503) {
@@ -283,11 +316,8 @@ export async function createPlannerOrder(
   }
 
   try {
-    const headers = await buildAuthHeaders();
-    const res = await fetch('/api/payments/create-order', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ planId }),
+    const res = await authFetch('/api/payments/create-order', {
+      makeBody: () => JSON.stringify({ planId }),
     });
 
     const contentType = (res.headers.get('content-type') || '').toLowerCase();
@@ -331,16 +361,14 @@ export async function verifyPlannerPayment(params: {
   planId: ExamPlannerPlanId;
 }): Promise<RazorpayVerifySuccessResponse | PaymentApiErrorResult> {
   try {
-    const headers = await buildAuthHeaders();
-    const res = await fetch('/api/payments/verify', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        razorpay_order_id: params.payment.razorpay_order_id,
-        razorpay_payment_id: params.payment.razorpay_payment_id,
-        razorpay_signature: params.payment.razorpay_signature,
-        planId: params.planId,
-      }),
+    const res = await authFetch('/api/payments/verify', {
+      makeBody: () =>
+        JSON.stringify({
+          razorpay_order_id: params.payment.razorpay_order_id,
+          razorpay_payment_id: params.payment.razorpay_payment_id,
+          razorpay_signature: params.payment.razorpay_signature,
+          planId: params.planId,
+        }),
     });
 
     const contentType = (res.headers.get('content-type') || '').toLowerCase();
@@ -404,7 +432,6 @@ export async function requestPlannerDownloadLinks(params: {
   }
 
   try {
-    const headers = await buildAuthHeaders();
     const payload: Record<string, string> = {};
     if (params.orderId) {
       payload.orderId = params.orderId;
@@ -418,10 +445,8 @@ export async function requestPlannerDownloadLinks(params: {
       payload.razorpay_signature = params.paymentProof.razorpay_signature;
     }
 
-    const res = await fetch('/api/planner/download-links', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(payload),
+    const res = await authFetch('/api/planner/download-links', {
+      makeBody: () => JSON.stringify(payload),
     });
 
     const contentType = (res.headers.get('content-type') || '').toLowerCase();
@@ -534,7 +559,6 @@ export async function downloadPlannerProductPdf(params: {
   }
 
   try {
-    const headers = await buildAuthHeaders();
     const payload: Record<string, string> = {
       productKey: params.productKey,
     };
@@ -550,10 +574,8 @@ export async function downloadPlannerProductPdf(params: {
       payload.razorpay_signature = params.paymentProof.razorpay_signature;
     }
 
-    const res = await fetch('/api/planner/download', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(payload),
+    const res = await authFetch('/api/planner/download', {
+      makeBody: () => JSON.stringify(payload),
     });
 
     const contentType = (res.headers.get('content-type') || '').toLowerCase();

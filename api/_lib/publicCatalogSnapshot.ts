@@ -149,6 +149,8 @@ const PAPER_SUMMARY_ALLOWED_KEYS = [
   'sections',
   'instructions',
   'tags',
+  'hasQuestionText',
+  'contentType',
   'pdfSourceType',
   'pdfUrl',
   'externalPdfUrl',

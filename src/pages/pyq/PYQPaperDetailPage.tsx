@@ -31,6 +31,10 @@ import { BookmarkButton } from '../../components/common/BookmarkButton';
 import { getRequiredPassPlanClient, isPaperDetailUnlocked } from '../../utils/testPassAccess';
 import { findManifestPaper } from '../../utils/manifestPaper';
 import { ManifestPaperInfo } from '../../components/common/ManifestPaperInfo';
+import {
+  PaperContentTypeBadge,
+  paperContentType,
+} from '../../components/common/PaperContentTypeBadge';
 import { useOptionalAuth } from '../../context/AuthContext';
 import { isSupabaseActive } from '../../lib/supabase';
 
@@ -472,6 +476,17 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                 <p className="text-sm text-slate-600">{paper.hindiTitle}</p>
               )}
 
+              <PaperContentTypeBadge paper={paper} />
+              {paperContentType(paper) === 'key-only' && (
+                <p className="text-xs sm:text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5 leading-relaxed max-w-2xl">
+                  Is paper me <strong>question text shamil nahi hai</strong> —
+                  aapko answer key + OMR sheet milti hai. Apne paas wale
+                  question paper ke saath OMR practice karein aur answer key
+                  se score check karein. Kharidne se pehle ye jaankari pakki
+                  kar lein.
+                </p>
+              )}
+
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600 pt-1">
                 <span className="inline-flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5 text-slate-400" />
@@ -508,7 +523,21 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                     Unlock with Test Pass
                   </button>
                   <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 leading-relaxed">
-                    <strong>{requiredPassLabel}</strong> se is paper ka PYQ PDF + OMR mode + CBT mode unlock karein. Jin exams ke papers live hain, unme 1 paper free demo hai.
+                    {paperContentType(paper) === 'key-only' ? (
+                      <>
+                        <strong>{requiredPassLabel}</strong> se is{' '}
+                        <strong>Key-Only Paper</strong> ki answer key + OMR
+                        sheet unlock karein (question text shamil nahi hai).
+                        Jin exams ke papers live hain, unme 1 paper free demo
+                        hai.
+                      </>
+                    ) : (
+                      <>
+                        <strong>{requiredPassLabel}</strong> se is paper ka PYQ
+                        PDF + OMR mode + CBT mode unlock karein. Jin exams ke
+                        papers live hain, unme 1 paper free demo hai.
+                      </>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -547,8 +576,9 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                     {isDownloadingPdf ? 'OMRWallah PDF ban raha hai...' : 'OMRWallah PDF Download'}
                   </button>
                   <p className="text-[11px] text-slate-500 leading-relaxed">
-                    Hindi + English questions, OMR sheet aur answer key ke saath
-                    OMRWallah-branded PDF.
+                    {paperContentType(paper) === 'key-only'
+                      ? 'Answer key + OMR sheet ke saath OMRWallah-branded PDF (question text shamil nahi hai).'
+                      : 'Hindi + English questions, OMR sheet aur answer key ke saath OMRWallah-branded PDF.'}
                   </p>
 
                   {pdfDownloadError && (

@@ -1,5 +1,5 @@
 import { auth } from '../lib/firebase';
-import { getValidSupabaseSession, isSupabaseActive } from '../lib/supabase';
+import { ensureSupabaseAccessToken, isSupabaseActive } from '../lib/supabase';
 import {
   RazorpayPaymentFailedPayload,
   RazorpayPaymentSuccessPayload,
@@ -191,22 +191,22 @@ export function loadTestPassOrderRef(): SavedTestPassOrderRef | null {
   }
 }
 
-async function buildAuthHeaders(): Promise<Record<string, string>> {
+async function buildAuthHeaders(forceSessionRefresh = false): Promise<Record<string, string>> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   // VITE_BACKEND=supabase par SIRF Supabase session token bhejo.
   // Server supabase mode me sirf Supabase token verify karta hai; Firebase
   // token bhejne par /api/test-pass/status 401 deta tha (gig unlock bug).
-  // Supabase session na ho to bina token (guest/recovery payload chalega);
-  // AuthContext ka Firebase->Supabase bridge session bana deta hai.
+  // Session missing/expired ho to central helper Firebase login se bridge
+  // karke naya Supabase session banata hai (2026-12-30 fix) — pehle bina
+  // token request jati thi aur Account Pass Check 401 'session expire'
+  // deta tha, jabki navbar signed-in dikhta tha. Firebase token API ko
+  // kabhi nahi jata; bridge endpoint hi uska ekmatra istemal hai.
   if (isSupabaseActive()) {
-    try {
-      const session = await getValidSupabaseSession();
-      if (session?.accessToken) {
-        headers.Authorization = `Bearer ${session.accessToken}`;
-      }
-    } catch {
-      // bina token aage badho — Firebase token kabhi nahi bhejna
-    }
+    const token = await ensureSupabaseAccessToken(
+      async () => (auth?.currentUser ? auth.currentUser.getIdToken() : null),
+      { force: forceSessionRefresh },
+    ).catch(() => null);
+    if (token) headers.Authorization = `Bearer ${token}`;
     return headers;
   }
   try {
@@ -220,6 +220,38 @@ async function buildAuthHeaders(): Promise<Record<string, string>> {
   }
   return headers;
 }
+
+/**
+ * Auth header ke saath fetch; 401 aaye to ek baar session re-bridge/refresh
+ * karke retry (2026-12-30 session fix). Dusri baar bhi 401 ho to wahi
+ * response caller ko jata hai — 'session expire' loop kabhi nahi.
+ * makeBody headers dekh kar body banata hai (guest order/payment IDs sirf
+ * bina-token request me jate hain).
+ */
+async function authFetch(
+  url: string,
+  init: { method?: string; signal?: AbortSignal; makeBody?: (headers: Record<string, string>) => string },
+): Promise<Response> {
+  const headers = await buildAuthHeaders();
+  const res = await fetch(url, {
+    method: init.method || 'POST',
+    headers,
+    body: init.makeBody ? init.makeBody(headers) : undefined,
+    ...(init.signal ? { signal: init.signal } : {}),
+  });
+  if (res.status !== 401 || !isSupabaseActive()) return res;
+  const retryHeaders = await buildAuthHeaders(true);
+  if (!retryHeaders.Authorization || retryHeaders.Authorization === headers.Authorization) {
+    return res;
+  }
+  return fetch(url, {
+    method: init.method || 'POST',
+    headers: retryHeaders,
+    body: init.makeBody ? init.makeBody(retryHeaders) : undefined,
+    ...(init.signal ? { signal: init.signal } : {}),
+  });
+}
+
 
 function mapError(code?: string, status?: number, fallback?: string): string {
   if (code === 'PAYMENTS_NOT_CONFIGURED' || status === 503) {
@@ -256,11 +288,8 @@ export async function createTestPassOrder(
     return { ok: false, userMessage: 'Is browser mein payment uplabdh nahi hai.' };
   }
   try {
-    const headers = await buildAuthHeaders();
-    const res = await fetch('/api/payments/create-order', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ planId }),
+    const res = await authFetch('/api/payments/create-order', {
+      makeBody: () => JSON.stringify({ planId }),
     });
     const ct = (res.headers.get('content-type') || '').toLowerCase();
     if (!ct.includes('application/json')) {
@@ -285,16 +314,14 @@ export async function verifyTestPassPayment(params: {
   planId: TestPassPlanId;
 }): Promise<TestPassVerifySuccessResponse | TestPassApiErrorResult> {
   try {
-    const headers = await buildAuthHeaders();
-    const res = await fetch('/api/payments/verify', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        razorpay_order_id: params.payment.razorpay_order_id,
-        razorpay_payment_id: params.payment.razorpay_payment_id,
-        razorpay_signature: params.payment.razorpay_signature,
-        planId: params.planId,
-      }),
+    const res = await authFetch('/api/payments/verify', {
+      makeBody: () =>
+        JSON.stringify({
+          razorpay_order_id: params.payment.razorpay_order_id,
+          razorpay_payment_id: params.payment.razorpay_payment_id,
+          razorpay_signature: params.payment.razorpay_signature,
+          planId: params.planId,
+        }),
     });
     const ct = (res.headers.get('content-type') || '').toLowerCase();
     if (!ct.includes('application/json')) {
@@ -327,7 +354,6 @@ export async function checkTestPassStatus(params?: {
     return { ok: false, userMessage: 'Status check abhi uplabdh nahi hai.' };
   }
   try {
-    const headers = await buildAuthHeaders();
     const payload: Record<string, string> = {};
     if (params?.paymentProof) {
       payload.razorpay_order_id = params.paymentProof.razorpay_order_id;
@@ -340,10 +366,8 @@ export async function checkTestPassStatus(params?: {
       payload.orderId = params.orderId.trim();
     }
 
-    const res = await fetch('/api/test-pass/status', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(payload),
+    const res = await authFetch('/api/test-pass/status', {
+      makeBody: () => JSON.stringify(payload),
     });
     const ct = (res.headers.get('content-type') || '').toLowerCase();
     if (!ct.includes('application/json')) {
@@ -388,26 +412,24 @@ export async function fetchAuthorizedTestPassPaper(params: {
     const savedRef = loadTestPassOrderRef();
     const orderId = params.orderId || savedRef?.orderId;
     const paymentId = params.paymentId || savedRef?.paymentId;
-    const headers = await buildAuthHeaders();
-    const payload: Record<string, string> = {
-      kind: params.kind,
-      examSlug: params.examSlug,
-      slug: params.slug,
-    };
-    if (orderId && paymentId && !headers.Authorization) {
-      payload.orderId = orderId;
-      payload.paymentId = paymentId;
-    }
-
     timeoutId = setTimeout(() => {
       timedOut = true;
       controller?.abort();
     }, timeoutMs);
-    const res = await fetch('/api/test-pass/paper', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(payload),
+    const res = await authFetch('/api/test-pass/paper', {
       ...(controller ? { signal: controller.signal } : {}),
+      makeBody: (headers) => {
+        const payload: Record<string, string> = {
+          kind: params.kind,
+          examSlug: params.examSlug,
+          slug: params.slug,
+        };
+        if (orderId && paymentId && !headers.Authorization) {
+          payload.orderId = orderId;
+          payload.paymentId = paymentId;
+        }
+        return JSON.stringify(payload);
+      },
     });
     const ct = (res.headers.get('content-type') || '').toLowerCase();
     if (!ct.includes('application/json')) {
@@ -475,21 +497,19 @@ export async function downloadAuthorizedTestPassPdf(params: {
     const savedRef = loadTestPassOrderRef();
     const orderId = params.orderId || savedRef?.orderId;
     const paymentId = params.paymentId || savedRef?.paymentId;
-    const headers = await buildAuthHeaders();
-    const payload: Record<string, string> = {
-      kind: params.kind,
-      examSlug: params.examSlug,
-      slug: params.slug,
-    };
-    if (orderId && paymentId && !headers.Authorization) {
-      payload.orderId = orderId;
-      payload.paymentId = paymentId;
-    }
-
-    const res = await fetch('/api/test-pass/paper-pdf', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(payload),
+    const res = await authFetch('/api/test-pass/paper-pdf', {
+      makeBody: (headers) => {
+        const payload: Record<string, string> = {
+          kind: params.kind,
+          examSlug: params.examSlug,
+          slug: params.slug,
+        };
+        if (orderId && paymentId && !headers.Authorization) {
+          payload.orderId = orderId;
+          payload.paymentId = paymentId;
+        }
+        return JSON.stringify(payload);
+      },
     });
     const ct = (res.headers.get('content-type') || '').toLowerCase();
     if (!res.ok || !ct.includes('application/pdf')) {

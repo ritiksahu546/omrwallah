@@ -22,6 +22,7 @@ import {
   selectFreeDemoPaperIdsClient,
 } from '../../utils/testPassAccess';
 import { useActiveTestPassPlan } from '../../hooks/useActiveTestPassPlan';
+import { PaperContentTypeBadge } from '../../components/common/PaperContentTypeBadge';
 
 interface CBTLibraryPageProps {
   examSlug?: string;
@@ -317,6 +318,7 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
                       {paper.hindiTitle && (
                         <p className="text-xs text-slate-500 mt-1">{paper.hindiTitle}</p>
                       )}
+                      <PaperContentTypeBadge paper={paper} className="mt-2" />
                     </div>
 
                     <div className="grid grid-cols-3 gap-2 pt-1 text-center text-xs ow-tabular">

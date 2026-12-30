@@ -28,6 +28,7 @@ import {
   selectFreeDemoPaperIdsClient,
 } from '../../utils/testPassAccess';
 import { useActiveTestPassPlan } from '../../hooks/useActiveTestPassPlan';
+import { PaperContentTypeBadge } from '../../components/common/PaperContentTypeBadge';
 
 interface PYQLibraryPageProps {
   examSlug?: string;
@@ -588,6 +589,8 @@ const PaperCard: React.FC<{
         {paper.hindiTitle && (
           <p className="text-xs text-slate-500 mt-1 line-clamp-1">{paper.hindiTitle}</p>
         )}
+
+        <PaperContentTypeBadge paper={paper} className="mt-2 self-start" />
 
         <div className="mt-2.5 sm:mt-4 pt-2.5 sm:pt-3.5 border-t border-slate-100 grid grid-cols-2 gap-y-1.5 sm:gap-y-2 gap-x-3 text-xs text-slate-600">
           <div className="flex items-center gap-1.5 min-w-0">

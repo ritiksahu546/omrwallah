@@ -109,11 +109,13 @@ function sessionFromAuthResponse(data: any): SupabaseSession | null {
   return session;
 }
 
-export async function getValidSupabaseSession(): Promise<SupabaseSession | null> {
+export async function getValidSupabaseSession(
+  forceRefresh = false,
+): Promise<SupabaseSession | null> {
   if (!isSupabaseActive()) return null;
   const session = getStoredSupabaseSession();
   if (!session) return null;
-  if (session.expiresAt > Date.now() + 60_000) return session;
+  if (!forceRefresh && session.expiresAt > Date.now() + 60_000) return session;
   if (!session.refreshToken) {
     storeSession(null);
     return null;
@@ -472,4 +474,66 @@ export async function bridgeFirebaseSessionToSupabase(
   throw lastError instanceof Error
     ? lastError
     : new Error('Bridge session verify nahi ho saka. Email / forgot-password se sign in karein.');
+}
+
+// ---------------------------------------------------------------------------
+// Central session helper (2026-12-30 session-verification fix).
+//
+// Problem: navbar signed-in dikhta tha (Firebase user) par Supabase session
+// missing/expired hone par My Purchases / Account Pass Check 401 dete the —
+// kahin Firebase token API ko chala jata tha (server Supabase mode me sirf
+// Supabase token verify karta hai), kahin bina token request jati thi, aur
+// AuthContext bridge one-shot tha (transient fail = hamesha ke liye band).
+//
+// ensureSupabaseAccessToken: valid Supabase session ho to wahi token; na ho
+// aur Firebase token mile to bridge se naya Supabase session. In-flight
+// dedupe (parallel callers ek hi bridge share karte hain), fail par cooldown
+// ke baad retry allowed. Supabase mode me Firebase token API ko KABHI nahi
+// jata — bridge endpoint hi uska ekmatra istemal hai.
+// ---------------------------------------------------------------------------
+
+const BRIDGE_FAIL_COOLDOWN_MS = 30_000;
+let bridgeInFlight: Promise<string | null> | null = null;
+let bridgeCooldownUntil = 0;
+
+export type FirebaseTokenGetter = () => Promise<string | null | undefined>;
+
+export async function ensureSupabaseAccessToken(
+  getFirebaseToken?: FirebaseTokenGetter,
+  options?: { force?: boolean },
+): Promise<string | null> {
+  if (!isSupabaseActive()) return null;
+  const force = options?.force === true;
+  if (!force) {
+    const session = await getValidSupabaseSession().catch(() => null);
+    if (session?.accessToken) return session.accessToken;
+  }
+  if (bridgeInFlight) return bridgeInFlight;
+  if (!force && Date.now() < bridgeCooldownUntil) return null;
+  if (!getFirebaseToken && !force) return null;
+  bridgeInFlight = (async (): Promise<string | null> => {
+    try {
+      if (force) {
+        // 401 ke baad pehle stored session refresh try karo (pure Supabase
+        // login par Firebase bridge hai hi nahi); refresh fail ho to bridge.
+        const refreshed = await getValidSupabaseSession(true).catch(() => null);
+        if (refreshed?.accessToken) {
+          bridgeCooldownUntil = 0;
+          return refreshed.accessToken;
+        }
+      }
+      if (!getFirebaseToken) return null;
+      const firebaseToken = await getFirebaseToken().catch(() => null);
+      if (!firebaseToken) return null;
+      const session = await bridgeFirebaseSessionToSupabase(firebaseToken);
+      bridgeCooldownUntil = 0;
+      return session.accessToken;
+    } catch {
+      bridgeCooldownUntil = Date.now() + BRIDGE_FAIL_COOLDOWN_MS;
+      return null;
+    } finally {
+      bridgeInFlight = null;
+    }
+  })();
+  return bridgeInFlight;
 }

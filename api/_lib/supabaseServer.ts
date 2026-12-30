@@ -176,6 +176,14 @@ export function isSupabaseBackendEnabled(): boolean {
 export interface SupabaseCatalogRows {
   exams: Record<string, any>[];
   papers: Record<string, any>[];
+  /**
+   * Jin papers ke questions me text_en/text_hi maujood hai unke paper_id
+   * (2026-12-30 key-only label fix). null = jaankari uplabdh nahi (read
+   * fail / limit hit) — caller flag omit karega, galat label kabhi nahi.
+   * Sirf paper_id select hota hai; question text/key public response me
+   * kabhi nahi jata.
+   */
+  questionTextPaperIds: string[] | null;
 }
 
 /**
@@ -210,7 +218,90 @@ export async function fetchSupabaseCatalogRows(
   if (!Array.isArray(exams) || !Array.isArray(papers)) {
     throw new Error('Supabase catalog read returned unexpected shape');
   }
-  return { exams, papers };
+  const questionTextPaperIds = await fetchQuestionTextPaperIds(
+    config,
+    papers,
+    fetchFn,
+  ).catch(() => null);
+  return { exams, papers, questionTextPaperIds };
+}
+
+// Key-only derivation ka in-memory cache: catalog version check har minute
+// rows mangta hai, har baar questions scan mehenga padega. Cache sirf tab
+// valid hai jab paper set (ids + latest updated_at) wahi ho — naya paper
+// import hote hi fingerprint badal jata hai aur fresh read hota hai.
+const QUESTION_TEXT_CACHE_TTL_MS = 10 * 60 * 1000;
+const QUESTION_TEXT_ROW_LIMIT = 50_000;
+let questionTextCache: {
+  fingerprint: string;
+  expiresAt: number;
+  ids: string[] | null;
+} | null = null;
+let questionTextInFlight: Promise<string[] | null> | null = null;
+
+async function fetchQuestionTextPaperIds(
+  config: SupabaseServerConfig,
+  papers: Record<string, any>[],
+  fetchFn: typeof fetch,
+): Promise<string[] | null> {
+  const latestUpdatedAt = papers.reduce(
+    (max, paper) =>
+      typeof paper?.updated_at === 'string' && paper.updated_at > max
+        ? paper.updated_at
+        : max,
+    '',
+  );
+  const fingerprint = `${papers.length}|${latestUpdatedAt}|${papers
+    .map((paper) => String(paper?.id || ''))
+    .sort()
+    .join(',')}`;
+  if (
+    questionTextCache &&
+    questionTextCache.fingerprint === fingerprint &&
+    Date.now() < questionTextCache.expiresAt
+  ) {
+    return questionTextCache.ids;
+  }
+  if (questionTextInFlight) return questionTextInFlight;
+  questionTextInFlight = (async (): Promise<string[] | null> => {
+    try {
+      // Sirf paper_id; text_en/text_hi non-null wali rows hi (import khaali
+      // text ko null rakhta hai — key-only papers ke text dono null hote
+      // hain). Bounded limit; limit hit ho to set adhoora ho sakta hai,
+      // isliye null (unknown) — galat 'key-only' label kabhi nahi.
+      const res = await serviceFetch(
+        config,
+        '/rest/v1/questions?select=paper_id' +
+          '&or=(text_en.not.is.null,text_hi.not.is.null)' +
+          `&order=paper_id.asc&limit=${QUESTION_TEXT_ROW_LIMIT}`,
+        { method: 'GET' },
+        fetchFn,
+      );
+      if (!res.ok) return null;
+      const rows = await res.json().catch(() => null);
+      if (!Array.isArray(rows) || rows.length >= QUESTION_TEXT_ROW_LIMIT) {
+        return null;
+      }
+      const ids = [
+        ...new Set(
+          rows
+            .map((row) => String(row?.paper_id || '').trim())
+            .filter(Boolean),
+        ),
+      ];
+      questionTextCache = {
+        fingerprint,
+        expiresAt: Date.now() + QUESTION_TEXT_CACHE_TTL_MS,
+        ids,
+      };
+      return ids;
+    } catch {
+      return null;
+    } finally {
+      questionTextInFlight = null;
+    }
+  })();
+  return questionTextInFlight;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

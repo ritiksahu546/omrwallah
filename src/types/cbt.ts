@@ -148,6 +148,10 @@ export interface CBTPaperRecord {
   paperCode: string;
   language: PaperLanguage;
   examMode: 'cbt';
+  // Catalog content type (server-derived): 'key-only' = answer key + OMR
+  // sheet only, question text nahi. Undefined = unknown.
+  hasQuestionText?: boolean;
+  contentType?: 'full' | 'key-only';
 
   totalQuestions: number;
   totalMarks: number;

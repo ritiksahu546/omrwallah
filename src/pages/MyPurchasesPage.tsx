@@ -17,7 +17,8 @@ import {
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { AuthModal } from '../components/common/AuthModal';
 import { useAuth } from '../context/AuthContext';
-import { getStoredSupabaseSession, getValidSupabaseSession } from '../lib/supabase';
+import { auth } from '../lib/firebase';
+import { ensureSupabaseAccessToken, isSupabaseActive } from '../lib/supabase';
 import { trackOMREvent } from '../utils/analytics';
 
 interface MyPurchasesPageProps {
@@ -115,6 +116,7 @@ export const MyPurchasesPage: React.FC<MyPurchasesPageProps> = ({ onNavigate }) 
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [needsSignIn, setNeedsSignIn] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'signup' | null>(null);
 
   const [claimOrderId, setClaimOrderId] = useState('');
@@ -123,43 +125,72 @@ export const MyPurchasesPage: React.FC<MyPurchasesPageProps> = ({ onNavigate }) 
   const [claimError, setClaimError] = useState<string | null>(null);
   const [claimSuccess, setClaimSuccess] = useState<string | null>(null);
 
-  const getBearerToken = useCallback(async (): Promise<string | null> => {
-    try {
-      const session = await getValidSupabaseSession();
-      if (session?.accessToken) return session.accessToken;
-    } catch {
-      // neeche fallback
-    }
-    const stored = getStoredSupabaseSession();
-    if (stored?.accessToken && stored.expiresAt > Date.now()) return stored.accessToken;
-    try {
-      if (user) return await user.getIdToken();
-    } catch {
-      // ignore
-    }
-    return null;
-  }, [user]);
+  // Supabase mode me SIRF Supabase token API ko jayega (2026-12-30 fix):
+  // pehle session na mile to Firebase token fallback bhej diya jata tha aur
+  // /api/account/purchases 401 'session verify nahi ho saka' deta tha,
+  // jabki navbar signed-in dikhta tha. Ab central helper Firebase login
+  // se bridge karke naya Supabase session banata hai; Firebase token sirf
+  // bridge endpoint ko jata hai, purchases/claim API ko kabhi nahi.
+  const getBearerToken = useCallback(
+    async (forceSessionRefresh = false): Promise<string | null> => {
+      if (isSupabaseActive()) {
+        return ensureSupabaseAccessToken(
+          async () => (auth?.currentUser ? auth.currentUser.getIdToken() : null),
+          { force: forceSessionRefresh },
+        ).catch(() => null);
+      }
+      try {
+        if (user) return await user.getIdToken();
+      } catch {
+        // ignore
+      }
+      return null;
+    },
+    [user],
+  );
+
+  // 401 aaye to ek baar session re-bridge/refresh karke retry; dusri baar
+  // bhi fail ho to caller saaf message + sign-in prompt dikhata hai.
+  const fetchWithSessionRetry = useCallback(
+    async (url: string, init?: RequestInit): Promise<Response | null> => {
+      const token = await getBearerToken();
+      if (!token) return null;
+      const doFetch = (bearer: string) =>
+        fetch(url, {
+          ...init,
+          headers: { ...(init?.headers || {}), Authorization: `Bearer ${bearer}` },
+        });
+      const res = await doFetch(token);
+      if (res.status !== 401 || !isSupabaseActive()) return res;
+      const retryToken = await getBearerToken(true);
+      if (!retryToken || retryToken === token) return res;
+      return doFetch(retryToken);
+    },
+    [getBearerToken],
+  );
 
   const fetchPurchases = useCallback(async () => {
     if (!user) return;
     setIsLoading(true);
     setError(null);
+    setNeedsSignIn(false);
     try {
-      const token = await getBearerToken();
-      if (!token) {
-        setError('Login session nahi mila. Dobara sign in karke try karein.');
+      const res = await fetchWithSessionRetry('/api/account/purchases');
+      if (!res) {
+        setNeedsSignIn(true);
+        setError(
+          'Login session connect nahi ho saka. Dobara sign in karein — purchases usi account par dikhengi jis se kharida tha.',
+        );
         return;
       }
-      const res = await fetch('/api/account/purchases', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
+        if (res.status === 401) setNeedsSignIn(true);
         setError(
-          data?.userMessage || data?.error || data?.message ||
-            (res.status === 401
-              ? 'Session expire ho gaya hai. Dobara sign in karein.'
-              : 'Purchases load nahi ho paayi. Thodi der baad dobara try karein.')
+          res.status === 401
+            ? 'Login session connect nahi ho saka. Dobara sign in karein — purchases usi account par dikhengi jis se kharida tha.'
+            : data?.userMessage || data?.error || data?.message ||
+              'Purchases load nahi ho paayi. Thodi der baad dobara try karein.'
         );
         return;
       }
@@ -182,7 +213,7 @@ export const MyPurchasesPage: React.FC<MyPurchasesPageProps> = ({ onNavigate }) 
     } finally {
       setIsLoading(false);
     }
-  }, [user, getBearerToken]);
+  }, [user, fetchWithSessionRetry]);
 
   useEffect(() => {
     if (user) void fetchPurchases();
@@ -201,24 +232,26 @@ export const MyPurchasesPage: React.FC<MyPurchasesPageProps> = ({ onNavigate }) 
     }
     setIsClaiming(true);
     try {
-      const token = await getBearerToken();
-      if (!token) {
-        setClaimError('Login session nahi mila. Dobara sign in karke try karein.');
-        return;
-      }
-      const res = await fetch('/api/payments/claim', {
+      const res = await fetchWithSessionRetry('/api/payments/claim', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderId, paymentId }),
       });
+      if (!res) {
+        setNeedsSignIn(true);
+        setClaimError(
+          'Login session connect nahi ho saka. Dobara sign in karke claim karein.',
+        );
+        return;
+      }
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) {
+        if (res.status === 401) setNeedsSignIn(true);
         setClaimError(
-          data?.userMessage || data?.error || data?.message ||
-            'Ye purchase is account se link nahi ho paayi. Order ID + Payment ID check karein.'
+          res.status === 401
+            ? 'Login session connect nahi ho saka. Dobara sign in karke claim karein.'
+            : data?.userMessage || data?.error || data?.message ||
+              'Ye purchase is account se link nahi ho paayi. Order ID + Payment ID check karein.'
         );
         return;
       }
@@ -365,9 +398,16 @@ export const MyPurchasesPage: React.FC<MyPurchasesPageProps> = ({ onNavigate }) 
                   <p className="flex items-start gap-2 font-semibold">
                     <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" /> {error}
                   </p>
-                  <button type="button" onClick={() => void fetchPurchases()} className="px-4 py-2 ow-btn-secondary text-xs">
-                    Dobara Try Karein
-                  </button>
+                  <div className="flex flex-wrap gap-2">
+                    {needsSignIn && (
+                      <button type="button" onClick={() => setAuthModalMode('login')} className="px-4 py-2 ow-btn-primary text-xs">
+                        Dobara Sign In Karein
+                      </button>
+                    )}
+                    <button type="button" onClick={() => void fetchPurchases()} className="px-4 py-2 ow-btn-secondary text-xs">
+                      Dobara Try Karein
+                    </button>
+                  </div>
                 </div>
               ) : purchases.length === 0 ? (
                 <div className="py-8 text-center space-y-4">
@@ -486,9 +526,14 @@ export const MyPurchasesPage: React.FC<MyPurchasesPageProps> = ({ onNavigate }) 
                 </button>
               </form>
               {claimError && (
-                <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs sm:text-sm font-semibold text-rose-900">
-                  {claimError}
-                </p>
+                <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs sm:text-sm font-semibold text-rose-900 space-y-2">
+                  <p>{claimError}</p>
+                  {needsSignIn && (
+                    <button type="button" onClick={() => setAuthModalMode('login')} className="px-4 py-2 ow-btn-primary text-xs">
+                      Dobara Sign In Karein
+                    </button>
+                  )}
+                </div>
               )}
               {claimSuccess && (
                 <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-900 flex items-start gap-2">
@@ -519,7 +564,11 @@ export const MyPurchasesPage: React.FC<MyPurchasesPageProps> = ({ onNavigate }) 
         mode={authModalMode || 'login'}
         onClose={() => setAuthModalMode(null)}
         onSwitchMode={(mode) => setAuthModalMode(mode)}
-        onSuccess={() => setAuthModalMode(null)}
+        onSuccess={() => {
+          setAuthModalMode(null);
+          setNeedsSignIn(false);
+          void fetchPurchases();
+        }}
       />
     </div>
   );

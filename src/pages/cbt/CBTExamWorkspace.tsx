@@ -1295,6 +1295,18 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
         : hasHindiText
           ? 'Hindi'
           : 'English';
+  // Selected language ka text is question me na ho to saaf notice
+  // (2026-12-30 fix): pehle button displayLang highlight karta tha, isliye
+  // English select karne par Hindi wapas select dikhta tha. Ab selected
+  // state session.language se dikhta hai aur fallback par notice aata hai.
+  const languageFallbackNotice =
+    displayLang !== session.language
+      ? session.language === 'English'
+        ? 'English version is question ke liye uplabdh nahi hai — Hindi text dikhaya ja raha hai.'
+        : 'Hindi version is question ke liye uplabdh nahi hai — English text dikhaya ja raha hai.'
+      : !hasEnglishText && !hasHindiText
+        ? 'Is question ka text uplabdh nahi hai — options dekh kar jawab chunein.'
+        : null;
 
   const currentAnswerRaw = session.answers[currentQNo] || '';
   const selectedTokens = currentAnswerRaw
@@ -1633,39 +1645,50 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
               </span>
             </div>
 
-            {/* Per-Question English / Hindi Language Switcher */}
-            {hasHindiText && (
-              <div className="inline-flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-0.5">
-                <Languages size={13} className="text-slate-400 ml-1.5 mr-0.5" />
-                <button
-                  type="button"
-                  onClick={() => updateSession((prev) => ({ ...prev, language: 'English' }))}
-                  className={`px-2.5 py-1 rounded-md text-xs font-bold transition ${
-                    displayLang === 'English'
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-600 hover:bg-slate-100'
-                  }`}
-                >
-                  English
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateSession((prev) => ({ ...prev, language: 'Hindi' }))}
-                  className={`px-2.5 py-1 rounded-md text-xs font-bold transition ${
-                    displayLang === 'Hindi'
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-600 hover:bg-slate-100'
-                  }`}
-                >
-                  हिन्दी
-                </button>
-              </div>
-            )}
+            {/* Per-Question English / Hindi Language Switcher — selected
+                state hamesha session.language (user ki choice) se, fallback
+                displayLang se nahi. Sirf ek language ho tab bhi switcher +
+                notice dikhta hai taaki choice saaf rahe. */}
+            <div className="inline-flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-0.5">
+              <Languages size={13} className="text-slate-400 ml-1.5 mr-0.5" />
+              <button
+                type="button"
+                aria-pressed={session.language === 'English'}
+                onClick={() => updateSession((prev) => ({ ...prev, language: 'English' }))}
+                className={`px-2.5 py-1 rounded-md text-xs font-bold transition ${
+                  session.language === 'English'
+                    ? 'bg-slate-900 text-white'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                English
+              </button>
+              <button
+                type="button"
+                aria-pressed={session.language === 'Hindi'}
+                onClick={() => updateSession((prev) => ({ ...prev, language: 'Hindi' }))}
+                className={`px-2.5 py-1 rounded-md text-xs font-bold transition ${
+                  session.language === 'Hindi'
+                    ? 'bg-slate-900 text-white'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                हिन्दी
+              </button>
+            </div>
           </div>
 
           {/* Scrollable Question & Options Body */}
           <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 sm:py-6">
             <div className="max-w-3xl mx-auto space-y-5">
+              {languageFallbackNotice && (
+                <p
+                  role="status"
+                  className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs sm:text-sm font-semibold text-amber-900"
+                >
+                  {languageFallbackNotice}
+                </p>
+              )}
               <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-2xs">
                 <p className="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed whitespace-pre-line">
                   {displayLang === 'Hindi'

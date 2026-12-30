@@ -555,6 +555,20 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
     try {
       const res = await checkTestPassStatus();
       if (!res.ok) {
+        // Session re-bridge/refresh + ek retry service layer me ho chuka
+        // hai (2026-12-30 fix). Fir bhi 401 ho to 'session expire' loop ki
+        // jagah saaf message + login modal; login ke baad check auto chalega.
+        if ('status' in res && res.status === 401) {
+          pendingAccountCheckRef.current = true;
+          setRecoveryError(null);
+          setFeedback({
+            type: 'info',
+            message:
+              'Login session connect nahi ho saka. Dobara sign in karein — login ke baad account ka pass apne aap check ho jayega.',
+          });
+          setAuthModalOpen(true);
+          return;
+        }
         setRecoveryError('userMessage' in res ? res.userMessage : 'Account pass check nahi ho saka.');
         return;
       }
@@ -612,6 +626,15 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
           <p className="text-xs sm:text-sm font-semibold text-slate-600">
             Jin exams ke papers live hain, unme <strong>1 demo paper</strong> sabke liye free hai (free registration ke baad, bina payment).
             One-time payment via Razorpay — koi auto-renewal nahi.
+          </p>
+          <p className="text-xs sm:text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 max-w-2xl mx-auto leading-relaxed">
+            <strong>Paper type pehle dekhein:</strong> kuch OMR papers{' '}
+            <strong>Key-Only Paper — Answer Key + OMR Sheet</strong> hain (unme
+            question text shamil nahi hota; aap apne paas wale question paper
+            ke saath OMR practice + answer key check karte hain). Baaki papers{' '}
+            <strong>Question Paper + Answer Key</strong> ke saath aate hain.
+            Har paper ke card par uska label saaf likha hai — kharidne se pehle
+            PYQ Library me card par label zaroor dekhein.
           </p>
         </header>
 
