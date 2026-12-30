@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T18:00:42.879Z",
+  "updatedAt": "2026-12-30T04:29:19.963Z",
   "routes": [
     {
       "kind": "cbt",
@@ -13,68 +13,203 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2026,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-15"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "cbt",
       "examSlug": "mp-police",
-      "slug": "mp-police-constable-01-feb-2022-shift-1",
-      "path": "/cbt/mp-police/mp-police-constable-01-feb-2022-shift-1",
-      "routeKey": "cbt/mp-police/mp-police-constable-01-feb-2022-shift-1",
+      "slug": "mp-police-constable-01-feb-2022-shift-1-cbt",
+      "path": "/cbt/mp-police/mp-police-constable-01-feb-2022-shift-1-cbt",
+      "routeKey": "cbt/mp-police/mp-police-constable-01-feb-2022-shift-1-cbt",
       "title": "MP Police Constable — 01 Feb 2022 Shift 1",
       "examName": "MP Police",
-      "isFreeDemo": true,
+      "isFreeDemo": false,
       "totalQuestions": 82,
       "durationMinutes": 120,
       "year": 2022,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-09"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "cbt",
       "examSlug": "mp-police",
-      "slug": "mp-police-constable-01-feb-2022-shift-2",
-      "path": "/cbt/mp-police/mp-police-constable-01-feb-2022-shift-2",
-      "routeKey": "cbt/mp-police/mp-police-constable-01-feb-2022-shift-2",
+      "slug": "mp-police-constable-01-feb-2022-shift-2-cbt",
+      "path": "/cbt/mp-police/mp-police-constable-01-feb-2022-shift-2-cbt",
+      "routeKey": "cbt/mp-police/mp-police-constable-01-feb-2022-shift-2-cbt",
       "title": "MP Police Constable — 01 Feb 2022 Shift 2",
       "examName": "MP Police",
-      "isFreeDemo": false,
+      "isFreeDemo": true,
       "totalQuestions": 72,
       "durationMinutes": 120,
       "year": 2022,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-12"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "cbt",
       "examSlug": "mp-police",
-      "slug": "mp-police-constable-02-feb-2022-shift-1",
-      "path": "/cbt/mp-police/mp-police-constable-02-feb-2022-shift-1",
-      "routeKey": "cbt/mp-police/mp-police-constable-02-feb-2022-shift-1",
+      "slug": "mp-police-constable-02-feb-2022-shift-1-cbt",
+      "path": "/cbt/mp-police/mp-police-constable-02-feb-2022-shift-1-cbt",
+      "routeKey": "cbt/mp-police/mp-police-constable-02-feb-2022-shift-1-cbt",
       "title": "MP Police Constable — 02 Feb 2022 Shift 1",
       "examName": "MP Police",
       "isFreeDemo": false,
       "totalQuestions": 63,
       "durationMinutes": 120,
       "year": 2022,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-12"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "cbt",
       "examSlug": "mp-police",
-      "slug": "mp-police-constable-02-feb-2022-shift-2",
-      "path": "/cbt/mp-police/mp-police-constable-02-feb-2022-shift-2",
-      "routeKey": "cbt/mp-police/mp-police-constable-02-feb-2022-shift-2",
+      "slug": "mp-police-constable-02-feb-2022-shift-2-cbt",
+      "path": "/cbt/mp-police/mp-police-constable-02-feb-2022-shift-2-cbt",
+      "routeKey": "cbt/mp-police/mp-police-constable-02-feb-2022-shift-2-cbt",
       "title": "MP Police Constable — 02 Feb 2022 Shift 2",
       "examName": "MP Police",
       "isFreeDemo": false,
       "totalQuestions": 58,
       "durationMinutes": 120,
       "year": 2022,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-12"
+      "updatedAt": "2026-12-29"
+    },
+    {
+      "kind": "cbt",
+      "examSlug": "mp-tet",
+      "slug": "mp-tet-varg-3-pstet-2024-10-nov-shift-1-cbt",
+      "path": "/cbt/mp-tet/mp-tet-varg-3-pstet-2024-10-nov-shift-1-cbt",
+      "routeKey": "cbt/mp-tet/mp-tet-varg-3-pstet-2024-10-nov-shift-1-cbt",
+      "title": "MP TET Varg 3 (PSTET) 2024 — 10 Nov 2024 Shift 1 (CBT)",
+      "examName": "MP TET",
+      "isFreeDemo": false,
+      "totalQuestions": 143,
+      "durationMinutes": 150,
+      "year": 2024,
+      "updatedAt": "2026-12-30"
+    },
+    {
+      "kind": "cbt",
+      "examSlug": "mp-tet",
+      "slug": "mp-tet-varg-3-pstet-2024-10-nov-shift-2-cbt",
+      "path": "/cbt/mp-tet/mp-tet-varg-3-pstet-2024-10-nov-shift-2-cbt",
+      "routeKey": "cbt/mp-tet/mp-tet-varg-3-pstet-2024-10-nov-shift-2-cbt",
+      "title": "MP TET Varg 3 (PSTET) 2024 — 10 Nov 2024 Shift 2 (CBT)",
+      "examName": "MP TET",
+      "isFreeDemo": false,
+      "totalQuestions": 142,
+      "durationMinutes": 150,
+      "year": 2024,
+      "updatedAt": "2026-12-30"
+    },
+    {
+      "kind": "cbt",
+      "examSlug": "mp-tet",
+      "slug": "mp-tet-varg-3-pstet-2024-11-nov-shift-1-cbt",
+      "path": "/cbt/mp-tet/mp-tet-varg-3-pstet-2024-11-nov-shift-1-cbt",
+      "routeKey": "cbt/mp-tet/mp-tet-varg-3-pstet-2024-11-nov-shift-1-cbt",
+      "title": "MP TET Varg 3 (PSTET) 2024 — 11 Nov 2024 Shift 1 (CBT)",
+      "examName": "MP TET",
+      "isFreeDemo": false,
+      "totalQuestions": 140,
+      "durationMinutes": 150,
+      "year": 2024,
+      "updatedAt": "2026-12-30"
+    },
+    {
+      "kind": "cbt",
+      "examSlug": "mp-tet",
+      "slug": "mp-tet-varg-3-pstet-2024-11-nov-shift-2-cbt",
+      "path": "/cbt/mp-tet/mp-tet-varg-3-pstet-2024-11-nov-shift-2-cbt",
+      "routeKey": "cbt/mp-tet/mp-tet-varg-3-pstet-2024-11-nov-shift-2-cbt",
+      "title": "MP TET Varg 3 (PSTET) 2024 — 11 Nov 2024 Shift 2 (CBT)",
+      "examName": "MP TET",
+      "isFreeDemo": false,
+      "totalQuestions": 140,
+      "durationMinutes": 150,
+      "year": 2024,
+      "updatedAt": "2026-12-30"
+    },
+    {
+      "kind": "cbt",
+      "examSlug": "mp-tet",
+      "slug": "mp-tet-varg-3-pstet-2024-12-nov-shift-1-cbt",
+      "path": "/cbt/mp-tet/mp-tet-varg-3-pstet-2024-12-nov-shift-1-cbt",
+      "routeKey": "cbt/mp-tet/mp-tet-varg-3-pstet-2024-12-nov-shift-1-cbt",
+      "title": "MP TET Varg 3 (PSTET) 2024 — 12 Nov 2024 Shift 1 (CBT)",
+      "examName": "MP TET",
+      "isFreeDemo": true,
+      "totalQuestions": 141,
+      "durationMinutes": 150,
+      "year": 2024,
+      "updatedAt": "2026-12-30"
+    },
+    {
+      "kind": "cbt",
+      "examSlug": "mp-tet",
+      "slug": "mp-tet-varg-3-pstet-2024-12-nov-shift-2-cbt",
+      "path": "/cbt/mp-tet/mp-tet-varg-3-pstet-2024-12-nov-shift-2-cbt",
+      "routeKey": "cbt/mp-tet/mp-tet-varg-3-pstet-2024-12-nov-shift-2-cbt",
+      "title": "MP TET Varg 3 (PSTET) 2024 — 12 Nov 2024 Shift 2 (CBT)",
+      "examName": "MP TET",
+      "isFreeDemo": false,
+      "totalQuestions": 136,
+      "durationMinutes": 150,
+      "year": 2024,
+      "updatedAt": "2026-12-30"
+    },
+    {
+      "kind": "cbt",
+      "examSlug": "mp-tet",
+      "slug": "mp-tet-varg-3-pstet-2024-13-nov-shift-1-cbt",
+      "path": "/cbt/mp-tet/mp-tet-varg-3-pstet-2024-13-nov-shift-1-cbt",
+      "routeKey": "cbt/mp-tet/mp-tet-varg-3-pstet-2024-13-nov-shift-1-cbt",
+      "title": "MP TET Varg 3 (PSTET) 2024 — 13 Nov 2024 Shift 1 (CBT)",
+      "examName": "MP TET",
+      "isFreeDemo": false,
+      "totalQuestions": 140,
+      "durationMinutes": 150,
+      "year": 2024,
+      "updatedAt": "2026-12-30"
+    },
+    {
+      "kind": "cbt",
+      "examSlug": "mp-tet",
+      "slug": "mp-tet-varg-3-pstet-2024-13-nov-shift-2-cbt",
+      "path": "/cbt/mp-tet/mp-tet-varg-3-pstet-2024-13-nov-shift-2-cbt",
+      "routeKey": "cbt/mp-tet/mp-tet-varg-3-pstet-2024-13-nov-shift-2-cbt",
+      "title": "MP TET Varg 3 (PSTET) 2024 — 13 Nov 2024 Shift 2 (CBT)",
+      "examName": "MP TET",
+      "isFreeDemo": false,
+      "totalQuestions": 143,
+      "durationMinutes": 150,
+      "year": 2024,
+      "updatedAt": "2026-12-30"
+    },
+    {
+      "kind": "cbt",
+      "examSlug": "mp-tet",
+      "slug": "mp-tet-varg-3-pstet-2024-14-nov-shift-1-cbt",
+      "path": "/cbt/mp-tet/mp-tet-varg-3-pstet-2024-14-nov-shift-1-cbt",
+      "routeKey": "cbt/mp-tet/mp-tet-varg-3-pstet-2024-14-nov-shift-1-cbt",
+      "title": "MP TET Varg 3 (PSTET) 2024 — 14 Nov 2024 Shift 1 (CBT)",
+      "examName": "MP TET",
+      "isFreeDemo": false,
+      "totalQuestions": 142,
+      "durationMinutes": 150,
+      "year": 2024,
+      "updatedAt": "2026-12-30"
+    },
+    {
+      "kind": "cbt",
+      "examSlug": "mp-tet",
+      "slug": "mp-tet-varg-3-pstet-2024-14-nov-shift-2-cbt",
+      "path": "/cbt/mp-tet/mp-tet-varg-3-pstet-2024-14-nov-shift-2-cbt",
+      "routeKey": "cbt/mp-tet/mp-tet-varg-3-pstet-2024-14-nov-shift-2-cbt",
+      "title": "MP TET Varg 3 (PSTET) 2024 — 14 Nov 2024 Shift 2 (CBT)",
+      "examName": "MP TET",
+      "isFreeDemo": false,
+      "totalQuestions": 140,
+      "durationMinutes": 150,
+      "year": 2024,
+      "updatedAt": "2026-12-30"
     },
     {
       "kind": "cbt",
@@ -88,8 +223,7 @@
       "totalQuestions": 148,
       "durationMinutes": 150,
       "year": 2024,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-15"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "cbt",
@@ -103,8 +237,7 @@
       "totalQuestions": 24,
       "durationMinutes": 20,
       "year": 2026,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-07"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "cbt",
@@ -118,22 +251,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-16"
-    },
-    {
-      "kind": "mock",
-      "examSlug": "ssc-cgl",
-      "slug": "ssc-cgl-demonstration-full-length-mock-24q",
-      "path": "/mock-tests/ssc-cgl/ssc-cgl-demonstration-full-length-mock-24q",
-      "routeKey": "mock-tests/ssc-cgl/ssc-cgl-demonstration-full-length-mock-24q",
-      "title": "SSC CGL Mini / Demonstration Mock Test (24 Qs)",
-      "examName": "SSC CGL",
-      "isFreeDemo": false,
-      "totalQuestions": 24,
-      "durationMinutes": 20,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-07"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -147,8 +265,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2018,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -158,12 +275,11 @@
       "routeKey": "pyq/ctet/ctet-ctet-december-2018-paper-2-official-pyq",
       "title": "CTET December 2018 Paper 2 (Official PYQ)",
       "examName": "CTET",
-      "isFreeDemo": false,
+      "isFreeDemo": true,
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2018,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -177,8 +293,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2019,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -192,8 +307,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2019,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -207,8 +321,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -222,8 +335,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -237,8 +349,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2019,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-24"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -252,8 +363,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2023,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-30"
     },
     {
       "kind": "pyq",
@@ -267,7 +377,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -282,7 +391,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -297,7 +405,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -312,7 +419,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -327,7 +433,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -342,7 +447,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -357,7 +461,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -372,7 +475,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -387,7 +489,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -402,7 +503,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -417,7 +517,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -432,7 +531,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -447,7 +545,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -462,7 +559,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -477,7 +573,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -492,7 +587,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -507,7 +601,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -522,7 +615,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -537,7 +629,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -552,7 +643,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -567,7 +657,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -582,7 +671,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -597,7 +685,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -612,7 +699,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -627,7 +713,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -642,7 +727,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -657,7 +741,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -672,7 +755,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -687,7 +769,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -702,7 +783,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -717,7 +797,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -732,7 +811,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -747,7 +825,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -762,7 +839,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -777,7 +853,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -792,7 +867,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -807,7 +881,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -822,7 +895,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -837,7 +909,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -852,7 +923,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -867,7 +937,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -882,7 +951,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -897,7 +965,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -912,7 +979,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -927,7 +993,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -942,7 +1007,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -957,7 +1021,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -972,8 +1035,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2024,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-10"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -981,14 +1043,13 @@
       "slug": "ctet-paper-1-demonstration-sample-30q",
       "path": "/pyq/ctet/ctet-paper-1-demonstration-sample-30q",
       "routeKey": "pyq/ctet/ctet-paper-1-demonstration-sample-30q",
-      "title": "CTET Paper 1 Style Practice Set (30 Qs) — Demonstration / Sample",
+      "title": "CTET Paper 1 Style Demonstration Sample Paper (Not an Official PYQ)",
       "examName": "CTET",
-      "isFreeDemo": true,
+      "isFreeDemo": false,
       "totalQuestions": 30,
       "durationMinutes": 30,
       "year": 2026,
-      "language": "English",
-      "updatedAt": "2026-12-07"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1002,8 +1063,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2026,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-09"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1017,8 +1077,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2024,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-12"
+      "updatedAt": "2026-12-30"
     },
     {
       "kind": "pyq",
@@ -1032,8 +1091,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2024,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-12"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1047,8 +1105,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2023,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-30"
     },
     {
       "kind": "pyq",
@@ -1062,8 +1119,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2023,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-29"
+      "updatedAt": "2026-12-30"
     },
     {
       "kind": "pyq",
@@ -1077,7 +1133,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1092,7 +1147,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1107,7 +1161,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1122,7 +1175,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1137,7 +1189,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1152,7 +1203,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1167,7 +1217,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1182,7 +1231,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1197,7 +1245,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1212,7 +1259,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1227,7 +1273,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1242,7 +1287,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1257,7 +1301,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1272,7 +1315,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1287,7 +1329,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1302,7 +1343,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1317,7 +1357,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1332,7 +1371,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1347,7 +1385,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1362,7 +1399,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1377,7 +1413,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1392,7 +1427,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1407,7 +1441,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1422,7 +1455,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1437,7 +1469,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1452,7 +1483,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1467,7 +1497,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1482,7 +1511,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1497,7 +1525,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1512,7 +1539,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1527,7 +1553,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1542,7 +1567,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1557,7 +1581,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1572,7 +1595,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1587,7 +1609,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1602,7 +1623,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1617,7 +1637,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1632,7 +1651,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1647,7 +1665,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1662,7 +1679,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1677,7 +1693,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1692,7 +1707,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1707,7 +1721,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1722,7 +1735,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1737,7 +1749,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1752,7 +1763,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1767,8 +1777,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2024,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-10"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1782,8 +1791,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2024,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-10"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1797,8 +1805,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2026,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-09"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1812,8 +1819,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2026,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-09"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1827,8 +1833,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2024,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-12"
+      "updatedAt": "2026-12-30"
     },
     {
       "kind": "pyq",
@@ -1842,8 +1847,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2024,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-12"
+      "updatedAt": "2026-12-30"
     },
     {
       "kind": "pyq",
@@ -1857,8 +1861,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2024,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-12"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1872,8 +1875,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2024,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-12"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1887,68 +1889,203 @@
       "totalQuestions": 60,
       "durationMinutes": 150,
       "year": 2026,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-09"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
       "examSlug": "mp-police",
-      "slug": "mp-police-constable-01-feb-2022-shift-1",
-      "path": "/pyq/mp-police/mp-police-constable-01-feb-2022-shift-1",
-      "routeKey": "pyq/mp-police/mp-police-constable-01-feb-2022-shift-1",
+      "slug": "mp-police-constable-01-feb-2022-shift-1-omr",
+      "path": "/pyq/mp-police/mp-police-constable-01-feb-2022-shift-1-omr",
+      "routeKey": "pyq/mp-police/mp-police-constable-01-feb-2022-shift-1-omr",
       "title": "MP Police Constable — 01 Feb 2022 Shift 1",
       "examName": "MP Police",
-      "isFreeDemo": true,
+      "isFreeDemo": false,
       "totalQuestions": 100,
       "durationMinutes": 120,
       "year": 2022,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-11"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
       "examSlug": "mp-police",
-      "slug": "mp-police-constable-01-feb-2022-shift-2",
-      "path": "/pyq/mp-police/mp-police-constable-01-feb-2022-shift-2",
-      "routeKey": "pyq/mp-police/mp-police-constable-01-feb-2022-shift-2",
+      "slug": "mp-police-constable-01-feb-2022-shift-2-omr",
+      "path": "/pyq/mp-police/mp-police-constable-01-feb-2022-shift-2-omr",
+      "routeKey": "pyq/mp-police/mp-police-constable-01-feb-2022-shift-2-omr",
       "title": "MP Police Constable — 01 Feb 2022 Shift 2",
       "examName": "MP Police",
       "isFreeDemo": false,
       "totalQuestions": 100,
       "durationMinutes": 120,
       "year": 2022,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-11"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
       "examSlug": "mp-police",
-      "slug": "mp-police-constable-02-feb-2022-shift-1",
-      "path": "/pyq/mp-police/mp-police-constable-02-feb-2022-shift-1",
-      "routeKey": "pyq/mp-police/mp-police-constable-02-feb-2022-shift-1",
+      "slug": "mp-police-constable-02-feb-2022-shift-1-omr",
+      "path": "/pyq/mp-police/mp-police-constable-02-feb-2022-shift-1-omr",
+      "routeKey": "pyq/mp-police/mp-police-constable-02-feb-2022-shift-1-omr",
       "title": "MP Police Constable — 02 Feb 2022 Shift 1",
       "examName": "MP Police",
-      "isFreeDemo": false,
+      "isFreeDemo": true,
       "totalQuestions": 100,
       "durationMinutes": 120,
       "year": 2022,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-11"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
       "examSlug": "mp-police",
-      "slug": "mp-police-constable-02-feb-2022-shift-2",
-      "path": "/pyq/mp-police/mp-police-constable-02-feb-2022-shift-2",
-      "routeKey": "pyq/mp-police/mp-police-constable-02-feb-2022-shift-2",
+      "slug": "mp-police-constable-02-feb-2022-shift-2-omr",
+      "path": "/pyq/mp-police/mp-police-constable-02-feb-2022-shift-2-omr",
+      "routeKey": "pyq/mp-police/mp-police-constable-02-feb-2022-shift-2-omr",
       "title": "MP Police Constable — 02 Feb 2022 Shift 2",
       "examName": "MP Police",
       "isFreeDemo": false,
       "totalQuestions": 100,
       "durationMinutes": 120,
       "year": 2022,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-11"
+      "updatedAt": "2026-12-29"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "mp-tet",
+      "slug": "mp-tet-varg-3-pstet-2024-10-nov-shift-1-omr",
+      "path": "/pyq/mp-tet/mp-tet-varg-3-pstet-2024-10-nov-shift-1-omr",
+      "routeKey": "pyq/mp-tet/mp-tet-varg-3-pstet-2024-10-nov-shift-1-omr",
+      "title": "MP TET Varg 3 (PSTET) 2024 — 10 Nov 2024 Shift 1 (OMR)",
+      "examName": "MP TET",
+      "isFreeDemo": true,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "updatedAt": "2026-12-30"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "mp-tet",
+      "slug": "mp-tet-varg-3-pstet-2024-10-nov-shift-2-omr",
+      "path": "/pyq/mp-tet/mp-tet-varg-3-pstet-2024-10-nov-shift-2-omr",
+      "routeKey": "pyq/mp-tet/mp-tet-varg-3-pstet-2024-10-nov-shift-2-omr",
+      "title": "MP TET Varg 3 (PSTET) 2024 — 10 Nov 2024 Shift 2 (OMR)",
+      "examName": "MP TET",
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "updatedAt": "2026-12-30"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "mp-tet",
+      "slug": "mp-tet-varg-3-pstet-2024-11-nov-shift-1-omr",
+      "path": "/pyq/mp-tet/mp-tet-varg-3-pstet-2024-11-nov-shift-1-omr",
+      "routeKey": "pyq/mp-tet/mp-tet-varg-3-pstet-2024-11-nov-shift-1-omr",
+      "title": "MP TET Varg 3 (PSTET) 2024 — 11 Nov 2024 Shift 1 (OMR)",
+      "examName": "MP TET",
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "updatedAt": "2026-12-30"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "mp-tet",
+      "slug": "mp-tet-varg-3-pstet-2024-11-nov-shift-2-omr",
+      "path": "/pyq/mp-tet/mp-tet-varg-3-pstet-2024-11-nov-shift-2-omr",
+      "routeKey": "pyq/mp-tet/mp-tet-varg-3-pstet-2024-11-nov-shift-2-omr",
+      "title": "MP TET Varg 3 (PSTET) 2024 — 11 Nov 2024 Shift 2 (OMR)",
+      "examName": "MP TET",
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "updatedAt": "2026-12-30"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "mp-tet",
+      "slug": "mp-tet-varg-3-pstet-2024-12-nov-shift-1-omr",
+      "path": "/pyq/mp-tet/mp-tet-varg-3-pstet-2024-12-nov-shift-1-omr",
+      "routeKey": "pyq/mp-tet/mp-tet-varg-3-pstet-2024-12-nov-shift-1-omr",
+      "title": "MP TET Varg 3 (PSTET) 2024 — 12 Nov 2024 Shift 1 (OMR)",
+      "examName": "MP TET",
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "updatedAt": "2026-12-30"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "mp-tet",
+      "slug": "mp-tet-varg-3-pstet-2024-12-nov-shift-2-omr",
+      "path": "/pyq/mp-tet/mp-tet-varg-3-pstet-2024-12-nov-shift-2-omr",
+      "routeKey": "pyq/mp-tet/mp-tet-varg-3-pstet-2024-12-nov-shift-2-omr",
+      "title": "MP TET Varg 3 (PSTET) 2024 — 12 Nov 2024 Shift 2 (OMR)",
+      "examName": "MP TET",
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "updatedAt": "2026-12-30"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "mp-tet",
+      "slug": "mp-tet-varg-3-pstet-2024-13-nov-shift-1-omr",
+      "path": "/pyq/mp-tet/mp-tet-varg-3-pstet-2024-13-nov-shift-1-omr",
+      "routeKey": "pyq/mp-tet/mp-tet-varg-3-pstet-2024-13-nov-shift-1-omr",
+      "title": "MP TET Varg 3 (PSTET) 2024 — 13 Nov 2024 Shift 1 (OMR)",
+      "examName": "MP TET",
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "updatedAt": "2026-12-30"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "mp-tet",
+      "slug": "mp-tet-varg-3-pstet-2024-13-nov-shift-2-omr",
+      "path": "/pyq/mp-tet/mp-tet-varg-3-pstet-2024-13-nov-shift-2-omr",
+      "routeKey": "pyq/mp-tet/mp-tet-varg-3-pstet-2024-13-nov-shift-2-omr",
+      "title": "MP TET Varg 3 (PSTET) 2024 — 13 Nov 2024 Shift 2 (OMR)",
+      "examName": "MP TET",
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "updatedAt": "2026-12-30"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "mp-tet",
+      "slug": "mp-tet-varg-3-pstet-2024-14-nov-shift-1-omr",
+      "path": "/pyq/mp-tet/mp-tet-varg-3-pstet-2024-14-nov-shift-1-omr",
+      "routeKey": "pyq/mp-tet/mp-tet-varg-3-pstet-2024-14-nov-shift-1-omr",
+      "title": "MP TET Varg 3 (PSTET) 2024 — 14 Nov 2024 Shift 1 (OMR)",
+      "examName": "MP TET",
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "updatedAt": "2026-12-30"
+    },
+    {
+      "kind": "pyq",
+      "examSlug": "mp-tet",
+      "slug": "mp-tet-varg-3-pstet-2024-14-nov-shift-2-omr",
+      "path": "/pyq/mp-tet/mp-tet-varg-3-pstet-2024-14-nov-shift-2-omr",
+      "routeKey": "pyq/mp-tet/mp-tet-varg-3-pstet-2024-14-nov-shift-2-omr",
+      "title": "MP TET Varg 3 (PSTET) 2024 — 14 Nov 2024 Shift 2 (OMR)",
+      "examName": "MP TET",
+      "isFreeDemo": false,
+      "totalQuestions": 150,
+      "durationMinutes": 150,
+      "year": 2024,
+      "updatedAt": "2026-12-30"
     },
     {
       "kind": "pyq",
@@ -1962,8 +2099,7 @@
       "totalQuestions": 180,
       "durationMinutes": 180,
       "year": 2025,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-12"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -1977,7 +2113,6 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2022,
-      "language": "Bilingual",
       "updatedAt": "2026-12-29"
     },
     {
@@ -1988,12 +2123,11 @@
       "routeKey": "pyq/reet/reet-level-1-2024-shift-1-series-a",
       "title": "REET Level 1 — 2024 (Shift 1, Series A)",
       "examName": "REET",
-      "isFreeDemo": true,
+      "isFreeDemo": false,
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2024,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-10"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -2007,8 +2141,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2024,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-10"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -2018,12 +2151,11 @@
       "routeKey": "pyq/reet/reet-level-2-2024-shift-2-series-a-social-studies",
       "title": "REET Level 2 — 2024 (Shift 2, Series A) — Social Studies",
       "examName": "REET",
-      "isFreeDemo": false,
+      "isFreeDemo": true,
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2024,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-10"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -2037,8 +2169,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2024,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-10"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -2052,8 +2183,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2024,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-10"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -2063,12 +2193,11 @@
       "routeKey": "pyq/uptet/uptet-paper-1-2021-series-d",
       "title": "UPTET Paper 1 — 2021 (Series D) — Primary Level",
       "examName": "UPTET",
-      "isFreeDemo": true,
+      "isFreeDemo": false,
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-10"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -2078,12 +2207,11 @@
       "routeKey": "pyq/uptet/uptet-paper-2-2021-series-c-mathematics-science",
       "title": "UPTET Paper 2 — 2021 (Series C) — Mathematics & Science",
       "examName": "UPTET",
-      "isFreeDemo": false,
+      "isFreeDemo": true,
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-10"
+      "updatedAt": "2026-12-29"
     },
     {
       "kind": "pyq",
@@ -2097,8 +2225,7 @@
       "totalQuestions": 150,
       "durationMinutes": 150,
       "year": 2021,
-      "language": "Bilingual",
-      "updatedAt": "2026-12-10"
+      "updatedAt": "2026-12-29"
     }
   ]
 }
