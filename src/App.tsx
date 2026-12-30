@@ -272,6 +272,11 @@ const VALID_PUBLIC_ROUTES = [
   'blog',
   'faq',
   'profile',
+  'login',
+  'signin',
+  'auth',
+  'signup',
+  'register',
   'settings',
   'dashboard',
   'my-purchases',
@@ -358,6 +363,8 @@ const isAdminRoute = (route: string): boolean => {
 };
 
 const normalizeRouteAlias = (raw: string): string => {
+  if (raw === 'sign-in') return 'login';
+  if (raw === 'sign-up') return 'signup';
   if (raw === 'about-us') return 'about';
   if (raw === 'contact-us') return 'contact';
   if (raw === 'privacy') return 'privacy-policy';
@@ -2115,6 +2122,29 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
             <FreeResourcesHub onNavigate={handleNavigate} />
           )}
           </Suspense>
+
+          {/* Direct /login, /signup jaise URL: wahi full-page auth screen page ke roop me.
+              Button click par modal wala purana behaviour handleNavigate me rehta hai. */}
+          {['login', 'signin', 'auth', 'signup', 'register'].includes(currentRoute) && (
+            <AuthModal
+              key={currentRoute}
+              isOpen={true}
+              mode={currentRoute === 'signup' || currentRoute === 'register' ? 'signup' : 'login'}
+              onClose={() => handleNavigate('home')}
+              onSwitchMode={(mode) => {
+                const target = mode === 'signup' ? 'signup' : 'login';
+                setCurrentRoute(target);
+                setRouteSearch('');
+                if (window.location.pathname !== `/${target}`) {
+                  window.history.pushState(null, '', `/${target}`);
+                }
+              }}
+              onSuccess={() => {
+                showToast('Welcome to OMRWallah!', 'success');
+                handleNavigate('dashboard');
+              }}
+            />
+          )}
 
           {/* 404 Not Found Page */}
           {currentRoute === 'not-found' && (
