@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { PWAInstallButton } from './PWAInstallButton';
+import { isSupabaseActive } from '../../lib/supabase';
 
 interface NavbarProps {
   currentRoute: string;
@@ -53,6 +54,13 @@ export const Navbar: React.FC<NavbarProps> = ({
   useEffect(() => {
     let active = true;
     if (!user) {
+      setIsVerifiedAdmin(false);
+      return;
+    }
+    // Supabase mode me Navbar ka admin check Firestore admins/{uid} getDoc
+    // hit karke quota cooldown banata tha; admin link yahan skip/false.
+    // /admin route ka apna verification flow unchanged hai.
+    if (isSupabaseActive()) {
       setIsVerifiedAdmin(false);
       return;
     }

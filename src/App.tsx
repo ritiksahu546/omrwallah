@@ -16,6 +16,7 @@ import {
 } from './services/studentWorkspaceService';
 import { unifiedResultToTestResult } from './utils/unifiedScoringEngine';
 import { fetchPublishedCMSFromFirestore } from './services/cmsFirestoreService';
+import { isSupabaseActive } from './lib/supabase';
 
 import { Navbar } from './components/common/Navbar';
 import { Sidebar } from './components/common/Sidebar';
@@ -759,6 +760,10 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       return;
     }
     if (syncedCloudUidRef.current === activeUserUid) return;
+    // Supabase mode me uid Supabase UUID hai; Firestore sheets/results sync
+    // hit karne se sirf quota cooldown banta tha (Daily Limit false alarm).
+    // Local storage sync upar wale effects se chalta rehta hai.
+    if (isSupabaseActive()) return;
     syncedCloudUidRef.current = activeUserUid;
 
     let cancelled = false;
@@ -1022,7 +1027,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     upsertSavedSheetState(localSafeConfig, originalId);
     setActiveEditorConfig(localSafeConfig);
 
-    if (user) {
+    if (user && !isSupabaseActive()) {
       try {
         const savedSheet = await saveOMRSheetToFirestore(localSafeConfig, user.uid);
         upsertSavedSheetState(savedSheet, localSafeConfig.id);
@@ -1035,14 +1040,17 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
         return localSafeConfig;
       }
     } else {
-      showToast('Saved locally. Sign in to sync across devices!', 'info');
+      showToast(
+        user ? 'Saved locally.' : 'Saved locally. Sign in to sync across devices!',
+        'info'
+      );
       return localSafeConfig;
     }
   };
 
   const handleDeleteSheet = async (id: string) => {
     setSavedSheets((prev) => prev.filter((s) => s.id !== id));
-    if (user) {
+    if (user && !isSupabaseActive()) {
       try {
         await deleteOMRSheetFromFirestore(id);
         showToast('Sheet deleted from cloud', 'info');
@@ -1061,7 +1069,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       updatedAt: new Date().toISOString(),
     };
     setSavedSheets((prev) => [duplicated, ...prev]);
-    if (user) {
+    if (user && !isSupabaseActive()) {
       try {
         const savedCopy = await saveOMRSheetToFirestore(duplicated, user.uid);
         upsertSavedSheetState(savedCopy, duplicated.id);
@@ -1104,7 +1112,9 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       return next;
     });
 
-    if (user) {
+    // Supabase mode me result local rehta hai; Firestore save quota
+    // cooldown bana kar Daily Limit false alarm deta tha.
+    if (user && !isSupabaseActive()) {
       saveTestResultToFirestore(stampedResult, user.uid)
         .then((savedResult) => {
           const normalizedSaved: TestResult = {
@@ -1146,7 +1156,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     const stampedUpdated: TestResult = user ? { ...updated, userId: user.uid } : updated;
     setActiveResult(stampedUpdated);
     setTestResults((prev) => prev.map((r) => (r.id === stampedUpdated.id ? stampedUpdated : r)));
-    if (user) {
+    if (user && !isSupabaseActive()) {
       try {
         const savedResult = await saveTestResultToFirestore(stampedUpdated, user.uid);
         if (savedResult.id !== stampedUpdated.id) {
@@ -1169,7 +1179,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       }
       return remaining;
     });
-    if (user) {
+    if (user && !isSupabaseActive()) {
       try {
         await deleteTestResultFromFirestore(id);
       } catch (err) {
