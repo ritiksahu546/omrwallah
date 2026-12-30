@@ -70,8 +70,11 @@ import { isSupabaseActive } from '../../lib/supabase';
 import {
   buildBrandedPdfPreviewForPaper,
   downloadBrandedPdfForPaper,
+  loadQuestionTextForPaper,
 } from '../../services/brandedPdfService';
-import { extractBrandedPdfData } from '../../utils/brandedPaperPdf';
+import { BrandedPdfQuestion, extractBrandedPdfData } from '../../utils/brandedPaperPdf';
+import { listPublishedCBTPapers } from '../../services/cbtDataService';
+import { findSiblingCbtPaper } from '../../utils/siblingPaper';
 
 const LazyPdfViewer = lazy(() => import('../../components/pyq/LazyPdfViewer'));
 
@@ -302,6 +305,11 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
   const [previewPdfPaperId, setPreviewPdfPaperId] = useState<string>('');
   const [isBuildingPreviewPdf, setIsBuildingPreviewPdf] = useState<boolean>(false);
   const [previewPdfError, setPreviewPdfError] = useState<string>('');
+  // Sibling CBT paper ka question text (OMR record key-only ho tab).
+  // siblingForKey = kis OMR paper + attempt ke liye fetch try ho chuka hai,
+  // taaki fail hone par baar-baar RPC na mare; login/pass badle to retry.
+  const [siblingQuestions, setSiblingQuestions] = useState<BrandedPdfQuestion[]>([]);
+  const [siblingForKey, setSiblingForKey] = useState<string>('');
   const [pdfPage, setPdfPage] = useState<number>(1);
   const [pdfZoom, setPdfZoom] = useState<number>(1);
   const [autoNext, setAutoNext] = useState<boolean>(false);
@@ -1013,20 +1021,72 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
     return list;
   }, [activeSectionId, activePaper]);
 
+  // OMR record key-only ho to usi paper ke sibling CBT record se question
+  // text lao (match pakka ho tabhi; RPC entitlement khud check karta hai,
+  // access na mile to khaali rahega aur honest key-only note dikhega).
+  useEffect(() => {
+    if (mode !== 'published' || !activePaper || !isSupabaseActive()) return;
+    const fetchKey = `${activePaper.id}:${attemptKey}:${isPublishedServerUnlocked ? 'unlocked' : 'locked'}`;
+    if (siblingForKey === fetchKey) return;
+    const ownHasText = extractBrandedPdfData(
+      activePaper as unknown as Record<string, any>
+    ).questions.some((q) => (q.textEn || '').trim() || (q.textHi || '').trim());
+    if (ownHasText) return;
+    const sibling = findSiblingCbtPaper(
+      activePaper as unknown as Record<string, any>,
+      listPublishedCBTPapers({ examSlug: activePaper.examSlug }) as unknown as Record<
+        string,
+        any
+      >[]
+    );
+    if (!sibling?.id) {
+      setSiblingQuestions([]);
+      setSiblingForKey(fetchKey);
+      return;
+    }
+    let cancelled = false;
+    loadQuestionTextForPaper(String(sibling.id))
+      .then((questions) => {
+        if (cancelled) return;
+        setSiblingQuestions(questions);
+        setSiblingForKey(fetchKey);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setSiblingQuestions([]);
+        setSiblingForKey(fetchKey);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // activePaper identity cmsVersion par badalta hai; fetchKey guard
+    // dobara fetch rokta hai.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, activePaper?.id, attemptKey, cmsVersion, isPublishedServerUnlocked]);
+
   // Split view: branded paper PDF preview (bina answer key) ek baar
-  // banao jab paper ka question text uplabdh ho. Key-only paper par
-  // preview nahi banega — left panel honest note/card dikhayega.
+  // banao jab paper ka question text uplabdh ho — apna text na ho to
+  // sibling CBT ka text. Dono na hon to preview nahi banega, left panel
+  // honest note/card dikhayega.
   useEffect(() => {
     if (mode !== 'published' || !activePaper || paperView !== 'pdf') return;
     if (previewPdfPaperId === activePaper.id && (previewPdfBytes || previewPdfError)) return;
-    const hasText = extractBrandedPdfData(
+    const ownQuestions = extractBrandedPdfData(
       activePaper as unknown as Record<string, any>
-    ).questions.some((q) => (q.textEn || '').trim() || (q.textHi || '').trim());
-    if (!hasText) return;
+    ).questions.filter((q) => (q.textEn || '').trim() || (q.textHi || '').trim());
+    const siblingForThisPaper =
+      siblingForKey.startsWith(`${activePaper.id}:`) && siblingQuestions.length > 0
+        ? siblingQuestions
+        : [];
+    const previewQuestions = ownQuestions.length > 0 ? ownQuestions : siblingForThisPaper;
+    if (previewQuestions.length === 0) return;
     let cancelled = false;
     setIsBuildingPreviewPdf(true);
     setPreviewPdfError('');
-    buildBrandedPdfPreviewForPaper(activePaper as unknown as Record<string, any>)
+    buildBrandedPdfPreviewForPaper(
+      activePaper as unknown as Record<string, any>,
+      previewQuestions
+    )
       .then((res) => {
         if (cancelled) return;
         setPreviewPdfBytes(res.bytes);
@@ -1047,9 +1107,10 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
       cancelled = true;
     };
     // activePaper identity cmsVersion par badalta hai; paper id guard
-    // dobara build rokta hai.
+    // dobara build rokta hai. Sibling text aate hi preview bane, isliye
+    // siblingQuestions dependency me hai.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, activePaper?.id, paperView]);
+  }, [mode, activePaper?.id, paperView, siblingQuestions, cmsVersion]);
 
   // 1. Missing published paper fallback
   if (mode === 'published' && !publishedPaper) {
@@ -1565,12 +1626,18 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
   // PDF src na ho to apne data ka question text left panel me dikhao:
   // Supabase mode me get_paper_questions RPC se hydrated record, Firebase
   // mode me answerKey entries ka text. Official/source link nahi dikhega.
-  const textQuestions =
+  const ownTextQuestions =
     mode === 'published' && !pdfSrc
       ? extractBrandedPdfData(activePaper as unknown as Record<string, any>).questions.filter(
           (q) => (q.textEn || '').trim() || (q.textHi || '').trim()
         )
       : [];
+  // Apna text na ho to sibling CBT ka text (isi paper ka dusra version).
+  const isSiblingText =
+    ownTextQuestions.length === 0 &&
+    siblingForKey.startsWith(`${activePaper.id}:`) &&
+    siblingQuestions.length > 0;
+  const textQuestions = isSiblingText ? siblingQuestions : ownTextQuestions;
 
   // OMRWallah-branded PDF download (demo register ke baad free, paid pass par).
   const handleBrandedPdfDownload = async () => {
@@ -1963,6 +2030,9 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
                 </div>
                 <span className="hidden sm:inline text-[11px] text-slate-500">
                   Paper dekhkar saath wali OMR me bubble bharo. Answer key submit ke baad milegi.
+                  {isSiblingText
+                    ? ` Paper text isi paper ke CBT version se hai (${textQuestions.length}/${activePaper.totalQuestions} questions).`
+                    : ''}
                 </span>
               </div>
               {paperView === 'pdf' ? (

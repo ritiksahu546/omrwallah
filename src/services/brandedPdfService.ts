@@ -88,16 +88,46 @@ export interface BrandedPdfPreviewResult {
  * Access: caller workspace pehle hi register/pass gate paar kar chuka
  * hota hai aur questions usi authorized record se aate hain.
  */
+/**
+ * Ek paper ke question text rows (Supabase RPC; entitlement RPC ke andar
+ * hai — demo/pass na ho to throw hoga, caller honest note dikhayega).
+ * OMR workspace sibling CBT paper ke text ke liye ye use karta hai.
+ * Answer key isme kabhi nahi aati.
+ */
+export async function loadQuestionTextForPaper(
+  paperId: string
+): Promise<BrandedPdfQuestion[]> {
+  const rows = await supabaseGetPaperQuestions(String(paperId));
+  const mapped = extractBrandedPdfData({
+    questions: rows.map((row) => ({
+      questionNo: row.q_no,
+      questionEn: row.text_en || '',
+      questionHi: row.text_hi || '',
+      options: (row.options || []).map((opt) => ({
+        label: opt.key,
+        textEn: opt.en || '',
+        textHi: opt.hi || '',
+      })),
+      imagePath: row.image_path,
+    })),
+  });
+  return mapped.questions.filter((q) => (q.textEn || '').trim() || (q.textHi || '').trim());
+}
+
 export async function buildBrandedPdfPreviewForPaper(
-  paper: Record<string, any>
+  paper: Record<string, any>,
+  questionsOverride?: BrandedPdfQuestion[]
 ): Promise<BrandedPdfPreviewResult> {
   if (!paper || !paper.id) {
     throw new BrandedPdfError('NO_DATA', 'Paper data load nahi hua. Dobara try karein.');
   }
   const local = extractBrandedPdfData(paper);
-  const questions = local.questions.filter(
-    (q) => (q.textEn || '').trim() || (q.textHi || '').trim()
-  );
+  // Sibling CBT ke questions diye hon to wahi use karo (OMR record
+  // key-only hota hai); title/metadata OMR paper ka hi rehta hai.
+  const questions = (questionsOverride && questionsOverride.length > 0
+    ? questionsOverride
+    : local.questions
+  ).filter((q) => (q.textEn || '').trim() || (q.textHi || '').trim());
   if (questions.length === 0) {
     throw new BrandedPdfError(
       'NO_DATA',

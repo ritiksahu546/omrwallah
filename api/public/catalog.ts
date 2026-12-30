@@ -826,8 +826,10 @@ function deriveSupabaseCatalogVersion(latestUpdatedAt: string | null, paperCount
   // Schema bumps: +1_000_000 (2026-12-30) hasQuestionText/contentType flag;
   // +1_000_000 aur (2026-12-30) demo-flag fix + full pagination — client ka
   // purana catalog cache (galat demo, 200-truncated list, stale counts)
-  // invalidate ho. Constant permanent hai, version hamesha monotonic rehta hai.
-  return Math.floor(latestMs / 1000) * 1000 + countPart + 2_000_000;
+  // invalidate ho. +1_000_000 aur (2026-12-30) contentType derivation
+  // pagination fix — galat 'key-only' label wala cached catalog invalidate
+  // ho. Constant permanent hai, version hamesha monotonic rehta hai.
+  return Math.floor(latestMs / 1000) * 1000 + countPart + 3_000_000;
 }
 
 /**

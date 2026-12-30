@@ -23,6 +23,7 @@ import {
 } from '../../utils/testPassAccess';
 import { useActiveTestPassPlan } from '../../hooks/useActiveTestPassPlan';
 import { PaperContentTypeBadge } from '../../components/common/PaperContentTypeBadge';
+import { sortPapersForHub } from '../../utils/paperHubOrder';
 
 interface CBTLibraryPageProps {
   examSlug?: string;
@@ -83,13 +84,13 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
   }, [allPublishedPapers]);
 
   const filteredPapers = useMemo(() => {
-    return listPublishedCBTPapers({
+    return sortPapersForHub(listPublishedCBTPapers({
       examSlug: activeExamSlug,
       year: yearFilter === 'all' ? undefined : Number(yearFilter),
       language: languageFilter === 'all' ? undefined : languageFilter,
       search: search.trim() || undefined,
-    });
-  }, [activeExamSlug, yearFilter, languageFilter, search, cmsVersion]);
+    }), demoIds);
+  }, [activeExamSlug, yearFilter, languageFilter, search, cmsVersion, demoIds]);
 
   const totalPages = Math.max(1, Math.ceil(filteredPapers.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);

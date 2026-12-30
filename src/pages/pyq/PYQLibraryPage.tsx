@@ -29,6 +29,7 @@ import {
 } from '../../utils/testPassAccess';
 import { useActiveTestPassPlan } from '../../hooks/useActiveTestPassPlan';
 import { PaperContentTypeBadge } from '../../components/common/PaperContentTypeBadge';
+import { sortPapersForHub } from '../../utils/paperHubOrder';
 
 interface PYQLibraryPageProps {
   examSlug?: string;
@@ -94,7 +95,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
   const effectiveExamFilter = examSlug || selectedExamSlug;
 
   const filteredPapers = useMemo(() => {
-    return allPublished.filter((p) => {
+    return sortPapersForHub(allPublished.filter((p) => {
       if (effectiveExamFilter !== 'all' && p.examSlug !== effectiveExamFilter) return false;
       if (selectedYear !== 'all' && String(p.year) !== selectedYear) return false;
       if (selectedLanguage !== 'All' && p.language !== selectedLanguage) return false;
@@ -119,8 +120,8 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
         if (!(hay.includes(q) || squash(hay).includes(squash(q)))) return false;
       }
       return true;
-    });
-  }, [allPublished, effectiveExamFilter, selectedYear, selectedLanguage, search]);
+    }), demoIds);
+  }, [allPublished, effectiveExamFilter, selectedYear, selectedLanguage, search, demoIds]);
 
   const totalPages = Math.max(1, Math.ceil(filteredPapers.length / ITEMS_PER_PAGE));
   const safePage = Math.min(page, totalPages);

@@ -231,7 +231,13 @@ export async function fetchSupabaseCatalogRows(
 // valid hai jab paper set (ids + latest updated_at) wahi ho — naya paper
 // import hote hi fingerprint badal jata hai aur fresh read hota hai.
 const QUESTION_TEXT_CACHE_TTL_MS = 10 * 60 * 1000;
-const QUESTION_TEXT_ROW_LIMIT = 50_000;
+// PostgREST ek response me max 1000 rows deta hai (server max-rows);
+// limit=50000 maangne par bhi pehle 1000 question rows hi aate the, isliye
+// sirf unke papers 'full' bane aur baaki full-text CBT bhi galat
+// 'key-only' label ho gaye (2026-12-30, CTET Feb 2026 P1 demo par dikha).
+// Isliye offset pagination: page bhar kar aaye to agla page.
+const QUESTION_TEXT_PAGE_SIZE = 1000;
+const QUESTION_TEXT_ROW_LIMIT = 200_000;
 let questionTextCache: {
   fingerprint: string;
   expiresAt: number;
@@ -239,7 +245,7 @@ let questionTextCache: {
 } | null = null;
 let questionTextInFlight: Promise<string[] | null> | null = null;
 
-async function fetchQuestionTextPaperIds(
+export async function fetchQuestionTextPaperIds(
   config: SupabaseServerConfig,
   papers: Record<string, any>[],
   fetchFn: typeof fetch,
@@ -267,28 +273,32 @@ async function fetchQuestionTextPaperIds(
     try {
       // Sirf paper_id; text_en/text_hi non-null wali rows hi (import khaali
       // text ko null rakhta hai — key-only papers ke text dono null hote
-      // hain). Bounded limit; limit hit ho to set adhoora ho sakta hai,
-      // isliye null (unknown) — galat 'key-only' label kabhi nahi.
-      const res = await serviceFetch(
-        config,
-        '/rest/v1/questions?select=paper_id' +
-          '&or=(text_en.not.is.null,text_hi.not.is.null)' +
-          `&order=paper_id.asc&limit=${QUESTION_TEXT_ROW_LIMIT}`,
-        { method: 'GET' },
-        fetchFn,
-      );
-      if (!res.ok) return null;
-      const rows = await res.json().catch(() => null);
-      if (!Array.isArray(rows) || rows.length >= QUESTION_TEXT_ROW_LIMIT) {
-        return null;
+      // hain). Offset pagination (order paper_id,id — stable), bounded
+      // total; limit hit ho to set adhoora ho sakta hai, isliye null
+      // (unknown) — galat 'key-only' label kabhi nahi.
+      const idSet = new Set<string>();
+      let offset = 0;
+      for (;;) {
+        const res = await serviceFetch(
+          config,
+          '/rest/v1/questions?select=paper_id' +
+            '&or=(text_en.not.is.null,text_hi.not.is.null)' +
+            `&order=paper_id.asc,id.asc&limit=${QUESTION_TEXT_PAGE_SIZE}&offset=${offset}`,
+          { method: 'GET' },
+          fetchFn,
+        );
+        if (!res.ok) return null;
+        const rows = await res.json().catch(() => null);
+        if (!Array.isArray(rows)) return null;
+        for (const row of rows) {
+          const id = String(row?.paper_id || '').trim();
+          if (id) idSet.add(id);
+        }
+        offset += rows.length;
+        if (rows.length < QUESTION_TEXT_PAGE_SIZE) break;
+        if (offset >= QUESTION_TEXT_ROW_LIMIT) return null;
       }
-      const ids = [
-        ...new Set(
-          rows
-            .map((row) => String(row?.paper_id || '').trim())
-            .filter(Boolean),
-        ),
-      ];
+      const ids = [...idSet];
       questionTextCache = {
         fingerprint,
         expiresAt: Date.now() + QUESTION_TEXT_CACHE_TTL_MS,
