@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { isSupabaseActive } from '../../lib/supabase';
 import {
   AdminRecord,
   AuditLogEntry,
@@ -151,7 +152,8 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
       refreshAllData();
 
       // Pull fresh data from Firestore (single admin read per login).
-      fetchAllCMSFromFirestoreForAdmin()
+      // Supabase mode me Firestore quota touch nahi karna.
+      if (!isSupabaseActive()) fetchAllCMSFromFirestoreForAdmin()
         .then(() => refreshAllData())
         .catch((e) => console.warn('fetchAllCMSFromFirestoreForAdmin failed:', e));
 
@@ -165,7 +167,7 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
         alreadySeeded = false;
       }
 
-      if (!alreadySeeded) {
+      if (!alreadySeeded && !isSupabaseActive()) {
         setIsSyncingCloud(true);
         runCMSRescueSync(
           {

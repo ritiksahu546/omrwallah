@@ -116,6 +116,15 @@ export function resolveImmutablePublishedCBTPaper(paper: CBTPaperRecord): CBTPap
   ) {
     return paper;
   }
+  // Supabase hydrated paper: questions RPC se aaye hain, versions snapshot
+  // hota hi nahi. Bina is check ke hydrated paper null ho jata tha aur
+  // workspace 'CBT Paper Not Found' dikhata tha.
+  if (
+    (paper as CBTPaperRecord & { __supabaseQuestionsHydrated?: boolean })
+      .__supabaseQuestionsHydrated === true
+  ) {
+    return paper;
+  }
   if (!paper.publishedVersionNumber || !Array.isArray(paper.versions) || paper.versions.length === 0) {
     return null;
   }

@@ -2,6 +2,7 @@ import { User } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { PLATFORM_CONFIG, isProductionHost } from '../config/platformConfig';
+import { getValidSupabaseSession, isSupabaseActive, supabaseSelect } from '../lib/supabase';
 import {
   AdminDashboardStats,
   AdminRecord,
@@ -142,7 +143,7 @@ function ensureIsolatedCatalogSeeded(): void {
 
 export interface AdminAccessVerificationResult {
   authorized: boolean;
-  source: 'firestore_admins' | 'isolated_dev_registry' | 'denied' | 'quota';
+  source: 'firestore_admins' | 'supabase_profiles' | 'isolated_dev_registry' | 'denied' | 'quota';
   adminRecord?: AdminRecord;
   reason?: string;
   quotaExceeded?: boolean;
@@ -182,6 +183,53 @@ export async function verifySuperAdminAccess(
       source: 'denied',
       reason: 'Sign in with an authorized Firebase account to continue.',
     };
+  }
+
+  // Supabase mode: admin role profiles.role se verify hota hai (server-side
+  // set, client badal nahi sakta). Firestore admins/{uid} quota par atka
+  // tha isliye 'Database Quota Exhausted' aata tha — yahan Firestore
+  // bilkul touch nahi hota.
+  if (isSupabaseActive()) {
+    try {
+      const session = await getValidSupabaseSession();
+      if (!session) {
+        return {
+          authorized: false,
+          source: 'denied',
+          reason: 'Sign in again to verify admin access.',
+        };
+      }
+      const rows = await supabaseSelect<Record<string, any>>(
+        'profiles',
+        `id=eq.${encodeURIComponent(session.user.id)}&select=id,email,display_name,role,created_at`
+      );
+      const row = Array.isArray(rows) ? rows[0] : null;
+      if (row && (row.role === 'admin' || row.role === 'super_admin')) {
+        return {
+          authorized: true,
+          source: 'supabase_profiles',
+          adminRecord: {
+            uid: session.user.id,
+            email: session.user.email || row.email || '',
+            displayName: row.display_name || session.user.displayName || 'Super Admin',
+            role: 'super_admin',
+            active: true,
+            createdAt: typeof row.created_at === 'string' ? row.created_at : new Date().toISOString(),
+          },
+        };
+      }
+      return {
+        authorized: false,
+        source: 'denied',
+        reason: 'This account does not hold an admin role.',
+      };
+    } catch {
+      return {
+        authorized: false,
+        source: 'denied',
+        reason: 'Admin access could not be verified. Please sign in again.',
+      };
+    }
   }
 
   // 1. Read-only check against Firestore admins/{uid} (does NOT write to production Firestore)

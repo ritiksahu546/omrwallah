@@ -77,6 +77,12 @@ export function resolveImmutablePublishedPaper(paper: PYQPaperRecord): PYQPaperR
   ) {
     return paper;
   }
+  if (
+    (paper as PYQPaperRecord & { __supabaseQuestionsHydrated?: boolean })
+      .__supabaseQuestionsHydrated === true
+  ) {
+    return paper;
+  }
   if (!paper.publishedVersionNumber || !Array.isArray(paper.versions) || paper.versions.length === 0) {
     return null;
   }
