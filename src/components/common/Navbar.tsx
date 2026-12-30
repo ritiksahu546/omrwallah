@@ -184,7 +184,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <header className="sticky top-0 z-40 bg-white text-[#0F172A] border-b border-slate-200/90 shadow-2xs">
       <div className="ow-container">
-        <div className="flex items-center justify-between h-16 gap-2 sm:gap-5">
+        <div className="flex items-center justify-between h-[68px] md:h-16 gap-2 sm:gap-5">
           {/* Brand Logo */}
           <a
             href="/"
@@ -211,9 +211,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="shrink-0">
               <div className="flex items-center gap-1.5 leading-none">
                 <span className="font-extrabold text-lg sm:text-xl tracking-tight text-[#0F172A] whitespace-nowrap" style={{ fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif" }}>
-                  OMR<span className="text-[#047857]">Wallah</span>
+                  OMR<span className="text-[#2463eb] md:text-[#047857]">Wallah</span>
                 </span>
               </div>
+              <p className="text-[9px] text-[#66748a] font-medium leading-none mt-[1px] md:hidden whitespace-nowrap">
+                Practice today. Perform better.
+              </p>
               <p className="text-[11px] text-slate-500 font-medium tracking-tight mt-0.5 hidden 2xl:block whitespace-nowrap">
                 Practice Today. Perform Better Tomorrow.
               </p>
@@ -466,6 +469,21 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </button>
               </div>
             )}
+
+            {/* Mobile profile icon (design topbar) */}
+            <button
+              type="button"
+              aria-label="Profile"
+              disabled={loading}
+              onClick={() => {
+                if (loading) return;
+                if (user) onNavigate('profile');
+                else onOpenAuth('login');
+              }}
+              className="grid h-[42px] w-[42px] shrink-0 cursor-pointer place-items-center rounded-full bg-[#e9f0ff] text-[#2463eb] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb] disabled:cursor-wait md:hidden"
+            >
+              <UserIcon className="h-5 w-5" aria-hidden="true" />
+            </button>
 
             {/* Mobile & Tablet Drawer Toggle */}
             <div className="flex lg:hidden items-center gap-1.5 shrink-0">

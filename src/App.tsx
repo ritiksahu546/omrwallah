@@ -2182,6 +2182,20 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
           {!['creator', 'practice'].includes(currentRoute) && (
             <Footer onNavigate={handleNavigate} />
           )}
+
+          {/* Mobile bottom nav ke neeche content na chhupe (safe-area samet) */}
+          {!(
+            currentRoute === 'practice' ||
+            currentRoute === 'pyq/local-practice' ||
+            currentRoute.endsWith('/practice') ||
+            currentRoute.endsWith('/attempt')
+          ) && (
+            <div
+              aria-hidden="true"
+              className="md:hidden"
+              style={{ height: 'calc(82px + env(safe-area-inset-bottom))' }}
+            />
+          )}
         </main>
       </div>
 
