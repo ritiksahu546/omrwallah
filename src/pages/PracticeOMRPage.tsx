@@ -1236,13 +1236,13 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
 
   return (
     <div
-      className={`flex flex-col flex-1 w-full ${
+      className={`omr-practice-page flex flex-col flex-1 w-full ${
         paperTheme === 'dark' ? 'bg-slate-950 text-slate-100' : 'bg-slate-100 text-slate-900'
       } relative select-none`}
     >
       {/* Top Test Control Bar */}
       <header
-        className={`sticky ${
+        className={`omr-practice-header sticky ${
           isZenMode ? 'top-0' : 'top-16'
         } bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-2.5 sm:px-6 py-2 shadow-xs z-30 shrink-0`}
       >
@@ -1947,7 +1947,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
       </div>
 
       {/* Fixed Bottom Quick-Answer & Question Control Dock (Always pinned at bottom of screen, 320px-safe) */}
-      <div className="no-print fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 sm:px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(15,23,42,0.08)]">
+      <div className="omr-practice-answer-bar no-print fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 sm:px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(15,23,42,0.08)]">
         <div className="max-w-xl mx-auto flex items-center justify-between gap-1 sm:gap-3">
           
           {/* Previous Question Button */}

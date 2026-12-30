@@ -185,7 +185,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="omr-mobile-design-font sticky top-0 z-40 bg-white text-[#17243e] md:text-[#0F172A] border-b border-[#e2e8f1] md:border-slate-200/90 shadow-none md:shadow-2xs">
-      <div className="ow-container max-md:px-[18px]">
+      <div className="ow-container max-md:px-[13px]">
         <div className="flex items-center justify-between h-[68px] md:h-16 gap-2 sm:gap-5">
           {/* Brand Logo */}
           <a
@@ -213,11 +213,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
             <div className="shrink-0">
               <div className="flex items-center gap-1.5 leading-none">
-                <span className="text-[21px] font-[800] tracking-[-0.65px] text-[#17243e] whitespace-nowrap md:font-extrabold md:text-xl md:tracking-tight md:text-[#0F172A] md:[font-family:'Outfit','Plus_Jakarta_Sans',sans-serif]">
+                <span className="text-[19px] max-md:font-[800] md:text-[21px] font-[800] tracking-[-0.65px] text-[#17243e] whitespace-nowrap md:font-extrabold md:text-xl md:tracking-tight md:text-[#0F172A] md:[font-family:'Outfit','Plus_Jakarta_Sans',sans-serif]">
                   OMR<span className="text-[#2463eb] md:text-[#047857]">Wallah</span>
                 </span>
               </div>
-              <p className="text-[9px] text-[#66748a] font-medium leading-none mt-[1px] md:hidden whitespace-nowrap">
+              <p className="text-[10px] text-[#66748a] font-medium leading-none mt-[1px] md:hidden whitespace-nowrap">
                 Practice today. Perform better.
               </p>
               <p className="text-[11px] text-slate-500 font-medium tracking-tight mt-0.5 hidden 2xl:block whitespace-nowrap">
@@ -489,15 +489,15 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
 
             {/* Mobile & Tablet Drawer Toggle */}
-            <div className="hidden md:flex lg:hidden items-center gap-1.5 shrink-0">
-              <PWAInstallButton variant="nav" className="hidden sm:inline-flex text-[11px] px-2 py-1 md:hidden" />
+            <div className="flex lg:hidden items-center gap-1.5 shrink-0">
+              <span className="hidden md:block lg:hidden"><PWAInstallButton variant="nav" className="text-[11px] px-2 py-1" /></span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-700 hover:text-[#0F172A] hover:bg-slate-100 rounded-xl focus:outline-none cursor-pointer transition-colors"
+                className="grid h-[42px] w-[42px] place-items-center rounded-[11px] border border-[#e2e8f1] bg-white text-[#66748a] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb] cursor-pointer transition-colors md:min-h-[44px] md:min-w-[44px] md:rounded-xl md:border-0 md:p-2.5"
                 aria-label="Toggle menu"
                 aria-expanded={mobileMenuOpen}
-                title="Open Navigation Menu"
+                title="All facilities"
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
@@ -508,7 +508,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Mobile & Tablet Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-slate-200 bg-white px-4 pt-3 pb-6 space-y-2 shadow-xl max-h-[82vh] overflow-y-auto">
+        <div className="omr-mobile-prototype omr-all-facilities lg:hidden border-t border-[#e2e8f1] bg-[#f5f7fb] px-[15px] pt-4 pb-24 space-y-2 shadow-xl max-h-[82vh] overflow-y-auto md:bg-white md:px-4 md:pt-3 md:pb-6"><div className="md:hidden pb-2"><h2>All facilities</h2><p className="mt-1 text-[13px] text-[#66748a]">Every major feature, organized in one place.</p></div>
           <PWAInstallButton variant="mobile-item" className="mb-2" />
 
           {/* Quick Dashboard CTA */}

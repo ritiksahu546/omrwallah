@@ -1330,10 +1330,10 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
   // Dedicated full-screen shell for /admin/* Super Admin Portal
   if (isAdminRoute(currentRoute)) {
     return (
-      <>
+      <div className="omr-mobile-prototype">
         <Suspense
           fallback={
-            <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-8 text-xs font-bold text-slate-600">
+            <div className="omr-mobile-prototype min-h-screen bg-[#F8FAFC] flex items-center justify-center p-8 text-xs font-bold text-slate-600">
               Loading Super Admin Portal...
             </div>
           }
@@ -1345,7 +1345,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
           />
         </Suspense>
         <Toast toast={toast} onClose={() => setToast(null)} />
-      </>
+      </div>
     );
   }
 
@@ -1353,7 +1353,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
   if (isRegisterGatedRoute(currentRoute) && !user) {
     if (loading) {
       return (
-        <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-8 text-xs font-bold text-slate-600">
+        <div className="omr-mobile-prototype min-h-screen bg-[#F8FAFC] flex items-center justify-center p-8 text-xs font-bold text-slate-600">
           Login check ho raha hai...
         </div>
       );
@@ -1361,7 +1361,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     const isCbtGate = currentRoute.startsWith('cbt/');
     return (
       <>
-        <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
+        <div className="omr-mobile-prototype min-h-screen bg-[#F8FAFC] flex flex-col"><Navbar currentRoute={currentRoute} onNavigate={handleNavigate} onOpenAuth={(mode) => setAuthModal({ open: true, mode })} /><div className="flex flex-1 items-center justify-center p-6 pb-28 md:pb-6">
           <div className="w-full max-w-md bg-white rounded-2xl shadow-lg border border-slate-200 p-8 text-center">
             <h1 className="text-2xl font-extrabold text-slate-900">Pehle Register Karo</h1>
             <p className="mt-3 text-sm text-slate-600">
@@ -1387,7 +1387,9 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
               Wapas {isCbtGate ? 'CBT' : 'PYQ'} papers dekho
             </button>
           </div>
+          </div>
         </div>
+        <MobileBottomNav currentRoute={currentRoute} onNavigate={handleNavigate} onOpenAuth={(mode) => setAuthModal({ open: true, mode })} />
         <AuthModal
           isOpen={authModal.open}
           mode={authModal.mode}
@@ -1410,10 +1412,11 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     const isLocalMode = currentRoute === 'pyq/local-practice';
     const parts = currentRoute.split('/').filter(Boolean); // ['pyq', examSlug, paperSlug, 'practice']
     return (
-      <>
+      <div className="omr-mobile-prototype">
+        {isLocalMode && <Navbar currentRoute={currentRoute} onNavigate={handleNavigate} onOpenAuth={(mode) => setAuthModal({ open: true, mode })} />}
         <Suspense
           fallback={
-            <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-8 text-xs font-bold text-slate-600">
+            <div className="omr-mobile-prototype min-h-screen bg-[#F8FAFC] flex items-center justify-center p-8 text-xs font-bold text-slate-600">
               Loading Split-View PDF &amp; OMR Practice Interface...
             </div>
           }
@@ -1427,9 +1430,10 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
             showToast={showToast}
           />
         </Suspense>
+        {isLocalMode && <MobileBottomNav currentRoute={currentRoute} onNavigate={handleNavigate} onOpenAuth={(mode) => setAuthModal({ open: true, mode })} />}
         <Toast toast={toast} onClose={() => setToast(null)} />
         <OfflineIndicator />
-      </>
+      </div>
     );
   }
 
@@ -1438,10 +1442,10 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
   if (isCBTAttemptRoute(currentRoute)) {
     const parts = currentRoute.split('/').filter(Boolean); // ['cbt', examSlug, paperSlug, 'attempt'|'practice']
     return (
-      <>
+      <div className="omr-mobile-prototype">
         <Suspense
           fallback={
-            <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-8 text-xs font-bold text-slate-600">
+            <div className="omr-mobile-prototype min-h-screen bg-[#F8FAFC] flex items-center justify-center p-8 text-xs font-bold text-slate-600">
               Loading CBT Examination Interface...
             </div>
           }
@@ -1456,7 +1460,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
         </Suspense>
         <Toast toast={toast} onClose={() => setToast(null)} />
         <OfflineIndicator />
-      </>
+      </div>
     );
   }
 
@@ -1466,10 +1470,10 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     const isCustom = /^mock-tests\/custom\/[^/]+\/attempt$/i.test(currentRoute);
     const parts = currentRoute.split('/').filter(Boolean);
     return (
-      <>
+      <div className="omr-mobile-prototype">
         <Suspense
           fallback={
-            <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-8 text-xs font-bold text-slate-600">
+            <div className="omr-mobile-prototype min-h-screen bg-[#F8FAFC] flex items-center justify-center p-8 text-xs font-bold text-slate-600">
               Loading Mock Test Examination Interface...
             </div>
           }
@@ -1486,7 +1490,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
         </Suspense>
         <Toast toast={toast} onClose={() => setToast(null)} />
         <OfflineIndicator />
-      </>
+      </div>
     );
   }
 
@@ -1505,7 +1509,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
   ].includes(currentRoute);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col font-sans text-slate-900 selection:bg-[#047857] selection:text-white w-full max-w-full overflow-x-hidden">
+    <div className="omr-mobile-prototype min-h-screen bg-[#F8FAFC] flex flex-col font-sans text-slate-900 selection:bg-[#2463eb] selection:text-white w-full max-w-full overflow-x-hidden">
       {/* Top Header Navbar */}
       {(!practiceZenMode || currentRoute !== 'practice') && (
         <Navbar
@@ -2185,8 +2189,6 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
 
           {/* Mobile bottom nav ke neeche content na chhupe (safe-area samet) */}
           {!(
-            currentRoute === 'practice' ||
-            currentRoute === 'pyq/local-practice' ||
             currentRoute.endsWith('/practice') ||
             currentRoute.endsWith('/attempt')
           ) && (

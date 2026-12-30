@@ -11,6 +11,7 @@ import {
   EyeOff,
   KeyRound,
   ShieldCheck,
+  ScanLine,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { AgeGroup } from '../../utils/privacyStorage';
@@ -256,7 +257,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       aria-modal="true"
       aria-label={activeMode === 'reset-password' ? 'Set new password' : activeMode === 'login' ? 'Log in to OMRWallah' : 'Sign up for OMRWallah'}
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs overflow-y-auto"
+      className="omr-mobile-prototype fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs overflow-y-auto"
     >
       <div
         ref={dialogRef}
@@ -276,13 +277,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* Header */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center mb-3 rounded-full p-[2px] bg-[#064E3B] shadow-xs">
+          <div className="inline-flex items-center justify-center mb-3 rounded-[10px] bg-[#2463eb] p-0 text-white shadow-xs md:rounded-full md:p-[2px] md:bg-[#064E3B]">
+            <span className="grid h-10 w-10 place-items-center md:hidden" aria-hidden="true"><ScanLine className="h-[25px] w-[25px]" /></span>
             <img
               src="/images/omrwallah-logo.png"
               alt="OMRWallah logo"
               width={56}
               height={56}
-              className="w-12 h-12 sm:w-14 sm:h-14 object-contain rounded-full bg-[#0F172A] block"
+              className="hidden w-12 h-12 sm:w-14 sm:h-14 object-contain rounded-full bg-[#0F172A] md:block"
             />
           </div>
           <h3 className="text-2xl font-extrabold text-slate-900 tracking-tight">

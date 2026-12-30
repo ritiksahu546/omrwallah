@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ChevronRight,
+  ClipboardCheck,
   Crown,
   FileText,
   FileUp,
@@ -9,6 +10,7 @@ import {
   Home,
   ListChecks,
   MonitorCheck,
+  SlidersHorizontal,
   UserRound,
   X,
 } from 'lucide-react';
@@ -51,7 +53,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     currentRoute === 'cbt' ||
     currentRoute.startsWith('cbt/') ||
     currentRoute === 'pyq' ||
-    currentRoute.startsWith('pyq/');
+    currentRoute.startsWith('pyq/') ||
+    currentRoute.startsWith('mock-tests');
   const isTestPass = currentRoute === 'test-pass';
   const isProfile =
     currentRoute === 'profile' ||
@@ -93,9 +96,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
 
   // Hide mobile bottom navigation during active exam/practice workspaces so it never overlaps controls
   if (
-    currentRoute === 'practice' ||
-    currentRoute === 'pyq/local-practice' ||
-    currentRoute.endsWith('/practice') ||
+    (currentRoute.endsWith('/practice') && currentRoute !== 'pyq/local-practice') ||
     currentRoute.endsWith('/attempt')
   ) {
     return null;
@@ -151,6 +152,24 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       label: 'FREE',
       icon: <FileUp className="h-[22px] w-[22px]" aria-hidden="true" />,
       iconClass: 'bg-[#e9f0ff] text-[#2463eb]',
+    },
+    {
+      route: 'mock-tests',
+      section: 'mobile_sheet_mock',
+      title: 'Mock Tests',
+      sub: 'Timed drills & mock series',
+      label: 'FREE',
+      icon: <ClipboardCheck className="h-[22px] w-[22px]" aria-hidden="true" />,
+      iconClass: 'bg-[#e9f0ff] text-[#2463eb]',
+    },
+    {
+      route: 'mock-tests/custom',
+      section: 'mobile_sheet_custom',
+      title: 'Custom Test Builder',
+      sub: 'Choose your exam and subjects',
+      label: null,
+      icon: <SlidersHorizontal className="h-[22px] w-[22px]" aria-hidden="true" />,
+      iconClass: 'bg-[#fff2de] text-[#b76c20]',
     },
   ];
 
@@ -254,7 +273,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby="omr-practice-sheet-title"
-            className="omr-mobile-design-font absolute inset-x-0 bottom-0 rounded-t-[22px] bg-white px-[14px] pt-[11px] text-[#17243e] shadow-[0_-6px_30px_rgba(0,0,0,0.2)]"
+            className="omr-mobile-design-font absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-[22px] bg-white px-[14px] pt-[11px] text-[#17243e] shadow-[0_-6px_30px_rgba(0,0,0,0.2)]"
             style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom))' }}
           >
             <span

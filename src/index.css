@@ -290,3 +290,358 @@
     line-height: 1.45;
   }
 }
+
+/*
+ * Complete mobile prototype theme (OMRWallah-First-Theme-Complete.html).
+ * Mobile only: desktop keeps its existing emerald/Outfit presentation.
+ * Tailwind v4 colour utilities resolve through --color-* variables, so
+ * remapping those variables recolours every existing page consistently
+ * without touching auth/payment/data logic or desktop classes.
+ */
+@media (max-width: 767px) {
+  :root {
+    --ow-brand: #2463eb;
+    --ow-brand-hover: #1546a6;
+    --ow-brand-mid: #2463eb;
+    --ow-brand-dark: #112b5b;
+    --ow-brand-soft: #e9f0ff;
+    --ow-brand-border: #c7d8fb;
+    --ow-accent: #2463eb;
+    --ow-accent-hover: #1546a6;
+    --ow-accent-bright: #2463eb;
+    --ow-accent-soft: #e9f0ff;
+    --ow-accent-border: #c7d8fb;
+    --ow-bg: #f5f7fb;
+    --ow-surface: #ffffff;
+    --ow-border: #e2e8f1;
+    --ow-ink: #17243e;
+    --ow-ink-muted: #66748a;
+    --ow-navy: #17243e;
+    --ow-card-radius: 13px;
+    --ow-card-shadow: none;
+    --ow-card-shadow-hover: none;
+
+    /* Emerald/green/teal theme -> prototype blue. Semantic success is
+       restored below only for explicit correct/free indicators. */
+    --color-emerald-50: #e9f0ff;
+    --color-emerald-100: #dbe7ff;
+    --color-emerald-200: #c7d8fb;
+    --color-emerald-300: #a9c2f7;
+    --color-emerald-400: #6f9bf2;
+    --color-emerald-500: #3b76ec;
+    --color-emerald-600: #2463eb;
+    --color-emerald-700: #1d55c7;
+    --color-emerald-800: #1546a6;
+    --color-emerald-900: #123a86;
+    --color-emerald-950: #112b5b;
+    --color-green-50: #e9f0ff;
+    --color-green-100: #dbe7ff;
+    --color-green-200: #c7d8fb;
+    --color-green-300: #a9c2f7;
+    --color-green-400: #6f9bf2;
+    --color-green-500: #3b76ec;
+    --color-green-600: #2463eb;
+    --color-green-700: #1d55c7;
+    --color-green-800: #1546a6;
+    --color-green-900: #123a86;
+    --color-green-950: #112b5b;
+    --color-teal-50: #e9f0ff;
+    --color-teal-100: #dbe7ff;
+    --color-teal-200: #c7d8fb;
+    --color-teal-300: #a9c2f7;
+    --color-teal-400: #6f9bf2;
+    --color-teal-500: #3b76ec;
+    --color-teal-600: #2463eb;
+    --color-teal-700: #1d55c7;
+    --color-teal-800: #1546a6;
+    --color-teal-900: #123a86;
+    --color-teal-950: #112b5b;
+
+    /* Orange CTA theme -> blue; amber remains the prototype gold accent. */
+    --color-orange-50: #e9f0ff;
+    --color-orange-100: #dbe7ff;
+    --color-orange-200: #c7d8fb;
+    --color-orange-300: #a9c2f7;
+    --color-orange-400: #6f9bf2;
+    --color-orange-500: #3b76ec;
+    --color-orange-600: #2463eb;
+    --color-orange-700: #1d55c7;
+    --color-orange-800: #1546a6;
+    --color-orange-900: #123a86;
+    --color-orange-950: #112b5b;
+    --color-amber-50: #fff8ec;
+    --color-amber-100: #fff2de;
+    --color-amber-200: #ffe4b8;
+    --color-amber-300: #f4cf8d;
+    --color-amber-400: #e0a44f;
+    --color-amber-500: #c9822e;
+    --color-amber-600: #b76c20;
+    --color-amber-700: #9a5a1b;
+    --color-amber-800: #7c4717;
+    --color-amber-900: #5f3612;
+    --color-amber-950: #3f240c;
+
+    /* Indigo/violet surfaces -> prototype ink/blue. */
+    --color-indigo-50: #e9f0ff;
+    --color-indigo-100: #dbe7ff;
+    --color-indigo-200: #c7d8fb;
+    --color-indigo-300: #a9c2f7;
+    --color-indigo-400: #6f9bf2;
+    --color-indigo-500: #3b76ec;
+    --color-indigo-600: #2463eb;
+    --color-indigo-700: #1d55c7;
+    --color-indigo-800: #1546a6;
+    --color-indigo-900: #17243e;
+    --color-indigo-950: #112b5b;
+    --color-violet-50: #e9f0ff;
+    --color-violet-100: #dbe7ff;
+    --color-violet-200: #c7d8fb;
+    --color-violet-300: #a9c2f7;
+    --color-violet-400: #6f9bf2;
+    --color-violet-500: #3b76ec;
+    --color-violet-600: #2463eb;
+    --color-violet-700: #1d55c7;
+    --color-violet-800: #1546a6;
+    --color-violet-900: #17243e;
+    --color-violet-950: #112b5b;
+  }
+
+  html,
+  body,
+  #root,
+  .omr-mobile-prototype,
+  .omr-mobile-prototype * {
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  }
+
+  body,
+  .omr-mobile-prototype {
+    background: #f5f7fb !important;
+    color: #17243e;
+    line-height: 1.45;
+  }
+
+  .omr-mobile-prototype main {
+    background: #f5f7fb !important;
+  }
+
+  .omr-mobile-prototype h1 {
+    font-size: 25px !important;
+    line-height: 1.19 !important;
+    letter-spacing: -0.9px !important;
+    font-weight: 800 !important;
+  }
+  .omr-mobile-prototype h2 {
+    font-size: 17px !important;
+    line-height: 1.3 !important;
+    letter-spacing: -0.35px !important;
+    font-weight: 750 !important;
+  }
+  .omr-mobile-prototype h3 {
+    font-size: 15px !important;
+    line-height: 1.3 !important;
+    letter-spacing: -0.2px !important;
+    font-weight: 700 !important;
+  }
+  .omr-mobile-prototype p {
+    line-height: 1.48;
+  }
+
+  /* Prototype page rhythm: 15px side padding, compact white panels. */
+  .omr-mobile-prototype .ow-container {
+    padding-left: 15px !important;
+    padding-right: 15px !important;
+  }
+  .omr-mobile-prototype .ow-section {
+    padding-top: 19px !important;
+    padding-bottom: 19px !important;
+  }
+  .omr-mobile-prototype [class*="rounded-3xl"],
+  .omr-mobile-prototype [class*="rounded-[2"],
+  .omr-mobile-prototype [class*="rounded-[1."] {
+    border-radius: 15px !important;
+  }
+  .omr-mobile-prototype [class*="rounded-2xl"] {
+    border-radius: 13px !important;
+  }
+  .omr-mobile-prototype [class*="shadow-"] {
+    box-shadow: none !important;
+  }
+  .omr-mobile-prototype [class*="border-emerald"],
+  .omr-mobile-prototype [class*="border-green"],
+  .omr-mobile-prototype [class*="border-teal"],
+  .omr-mobile-prototype [class*="border-orange"] {
+    border-color: #e2e8f1 !important;
+  }
+
+  /* Arbitrary old-theme hex utilities used across existing pages. */
+  .omr-mobile-prototype [class*="bg-[#047857]"],
+  .omr-mobile-prototype [class*="bg-[#065F46]"],
+  .omr-mobile-prototype [class*="bg-[#064E3B]"],
+  .omr-mobile-prototype [class*="bg-[#059669]"],
+  .omr-mobile-prototype [class*="bg-[#15803D]"],
+  .omr-mobile-prototype [class*="bg-[#16A34A]"],
+  .omr-mobile-prototype [class*="bg-[#C2410C]"],
+  .omr-mobile-prototype [class*="bg-[#9A3412]"],
+  .omr-mobile-prototype [class*="bg-[#EA580C]"] {
+    background-color: #2463eb !important;
+  }
+  .omr-mobile-prototype [class*="text-[#047857]"],
+  .omr-mobile-prototype [class*="text-[#065F46]"],
+  .omr-mobile-prototype [class*="text-[#064E3B]"],
+  .omr-mobile-prototype [class*="text-[#059669]"],
+  .omr-mobile-prototype [class*="text-[#15803D]"],
+  .omr-mobile-prototype [class*="text-[#16A34A]"],
+  .omr-mobile-prototype [class*="text-[#C2410C]"],
+  .omr-mobile-prototype [class*="text-[#9A3412]"] {
+    color: #2463eb !important;
+  }
+  .omr-mobile-prototype [class*="border-[#047857]"],
+  .omr-mobile-prototype [class*="border-[#065F46]"],
+  .omr-mobile-prototype [class*="border-[#064E3B]"],
+  .omr-mobile-prototype [class*="border-[#C2410C]"] {
+    border-color: #c7d8fb !important;
+  }
+  .omr-mobile-prototype [class*="bg-[#1E1B4B]"],
+  .omr-mobile-prototype [class*="bg-[#312E81]"] {
+    background-color: #17243e !important;
+  }
+  .omr-mobile-prototype [class*="text-[#1E1B4B]"],
+  .omr-mobile-prototype [class*="text-[#312E81]"],
+  .omr-mobile-prototype [class*="text-[#0F172A]"] {
+    color: #17243e !important;
+  }
+  .omr-mobile-prototype [class*="border-[#1E1B4B]"] {
+    border-color: #e2e8f1 !important;
+  }
+  .omr-mobile-prototype [class*="ring-[#047857]"],
+  .omr-mobile-prototype [class*="ring-[#1E1B4B]"] {
+    --tw-ring-color: #2463eb !important;
+  }
+  .omr-mobile-prototype [class*="decoration-[#047857]"],
+  .omr-mobile-prototype [class*="decoration-[#1E1B4B]"] {
+    text-decoration-color: #2463eb !important;
+  }
+
+  /* Controls and fields follow prototype primary/outline buttons + fields. */
+  .omr-mobile-prototype button,
+  .omr-mobile-prototype [role="button"] {
+    -webkit-tap-highlight-color: transparent;
+  }
+  .omr-mobile-prototype input,
+  .omr-mobile-prototype select,
+  .omr-mobile-prototype textarea {
+    border-color: #e2e8f1 !important;
+    border-radius: 9px !important;
+    color: #17243e;
+    font-size: 13px;
+  }
+  .omr-mobile-prototype input:focus,
+  .omr-mobile-prototype select:focus,
+  .omr-mobile-prototype textarea:focus {
+    border-color: #2463eb !important;
+    outline: 3px solid rgba(36, 99, 235, 0.18) !important;
+    outline-offset: 1px;
+  }
+  .omr-mobile-prototype a {
+    text-underline-offset: 2px;
+  }
+  .omr-mobile-prototype table {
+    font-size: 12px;
+  }
+
+  /* Keep genuine success/correct/free signals green, as in prototype. */
+  .omr-mobile-prototype .omr-semantic-success {
+    color: #087f68 !important;
+    background-color: #e6f8f1 !important;
+    border-color: #bfe9d8 !important;
+  }
+
+  @media (max-width: 350px) {
+    .omr-mobile-prototype .ow-container {
+      padding-left: 10px !important;
+      padding-right: 10px !important;
+    }
+    .omr-mobile-prototype h1 {
+      font-size: 22px !important;
+    }
+  }
+}
+@media (max-width: 767px) {
+  .omr-mobile-prototype footer[class*="bg-[#064E3B]"] {
+    background: #17243e !important;
+    border-top-color: #e2e8f1 !important;
+  }
+  .omr-practice-answer-bar {
+    bottom: calc(74px + env(safe-area-inset-bottom)) !important;
+    background: #ffffff !important;
+    border-top-color: #e2e8f1 !important;
+    box-shadow: none !important;
+  }
+}
+@media (max-width: 767px) {
+  .omr-mobile-prototype main h1,
+  .omr-mobile-prototype main h2 { text-align: left !important; }
+  .omr-mobile-prototype main [class*="bg-emerald-50"],
+  .omr-mobile-prototype main [class*="bg-green-50"],
+  .omr-mobile-prototype main [class*="bg-teal-50"] { background-color: #e6f8f1 !important; }
+  .omr-mobile-prototype main [class*="text-emerald-700"],
+  .omr-mobile-prototype main [class*="text-emerald-800"],
+  .omr-mobile-prototype main [class*="text-green-700"],
+  .omr-mobile-prototype main [class*="text-green-800"] { color: #087f68 !important; }
+  .omr-mobile-prototype main button[class*="bg-slate-900"],
+  .omr-mobile-prototype main button[class*="bg-slate-950"],
+  .omr-mobile-prototype main a[class*="bg-slate-900"],
+  .omr-mobile-prototype main a[class*="bg-slate-950"],
+  .omr-mobile-prototype main button[class*="bg-[#0F172A]"],
+  .omr-mobile-prototype main a[class*="bg-[#0F172A]"] { background-color: #2463eb !important; color: #fff !important; }
+  .omr-mobile-prototype main div[class*="bg-slate-900"],
+  .omr-mobile-prototype main section[class*="bg-slate-900"],
+  .omr-mobile-prototype main div[class*="bg-slate-950"],
+  .omr-mobile-prototype main section[class*="bg-slate-950"],
+  .omr-mobile-prototype main div[class*="bg-[#0F172A]"],
+  .omr-mobile-prototype main section[class*="bg-[#0F172A]"] {
+    background-color: #ffffff !important; color: #17243e !important; border: 1px solid #e2e8f1 !important;
+  }
+  .omr-mobile-prototype footer {
+    background: #f5f7fb !important; color: #66748a !important; border-top: 1px solid #e2e8f1 !important;
+  }
+  .omr-mobile-prototype footer h2,
+  .omr-mobile-prototype footer h3,
+  .omr-mobile-prototype footer h4 { color: #17243e !important; text-align: left !important; }
+  .omr-mobile-prototype footer a { color: #2463eb !important; }
+  .omr-mobile-prototype footer [class*="text-white"],
+  .omr-mobile-prototype footer [class*="text-slate-"],
+  .omr-mobile-prototype footer [class*="text-emerald-"] { color: #66748a !important; }
+  .omr-all-facilities > a,
+  .omr-all-facilities > button,
+  .omr-all-facilities nav a,
+  .omr-all-facilities nav button {
+    background: #ffffff !important; color: #17243e !important; border: 1px solid #e2e8f1 !important;
+    border-radius: 13px !important; min-height: 52px; padding: 13px 14px !important; font-size: 15px !important;
+  }
+  .omr-practice-page { background: #f5f7fb !important; }
+  .omr-practice-header { top: 68px !important; background: #ffffff !important; border-bottom-color: #e2e8f1 !important; }
+}
+@media (max-width: 767px) {
+  .omr-mobile-prototype main div[class*="bg-slate-900"] [class*="text-white"]:not(button):not(a),
+  .omr-mobile-prototype main section[class*="bg-slate-900"] [class*="text-white"]:not(button):not(a),
+  .omr-mobile-prototype main div[class*="bg-[#0F172A]"] [class*="text-white"]:not(button):not(a),
+  .omr-mobile-prototype main section[class*="bg-[#0F172A]"] [class*="text-white"]:not(button):not(a) { color: #17243e !important; }
+}
+@media (max-width: 767px) {
+  .omr-all-facilities > div > a {
+    background: #ffffff !important; color: #17243e !important; border: 1px solid #e2e8f1 !important;
+    border-radius: 13px !important; min-height: 52px; margin-bottom: 8px; padding: 13px 14px !important; font-size: 15px !important;
+  }
+  .omr-all-facilities > button[class*="bg-[#047857]"] { color: #ffffff !important; }
+  .omr-mobile-prototype main [class*="text-center"] > p,
+  .omr-mobile-prototype main [class*="text-center"] > span { text-align: left !important; }
+  .omr-practice-header [class*="bg-[#1E1B4B]"] {
+    background: #ffffff !important; color: #17243e !important; border: 1px solid #e2e8f1 !important;
+  }
+  .omr-practice-header [class*="bg-[#1E1B4B]"] svg { color: #2463eb !important; }
+}
+
+@media (max-width: 767px){.omr-all-facilities > div > a span{color:#17243e !important}}
+@media (max-width: 767px){.omr-practice-header{position:relative !important;top:auto !important}}
