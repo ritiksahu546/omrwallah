@@ -25,7 +25,6 @@ import {
 import { PracticeLaunchConfig } from '../../types/omr';
 import { trackOMREvent } from '../../utils/analytics';
 import {
-  MobileBadge,
   MobileInfoStrip,
   MobileListRow,
   MobilePrototypePage,
@@ -33,6 +32,7 @@ import {
   mobilePrimaryButtonClass,
   mobileSecondaryButtonClass,
 } from '../../components/common/MobilePrototype';
+import { SheetPreview } from '../../components/common/RealisticArt';
 
 interface OMRSheetPdfLandingProps {
   onNavigate: (route: string) => void;
@@ -204,24 +204,41 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
     item.previewImage.replace(/-preview\.png$/, '-preview-thumb.webp');
 
   const renderMobilePdfCard = (item: StaticOMRPdfItem) => (
-    <article key={item.id} className="rounded-[16px] border border-[#e2e8f1] bg-white p-3">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-[24px] font-extrabold leading-none text-[#17243e]">{item.questions}</p>
-          <p className="mt-1.5 text-[12px] font-semibold text-[#66748a]">Questions • A4 PDF</p>
-        </div>
-        <MobileBadge tone="free">Free</MobileBadge>
-      </div>
-      <button type="button" onClick={() => setPreviewItem(item)} aria-label={`Preview ${item.title}`} className="mt-3 block w-full overflow-hidden rounded-[12px] border border-[#e2e8f1] bg-[#f5f7fb] p-2">
-        <img src={thumbWebp(item)} alt={item.imageAlt} width={360} height={509} loading="lazy" decoding="async" className="mx-auto aspect-[360/509] h-[118px] w-auto max-w-full object-contain" />
+    <article
+      key={item.id}
+      className="rounded-[14px] border border-[#e3e8f1] bg-white p-[12px] shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
+    >
+      <button
+        type="button"
+        onClick={() => setPreviewItem(item)}
+        aria-label={`Preview ${item.title}`}
+        className="block w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5fe0]"
+      >
+        <SheetPreview questions={item.questions} className="h-[118px] pb-[8px]" />
       </button>
-      <p className="mt-2.5 line-clamp-2 min-h-[34px] text-[12px] font-semibold leading-snug text-[#66748a]">{item.shortTitle || item.title}</p>
-      {item.patternNote && (
-        <p className="mt-1 line-clamp-2 text-[11px] font-medium leading-snug text-[#5b6b82]">{item.patternNote}</p>
-      )}
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <a href={item.pdfPath} download={item.pdfFilename} onClick={() => handleStaticDownloadClick(item, 'omr-sheet-pdf')} className={`${mobilePrimaryButtonClass} min-h-[46px] px-2 text-[13px]`}>Download PDF</a>
-        <button type="button" onClick={() => handleLaunchPractice(item)} className={`${mobileSecondaryButtonClass} min-h-[46px] px-2 text-[14px]`}>Practice</button>
+      <p className="mb-0 mt-[12px] line-clamp-2 text-[13.5px] font-bold leading-[1.25] text-[#1a2436]">
+        {item.shortTitle || item.title}
+      </p>
+      <p className="mb-0 mt-[2px] line-clamp-1 text-[11.5px] font-medium text-[#5d6b82]">
+        {item.questions} sawal{item.patternNote ? ` · ${item.patternNote}` : ' · A4 PDF'}
+      </p>
+      <div className="mt-[11px] grid grid-cols-1 gap-2">
+        <a
+          href={item.pdfPath}
+          download={item.pdfFilename}
+          onClick={() => handleStaticDownloadClick(item, 'omr-sheet-pdf')}
+          className="flex min-h-[40px] items-center justify-center gap-[7px] whitespace-nowrap rounded-[9px] bg-[#eef3fd] px-2 text-[13px] font-bold text-[#1748b5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5fe0]"
+        >
+          <Download className="h-[14px] w-[14px] shrink-0" aria-hidden="true" />
+          Download
+        </a>
+        <button
+          type="button"
+          onClick={() => handleLaunchPractice(item)}
+          className="flex min-h-[40px] items-center justify-center rounded-[9px] border border-[#e3e8f1] bg-white px-2 text-[13px] font-bold text-[#1a2436] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5fe0]"
+        >
+          Practice
+        </button>
       </div>
     </article>
   );
@@ -231,16 +248,16 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
       <MobilePrototypePage
         routeLabel="/omr-sheet-pdf"
         title="OMR Sheet PDFs"
-        description="Free, printable A4 answer sheets. Apne exam ki prebuilt sheet search karo ya question count chuno."
+        description="Free A4 sheets · exam chuno, download karo."
         onBack={() => onNavigate('home')}
       >
         <div className="space-y-4">
-          <label className="flex items-center gap-2 rounded-[13px] border border-[#e2e8f1] bg-white px-3.5 py-3">
+          <label className="flex h-[52px] items-center gap-[10px] rounded-[12px] border border-[#e3e8f1] bg-white pl-[16px] pr-[8px] shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
             <Search className="h-5 w-5 shrink-0 text-[#66748a]" />
             <input
               value={sheetSearch}
               onChange={(e) => setSheetSearch(e.target.value)}
-              placeholder="Exam search karo — CTET, UPSC, NEET..."
+              placeholder="Sheet khojo…"
               aria-label="Search OMR sheets by exam"
               className="w-full bg-transparent text-[15px] font-semibold text-[#17243e] outline-none placeholder:text-[#8a97ad]"
             />
@@ -256,16 +273,16 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                 role="tab"
                 aria-selected={sheetStream === chip.id}
                 onClick={() => setSheetStream(chip.id)}
-                className={`shrink-0 rounded-full px-4 py-2 text-[13px] font-bold ${sheetStream === chip.id ? 'bg-[#2463eb] text-white' : 'border border-[#e2e8f1] bg-white text-[#43536b]'}`}
+                className={`min-h-[40px] shrink-0 rounded-full border px-[15px] py-[9px] text-[13.5px] font-bold ${sheetStream === chip.id ? 'border-[#1f5fe0] bg-[#1f5fe0] text-white' : 'border-[#e3e8f1] bg-white text-[#5d6b82]'}`}
               >
                 {chip.label}
               </button>
             ))}
           </div>
           <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Filter sheets by question count">
-            <button type="button" onClick={() => setSheetCount(null)} className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-bold ${sheetCount === null ? 'bg-[#17243e] text-white' : 'border border-[#e2e8f1] bg-white text-[#43536b]'}`}>Sab count</button>
+            <button type="button" onClick={() => setSheetCount(null)} className={`min-h-[36px] shrink-0 rounded-full border px-[13px] py-[7px] text-[12.5px] font-bold ${sheetCount === null ? 'border-[#1a2436] bg-[#1a2436] text-white' : 'border-[#e3e8f1] bg-white text-[#5d6b82]'}`}>Sab count</button>
             {sheetCountOptions.map((count) => (
-              <button key={count} type="button" onClick={() => setSheetCount(sheetCount === count ? null : count)} className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-bold ${sheetCount === count ? 'bg-[#17243e] text-white' : 'border border-[#e2e8f1] bg-white text-[#43536b]'}`}>{count}Q</button>
+              <button key={count} type="button" onClick={() => setSheetCount(sheetCount === count ? null : count)} className={`min-h-[36px] shrink-0 rounded-full border px-[13px] py-[7px] text-[12.5px] font-bold ${sheetCount === count ? 'border-[#1a2436] bg-[#1a2436] text-white' : 'border-[#e3e8f1] bg-white text-[#5d6b82]'}`}>{count}Q</button>
             ))}
           </div>
           {sheetFilterActive && (
@@ -280,7 +297,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
           {filteredExamPdfs.length > 0 && (
             <>
               <MobileSectionTitle>Exam-wise prebuilt sheets</MobileSectionTitle>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-[13px]">
                 {filteredExamPdfs.map(renderMobilePdfCard)}
               </div>
             </>
@@ -288,7 +305,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
           {filteredBlankPdfs.length > 0 && (
             <>
               <MobileSectionTitle className="pt-2">Blank sheets</MobileSectionTitle>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-[13px]">
                 {filteredBlankPdfs.map(renderMobilePdfCard)}
               </div>
             </>

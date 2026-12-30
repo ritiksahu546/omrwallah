@@ -5,6 +5,7 @@ import {
   BookOpen,
   CalendarClock,
   CheckCircle2,
+  Crown,
   FileText,
   HelpCircle,
   Loader2,
@@ -642,19 +643,26 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
     <>
       <MobilePrototypePage
         routeLabel="/test-pass"
-        title="OMRWallah Test Pass"
-        description="One-time payment · six months · no auto-renewal"
+        title="Test Pass"
         onBack={() => onNavigate('home')}
       >
         <div className="space-y-4">
-          <MobileInfoStrip>
-            Free OMR tools and local PDF practice stay free. Only actual live catalog papers are included.
-          </MobileInfoStrip>
+          <section className="rounded-[16px] bg-[#1f5fe0] px-[22px] py-[26px] text-center text-white shadow-[0_8px_20px_rgba(23,72,181,0.25)]">
+            <span className="mx-auto mb-[12px] grid h-[56px] w-[56px] place-items-center rounded-[14px] border border-[#fbbf24]/35 bg-[#f59e0b]/[0.16] text-[#fbbf24]">
+              <Crown className="h-[27px] w-[27px]" aria-hidden="true" />
+            </span>
+            <p className="mb-0 text-[15px] font-bold leading-snug text-white">
+              Ek pass · saare {availability.totalPapers} papers unlock
+            </p>
+            <p className="mb-0 mt-[4px] text-[13px] font-medium text-[#c7d7f5]">
+              ₹149 Teaching · ₹299 All Govt · 6 mahine
+            </p>
+          </section>
 
           {activePass && (
             <section className="rounded-[16px] border border-[#bfe9dc] bg-[#e6f8f1] p-4">
               <p className="text-[16px] font-extrabold text-[#087f68]">{activePass.planName} active hai</p>
-              <p className="mt-1 text-[13px] font-medium leading-relaxed text-[#17243e]">
+              <p className="mt-1 text-[13px] font-medium leading-relaxed text-[#1a2436]">
                 Valid till {formatPassExpiryDate(activePass.expiresAt) || '6 calendar months'} • Order {activePass.orderId}
               </p>
             </section>
@@ -662,7 +670,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
           {!activePass && expiredPass && (
             <section className="rounded-[16px] border border-[#f3d5a4] bg-[#fff2de] p-4">
               <p className="text-[16px] font-extrabold text-[#b76c20]">{expiredPass.planName} expire ho chuka hai</p>
-              <p className="mt-1 text-[13px] font-medium text-[#17243e]">Validity {formatPassExpiryDate(expiredPass.expiresAt)} ko khatam hui thi.</p>
+              <p className="mt-1 text-[13px] font-medium text-[#1a2436]">Validity {formatPassExpiryDate(expiredPass.expiresAt)} ko khatam hui thi.</p>
             </section>
           )}
           {feedback && (
@@ -691,20 +699,20 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                   'Validity ke dauran naye papers automatic shamil',
                 ];
             return (
-              <section key={plan.planId} className="rounded-[18px] border border-[#e2e8f1] bg-white p-5">
+              <section key={plan.planId} className={`relative rounded-[14px] border bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.05)] ${isTeaching ? 'border-[#1f5fe0] shadow-[0_0_0_1px_#1f5fe0]' : 'border-[#e3e8f1]'}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-[22px] font-extrabold leading-tight text-[#17243e]">{plan.name}</h2>
-                    <p className="mt-2 text-[24px] font-extrabold leading-none text-[#17243e]">
-                      ₹{plan.priceRupees} <span className="text-[15px] font-semibold text-[#66748a]">/ 6 months</span>
+                    <h2 className="text-[15.5px] font-extrabold leading-tight text-[#1a2436]">{plan.name}</h2>
+                    <p className="mt-2 text-[23px] font-extrabold leading-none tracking-[-0.4px] text-[#1a2436]">
+                      ₹{plan.priceRupees} <span className="text-[12px] font-bold text-[#5d6b82]">/ 6 mahine</span>
                     </p>
                   </div>
-                  <MobileBadge tone="pass">{isTeaching ? 'Teaching' : 'Best value'}</MobileBadge>
+                  {isTeaching && <span className="absolute -top-[11px] right-[18px] rounded-[6px] bg-[#f59e0b] px-[11px] py-[5px] text-[10.5px] font-extrabold uppercase tracking-[0.05em] text-white">Popular</span>}
                 </div>
                 <ul className="mt-5 space-y-3">
                   {checklist.map((item) => (
-                    <li key={item} className="flex gap-2.5 text-[14px] font-medium leading-relaxed text-[#17243e]">
-                      <CheckCircle2 className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#087f68]" />
+                    <li key={item} className="flex gap-2.5 text-[13.5px] font-medium leading-snug text-[#3d4c68]">
+                      <CheckCircle2 className="mt-0.5 h-[17px] w-[17px] shrink-0 text-[#16a34a]" />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -726,10 +734,10 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
           })}
 
           <MobileSectionTitle className="pt-3">Dono plan ki tulna</MobileSectionTitle>
-          <section className="overflow-hidden rounded-[16px] border border-[#e2e8f1] bg-white">
+          <section className="overflow-hidden rounded-[14px] border border-[#e3e8f1] bg-white">
             <table className="w-full text-left text-[12px]">
               <thead>
-                <tr className="bg-[#f5f7fb] text-[#17243e]">
+                <tr className="bg-[#f4f6fa] text-[#1a2436]">
                   <th className="px-3 py-2.5 font-extrabold">Feature</th>
                   <th className="px-3 py-2.5 font-extrabold">Teaching ₹149</th>
                   <th className="px-3 py-2.5 font-extrabold">All Govt ₹299</th>
@@ -745,8 +753,8 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                   ['Validity', '6 months', '6 months'],
                   ['Auto-renewal', 'Nahi', 'Nahi'],
                 ].map(([feature, teaching, allGovt]) => (
-                  <tr key={feature} className="border-t border-[#eef2f7]">
-                    <td className="px-3 py-2.5 font-bold text-[#17243e]">{feature}</td>
+                  <tr key={feature} className="border-t border-[#e3e8f1]">
+                    <td className="px-3 py-2.5 font-bold text-[#1a2436]">{feature}</td>
                     <td className="px-3 py-2.5">{teaching}</td>
                     <td className="px-3 py-2.5">{allGovt}</td>
                   </tr>
@@ -769,8 +777,8 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
           </div>
 
           <MobileSectionTitle className="pt-3">Already bought?</MobileSectionTitle>
-          <section className="rounded-[16px] border border-[#e2e8f1] bg-white p-4">
-            <p className="text-[14px] font-medium leading-relaxed text-[#66748a]">
+          <section className="rounded-[14px] border border-[#e3e8f1] bg-white p-4">
+            <p className="text-[14px] font-medium leading-relaxed text-[#5d6b82]">
               Guest buyers Order ID aur Payment ID se pass recover karein. Signed-in buyers account se check karein.
             </p>
             <button type="button" disabled={isCheckingAccount} onClick={() => void handleCheckSignedInPass()} className={`${mobileSecondaryButtonClass} mt-4 w-full`}>
@@ -778,14 +786,14 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
             </button>
             <form onSubmit={(event) => void handleRecoverByIds(event)} className="mt-4 space-y-3">
               <label className="block">
-                <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Order ID</span>
+                <span className="mb-2 block text-[14px] font-bold text-[#1a2436]">Order ID</span>
                 <input id="mobile-tp-recovery-order" type="text" value={recoveryOrderId} onChange={(event) => setRecoveryOrderId(event.target.value)} placeholder="order_..." autoComplete="off" className={`${mobileInputClass} font-mono`} />
               </label>
               <label className="block">
-                <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Payment ID</span>
+                <span className="mb-2 block text-[14px] font-bold text-[#1a2436]">Payment ID</span>
                 <input id="mobile-tp-recovery-payment" type="text" value={recoveryPaymentId} onChange={(event) => setRecoveryPaymentId(event.target.value)} placeholder="pay_..." autoComplete="off" className={`${mobileInputClass} font-mono`} />
               </label>
-              <button type="submit" disabled={isRecovering} className={`${mobilePrimaryButtonClass} w-full`}>
+              <button type="submit" disabled={isRecovering} className={`${mobilePrimaryButtonClass} sticky bottom-[84px] z-10 w-full shadow-[0_6px_16px_rgba(31,95,224,0.28)]`}>
                 {isRecovering ? 'Verify ho raha hai…' : 'Verify & Recover Pass'}
               </button>
             </form>
@@ -804,9 +812,9 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
           <MobileSectionTitle className="pt-3">Questions</MobileSectionTitle>
           <div className="space-y-3">
             {TEST_PASS_FAQS.map((faq) => (
-              <details key={faq.question} className="rounded-[16px] border border-[#e2e8f1] bg-white p-4">
-                <summary className="cursor-pointer text-[15px] font-bold leading-snug text-[#17243e]">{faq.question}</summary>
-                <p className="mt-2 text-[14px] font-medium leading-relaxed text-[#66748a]">{faq.answer}</p>
+              <details key={faq.question} className="rounded-[14px] border border-[#e3e8f1] bg-white p-4">
+                <summary className="cursor-pointer text-[15px] font-bold leading-snug text-[#1a2436]">{faq.question}</summary>
+                <p className="mt-2 text-[14px] font-medium leading-relaxed text-[#5d6b82]">{faq.answer}</p>
               </details>
             ))}
           </div>

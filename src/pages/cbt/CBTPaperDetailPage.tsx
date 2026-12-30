@@ -330,7 +330,7 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
         onBack={() => onNavigate(`cbt/${paper.examSlug}`)}
       >
         <div className="space-y-4">
-          <section className="rounded-[16px] border border-[#e2e8f1] bg-white p-4">
+          <section className="rounded-[14px] border border-[#e3e8f1] bg-white p-4">
             <div className="flex flex-wrap gap-2">
               {isPassLocked ? (
                 <MobileBadge tone="pass">{requiredPassPlan === 'teaching' ? 'Teaching Pass' : 'All Govt Pass'}</MobileBadge>
@@ -343,8 +343,8 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
               {isDemo && <MobileBadge tone="pass">Sample demo</MobileBadge>}
               {!isDemo && paper.paperType === 'mock' && <MobileBadge>Practice mock</MobileBadge>}
             </div>
-            <h2 className="mt-4 text-[20px] font-extrabold leading-tight text-[#17243e]">Computer-based test</h2>
-            <p className="mt-2 text-[14px] font-medium leading-relaxed text-[#66748a]">
+            <h2 className="mt-4 text-[20px] font-extrabold leading-tight text-[#1a2436]">Computer-based test</h2>
+            <p className="mt-2 text-[14px] font-medium leading-relaxed text-[#5d6b82]">
               Questions, language and palette • {paper.totalQuestions} Qs • {paper.totalMarks} marks • {paper.durationMinutes} min • {paper.year} • {paper.language}
             </p>
             {(isDemo || paper.paperType === 'mock') && (

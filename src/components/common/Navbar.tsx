@@ -12,13 +12,13 @@ import {
   ShieldCheck,
   ChevronDown,
   Receipt,
-  ScanLine,
   UserRound,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { PWAInstallButton } from './PWAInstallButton';
 import { isSupabaseActive } from '../../lib/supabase';
 import { trackOMREvent } from '../../utils/analytics';
+import { BubbleGridIcon } from './RealisticArt';
 
 interface NavbarProps {
   currentRoute: string;
@@ -184,8 +184,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="omr-mobile-design-font sticky top-0 z-40 bg-white text-[#17243e] md:text-[#0F172A] border-b border-[#e2e8f1] md:border-slate-200/90 shadow-none md:shadow-2xs">
-      <div className="ow-container max-md:px-[13px]">
+    <header className="omr-mobile-design-font sticky top-0 z-40 bg-white text-[#17243e] md:text-[#0F172A] border-b border-[#e3e8f1] md:border-slate-200/90 shadow-none md:shadow-2xs">
+      <div className="ow-container max-md:px-[18px] max-[350px]:px-[12px]">
         <div className="flex items-center justify-between h-[68px] md:h-16 gap-2 sm:gap-5">
           {/* Brand Logo */}
           <a
@@ -199,7 +199,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             aria-label="OMRWallah Homepage"
             className="flex items-center gap-[9px] md:gap-2.5 text-left group cursor-pointer focus:outline-none shrink-0"
           >
-            <span className="grid h-[40px] w-[40px] shrink-0 place-items-center rounded-[10px] bg-[#2463eb] text-white md:hidden" aria-hidden="true"><ScanLine className="h-[25px] w-[25px]" /></span>
+            <span className="grid h-[40px] w-[40px] shrink-0 place-items-center rounded-[10px] bg-[#1f5fe0] text-white md:hidden" aria-hidden="true"><BubbleGridIcon className="h-[24px] w-[24px]" /></span>
             <div className="relative hidden rounded-full p-[1.5px] bg-[#047857]/10 ring-1 ring-[#047857]/30 shadow-xs shrink-0 transition-transform duration-200 group-hover:scale-105 md:block">
               <img
                 src="/images/omrwallah-logo.png"
@@ -213,11 +213,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
             <div className="shrink-0">
               <div className="flex items-center gap-1.5 leading-none">
-                <span className="text-[19px] max-md:font-[800] md:text-[21px] font-[800] tracking-[-0.65px] text-[#17243e] whitespace-nowrap md:font-extrabold md:text-xl md:tracking-tight md:text-[#0F172A] md:[font-family:'Outfit','Plus_Jakarta_Sans',sans-serif]">
-                  OMR<span className="text-[#2463eb] md:text-[#047857]">Wallah</span>
+                <span className="text-[18px] max-md:font-extrabold md:text-[21px] font-[800] tracking-[-0.65px] text-[#17243e] whitespace-nowrap md:font-extrabold md:text-xl md:tracking-tight md:text-[#0F172A] md:[font-family:'Outfit','Plus_Jakarta_Sans',sans-serif]">
+                  OMR<span className="text-[#1f5fe0] md:text-[#047857]">Wallah</span>
                 </span>
               </div>
-              <p className="text-[10px] text-[#66748a] font-medium leading-none mt-[1px] md:hidden whitespace-nowrap">
+              <p className="text-[11px] text-[#5d6b82] font-medium leading-none mt-[2px] md:hidden whitespace-nowrap">
                 Practice today. Perform better.
               </p>
               <p className="text-[11px] text-slate-500 font-medium tracking-tight mt-0.5 hidden 2xl:block whitespace-nowrap">
@@ -483,9 +483,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                 if (user) onNavigate('profile');
                 else onOpenAuth('login');
               }}
-              className="grid h-[42px] w-[42px] shrink-0 cursor-pointer place-items-center rounded-full bg-[#e9f0ff] text-[#2463eb] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb] disabled:cursor-wait md:hidden"
+              className="grid h-[40px] w-[40px] shrink-0 cursor-pointer place-items-center rounded-full bg-[#eef3fd] text-[15px] font-bold text-[#1f5fe0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5fe0] disabled:cursor-wait md:hidden"
             >
-              <UserRound className="h-[22px] w-[22px]" aria-hidden="true" />
+              {user ? (
+                (userProfile?.name || user.displayName || user.email || 'U').trim().charAt(0).toUpperCase()
+              ) : (
+                <UserRound className="h-[21px] w-[21px]" aria-hidden="true" />
+              )}
             </button>
 
             {/* Mobile & Tablet Drawer Toggle */}
@@ -494,7 +498,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="grid h-[42px] w-[42px] place-items-center rounded-[11px] border border-[#e2e8f1] bg-white text-[#66748a] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb] cursor-pointer transition-colors md:min-h-[44px] md:min-w-[44px] md:rounded-xl md:border-0 md:p-2.5"
+                className="grid h-[40px] w-[40px] place-items-center rounded-[10px] border border-[#e3e8f1] bg-white text-[#1a2436] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5fe0] cursor-pointer transition-colors md:min-h-[44px] md:min-w-[44px] md:rounded-xl md:border-0 md:p-2.5"
                 aria-label="Toggle menu"
                 aria-expanded={mobileMenuOpen}
                 title="All facilities"

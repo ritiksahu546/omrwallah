@@ -634,7 +634,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <button
             type="submit"
             disabled={loading}
-            className="mt-1 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[13px] bg-[#2463eb] px-4 text-[15px] font-bold text-white transition active:bg-[#1546a6] disabled:opacity-50 md:mt-3 md:py-3 md:text-sm"
+            className="mt-1 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#1f5fe0] px-4 text-[15px] font-bold text-white shadow-[0_6px_16px_rgba(31,95,224,0.28)] transition active:bg-[#1748b5] disabled:opacity-50 max-md:sticky max-md:bottom-3 max-md:z-10 md:mt-3 md:py-3 md:text-sm"
           >
             {loading ? (
               <span>{activeMode === 'reset-password' ? 'Password update ho raha hai...' : 'Authenticating...'}</span>

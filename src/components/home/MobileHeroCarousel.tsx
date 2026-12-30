@@ -3,6 +3,7 @@ import { ArrowRight, Pause, Play } from 'lucide-react';
 import { DEFAULT_HERO_BANNERS, HeroBanner, activeHeroBanners } from '../../data/heroBanners';
 import { loadHeroBanners } from '../../services/heroBannerService';
 import { trackOMREvent } from '../../utils/analytics';
+import { BannerArt } from '../common/RealisticArt';
 
 interface MobileHeroCarouselProps {
   onNavigate: (route: string) => void;
@@ -137,7 +138,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
     <section
       aria-label="Featured"
       aria-roledescription="carousel"
-      className="relative overflow-hidden rounded-[16px] text-white"
+      className="relative overflow-hidden rounded-[16px] text-white shadow-[0_8px_20px_rgba(23,72,181,0.22)]"
       onTouchStart={(e) => {
         touchStartX.current = e.touches[0].clientX;
       }}
@@ -165,7 +166,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
             <article
               key={banner.id}
               aria-hidden={i !== index}
-              className="relative flex min-h-[168px] w-full shrink-0 items-center overflow-hidden p-[17px] max-[350px]:p-[13px]"
+              className="relative flex min-h-[168px] w-full shrink-0 items-center overflow-hidden px-[20px] pb-[36px] pt-[20px] max-[350px]:px-[14px]"
               style={{ background: banner.gradient }}
             >
               {banner.imageUrl && (
@@ -177,14 +178,14 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
                   className="absolute inset-0 h-full w-full object-cover opacity-35"
                 />
               )}
-              <div className="relative z-[1] max-w-[78%]">
-                <span className="text-[10px] font-[650] leading-none tracking-[1px] text-[#b5d4ff]">
-                  {banner.eyebrow}
+              <div className="relative z-[1] max-w-[62%]">
+                <span className="inline-block rounded-full border border-white/25 bg-white/[0.14] px-[10px] py-[5px] text-[10.5px] font-bold uppercase leading-none tracking-[0.06em] text-white">
+                  {liveLine ? liveLine.replace(/\.$/, '').toUpperCase() : banner.eyebrow}
                 </span>
-                <HeadingTag className="my-[6px] text-[21px] font-[780] leading-[1.2] tracking-[-0.8px] max-[350px]:text-[21px]">
+                <HeadingTag className="mb-0 mt-[8px] text-[21px] font-extrabold leading-[1.25] tracking-[-0.4px]">
                   {banner.heading}
                 </HeadingTag>
-                <p className="m-0 line-clamp-2 text-[11px] leading-snug text-[#dceaff]">
+                <p className="sr-only">
                   {banner.description}
                   {liveLine ? ` ${liveLine}` : ''}
                 </p>
@@ -192,43 +193,25 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
                   type="button"
                   tabIndex={i === index ? 0 : -1}
                   onClick={() => handleCta(banner, i + 1)}
-                  className="mt-[12px] flex min-h-[39px] cursor-pointer items-center gap-[8px] rounded-[9px] bg-white px-[12px] py-[10px] text-[12px] font-bold leading-none text-[#1546a6] focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  className="mt-[12px] flex min-h-[40px] cursor-pointer items-center gap-[6px] rounded-[10px] bg-white px-[16px] py-[10px] text-[13.5px] font-bold leading-none text-[#1748b5] shadow-[0_2px_6px_rgba(16,24,40,0.18)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                   {banner.ctaLabel}
                   <ArrowRight className="h-[15px] w-[15px]" aria-hidden="true" />
                 </button>
               </div>
-              {/* Halki OMR sheet graphic */}
-              <div
-                aria-hidden="true"
-                className="absolute right-[13px] top-[30px] h-[120px] w-[87px] rotate-[11deg] rounded-[7px] bg-[#f1f6ff] p-[10px] opacity-[0.96] shadow-[5px_6px_14px_rgba(7,24,45,0.47)] max-[350px]:right-[6px] max-[350px]:w-[70px] max-[350px]:opacity-75"
-              >
-                <div className="h-[7px] w-[52%] rounded-[2px] bg-[#2659b0]" />
-                <div className="my-[9px] grid grid-cols-4 gap-[4px]">
-                  {Array.from({ length: 8 }).map((_, k) => (
-                    <span key={k} className="h-[4px] rounded-[2px] bg-[#baccec]" />
-                  ))}
-                </div>
-                {[1, 3, 0, 2].map((filled, row) => (
-                  <div key={row} className="mt-[6px] flex justify-between gap-[6px]">
-                    {[0, 1, 2, 3].map((col) => (
-                      <b
-                        key={col}
-                        className={`h-[10px] w-[10px] rounded-full border ${
-                          col === filled ? 'border-[#2860c6] bg-[#2860c6]' : 'border-[#8eaddd]'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                ))}
-              </div>
+              {/* Realistic preview: asal OMR sheet / CBT window / Test Pass card */}
+              <BannerArt
+                bannerId={banner.id}
+                ctaUrl={banner.ctaUrl}
+                className="absolute right-[12px] top-1/2 h-[118px] w-[118px] -translate-y-1/2 rotate-[3deg] drop-shadow-[0_10px_16px_rgba(10,25,60,0.35)] max-[350px]:right-[2px] max-[350px]:h-[96px] max-[350px]:w-[96px]"
+              />
             </article>
           );
         })}
       </div>
 
       {/* Dots + pause/play */}
-      <div className="absolute bottom-[10px] left-[17px] z-[2] flex items-center gap-[6px]">
+      <div className="absolute bottom-[8px] left-[14px] z-[2] flex items-center gap-[2px]">
         {banners.map((banner, i) => (
           <button
             key={banner.id}

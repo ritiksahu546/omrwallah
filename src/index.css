@@ -645,3 +645,163 @@
 
 @media (max-width: 767px){.omr-all-facilities > div > a span{color:#17243e !important}}
 @media (max-width: 767px){.omr-practice-header{position:relative !important;top:auto !important}}
+
+/*
+ * Clean realistic mobile UI (Ritik-approved preview
+ * "omrwallah-clean-mobile-ui", 31 Dec 2026).
+ * Sober blue-white, hairline borders, flat cards, small corners,
+ * normal weights, thin line icons, kam text — student dekhkar samjhe.
+ * Mobile only (<768px); desktop emerald theme untouched.
+ * SEO/long text DOM me rehta hai, mobile par sirf visual halka/clamp.
+ */
+@media (max-width: 767px) {
+  :root {
+    --ow-brand: #1f5fe0;
+    --ow-brand-hover: #1748b5;
+    --ow-brand-mid: #1f5fe0;
+    --ow-brand-dark: #142c5e;
+    --ow-brand-soft: #eef3fd;
+    --ow-brand-border: #c7d7f5;
+    --ow-accent: #1f5fe0;
+    --ow-accent-hover: #1748b5;
+    --ow-accent-bright: #1f5fe0;
+    --ow-accent-soft: #eef3fd;
+    --ow-accent-border: #c7d7f5;
+    --ow-bg: #f4f6fa;
+    --ow-border: #e3e8f1;
+    --ow-ink: #1a2436;
+    --ow-ink-muted: #5d6b82;
+    --ow-navy: #1a2436;
+    --ow-card-radius: 14px;
+    --ow-card-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+    --ow-card-shadow-hover: 0 1px 2px rgba(16, 24, 40, 0.05);
+  }
+  body,
+  .omr-mobile-prototype,
+  .omr-mobile-prototype main {
+    background: #f4f6fa !important;
+    color: #1a2436;
+  }
+  /* Patle line icon, preview jaisi */
+  .omr-mobile-prototype svg.lucide,
+  .omr-mobile-design-font svg.lucide {
+    stroke-width: 1.8;
+  }
+  /* Heading chhoti, normal weight — text kam, card/icon zyada */
+  .omr-mobile-prototype h1 {
+    font-size: 21px !important;
+    line-height: 1.25 !important;
+    letter-spacing: -0.4px !important;
+    font-weight: 800 !important;
+  }
+  .omr-mobile-prototype h2 {
+    font-size: 16px !important;
+    line-height: 1.3 !important;
+    letter-spacing: -0.2px !important;
+    font-weight: 800 !important;
+  }
+  .omr-mobile-prototype h3 {
+    font-size: 14.5px !important;
+    font-weight: 700 !important;
+  }
+  .omr-mobile-prototype .font-black,
+  .omr-mobile-prototype .font-extrabold {
+    font-weight: 800 !important;
+  }
+  /* Lambe paragraph mobile par halke: hero intro 2 line, baki chhota */
+  .omr-mobile-prototype main p {
+    font-size: 13.5px !important;
+    line-height: 1.55 !important;
+  }
+  .omr-mobile-prototype main h1 + p,
+  .omr-mobile-prototype main h1 ~ p:first-of-type {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  /* Flat card: halki border, chhota corner, halki shadow */
+  .omr-mobile-prototype [class*="rounded-3xl"],
+  .omr-mobile-prototype [class*="rounded-[2"],
+  .omr-mobile-prototype [class*="rounded-[1."] {
+    border-radius: 14px !important;
+  }
+  .omr-mobile-prototype [class*="rounded-2xl"] {
+    border-radius: 14px !important;
+  }
+  .omr-mobile-prototype [class*="shadow-"] {
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05) !important;
+  }
+  .omr-mobile-prototype .ow-section {
+    padding-top: 16px !important;
+    padding-bottom: 16px !important;
+  }
+  .omr-mobile-prototype input,
+  .omr-mobile-prototype select,
+  .omr-mobile-prototype textarea {
+    border-color: #e3e8f1 !important;
+    border-radius: 10px !important;
+    font-size: 14px;
+  }
+  .omr-mobile-prototype input:focus,
+  .omr-mobile-prototype select:focus,
+  .omr-mobile-prototype textarea:focus {
+    border-color: #1f5fe0 !important;
+    outline: 3px solid rgba(31, 95, 224, 0.16) !important;
+  }
+  /* Blue remap preview ke sober blue par */
+  .omr-mobile-prototype [class*="bg-[#2463eb]"] { background-color: #1f5fe0 !important; }
+  .omr-mobile-prototype [class*="text-[#2463eb]"] { color: #1f5fe0 !important; }
+  .omr-mobile-prototype [class*="border-[#2463eb]"] { border-color: #1f5fe0 !important; }
+  .omr-mobile-prototype [class*="bg-[#e9f0ff]"] { background-color: #eef3fd !important; }
+  .omr-mobile-prototype [class*="text-[#17243e]"] { color: #1a2436 !important; }
+  .omr-mobile-prototype [class*="text-[#66748a]"] { color: #5d6b82 !important; }
+  .omr-mobile-prototype [class*="border-[#e2e8f1]"] { border-color: #e3e8f1 !important; }
+  .omr-mobile-prototype [class*="bg-[#f5f7fb]"] { background-color: #f4f6fa !important; }
+  .omr-mobile-prototype footer {
+    background: #f4f6fa !important;
+    border-top: 1px solid #e3e8f1 !important;
+  }
+  /* Section description ek-do line hi — lamba text mobile par nahi */
+  .omr-mobile-prototype main section p:not(details p) {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  /* Center card (profile / pass hero) ka text center hi rahe */
+  .omr-mobile-prototype main [class*="text-center"] h1,
+  .omr-mobile-prototype main [class*="text-center"] h2,
+  .omr-mobile-prototype main [class*="text-center"] h3,
+  .omr-mobile-prototype main [class*="text-center"] > p,
+  .omr-mobile-prototype main [class*="text-center"] > span {
+    text-align: center !important;
+  }
+}
+
+/* Design ke 10 niyam (31 Dec): tap feedback, ek radius, keyboard par button */
+@media (max-width: 767px) {
+  .omr-mobile-prototype button,
+  .omr-mobile-prototype a {
+    transition: transform 120ms ease, opacity 120ms ease, background-color 120ms ease;
+  }
+  .omr-mobile-prototype button:active,
+  .omr-mobile-prototype a:active {
+    transform: scale(0.98);
+    opacity: 0.92;
+  }
+  .omr-mobile-prototype img {
+    border-radius: 12px;
+  }
+  .omr-mobile-prototype input,
+  .omr-mobile-prototype select,
+  .omr-mobile-prototype textarea {
+    scroll-margin-bottom: 120px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .omr-mobile-prototype button:active,
+  .omr-mobile-prototype a:active {
+    transform: none;
+  }
+}

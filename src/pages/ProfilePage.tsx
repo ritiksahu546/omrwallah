@@ -110,24 +110,24 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     <>
       <MobilePrototypePage
         title="My account"
-        description="Manage your learning and account access."
+        
         onBack={() => onNavigate?.('home')}
         flushBottom
       >
         <div className="space-y-4">
-          <section className="rounded-[16px] border border-[#e2e8f1] bg-white p-4">
-            <div className="flex items-center gap-3.5">
-              <span className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-[12px] bg-[#e9f0ff] text-[#2463eb]">
-                <User className="h-5 w-5" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="truncate text-[17px] font-bold text-[#17243e]">{user ? name || 'Student account' : 'Student account'}</h2>
-                  <MobileBadge>{userProfile?.plan || 'Free'} Plan</MobileBadge>
-                </div>
-                <p className="mt-1 truncate text-[13px] font-medium text-[#66748a]">{user ? email || 'Signed in' : 'Account preview'}</p>
-              </div>
-            </div>
+          <section className="rounded-[16px] border border-[#e3e8f1] bg-white px-[20px] py-[24px] text-center shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
+            <span className="mx-auto mb-[12px] grid h-[72px] w-[72px] place-items-center rounded-full bg-[#1f5fe0] text-[28px] font-extrabold text-white" aria-hidden="true">
+              {initials.charAt(0)}
+            </span>
+            <h2 className="m-0 truncate text-[19px] font-extrabold leading-tight text-[#1a2436]">
+              {user ? name || 'Student account' : 'Student account'}
+            </h2>
+            <p className="mb-0 mt-[3px] truncate text-[13px] font-medium text-[#5d6b82]">
+              {user ? email || 'Signed in' : 'Login karke progress save karo'}
+            </p>
+            <span className="mt-[13px] inline-flex min-h-[38px] items-center rounded-full border border-[#c7d7f5] bg-[#eef3fd] px-[15px] py-[9px] text-[13px] font-bold text-[#1748b5]">
+              {userProfile?.plan || 'Free'} Plan
+            </span>
             {!user && onOpenAuth && (
               <button type="button" onClick={() => onOpenAuth('login')} className={`${mobilePrimaryButtonClass} mt-4 w-full`}>
                 Sign in / register

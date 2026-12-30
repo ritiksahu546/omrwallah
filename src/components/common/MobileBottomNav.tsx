@@ -1,12 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ChevronRight,
   ClipboardCheck,
   Crown,
   FileText,
   FileUp,
   Files,
-  GraduationCap,
   Home,
   ListChecks,
   MonitorCheck,
@@ -16,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { trackOMREvent } from '../../utils/analytics';
+import { BubbleGridIcon } from './RealisticArt';
 
 interface MobileBottomNavProps {
   currentRoute: string;
@@ -112,8 +111,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   };
 
   const navItemClass = (active: boolean) =>
-    `flex min-h-[44px] flex-col items-center justify-center gap-[4px] whitespace-nowrap text-center text-[10px] leading-none transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb] focus-visible:ring-inset ${
-      active ? 'font-bold text-[#2463eb]' : 'font-[550] text-[#66748a]'
+    `flex min-h-[44px] flex-col items-center justify-center gap-[4px] whitespace-nowrap text-center text-[10.5px] leading-none transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb] focus-visible:ring-inset ${
+      active ? 'font-bold text-[#1f5fe0]' : 'font-bold text-[#8a97ad]'
     }`;
 
   const sheetOptions = [
@@ -124,7 +123,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       sub: 'Digital answer sheet & timer',
       label: 'FREE',
       icon: <ListChecks className="h-[22px] w-[22px]" aria-hidden="true" />,
-      iconClass: 'bg-[#e9f0ff] text-[#2463eb]',
+      iconClass: 'bg-[#eef3fd] text-[#1f5fe0]',
     },
     {
       route: 'cbt',
@@ -133,7 +132,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       sub: 'Computer based exam simulator',
       label: 'DEMO',
       icon: <MonitorCheck className="h-[22px] w-[22px]" aria-hidden="true" />,
-      iconClass: 'bg-[#e6f8f1] text-[#087f68]',
+      iconClass: 'bg-[#eef3fd] text-[#1f5fe0]',
     },
     {
       route: 'pyq',
@@ -142,7 +141,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       sub: 'Exam-wise paper library',
       label: null,
       icon: <Files className="h-[22px] w-[22px]" aria-hidden="true" />,
-      iconClass: 'bg-[#fff2de] text-[#b76c20]',
+      iconClass: 'bg-[#eef3fd] text-[#1f5fe0]',
     },
     {
       route: 'pyq/local-practice',
@@ -151,7 +150,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       sub: 'Apna paper upload karo',
       label: 'FREE',
       icon: <FileUp className="h-[22px] w-[22px]" aria-hidden="true" />,
-      iconClass: 'bg-[#e9f0ff] text-[#2463eb]',
+      iconClass: 'bg-[#eef3fd] text-[#1f5fe0]',
     },
     {
       route: 'mock-tests',
@@ -160,7 +159,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       sub: 'Timed drills & mock series',
       label: 'FREE',
       icon: <ClipboardCheck className="h-[22px] w-[22px]" aria-hidden="true" />,
-      iconClass: 'bg-[#e9f0ff] text-[#2463eb]',
+      iconClass: 'bg-[#eef3fd] text-[#1f5fe0]',
     },
     {
       route: 'mock-tests/custom',
@@ -169,7 +168,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       sub: 'Choose your exam and subjects',
       label: null,
       icon: <SlidersHorizontal className="h-[22px] w-[22px]" aria-hidden="true" />,
-      iconClass: 'bg-[#fff2de] text-[#b76c20]',
+      iconClass: 'bg-[#eef3fd] text-[#1f5fe0]',
     },
   ];
 
@@ -177,7 +176,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     <>
       <nav
         aria-label="Main mobile navigation"
-        className="omr-mobile-design-font fixed inset-x-0 bottom-0 z-40 border-t border-[#e2e8f1] bg-white md:hidden"
+        className="omr-mobile-design-font fixed inset-x-0 bottom-0 z-40 border-t border-[#e3e8f1] bg-white md:hidden"
         style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}
       >
         <div className="grid min-h-[54px] grid-cols-5 items-end gap-[1px] px-[5px] pt-[8px]">
@@ -214,12 +213,12 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             aria-expanded={sheetOpen}
             aria-controls="omr-practice-sheet"
             aria-haspopup="dialog"
-            className={`-mt-[25px] flex min-h-[44px] flex-col items-center justify-center gap-[4px] whitespace-nowrap text-center text-[10px] font-bold leading-none text-[#2463eb] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb] focus-visible:ring-inset ${
+            className={`-mt-[22px] flex min-h-[44px] flex-col items-center justify-center gap-[4px] whitespace-nowrap text-center text-[10.5px] font-bold leading-none text-[#5d6b82] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5fe0] focus-visible:ring-inset ${
               isPracticeRoute ? '' : ''
             }`}
           >
-            <span className="grid h-[48px] w-[48px] place-items-center rounded-[17px] border-[3px] border-white bg-[#2463eb] text-white shadow-[0_4px_10px_rgba(35,99,235,0.27)]">
-              <GraduationCap className="h-[24px] w-[24px]" aria-hidden="true" />
+            <span className="grid h-[52px] w-[52px] place-items-center rounded-[16px] border-[4px] border-white bg-[#1f5fe0] text-white shadow-[0_6px_14px_rgba(31,95,224,0.35)]">
+              <BubbleGridIcon className="h-[24px] w-[24px]" />
             </span>
             <span>Practice</span>
           </button>
@@ -273,67 +272,52 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby="omr-practice-sheet-title"
-            className="omr-mobile-design-font absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-[22px] bg-white px-[14px] pt-[11px] text-[#17243e] shadow-[0_-6px_30px_rgba(0,0,0,0.2)]"
+            className="omr-mobile-design-font absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-[20px] bg-white px-[20px] pt-[12px] text-[#1a2436] shadow-[0_-6px_30px_rgba(0,0,0,0.2)]"
             style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom))' }}
           >
             <span
               aria-hidden="true"
-              className="mx-auto mb-[14px] block h-[4px] w-[36px] rounded-[4px] bg-[#e2e8f1]"
+              className="mx-auto mb-[16px] block h-[5px] w-[44px] rounded-full bg-[#e3e8f1]"
             />
-            <div className="mb-[14px] flex items-center justify-between gap-[8px]">
-              <div>
-                <h2
-                  id="omr-practice-sheet-title"
-                  className="m-0 text-[19px] font-bold leading-tight tracking-[-0.3px]"
-                >
-                  Practice Mode
-                </h2>
-                <p className="mb-0 mt-[4px] text-[12px] leading-snug text-[#66748a]">
-                  Apni preparation ka mode chunein
-                </p>
-              </div>
+            <div className="relative mb-[15px]">
+              <h2
+                id="omr-practice-sheet-title"
+                className="m-0 text-center text-[17px] font-extrabold leading-tight tracking-[-0.2px]"
+              >
+                Practice Mode
+              </h2>
               <button
                 ref={closeButtonRef}
                 type="button"
                 onClick={closeSheet}
                 aria-label="Close"
-                className="grid h-[40px] w-[40px] shrink-0 cursor-pointer place-items-center rounded-full bg-[#f5f7fb] text-[#66748a] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb]"
+                className="absolute right-0 top-1/2 grid h-[36px] w-[36px] -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-[#f4f6fa] text-[#5d6b82] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5fe0]"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
-            {sheetOptions.map((option) => (
-              <button
-                key={option.route}
-                type="button"
-                onClick={() => go(option.route, option.section)}
-                className="my-[8px] flex min-h-[65px] w-full cursor-pointer items-center gap-[9px] rounded-[13px] border border-[#e2e8f1] bg-white p-[10px] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb] max-[350px]:gap-[6px] max-[350px]:p-[8px]"
-              >
-                <span
-                  className={`grid h-[39px] w-[39px] shrink-0 place-items-center rounded-[11px] max-[350px]:h-[33px] max-[350px]:w-[33px] ${option.iconClass}`}
+            <div className="grid grid-cols-2 gap-[12px]">
+              {sheetOptions.map((option) => (
+                <button
+                  key={option.route}
+                  type="button"
+                  onClick={() => go(option.route, option.section)}
+                  className="flex min-h-[112px] cursor-pointer flex-col items-center justify-center gap-[9px] rounded-[14px] border border-[#e3e8f1] bg-white px-[12px] py-[16px] text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5fe0]"
                 >
-                  {option.icon}
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-                  <strong className="text-[13px] font-bold leading-tight tracking-[-0.15px] max-[350px]:text-[12px]">
-                    {option.title}
-                  </strong>
-                  <small className="text-[11px] leading-[1.25] text-[#66748a] max-[350px]:text-[10px]">
+                  <span
+                    className={`grid h-[46px] w-[46px] shrink-0 place-items-center rounded-[12px] ${option.iconClass}`}
+                  >
+                    {option.icon}
+                  </span>
+                  <strong className="text-[14px] font-bold leading-tight">{option.title}</strong>
+                  <small className="-mt-[5px] text-[11.5px] font-medium leading-[1.25] text-[#5d6b82]">
+                    {option.label ? `${option.label} · ` : ''}
                     {option.sub}
                   </small>
-                </span>
-                {option.label && (
-                  <span className="whitespace-nowrap rounded-[4px] bg-[#e6f8f1] px-[5px] py-[4px] text-[9px] font-[750] leading-[1.45] text-[#087f68] max-[350px]:text-[8px]">
-                    {option.label}
-                  </span>
-                )}
-                <ChevronRight
-                  className="h-[16px] w-[16px] shrink-0 text-[#66748a]"
-                  aria-hidden="true"
-                />
-              </button>
-            ))}
+                </button>
+              ))}
+            </div>
           </section>
         </div>
       )}

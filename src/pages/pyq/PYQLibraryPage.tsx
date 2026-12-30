@@ -203,8 +203,8 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
         title={activeExam ? `${activeExam.name} PYQ` : 'PYQ Library'}
         description={
           activeExam
-            ? 'Search year, shift and paper language.'
-            : 'Browse papers by exam. Practice with digital OMR or CBT where available.'
+            ? 'Year ya shift khojo.'
+            : 'Exam chuno, paper practice karo.'
         }
         onBack={() => onNavigate(activeExam ? 'pyq' : 'home')}
       >
@@ -222,7 +222,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
               <MobileChip active={mobileCategory === 'government'} onClick={() => setMobileCategory('government')}>Government</MobileChip>
             </div>
             <MobileInfoStrip>
-              One demo paper free after registration in exams with live papers. Remaining live papers require Test Pass.
+              1 demo paper free · baki Test Pass se
             </MobileInfoStrip>
             <div className="space-y-3">
               {mobileExamRows.map(({ exam, count, category }) => (
@@ -231,9 +231,9 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
                   icon={<BookOpen className="h-5 w-5" />}
                   title={exam.name}
                   subtitle={
-                    catalogReady && count === 0
-                      ? `${category} • Papers jald aa rahe hain`
-                      : `${category} • Browse available papers${catalogReady ? ` • ${count} live` : ''}`
+                    count === 0
+                      ? `${category} · Papers jald`
+                      : `${count} papers · ${category}`
                   }
                   onClick={() => onNavigate(`pyq/${exam.slug}`)}
                 />
@@ -253,12 +253,12 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
             />
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
-                <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Year</span>
+                <span className="mb-2 block text-[14px] font-bold text-[#1a2436]">Year</span>
                 <select
                   aria-label="Filter by year"
                   value={selectedYear}
                   onChange={(event) => handleFilterChange(() => setSelectedYear(event.target.value))}
-                  className="h-[52px] w-full rounded-[13px] border border-[#dbe4f0] bg-[#f5f7fb] px-3.5 text-[15px] font-semibold text-[#17243e] outline-none focus:border-[#2463eb]"
+                  className="h-[52px] w-full rounded-[10px] border border-[#e3e8f1] bg-[#f4f6fa] px-3.5 text-[15px] font-semibold text-[#1a2436] outline-none focus:border-[#1f5fe0]"
                 >
                   <option value="all">All years</option>
                   {availableYears.map((year) => (
@@ -267,7 +267,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
                 </select>
               </label>
               <label className="block">
-                <span className="mb-2 block text-[14px] font-bold text-[#17243e]">Access</span>
+                <span className="mb-2 block text-[14px] font-bold text-[#1a2436]">Access</span>
                 <select
                   aria-label="Filter by access"
                   value={mobileAccess}
@@ -275,7 +275,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
                     setMobileAccess(event.target.value as typeof mobileAccess);
                     setPage(1);
                   }}
-                  className="h-[52px] w-full rounded-[13px] border border-[#dbe4f0] bg-[#f5f7fb] px-3.5 text-[15px] font-semibold text-[#17243e] outline-none focus:border-[#2463eb]"
+                  className="h-[52px] w-full rounded-[10px] border border-[#e3e8f1] bg-[#f4f6fa] px-3.5 text-[15px] font-semibold text-[#1a2436] outline-none focus:border-[#1f5fe0]"
                 >
                   <option value="all">All papers</option>
                   <option value="demo">Free demo</option>
@@ -286,7 +286,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
             </div>
             <MobileInfoStrip>
               {catalogReady
-                ? `${allPublished.length} live paper${allPublished.length === 1 ? '' : 's'} • One demo paper free after registration. Remaining live papers require Test Pass.`
+                ? `${allPublished.length} live paper${allPublished.length === 1 ? '' : 's'} · 1 demo free`
                 : 'Papers load ho rahe hain…'}
             </MobileInfoStrip>
             <div className="space-y-3">
@@ -299,11 +299,11 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
                 const contentLabel =
                   paperContentType(paper) === 'key-only'
                     ? 'Answer key + OMR sheet'
-                    : 'Question paper + answer key, where available';
+                    : 'Question paper + answer key';
                 return (
-                  <article key={paper.id} className="rounded-[16px] border border-[#e2e8f1] bg-white p-4">
+                  <article key={paper.id} className="rounded-[14px] border border-[#e3e8f1] bg-white p-4">
                     <div className="flex items-start justify-between gap-3">
-                      <h2 className="min-w-0 text-[17px] font-bold leading-snug text-[#17243e]">{paper.title}</h2>
+                      <h2 className="min-w-0 text-[15px] font-bold leading-snug text-[#1a2436]">{paper.title}</h2>
                       {access.locked && passChecking ? (
                         <MobileBadge>Checking</MobileBadge>
                       ) : access.isFreeDemo ? (
@@ -314,7 +314,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
                         <MobileBadge tone="free">Unlocked</MobileBadge>
                       )}
                     </div>
-                    <p className="mt-2 text-[14px] font-medium leading-relaxed text-[#66748a]">
+                    <p className="mt-1.5 line-clamp-2 text-[12.5px] font-medium leading-snug text-[#5d6b82]">
                       {contentLabel} • {paper.totalQuestions} Qs • {paper.durationMinutes} min • {paper.year} • {paper.language}
                     </p>
                     <div className="mt-4 grid grid-cols-2 gap-2.5">
@@ -353,7 +353,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
               {!catalogReady && (
                 <div className="space-y-3" aria-label="Papers load ho rahe hain">
                   {[0, 1, 2, 3].map((i) => (
-                    <div key={i} className="rounded-[16px] border border-[#e2e8f1] bg-white p-4">
+                    <div key={i} className="rounded-[14px] border border-[#e3e8f1] bg-white p-4">
                       <div className="h-4 w-2/3 animate-pulse rounded bg-[#e8edf5]" />
                       <div className="mt-2 h-3 w-1/2 animate-pulse rounded bg-[#e8edf5]" />
                       <div className="mt-3 h-11 animate-pulse rounded-[12px] bg-[#e8edf5]" />
@@ -362,9 +362,9 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
                 </div>
               )}
               {catalogReady && mobilePaginatedPapers.length === 0 && (
-                <div className="rounded-[16px] border border-[#e2e8f1] bg-white p-5 text-center">
-                  <p className="text-[15px] font-bold text-[#17243e]">No matching papers</p>
-                  <p className="mt-1 text-[13px] font-medium text-[#66748a]">Search ya filter badalkar dekho, ya apna PDF upload karke practice karo.</p>
+                <div className="rounded-[14px] border border-[#e3e8f1] bg-white p-5 text-center">
+                  <p className="text-[15px] font-bold text-[#1a2436]">No matching papers</p>
+                  <p className="mt-1 text-[13px] font-medium text-[#5d6b82]">Search ya filter badalkar dekho, ya apna PDF upload karke practice karo.</p>
                   <button type="button" onClick={() => onNavigate('pyq/local-practice')} className={`${mobilePrimaryButtonClass} mt-4 w-full`}>Upload Your PDF</button>
                 </div>
               )}
@@ -372,7 +372,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
             {mobileTotalPages > 1 && (
               <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2.5">
                 <button type="button" disabled={mobileSafePage <= 1} onClick={() => setPage(mobileSafePage - 1)} className={mobileSecondaryButtonClass}>Previous</button>
-                <span className="text-[13px] font-bold text-[#66748a]">{mobileSafePage} / {mobileTotalPages}</span>
+                <span className="text-[13px] font-bold text-[#5d6b82]">{mobileSafePage} / {mobileTotalPages}</span>
                 <button type="button" disabled={mobileSafePage >= mobileTotalPages} onClick={() => setPage(mobileSafePage + 1)} className={mobileSecondaryButtonClass}>Next</button>
               </div>
             )}

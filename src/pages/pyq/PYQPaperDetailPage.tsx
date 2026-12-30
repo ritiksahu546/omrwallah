@@ -436,7 +436,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
         onBack={() => onNavigate(`pyq/${paper.examSlug}`)}
       >
         <div className="space-y-4 pb-24">
-          <section className="rounded-[16px] border border-[#e2e8f1] bg-white p-4">
+          <section className="rounded-[14px] border border-[#e3e8f1] bg-white p-4">
             <div className="flex flex-wrap gap-1.5">
               {isPassLocked ? (
                 <MobileBadge tone="pass">{requiredPassPlan === 'teaching' ? 'Teaching Pass' : 'All Govt Pass'}</MobileBadge>
@@ -454,7 +454,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                 <MobileBadge>Practice mock</MobileBadge>
               ) : null}
             </div>
-            <p className="mt-3 text-[12px] font-semibold tabular-nums leading-relaxed text-[#66748a]">
+            <p className="mt-3 text-[12px] font-semibold tabular-nums leading-relaxed text-[#5d6b82]">
               {[
                 paper.pdfPageCount > 0 ? `${paper.pdfPageCount} pages` : null,
                 paper.pdfSizeBytes > 0
@@ -471,7 +471,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                 .join(' • ')}
             </p>
             <p
-              className={`mt-2 text-[13px] font-medium leading-relaxed text-[#66748a] ${descExpanded ? '' : 'line-clamp-3'}`}
+              className={`mt-2 text-[13px] font-medium leading-relaxed text-[#5d6b82] ${descExpanded ? '' : 'line-clamp-3'}`}
             >
               {paper.metaDescription ||
                 `${mobileContentLabel}. ${paper.examName} ${paper.year} paper — ${paper.totalQuestions} questions, ${paper.totalMarks} marks, ${paper.durationMinutes} minutes. PDF dekho, fir digital OMR par timed practice karke turant result jaancho.`}
@@ -480,7 +480,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
               type="button"
               onClick={() => setDescExpanded((v) => !v)}
               aria-expanded={descExpanded}
-              className="mt-1 flex min-h-[44px] items-center text-[13px] font-bold text-[#2463eb]"
+              className="mt-1 flex min-h-[44px] items-center text-[13px] font-bold text-[#1f5fe0]"
             >
               {descExpanded ? 'कम पढ़ें' : 'और पढ़ें'}
             </button>
@@ -510,7 +510,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                 type="button"
                 disabled={isDownloadingPdf}
                 onClick={() => (isPassLocked ? onNavigate('test-pass') : void handleBrandedPdfDownload())}
-                className="flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-[11px] border border-[#dbe4f0] bg-white text-[11px] font-bold text-[#2463eb] disabled:opacity-50"
+                className="flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-[11px] border border-[#e3e8f1] bg-white text-[11px] font-bold text-[#1f5fe0] disabled:opacity-50"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
                 {isDownloadingPdf ? '…' : 'Download'}
@@ -518,7 +518,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
               <button
                 type="button"
                 onClick={() => void handleSharePaper()}
-                className="flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-[11px] border border-[#dbe4f0] bg-white text-[11px] font-bold text-[#2463eb]"
+                className="flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-[11px] border border-[#e3e8f1] bg-white text-[11px] font-bold text-[#1f5fe0]"
               >
                 <Share2 className="h-4 w-4" aria-hidden="true" />
                 {shareCopied ? 'Copied' : 'Share'}
@@ -544,7 +544,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('contact')}
-                className="flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-[11px] border border-[#dbe4f0] bg-white text-[11px] font-bold text-[#2463eb]"
+                className="flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-[11px] border border-[#e3e8f1] bg-white text-[11px] font-bold text-[#1f5fe0]"
               >
                 <Flag className="h-4 w-4" aria-hidden="true" />
                 Report
@@ -588,16 +588,16 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                     key={similar.id}
                     type="button"
                     onClick={() => onNavigate(`pyq/${similar.examSlug}/${similar.slug}`)}
-                    className="flex min-h-[64px] w-full items-center gap-3 rounded-[14px] border border-[#e2e8f1] bg-white px-3.5 py-3 text-left"
+                    className="flex min-h-[64px] w-full items-center gap-3 rounded-[14px] border border-[#e3e8f1] bg-white px-3.5 py-3 text-left"
                   >
-                    <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] bg-[#e9f0ff] text-[#2463eb]">
+                    <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] bg-[#eef3fd] text-[#1f5fe0]">
                       <FileText className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 text-[13px] font-bold leading-tight text-[#17243e]">
+                      <span className="line-clamp-2 text-[13px] font-bold leading-tight text-[#1a2436]">
                         {similar.title}
                       </span>
-                      <span className="mt-0.5 block text-[11px] font-medium text-[#66748a]">
+                      <span className="mt-0.5 block text-[11px] font-medium text-[#5d6b82]">
                         {similar.examName} • {similar.year} • {similar.totalQuestions} Qs
                       </span>
                     </span>
@@ -612,19 +612,19 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
         </div>
 
         {/* Sticky bottom CTA — bottom nav ke upar */}
-        <div className="fixed inset-x-0 bottom-[64px] z-40 border-t border-[#e2e8f1] bg-white/95 px-4 py-2.5 backdrop-blur md:hidden">
+        <div className="fixed inset-x-0 bottom-[64px] z-40 border-t border-[#e3e8f1] bg-white/95 px-4 py-2.5 backdrop-blur md:hidden">
           <div className="mx-auto grid max-w-[560px] grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={() => onNavigate(isPassLocked ? 'test-pass' : `pyq/${paper.examSlug}/${paper.slug}/practice`)}
-              className="flex min-h-[48px] items-center justify-center rounded-[12px] border border-[#2463eb] bg-white text-[14px] font-bold text-[#2463eb]"
+              className="flex min-h-[48px] items-center justify-center rounded-[12px] border border-[#1f5fe0] bg-white text-[14px] font-bold text-[#1f5fe0]"
             >
               PDF देखें
             </button>
             <button
               type="button"
               onClick={() => onNavigate(isPassLocked ? 'test-pass' : `pyq/${paper.examSlug}/${paper.slug}/practice`)}
-              className="flex min-h-[48px] items-center justify-center rounded-[12px] bg-[#2463eb] text-[14px] font-bold text-white"
+              className="flex min-h-[48px] items-center justify-center rounded-[12px] bg-[#1f5fe0] text-[14px] font-bold text-white"
             >
               OMR Practice करें
             </button>
