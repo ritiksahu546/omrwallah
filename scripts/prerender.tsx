@@ -230,7 +230,7 @@ async function fetchCatalogManifestRoutes(): Promise<CatalogManifestRoute[]> {
   const pageSize = 200;
   for (let offset = 0; offset < 2000; offset += pageSize) {
     const res = await fetch(
-      `${BASE_URL}/api/public/catalog?resource=catalog&limit=${pageSize}&offset=${offset}`
+      `${BASE_URL}/api/public/catalog?resource=catalog&limit=${pageSize}&offset=${offset}&v=${Date.now()}`
     );
     if (!res.ok) throw new Error(`Catalog API HTTP ${res.status}`);
     const data = (await res.json()) as {
