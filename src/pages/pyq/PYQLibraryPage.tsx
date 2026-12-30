@@ -27,6 +27,7 @@ import {
   resolvePaperAccessBadge,
   selectFreeDemoPaperIdsClient,
 } from '../../utils/testPassAccess';
+import { useActiveTestPassPlan } from '../../hooks/useActiveTestPassPlan';
 
 interface PYQLibraryPageProps {
   examSlug?: string;
@@ -47,6 +48,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
   const [selectedLanguage, setSelectedLanguage] = useState<string>('All');
   const [page, setPage] = useState<number>(1);
   const [cmsVersion, setCmsVersion] = useState<number>(0);
+  const activePassPlan = useActiveTestPassPlan();
 
   useEffect(() => {
     return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
@@ -379,7 +381,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
               <PaperCard
                 key={paper.id}
                 paper={paper}
-                access={resolvePaperAccessBadge(paper as unknown as Record<string, any>, demoIds)}
+                access={resolvePaperAccessBadge(paper as unknown as Record<string, any>, demoIds, activePassPlan)}
                 onNavigate={onNavigate}
               />
             ))}
@@ -634,7 +636,7 @@ const PaperCard: React.FC<{
               className="flex-1 px-3.5 py-2.5 min-h-[44px] ow-btn-primary text-xs"
             >
               <PlayCircle className="w-4 h-4" />
-              Start Free Demo
+              {access.unlockedByPass ? 'Start Practice' : 'Start Free Demo'}
             </button>
           )}
           <button

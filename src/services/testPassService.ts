@@ -193,18 +193,21 @@ export function loadTestPassOrderRef(): SavedTestPassOrderRef | null {
 
 async function buildAuthHeaders(): Promise<Record<string, string>> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  // VITE_BACKEND=supabase par pehle Supabase session token bhejo;
-  // na mile to neeche Firebase token fallback. Flag off = purana behaviour.
+  // VITE_BACKEND=supabase par SIRF Supabase session token bhejo.
+  // Server supabase mode me sirf Supabase token verify karta hai; Firebase
+  // token bhejne par /api/test-pass/status 401 deta tha (gig unlock bug).
+  // Supabase session na ho to bina token (guest/recovery payload chalega);
+  // AuthContext ka Firebase->Supabase bridge session bana deta hai.
   if (isSupabaseActive()) {
     try {
       const session = await getValidSupabaseSession();
       if (session?.accessToken) {
         headers.Authorization = `Bearer ${session.accessToken}`;
-        return headers;
       }
     } catch {
-      // Supabase token na mile to Firebase fallback par jao
+      // bina token aage badho — Firebase token kabhi nahi bhejna
     }
+    return headers;
   }
   try {
     const user = auth?.currentUser;

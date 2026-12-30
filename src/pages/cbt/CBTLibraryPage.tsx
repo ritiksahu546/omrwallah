@@ -21,6 +21,7 @@ import {
   resolvePaperAccessBadge,
   selectFreeDemoPaperIdsClient,
 } from '../../utils/testPassAccess';
+import { useActiveTestPassPlan } from '../../hooks/useActiveTestPassPlan';
 
 interface CBTLibraryPageProps {
   examSlug?: string;
@@ -41,6 +42,7 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
   const [languageFilter, setLanguageFilter] = useState<string>('all');
   const [page, setPage] = useState(1);
   const [cmsVersion, setCmsVersion] = useState<number>(0);
+  const activePassPlan = useActiveTestPassPlan();
 
   useEffect(() => {
     return subscribeToCMSUpdates(() => setCmsVersion((v) => v + 1));
@@ -265,7 +267,8 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
               const isDemo = paper.isDemonstration || paper.paperType === 'demonstration';
               const access = resolvePaperAccessBadge(
                 paper as unknown as Record<string, any>,
-                demoIds
+                demoIds,
+                activePassPlan
               );
               return (
                 <article
@@ -370,7 +373,7 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
                         onClick={() => onNavigate(`cbt/${paper.examSlug}/${paper.slug}/attempt`)}
                         className="flex-1 ow-btn-primary px-3 py-2 text-xs"
                       >
-                        Start Free Demo CBT <ArrowRight size={13} />
+                        {access.unlockedByPass ? 'Start Practice' : 'Start Free Demo CBT'} <ArrowRight size={13} />
                       </button>
                     )}
                   </div>

@@ -421,3 +421,55 @@ export async function supabaseUpdatePassword(newPassword: string): Promise<void>
     body: JSON.stringify({ password: newPassword }),
   }, session.accessToken);
 }
+
+/**
+ * Firebase -> Supabase session bridge (client side).
+ * Firebase ID token server (/api/auth/bridge) ko bhejo; server verified
+ * email ke Supabase user ke liye one-time magiclink hashed token deta hai;
+ * yahan verifyOtp(token_hash) se asli Supabase session banta hai aur
+ * omr_supabase_session me save hota hai. Token kabhi log nahi hota.
+ */
+export async function bridgeFirebaseSessionToSupabase(
+  firebaseIdToken: string,
+): Promise<SupabaseSession> {
+  if (!isSupabaseActive()) throw new Error('Supabase mode active nahi hai.');
+  const res = await fetch('/api/auth/bridge', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${firebaseIdToken}`,
+    },
+    body: JSON.stringify({}),
+  });
+  const data = (await res.json().catch(() => null)) as {
+    ok?: boolean;
+    tokenHash?: string;
+    type?: string;
+    error?: string;
+  } | null;
+  if (!res.ok || !data?.ok || !data.tokenHash) {
+    throw new Error(
+      data?.error ||
+        'Session bridge nahi ho saka. Pass unlock ke liye email / forgot-password se sign in karein.',
+    );
+  }
+  // GoTrue verify: type 'magiclink' primary; kuch versions 'email' mangte
+  // hain — pehla fail ho to dusra try (token success par hi consume hota hai).
+  let lastError: unknown = null;
+  for (const type of ['magiclink', 'email']) {
+    try {
+      const verified = await authFetch('/verify', {
+        method: 'POST',
+        body: JSON.stringify({ type, token_hash: data.tokenHash }),
+      });
+      const session = sessionFromAuthResponse(verified);
+      if (session) return session;
+      lastError = new Error('Bridge session verify nahi ho saka.');
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError instanceof Error
+    ? lastError
+    : new Error('Bridge session verify nahi ho saka. Email / forgot-password se sign in karein.');
+}

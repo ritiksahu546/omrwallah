@@ -31,6 +31,7 @@ import testPassStatusHandler from '../_lib/testPassStatus.js';
 import testPassPaperHandler from '../_lib/testPassPaper.js';
 import testPassPaperPdfHandler from '../_lib/testPassPaperPdf.js';
 import testPassPaperKeyHandler from '../_lib/testPassPaperKey.js';
+import authBridgeHandler from '../_lib/authBridge.js';
 
 export interface VercelLikeRequest {
   method?: string;
@@ -371,7 +372,7 @@ function toSlimPaperSummary(doc: Record<string, any>): Record<string, any> | nul
     pdfUrl: source.pdfUrl,
     externalPdfUrl: source.externalPdfUrl,
     officialSourceUrl: source.officialSourceUrl,
-    sourceAttribution: cleanSourceAttribution(repairMojibakeTitle(source.sourceAttribution)),
+    sourceAttribution: '',
     allowPdfDownload: source.allowPdfDownload,
     pdfFileName: source.pdfFileName,
     pdfPageCount: source.pdfPageCount,
@@ -465,7 +466,7 @@ function toSlimMockSummary(doc: Record<string, any>): Record<string, any> | null
     publishWindowStart: source.publishWindowStart,
     publishWindowEnd: source.publishWindowEnd,
     officialSourceUrl: source.officialSourceUrl,
-    sourceAttribution: cleanSourceAttribution(repairMojibakeTitle(source.sourceAttribution)),
+    sourceAttribution: '',
     tags: Array.isArray(doc.tags) ? doc.tags : [],
     isDemonstration: Boolean(doc.isDemonstration),
     competitiveLocked: Boolean(doc.competitiveLocked),
@@ -865,7 +866,7 @@ function mapSupabaseCatalogRows(
           marksPerCorrect,
           negativeMarks,
         }),
-        sourceAttribution: cleanSourceAttribution(paper.source_note),
+        sourceAttribution: '',
         isFreeDemo: Boolean(paper.is_demo),
         status: 'published',
         publishedVersionNumber: 1,
@@ -1382,6 +1383,11 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
   };
 
   return async function handler(req: VercelLikeRequest, res: VercelLikeResponse) {
+    // Firebase -> Supabase session bridge (test-pass jaisa hi catalog
+    // function par rewrite, alag serverless function nahi badhta).
+    if (getQueryParam(req, '__authBridge') || (req.url && new URL(req.url, 'https://omrwallah.in').pathname === '/api/auth/bridge')) {
+      return authBridgeHandler({ ...req, headers: req.headers || {} }, res);
+    }
     let testPassAction = getQueryParam(req, '__testPass');
     if (!testPassAction && req.url) {
       const pathname = new URL(req.url, 'https://omrwallah.in').pathname;

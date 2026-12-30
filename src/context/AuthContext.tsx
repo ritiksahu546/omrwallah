@@ -17,6 +17,7 @@ import {
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, googleProvider } from '../lib/firebase';
 import {
+  bridgeFirebaseSessionToSupabase,
   consumeSupabaseAuthHash,
   getStoredSupabaseSession,
   getValidSupabaseSession,
@@ -205,6 +206,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const authWriteInProgressRef = React.useRef<boolean>(false);
   // Kaunsa backend current session de raha hai (flag off par hamesha 'firebase')
   const authBackendRef = React.useRef<'firebase' | 'supabase' | null>(null);
+  // Firebase->Supabase bridge: uid-wise ek hi attempt (loop guard),
+  // in-flight promise shared taaki listener + sign-in flow race na karein.
+  const bridgeAttemptedRef = React.useRef<Set<string>>(new Set());
+  const bridgeInFlightRef = React.useRef<Map<string, Promise<boolean>>>(new Map());
 
   // Supabase session -> user + profile (profiles row best-effort, baaki local cache)
   const applySupabaseSession = async (
@@ -257,6 +262,46 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {
       // ignore
     }
+  };
+
+  /**
+   * Supabase mode me Firebase user mile aur Supabase session na ho to
+   * auto bridge: server verified email se Supabase session banata hai,
+   * fir user Supabase identity se set hota hai (pass unlock yahi se).
+   * Fail ho to saaf message — silent locked kabhi nahi.
+   */
+  const tryBridgeFirebaseUser = (firebaseUser: User): Promise<boolean> => {
+    if (!isSupabaseActive() || !firebaseUser?.uid) return Promise.resolve(false);
+    const inFlight = bridgeInFlightRef.current.get(firebaseUser.uid);
+    if (inFlight) return inFlight;
+    if (bridgeAttemptedRef.current.has(firebaseUser.uid)) return Promise.resolve(false);
+    bridgeAttemptedRef.current.add(firebaseUser.uid);
+    const promise = (async (): Promise<boolean> => {
+      try {
+        const existing = await getValidSupabaseSession().catch(() => null);
+        if (existing) {
+          await applySupabaseSession(existing);
+          return true;
+        }
+        const idToken = await firebaseUser.getIdToken();
+        const session = await bridgeFirebaseSessionToSupabase(idToken);
+        await applySupabaseSession(
+          session,
+          firebaseUser.displayName ? { name: firebaseUser.displayName } : undefined
+        );
+        return true;
+      } catch (err) {
+        console.warn('Firebase->Supabase bridge failed:', err);
+        setAuthRedirectError(
+          'Aapka login ho gaya hai, lekin Test Pass unlock ke liye session connect nahi ho saka. Pass unlock ke liye email / forgot-password se sign in karein.'
+        );
+        return false;
+      } finally {
+        bridgeInFlightRef.current.delete(firebaseUser.uid);
+      }
+    })();
+    bridgeInFlightRef.current.set(firebaseUser.uid, promise);
+    return promise;
   };
 
   const persistUserProfileSafely = async (
@@ -378,6 +423,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       // Supabase session active hai to Firebase events use override na karein
       if (authBackendRef.current === 'supabase') return;
+      if (currentUser && isSupabaseActive()) {
+        // Purana Firebase login: pehle Supabase session bridge try karo.
+        // Success par user Supabase identity se set ho chuka hoga.
+        const bridged = await tryBridgeFirebaseUser(currentUser);
+        if (bridged || authBackendRef.current === 'supabase') {
+          setLoading(false);
+          return;
+        }
+      }
       authBackendRef.current = currentUser ? 'firebase' : null;
       setUser(currentUser);
       if (currentUser) {
@@ -520,6 +574,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const result = await signInWithPopup(auth, googleProvider);
       if (result.user) {
         if (isSupabaseActive()) {
+          // Google login Firebase se aaya hai — turant Supabase bridge,
+          // warna pass locked dikhega. Fail par message + Firebase profile.
+          const bridged = await tryBridgeFirebaseUser(result.user);
+          if (bridged) {
+            trackOMREvent('login', { method: 'google', source_page: 'auth_modal' });
+            return;
+          }
           authBackendRef.current = 'firebase';
           setUser(result.user);
         }
@@ -581,6 +642,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const result = await signInWithEmailAndPassword(auth, cleanEmail, pass.trim());
     trackOMREvent('login', { method: 'email', source_page: 'auth_modal' });
     if (isSupabaseActive() && result.user) {
+      const bridged = await tryBridgeFirebaseUser(result.user);
+      if (bridged) return;
       // Listener subscribe na ho (Supabase session pehle tha) to user yahin set karo;
       // profile onAuthStateChanged / cache se aayega, yahan cached/default turant do.
       authBackendRef.current = 'firebase';
@@ -737,6 +800,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     authBackendRef.current = null;
     fetchedUidRef.current = null;
+    bridgeAttemptedRef.current.clear();
+    bridgeInFlightRef.current.clear();
     setUser(null);
     setUserProfile(null);
     try {

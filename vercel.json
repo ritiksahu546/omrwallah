@@ -370,6 +370,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/auth/bridge",
+      "destination": "/api/public/catalog?__authBridge=1"
+    },
+    {
       "source": "/api/test-pass/status",
       "destination": "/api/public/catalog?__testPass=status"
     },

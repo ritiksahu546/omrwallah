@@ -82,8 +82,10 @@ export interface ClientPaperAccessResult {
   isFreeDemo: boolean;
   locked: boolean;
   requiredPassPlan: ClientTestPassPlanId | null;
-  badgeLabel: 'FREE DEMO' | 'TEACHING PASS' | 'ALL GOVT PASS';
+  badgeLabel: 'FREE DEMO' | 'TEACHING PASS' | 'ALL GOVT PASS' | 'UNLOCKED';
   hasServerFlags: boolean;
+  /** Active pass ne unlock kiya hai (free demo nahi hai). */
+  unlockedByPass?: boolean;
 }
 
 function normalizeSlug(raw: unknown): string {
@@ -237,7 +239,8 @@ export function selectFreeDemoPaperIdsClient(papers: ClientDemoSelectionCandidat
  */
 export function resolvePaperAccessBadge(
   paper: Record<string, any>,
-  demoIds?: Set<string> | null
+  demoIds?: Set<string> | null,
+  activePassPlan?: ClientTestPassPlanId | null
 ): ClientPaperAccessResult {
   const rawRequired =
     paper?.requiredPassPlan === 'teaching' || paper?.requiredPassPlan === 'all-govt'
@@ -259,6 +262,21 @@ export function resolvePaperAccessBadge(
   }
 
   if (hasExplicitServerLocked) {
+    // Pass-aware card: active pass category cover kare to unlocked dikhao.
+    // all-govt sab cover karta hai; teaching sirf teaching papers.
+    const passCovers =
+      activePassPlan === 'all-govt' ||
+      (activePassPlan === 'teaching' && rawRequired === 'teaching');
+    if (passCovers) {
+      return {
+        isFreeDemo: false,
+        locked: false,
+        requiredPassPlan: rawRequired,
+        badgeLabel: 'UNLOCKED',
+        hasServerFlags: true,
+        unlockedByPass: true,
+      };
+    }
     return {
       isFreeDemo: false,
       locked: true,
@@ -277,6 +295,20 @@ export function resolvePaperAccessBadge(
       requiredPassPlan: null,
       badgeLabel: 'FREE DEMO',
       hasServerFlags: false,
+    };
+  }
+
+  if (
+    activePassPlan === 'all-govt' ||
+    (activePassPlan === 'teaching' && rawRequired === 'teaching')
+  ) {
+    return {
+      isFreeDemo: false,
+      locked: false,
+      requiredPassPlan: rawRequired,
+      badgeLabel: 'UNLOCKED',
+      hasServerFlags: false,
+      unlockedByPass: true,
     };
   }
 
