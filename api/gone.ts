@@ -3,14 +3,18 @@
  * Prevents soft-404 indexing while directing visitors cleanly to active OMR tools.
  */
 
+import { handleOwnerAdmin } from './_lib/ownerAdmin.js';
+
 interface ReqLike {
   method?: string;
+  headers?: Record<string, string | string[] | undefined>;
 }
 
 interface ResLike {
   status: (code: number) => ResLike;
   setHeader: (name: string, value: string) => void;
   send: (body: string) => void;
+  json: (body: unknown) => void;
 }
 
 const GONE_HTML = `<!doctype html>
@@ -47,7 +51,18 @@ const GONE_HTML = `<!doctype html>
   </body>
 </html>`;
 
-export default function handler(_req: ReqLike, res: ResLike) {
+export default async function handler(req: ReqLike, res: ResLike) {
+  // ONE-TIME owner admin role branch (Hobby 12-function limit ki wajah se
+  // alag endpoint nahi ban sakta). Token header ho tabhi chalta hai;
+  // OWNER_ADMIN_TOKEN env absent = branch band. Use ke baad ye branch +
+  // api/_lib/ownerAdmin.ts delete + env remove + redeploy.
+  if (req.headers?.['x-owner-admin-token']) {
+    await handleOwnerAdmin(
+      { method: req.method, headers: req.headers },
+      res,
+    );
+    return;
+  }
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.setHeader('Cache-Control', 'public, max-age=3600, must-revalidate');

@@ -14,7 +14,7 @@
 // USE KE BAAD: ye file delete + OWNER_ADMIN_TOKEN env remove + redeploy.
 
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { getSupabaseServerConfig } from '../_lib/supabaseServer.js';
+import { getSupabaseServerConfig } from './supabaseServer.js';
 
 const OWNER_EMAIL = 'gig.ritik546@gmail.com';
 const TARGET_ROLE = 'admin';
@@ -37,7 +37,7 @@ function tokenMatches(provided: string, expected: string): boolean {
   return timingSafeEqual(a, b);
 }
 
-export default async function handler(
+export async function handleOwnerAdmin(
   req: VercelLikeRequest,
   res: VercelLikeResponse,
 ): Promise<void> {
