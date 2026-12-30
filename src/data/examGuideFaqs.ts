@@ -126,7 +126,7 @@ export const UPSC_OMR_FAQS: ExamGuideFaqItem[] = [
   {
     question: 'Are UPSC previous year question papers (PYQs) hosted on OMRWallah?',
     answer:
-      'Not currently. Published UPSC PYQ papers are not available on this site yet. This page focuses on printable blank A4 OMR sheets, custom Creator templates, and timed online bubbling practice to pair with your own mock papers.',
+      'Yes. UPSC CSE Prelims GS Paper I and CSAT Paper II previous year papers are live in the PYQ Library (Digital OMR mode) and CBT Library — 1 demo paper is free after registration and the remaining papers unlock with the All Govt Test Pass. This page also has printable blank A4 OMR sheets and custom Creator templates.',
   },
   {
     question: 'How should I print the 100-question UPSC practice OMR sheet?',

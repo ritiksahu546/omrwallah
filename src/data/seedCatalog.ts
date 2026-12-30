@@ -94,7 +94,7 @@ export const SEED_CATEGORIES: CategoryRecord[] = [
 ];
 
 /**
- * Initial Exam Seed Catalog (27 Exams across 6 Categories) — Isolated Local Test/Dev Adapter ONLY.
+ * Initial Exam Seed Catalog (28 Exams across 6 Categories) — Isolated Local Test/Dev Adapter ONLY.
  * Zero fabricated PYQ papers, answer keys, student counts, or test attempts.
  */
 export const SEED_EXAMS: ExamRecord[] = [
@@ -492,6 +492,32 @@ export const SEED_EXAMS: ExamRecord[] = [
     seoTitle: 'JEE Main 75Q Practice OMR & Mock Platform | OMRWallah',
     metaDescription: 'Free JEE Main 75-question practice drills, printable A4 OMR sheets, and upcoming CBT mocks.',
     displayOrder: 2,
+    status: 'published',
+    createdAt: SEED_TIMESTAMP,
+    updatedAt: SEED_TIMESTAMP,
+  },
+
+  // UPSC (1) — papers Supabase catalog me live hain (GS + CSAT, OMR + CBT);
+  // seed me na hone se homepage search / exam filter me UPSC 0 dikhta tha.
+  {
+    id: 'exam-upsc',
+    name: 'UPSC',
+    hindiName: 'यूपीएससी सिविल सेवा प्रारंभिक परीक्षा (UPSC CSE Prelims)',
+    englishName: 'Union Public Service Commission Civil Services Examination (Prelims)',
+    shortName: 'UPSC',
+    slug: 'upsc',
+    categoryId: 'cat-other',
+    description: 'UPSC CSE Prelims previous year papers — GS Paper I (100 MCQs, +2/-0.66) and CSAT Paper II (80 MCQs, +2.5/-0.83), 120 minutes each, Digital OMR and CBT practice.',
+    icon: 'Landmark',
+    featuredImage: '',
+    supportedModes: ['omr', 'cbt', 'mock', 'pyq'],
+    subjects: ['General Studies Paper I', 'CSAT Paper II', 'Indian Polity', 'History', 'Geography', 'Economy', 'Environment', 'Current Affairs'],
+    defaultDurationMinutes: 120,
+    defaultMarkingCorrect: 2,
+    defaultMarkingWrong: -0.66,
+    seoTitle: 'UPSC CSE Prelims PYQ Papers — Digital OMR & CBT Practice | OMRWallah',
+    metaDescription: 'Practice UPSC CSE Prelims GS Paper I and CSAT Paper II previous year papers with Digital OMR sheet, CBT simulator, answer key and PDF.',
+    displayOrder: 1,
     status: 'published',
     createdAt: SEED_TIMESTAMP,
     updatedAt: SEED_TIMESTAMP,

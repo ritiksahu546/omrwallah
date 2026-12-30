@@ -546,7 +546,7 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
           onResetSeed={() => {
             resetIsolatedSeedCatalog(actor);
             refreshAllData();
-            showToast('Isolated test catalog restored to 6 categories and 27 exams.', 'success');
+            showToast('Isolated test catalog restored to 6 categories and 28 exams.', 'success');
           }}
         />
       );

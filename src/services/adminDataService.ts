@@ -632,7 +632,7 @@ export function resetIsolatedSeedCatalog(actor: { uid: string; email: string }):
     action: 'catalog.seed_reset',
     entityType: 'catalog',
     entityId: 'seed-v23',
-    summary: `Reset catalog to initial 6 categories and 27 exams`,
+    summary: `Reset catalog to initial 6 categories and 28 exams`,
   });
 }
 

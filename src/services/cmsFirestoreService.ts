@@ -373,13 +373,18 @@ let cachedCategories: CategoryRecord[] = (() => {
   const loaded = normalizeCategoryList(
     readStorage<CategoryRecord[]>(CMS_STORAGE_KEYS.categories, SEED_CATEGORIES)
   );
-  return loaded.length > 0 ? loaded : SEED_CATEGORIES;
+  if (loaded.length === 0) return SEED_CATEGORIES;
+  const known = new Set(loaded.map((c) => c.slug));
+  return [...loaded, ...SEED_CATEGORIES.filter((c) => !known.has(c.slug))];
 })();
 let cachedExams: ExamRecord[] = (() => {
   const loaded = normalizeExamList(
     readStorage<ExamRecord[]>(CMS_STORAGE_KEYS.exams, SEED_EXAMS)
   );
-  return loaded.length > 0 ? loaded : SEED_EXAMS;
+  if (loaded.length === 0) return SEED_EXAMS;
+  // Seed me baad me jude exams (jaise UPSC) purane cache wale users ko bhi
+  // dikhne chahiye; cached/admin-edited record slug par jeetega.
+  return deduplicateExamsBySlug([...loaded, ...SEED_EXAMS]);
 })();
 const BUNDLED_DEMO_PYQ_PAPER: PYQPaperRecord = {
   ...DEMO_CTET_PAPER_RECORD,

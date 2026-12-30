@@ -170,7 +170,7 @@ export const UpscOMRGuidePage: React.FC<UpscOMRGuidePageProps> = ({
         <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-3 text-amber-950 text-xs sm:text-sm">
           <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
           <p>
-            <strong>Unofficial Practice Resource:</strong> OMRWallah is an independent educational tool and is not affiliated with, endorsed by, or representing the Union Public Service Commission (UPSC). Always verify current examination instructions, pen rules, and marking details in the latest official UPSC notification. Published UPSC PYQ papers are not currently hosted on OMRWallah — use these blank sheets with your own question booklets.
+            <strong>Unofficial Practice Resource:</strong> OMRWallah is an independent educational tool and is not affiliated with, endorsed by, or representing the Union Public Service Commission (UPSC). Always verify current examination instructions, pen rules, and marking details in the latest official UPSC notification. UPSC CSE Prelims GS and CSAT previous year papers are live in the PYQ and CBT libraries — 1 demo paper is free after registration, remaining papers unlock with the All Govt Test Pass.
           </p>
         </div>
 

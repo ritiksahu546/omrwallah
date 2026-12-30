@@ -158,7 +158,7 @@ export const AdminCategoriesPage: React.FC<AdminCategoriesPageProps> = ({
             type="button"
             onClick={onResetSeed}
             className="px-3 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs rounded-lg flex items-center gap-1.5 cursor-pointer"
-            title="Restore initial 6 categories and 27 exams in isolated test adapter"
+            title="Restore initial 6 categories and 28 exams in isolated test adapter"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset Test Seed</span>
