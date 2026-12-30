@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FileUp, Play, X } from 'lucide-react';
+import { ArrowRight, FileUp, Play, X } from 'lucide-react';
 import {
   PDF_DOWNLOADED_EVENT,
   PostDownloadRecommendation,
@@ -89,6 +89,17 @@ export const PostDownloadPracticeBar: React.FC<PostDownloadPracticeBarProps> = (
     onNavigate('pyq/local-practice');
   };
 
+  const handleTestPassClick = () => {
+    trackOMREvent('test_pass_cta_clicked', {
+      source: 'post_download',
+      source_page: rec.sourcePage,
+      question_count: rec.questionsCount,
+      target_route: 'test-pass',
+    });
+    setRec(null);
+    onNavigate('test-pass');
+  };
+
   return (
     <aside
       role="status"
@@ -102,7 +113,7 @@ export const PostDownloadPracticeBar: React.FC<PostDownloadPracticeBarProps> = (
             {rec.questionsCount}Q OMR PDF ready — try it online?
           </p>
           <p className="text-[11px] text-slate-600 mt-0.5 leading-snug">
-            Practice with a matching {rec.questionsCount}Q digital timer or upload your own question paper PDF.
+            Practice with a matching {rec.questionsCount}Q digital timer, upload your own question paper PDF, or unlock live PYQ papers with the Test Pass.
           </p>
         </div>
         <button
@@ -136,6 +147,19 @@ export const PostDownloadPracticeBar: React.FC<PostDownloadPracticeBarProps> = (
         >
           <FileUp className="w-3.5 h-3.5 shrink-0" />
           <span>Upload Your Own Paper</span>
+        </a>
+        <a
+          href="/test-pass"
+          onClick={(e) => {
+            if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+              e.preventDefault();
+              handleTestPassClick();
+            }
+          }}
+          className="flex-1 min-w-[160px] max-w-full min-h-[40px] px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 border border-amber-500 text-amber-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+        >
+          <span>Test Pass ₹149 se — Live PYQ Papers</span>
+          <ArrowRight className="w-3.5 h-3.5 shrink-0" />
         </a>
       </div>
     </aside>

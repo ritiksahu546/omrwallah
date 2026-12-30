@@ -734,6 +734,25 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <FileUp className="w-3 h-3" />
                   <span>Upload Your Own Question Paper</span>
                 </a>
+                <a
+                  href="/test-pass"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      trackOMREvent('test_pass_cta_clicked', {
+                        source: 'post_download',
+                        source_page: lastDownloadSource,
+                        question_count: lastDownloadedQ,
+                        target_route: 'test-pass',
+                      });
+                      onNavigate('test-pass');
+                    }
+                  }}
+                  className="min-h-[36px] max-w-full px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 border border-amber-500 text-amber-950 font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <span>Test Pass ₹149 se — Live Papers</span>
+                  <ArrowRight className="w-3 h-3 shrink-0" />
+                </a>
                 <button
                   type="button"
                   onClick={() => setLastDownloadedQ(null)}
@@ -1259,6 +1278,161 @@ export const HomePage: React.FC<HomePageProps> = ({
             {/* Truthful Note (No fake guarantees) */}
             <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
               <strong>Saaf baat:</strong> Yeh planner padhai ko vyavasthit karne ka sadhan hai, safalta ki guarantee nahi deta. Basic (₹79) aur Complete Bundle (₹149) ka checkout Razorpay ke through <a href="/exam-planner" onClick={(e) => { if (!e.ctrlKey && !e.metaKey && e.button === 0) { e.preventDefault(); navigateWithTracking('exam-planner', 'home_planner_note_cta'); } }} className="text-[#047857] font-bold hover:underline">/exam-planner</a> par live hai — kharidne se pehle 12-page free sample bhi dekh sakte hain.
+            </div>
+          </div>
+        </section>
+
+        {/* ================================================================== */}
+        {/* 5c. TEST PASS PRICING TEASER (LIVE PAPERS ONLY — HONEST COPY)     */}
+        {/* ================================================================== */}
+        <section className="ow-container" aria-labelledby="home-test-pass-heading">
+          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-emerald-50/60 via-white to-amber-50/40 border border-emerald-300/85 shadow-2xs space-y-3.5">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider">
+                  <span className="text-[#047857]">PYQ PDF + Digital OMR + CBT</span>
+                  <span className="text-slate-400">•</span>
+                  <span className="text-amber-800">One-Time Payment • No Auto-Renewal</span>
+                </div>
+                <h2
+                  id="home-test-pass-heading"
+                  className="text-lg sm:text-2xl font-extrabold text-[#0F172A] tracking-tight"
+                >
+                  Test Pass — Live PYQ Papers Unlock Karein (6 Months)
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
+                  Abhi jin exams ke papers live hain — <strong>CTET, MP TET, MP Police, REET,
+                  UPTET, JEE Main, NEET aur SSC CGL</strong> — unme har live-paper exam ka{' '}
+                  <strong>1 demo paper free registration ke baad bilkul free</strong> hai.
+                  Baaki live papers Test Pass se unlock hote hain — PDF download, Digital OMR
+                  aur CBT mode teeno ke saath.
+                </p>
+              </div>
+
+              <a
+                href="/test-pass"
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                    e.preventDefault();
+                    trackOMREvent('test_pass_cta_clicked', { source: 'homepage' });
+                    onNavigate('test-pass');
+                  }
+                }}
+                className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shrink-0 transition-colors shadow-xs cursor-pointer self-start sm:self-center"
+              >
+                <span>Test Pass Dekhein — ₹149 se Shuru</span>
+                <ArrowRight className="w-4 h-4" />
+              </a>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200/90 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-[#0F172A]">Teaching Pass</h3>
+                    <span className="text-[10px] font-semibold text-[#047857]">
+                      Teaching Exams • 6 Months
+                    </span>
+                  </div>
+                  <span className="text-base font-black text-[#0F172A] font-mono whitespace-nowrap">
+                    ₹149<span className="text-[10px] font-bold text-slate-500">/6 months</span>
+                  </span>
+                </div>
+                <ul className="text-xs text-slate-600 space-y-1">
+                  <li>• CTET, MP TET, REET, UPTET ke live papers</li>
+                  <li>• PYQ PDF + Digital OMR + CBT mode</li>
+                  <li>• 1 free demo paper pehle try karein (registration ke baad)</li>
+                  <li>• Validity me judne wale naye teaching papers shamil</li>
+                </ul>
+                <a
+                  href="/test-pass"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      trackOMREvent('test_pass_cta_clicked', {
+                        source: 'homepage',
+                        item_id: 'test_pass_teaching',
+                        value: 149,
+                        currency: 'INR',
+                      });
+                      onNavigate('test-pass');
+                    }
+                  }}
+                  className="min-h-[40px] px-3 py-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#047857] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span>Teaching Pass ₹149/6 months</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </a>
+              </div>
+
+              <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-amber-300 space-y-2 shadow-2xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="text-sm font-extrabold text-[#0F172A]">All Govt Exam Pass</h3>
+                      <span className="text-[10px] font-bold text-slate-900 bg-[#F59E0B] px-1.5 py-0.5 rounded">
+                        Best Value
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-semibold text-amber-800">
+                      Teaching + Sabhi Categories • 6 Months
+                    </span>
+                  </div>
+                  <span className="text-base font-black text-amber-700 font-mono whitespace-nowrap">
+                    ₹299<span className="text-[10px] font-bold text-slate-500">/6 months</span>
+                  </span>
+                </div>
+                <ul className="text-xs text-slate-600 space-y-1">
+                  <li>• Teaching ke saath MP Police, SSC CGL, JEE Main, NEET ke live papers</li>
+                  <li>• PYQ PDF + Digital OMR + CBT mode</li>
+                  <li>• 1 free demo paper pehle try karein (registration ke baad)</li>
+                  <li>• Validity me judne wale naye papers automatic shamil</li>
+                </ul>
+                <a
+                  href="/test-pass"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      trackOMREvent('test_pass_cta_clicked', {
+                        source: 'homepage',
+                        item_id: 'test_pass_all-govt',
+                        value: 299,
+                        currency: 'INR',
+                      });
+                      onNavigate('test-pass');
+                    }
+                  }}
+                  className="min-h-[40px] px-3 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 border border-amber-500 text-amber-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span>All Govt Pass ₹299/6 months</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            </div>
+
+            {/* Truthful Note (live papers only + key-only saaf) */}
+            <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
+              <strong>Saaf baat:</strong> Test Pass me sirf wahi papers shamil hain jo catalog
+              me live hain — jin exams ke papers abhi live nahi hain, wo abhi shamil nahi hain
+              (validity ke dauran add hue to automatic cover ho jayenge). Kuch OMR papers{' '}
+              <strong>Key-Only Paper — Answer Key + OMR Sheet</strong> hain, unme question text
+              shamil nahi hota; baaki papers Question Paper + Answer Key ke saath aate hain. Har
+              paper ke card par uska label saaf likha hai — kharidne se pehle free demo aur card
+              label zaroor dekhein. Exam-wise live/demo counts{' '}
+              <a
+                href="/test-pass"
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                    e.preventDefault();
+                    trackOMREvent('test_pass_cta_clicked', { source: 'homepage' });
+                    onNavigate('test-pass');
+                  }
+                }}
+                className="text-[#047857] font-bold hover:underline"
+              >
+                /test-pass
+              </a>{' '}
+              par diye hain.
             </div>
           </div>
         </section>
@@ -1950,6 +2124,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                 onClick={(e) => {
                   if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                     e.preventDefault();
+                    if (link.route === 'test-pass') {
+                      trackOMREvent('test_pass_cta_clicked', { source: 'homepage' });
+                    }
                     navigateWithTracking(link.route, `home_footer_quick_link_${link.route}`);
                   }
                 }}

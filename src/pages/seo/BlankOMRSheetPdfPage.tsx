@@ -317,6 +317,23 @@ export const BlankOMRSheetPdfPage: React.FC<BlankOMRSheetPdfPageProps> = ({
                   <FolderUp className="w-3.5 h-3.5" />
                   <span>Upload Your Own Question Paper</span>
                 </button>
+                <a
+                  href="/test-pass"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      trackOMREvent('test_pass_cta_clicked', {
+                        source: 'post_download',
+                        source_page: 'blank-omr-sheet-pdf',
+                      });
+                      onNavigate('test-pass');
+                    }
+                  }}
+                  className="min-h-[38px] max-w-full px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 border border-amber-500 text-amber-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                >
+                  <span>Test Pass ₹149 se — Live Papers</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                </a>
                 <button
                   type="button"
                   onClick={() => setLastDownloadedItem(null)}

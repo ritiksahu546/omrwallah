@@ -16,6 +16,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { PWAInstallButton } from './PWAInstallButton';
 import { isSupabaseActive } from '../../lib/supabase';
+import { trackOMREvent } from '../../utils/analytics';
 
 interface NavbarProps {
   currentRoute: string;
@@ -103,7 +104,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         { label: 'Upload PDF & Start Practice', route: 'pyq/local-practice', href: '/pyq/local-practice', desc: 'Apna question paper PDF + digital OMR' },
         { label: 'Free Exam Kit (5 PDFs)', route: 'free-kit', href: '/free-kit', desc: 'Planner, CDP sheet & topics' },
         { label: 'Exam Planner PDF', route: 'exam-planner', href: '/exam-planner', desc: '30/60/90 din padhai ka naksha' },
-        { label: 'Test Pass (₹149/₹299)', route: 'test-pass', href: '/test-pass', desc: 'Full PYQ/CBT access (6 months)' },
+        { label: 'Test Pass (₹149/₹299)', route: 'test-pass', href: '/test-pass', desc: 'Live PYQ/CBT papers (6 months)' },
         { label: 'PYQ Library', route: 'pyq', href: '/pyq', desc: 'Previous year question papers' },
         { label: 'CBT Practice', route: 'cbt', href: '/cbt', desc: 'Computer-based mock simulator' },
         { label: 'Mock Tests', route: 'mock-tests', href: '/mock-tests', desc: 'Timed full & mini mocks' },
@@ -132,7 +133,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         { label: 'Student Dashboard', route: 'dashboard', href: '/dashboard', desc: 'Saved sheets & scorecards' },
         { label: 'OMR Knowledge Hub', route: 'blog', href: '/blog', desc: 'Guides & exam strategies' },
         { label: 'FAQ & Help', route: 'faq', href: '/faq', desc: 'Answers & print tips' },
-        { label: 'Free Tools & Test Pass', route: 'pricing', href: '/pricing', desc: 'Free tools, 1 free demo per exam' },
+        { label: 'Free Tools & Test Pass', route: 'pricing', href: '/pricing', desc: 'Free tools, 1 free demo in live-paper exams' },
       ],
     },
   ];
@@ -276,6 +277,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                             onClick={(e) => {
                               if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                                 e.preventDefault();
+                                if (item.route === 'test-pass') {
+                                  trackOMREvent('test_pass_cta_clicked', { source: 'navbar' });
+                                }
                                 setOpenNavGroup(null);
                                 onNavigate(item.route);
                               }
@@ -509,6 +513,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
+                      if (link.route === 'test-pass') {
+                        trackOMREvent('test_pass_cta_clicked', { source: 'navbar' });
+                      }
                       onNavigate(link.route);
                       setMobileMenuOpen(false);
                     }

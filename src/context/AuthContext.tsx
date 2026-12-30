@@ -230,6 +230,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // promise shared taaki listener + sign-in flow race na karein.
   const bridgeAttemptedRef = React.useRef<Map<string, number>>(new Map());
   const bridgeInFlightRef = React.useRef<Map<string, Promise<boolean>>>(new Map());
+  // Bridge warning dikhaya gaya hai ya nahi — baad me bridge success ho to
+  // wahi warning clear ho (OAuth wala error galti se na ude).
+  const bridgeWarningShownRef = React.useRef<boolean>(false);
 
   // Supabase session -> user + profile (profiles row best-effort, baaki local cache)
   const applySupabaseSession = async (
@@ -288,7 +291,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
    * Supabase mode me Firebase user mile aur Supabase session na ho to
    * auto bridge: server verified email se Supabase session banata hai,
    * fir user Supabase identity se set hota hai (pass unlock yahi se).
-   * Fail ho to saaf message — silent locked kabhi nahi.
+   * Pehla attempt transient fail ho sakta hai (network/server cold start) —
+   * isliye backoff ke saath retry hota hai aur warning SIRF saare retry
+   * fail hone par dikhta hai. Pehle warning turant dikh jata tha aur
+   * refresh par sab theek ho jata tha (2026-12-30 report). Asal fail par
+   * saaf message — silent locked kabhi nahi.
    */
   const tryBridgeFirebaseUser = (firebaseUser: User): Promise<boolean> => {
     if (!isSupabaseActive() || !firebaseUser?.uid) return Promise.resolve(false);
@@ -298,26 +305,47 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (Date.now() - lastAttemptAt < 30_000) return Promise.resolve(false);
     bridgeAttemptedRef.current.set(firebaseUser.uid, Date.now());
     const promise = (async (): Promise<boolean> => {
+      // 3 attempts: pehla normal, baaki force (helper ka 30s fail-cooldown
+      // bypass + pehle stored-session refresh, fir bridge). Warning sirf
+      // teeno fail hone ke baad — transient pehle fail par kuch nahi dikhta.
+      const retryDelaysMs = [0, 1200, 2500];
+      let lastError: unknown = null;
       try {
-        // Central helper: valid session ho to wahi, warna bridge (dedupe +
-        // cooldown helper ke andar bhi hai, services ke saath shared).
-        const token = await ensureSupabaseAccessToken(() =>
-          firebaseUser.getIdToken()
-        );
-        const session = token
-          ? await getValidSupabaseSession().catch(() => null)
-          : null;
-        if (!session) {
-          throw new Error('Supabase session bridge nahi ho saka.');
+        for (let attempt = 0; attempt < retryDelaysMs.length; attempt += 1) {
+          if (retryDelaysMs[attempt] > 0) {
+            await new Promise((resolve) =>
+              setTimeout(resolve, retryDelaysMs[attempt])
+            );
+          }
+          try {
+            // Central helper: valid session ho to wahi, warna bridge (dedupe +
+            // cooldown helper ke andar bhi hai, services ke saath shared).
+            const token = await ensureSupabaseAccessToken(
+              () => firebaseUser.getIdToken(),
+              attempt > 0 ? { force: true } : undefined
+            );
+            const session = token
+              ? await getValidSupabaseSession().catch(() => null)
+              : null;
+            if (!session) {
+              throw new Error('Supabase session bridge nahi ho saka.');
+            }
+            await applySupabaseSession(
+              session,
+              firebaseUser.displayName ? { name: firebaseUser.displayName } : undefined
+            );
+            bridgeAttemptedRef.current.delete(firebaseUser.uid);
+            if (bridgeWarningShownRef.current) {
+              bridgeWarningShownRef.current = false;
+              setAuthRedirectError(null);
+            }
+            return true;
+          } catch (err) {
+            lastError = err;
+          }
         }
-        await applySupabaseSession(
-          session,
-          firebaseUser.displayName ? { name: firebaseUser.displayName } : undefined
-        );
-        bridgeAttemptedRef.current.delete(firebaseUser.uid);
-        return true;
-      } catch (err) {
-        console.warn('Firebase->Supabase bridge failed:', err);
+        console.warn('Firebase->Supabase bridge failed after retries:', lastError);
+        bridgeWarningShownRef.current = true;
         setAuthRedirectError(
           'Aapka login ho gaya hai, lekin Test Pass unlock ke liye session connect nahi ho saka. Pass unlock ke liye email / forgot-password se sign in karein.'
         );
@@ -828,6 +856,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     fetchedUidRef.current = null;
     bridgeAttemptedRef.current.clear();
     bridgeInFlightRef.current.clear();
+    bridgeWarningShownRef.current = false;
     setUser(null);
     setUserProfile(null);
     try {

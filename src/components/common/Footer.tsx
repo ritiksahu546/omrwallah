@@ -1,5 +1,6 @@
 import React from 'react';
 import { Sparkles } from 'lucide-react';
+import { trackOMREvent } from '../../utils/analytics';
 
 interface FooterProps {
   onNavigate: (route: string) => void;
@@ -220,6 +221,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
+                      trackOMREvent('test_pass_cta_clicked', { source: 'footer' });
                       onNavigate('test-pass');
                     }
                   }}

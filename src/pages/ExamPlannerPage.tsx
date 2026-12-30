@@ -388,6 +388,20 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
   const handleBuyPlan = async (planId: ExamPlannerPlanId, options?: { skipAuthGate?: boolean }) => {
     // Double-click / concurrent checkout guard
     if (checkoutInFlightRef.current) return;
+    // Buy intent login gate se PEHLE measure karo — guest login modal par
+    // ruk jaye to login-drop checkout_started vs begin_checkout se dikhega.
+    // Login ke baad auto-resume (skipAuthGate) par dobara fire nahi hota.
+    if (!options?.skipAuthGate) {
+      trackOMREvent('checkout_started', {
+        item_id: `exam_planner_${planId}`,
+        item_name: PLANNER_PLAN_META[planId].name,
+        value: PLANNER_PLAN_META[planId].priceRupees,
+        currency: 'INR',
+        method: 'razorpay',
+        source_page: 'exam-planner',
+        action_type: user ? 'logged_in' : 'guest_login_required',
+      });
+    }
     // Buy gate: order banne se pehle login mandatory. Selected plan
     // sessionStorage me preserve hota hai; login success par wahi
     // checkout auto-resume hota hai (guest recovery form alag se chalta hai).

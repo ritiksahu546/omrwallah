@@ -130,7 +130,7 @@ export const HomeBelowFoldDetails: React.FC<HomeBelowFoldDetailsProps> = ({
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
               Whether you are preparing for CTET, NEET, SSC, Railway, Banking, or State PSC exams,
-              OMRWallah combines free OMR tools, Local PDF practice, and 1 free demo paper per exam across OMR and CBT modes — with full PYQ/CBT library access via Test Pass.
+              OMRWallah combines free OMR tools, Local PDF practice, and 1 free demo paper in exams whose papers are live (OMR and CBT modes) — with the remaining live PYQ/CBT papers unlocked via Test Pass.
             </p>
           </div>
 

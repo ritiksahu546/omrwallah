@@ -61,6 +61,7 @@ export type OMRAnalyticsEvent =
   | 'post_download_practice_clicked'
   // Revenue / account funnel events (GA4 recommended names where applicable)
   | 'view_item'
+  | 'checkout_started'
   | 'begin_checkout'
   | 'login'
   | 'purchase'

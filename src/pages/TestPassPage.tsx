@@ -284,6 +284,20 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
       });
       return;
     }
+    // Buy intent login gate se PEHLE measure karo — guest login modal par
+    // ruk jaye to login-drop checkout_started vs begin_checkout se dikhega.
+    // Login ke baad auto-resume (skipAuthGate) par dobara fire nahi hota.
+    if (!options?.skipAuthGate) {
+      trackOMREvent('checkout_started', {
+        item_id: `test_pass_${plan.planId}`,
+        item_name: plan.name,
+        value: plan.priceRupees,
+        currency: 'INR',
+        method: 'razorpay',
+        source_page: 'test-pass',
+        action_type: user ? 'logged_in' : 'guest_login_required',
+      });
+    }
     // Buy gate: order banne se pehle login mandatory. Selected plan
     // sessionStorage me preserve hota hai; login success par wahi
     // checkout auto-resume hota hai (guest recovery form alag se chalta hai).
