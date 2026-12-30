@@ -21,6 +21,7 @@ import {
   Image as ImageIcon,
   Layers,
   Monitor,
+  MonitorCheck,
   PenTool,
   Play,
   Search,
@@ -285,11 +286,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     return selected.map((exam) => {
       const label = exam.shortName || exam.name || exam.slug;
       const words = label.split(/\s+/).filter(Boolean);
-      const initials = (
-        words.length > 1
-          ? words.slice(0, 2).map((word) => word[0]).join('')
-          : label.slice(0, 2)
-      ).toUpperCase();
+      const initials = label.replace(/\s+/g, '').slice(0, 2).toUpperCase();
       return { label, initials, route: getPrimaryRouteForExam(exam) };
     });
     // getPrimaryRouteForExam pyq/cbt papers par nirbhar hai, deps me hain.
@@ -331,7 +328,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       {/* Values: ink #17243e, muted #66748a, bg #f5f7fb, line #e2e8f1,      */}
       {/* blue #2463eb/#e9f0ff, green #087f68/#e6f8f1, orange #b76c20/#fff2de */}
       {/* ================================================================== */}
-      <div className="bg-[#f5f7fb] px-[15px] pb-[20px] pt-[15px] text-[#17243e] max-[350px]:px-[10px] max-[350px]:pb-[18px] max-[350px]:pt-[11px] md:hidden">
+      <div className="omr-mobile-design-font bg-[#f5f7fb] px-[15px] pb-[20px] pt-[15px] text-[#17243e] max-[350px]:px-[10px] max-[350px]:pb-[18px] max-[350px]:pt-[11px] md:hidden">
         {/* Hero */}
         <section className="relative flex min-h-[162px] items-center overflow-hidden rounded-[16px] bg-[linear-gradient(125deg,#112b5b,#194ead_110%)] p-[17px] text-white max-[350px]:p-[13px]">
           <div className="relative z-[1]">
@@ -433,7 +430,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               className="flex min-w-0 flex-col items-start gap-[7px] rounded-[13px] border border-[#e2e8f1] bg-white p-[13px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#087f68] max-[350px]:p-[10px]"
             >
               <span className="grid h-[39px] w-[39px] shrink-0 place-items-center rounded-[11px] bg-[#e6f8f1] text-[#087f68]">
-                <Monitor className="h-[22px] w-[22px]" aria-hidden="true" />
+                <MonitorCheck className="h-[22px] w-[22px]" aria-hidden="true" />
               </span>
               <strong className="text-[14px] leading-tight tracking-[-0.2px]">CBT Practice</strong>
               <span className="text-[11px] leading-[1.3] text-[#66748a]">

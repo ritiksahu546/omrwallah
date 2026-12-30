@@ -8,8 +8,8 @@ import {
   GraduationCap,
   Home,
   ListChecks,
-  Monitor,
-  User,
+  MonitorCheck,
+  UserRound,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -131,7 +131,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       title: 'CBT Practice',
       sub: 'Computer based exam simulator',
       label: 'DEMO',
-      icon: <Monitor className="h-[22px] w-[22px]" aria-hidden="true" />,
+      icon: <MonitorCheck className="h-[22px] w-[22px]" aria-hidden="true" />,
       iconClass: 'bg-[#e6f8f1] text-[#087f68]',
     },
     {
@@ -158,7 +158,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     <>
       <nav
         aria-label="Main mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e2e8f1] bg-white md:hidden"
+        className="omr-mobile-design-font fixed inset-x-0 bottom-0 z-40 border-t border-[#e2e8f1] bg-white md:hidden"
         style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}
       >
         <div className="grid min-h-[54px] grid-cols-5 items-end gap-[1px] px-[5px] pt-[8px]">
@@ -235,7 +235,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             }}
             className={`${navItemClass(isProfile)} disabled:cursor-wait`}
           >
-            <User className="h-[21px] w-[21px]" aria-hidden="true" />
+            <UserRound className="h-[21px] w-[21px]" aria-hidden="true" />
             <span>Profile</span>
           </button>
         </div>
@@ -254,7 +254,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby="omr-practice-sheet-title"
-            className="absolute inset-x-0 bottom-0 rounded-t-[22px] bg-white px-[14px] pt-[11px] text-[#17243e] shadow-[0_-6px_30px_rgba(0,0,0,0.2)]"
+            className="omr-mobile-design-font absolute inset-x-0 bottom-0 rounded-t-[22px] bg-white px-[14px] pt-[11px] text-[#17243e] shadow-[0_-6px_30px_rgba(0,0,0,0.2)]"
             style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom))' }}
           >
             <span
@@ -305,7 +305,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                   </small>
                 </span>
                 {option.label && (
-                  <span className="whitespace-nowrap rounded-[4px] bg-[#e6f8f1] px-[5px] py-[4px] text-[9px] font-[750] leading-none text-[#087f68] max-[350px]:text-[8px]">
+                  <span className="whitespace-nowrap rounded-[4px] bg-[#e6f8f1] px-[5px] py-[4px] text-[9px] font-[750] leading-[1.45] text-[#087f68] max-[350px]:text-[8px]">
                     {option.label}
                   </span>
                 )}

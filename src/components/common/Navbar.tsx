@@ -12,6 +12,8 @@ import {
   ShieldCheck,
   ChevronDown,
   Receipt,
+  ScanLine,
+  UserRound,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -182,8 +184,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white text-[#0F172A] border-b border-slate-200/90 shadow-2xs">
-      <div className="ow-container">
+    <header className="omr-mobile-design-font sticky top-0 z-40 bg-white text-[#17243e] md:text-[#0F172A] border-b border-[#e2e8f1] md:border-slate-200/90 shadow-none md:shadow-2xs">
+      <div className="ow-container max-md:px-[18px]">
         <div className="flex items-center justify-between h-[68px] md:h-16 gap-2 sm:gap-5">
           {/* Brand Logo */}
           <a
@@ -195,9 +197,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               }
             }}
             aria-label="OMRWallah Homepage"
-            className="flex items-center gap-2 sm:gap-2.5 text-left group cursor-pointer focus:outline-none shrink-0"
+            className="flex items-center gap-[9px] md:gap-2.5 text-left group cursor-pointer focus:outline-none shrink-0"
           >
-            <div className="relative rounded-full p-[1.5px] bg-[#047857]/10 ring-1 ring-[#047857]/30 shadow-xs shrink-0 transition-transform duration-200 group-hover:scale-105">
+            <span className="grid h-[40px] w-[40px] shrink-0 place-items-center rounded-[10px] bg-[#2463eb] text-white md:hidden" aria-hidden="true"><ScanLine className="h-[25px] w-[25px]" /></span>
+            <div className="relative hidden rounded-full p-[1.5px] bg-[#047857]/10 ring-1 ring-[#047857]/30 shadow-xs shrink-0 transition-transform duration-200 group-hover:scale-105 md:block">
               <img
                 src="/images/omrwallah-logo.png"
                 alt="OMRWallah logo"
@@ -210,7 +213,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
             <div className="shrink-0">
               <div className="flex items-center gap-1.5 leading-none">
-                <span className="font-extrabold text-lg sm:text-xl tracking-tight text-[#0F172A] whitespace-nowrap" style={{ fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif" }}>
+                <span className="text-[21px] font-[800] tracking-[-0.65px] text-[#17243e] whitespace-nowrap md:font-extrabold md:text-xl md:tracking-tight md:text-[#0F172A] md:[font-family:'Outfit','Plus_Jakarta_Sans',sans-serif]">
                   OMR<span className="text-[#2463eb] md:text-[#047857]">Wallah</span>
                 </span>
               </div>
@@ -482,11 +485,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               }}
               className="grid h-[42px] w-[42px] shrink-0 cursor-pointer place-items-center rounded-full bg-[#e9f0ff] text-[#2463eb] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2463eb] disabled:cursor-wait md:hidden"
             >
-              <UserIcon className="h-5 w-5" aria-hidden="true" />
+              <UserRound className="h-[22px] w-[22px]" aria-hidden="true" />
             </button>
 
             {/* Mobile & Tablet Drawer Toggle */}
-            <div className="flex lg:hidden items-center gap-1.5 shrink-0">
+            <div className="hidden md:flex lg:hidden items-center gap-1.5 shrink-0">
               <PWAInstallButton variant="nav" className="hidden sm:inline-flex text-[11px] px-2 py-1 md:hidden" />
               <button
                 type="button"
