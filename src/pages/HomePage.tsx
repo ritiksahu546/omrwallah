@@ -229,6 +229,73 @@ export const HomePage: React.FC<HomePageProps> = ({
     return prioritized;
   }, [exams, selectedCategoryId]);
 
+  // Mobile Popular exams chips: CTET + MP TET pinned, baki do live
+  // paper count se — kam/khali paper wale hub (SSC/NEET) par student
+  // na jaye. Naam/count hardcode nahi, catalog se dynamic hai.
+  const mobilePopularExams = useMemo(() => {
+    const countBySlug = new Map<string, number>();
+    for (const paper of [...pyqPapers, ...cbtPapers]) {
+      if (!paper?.examSlug) continue;
+      countBySlug.set(paper.examSlug, (countBySlug.get(paper.examSlug) || 0) + 1);
+    }
+    // Count tie ho to bade/general exam pehle (sab 20-20 par hain abhi).
+    const tieBreakPriority = [
+      'upsc',
+      'uppsc',
+      'mp-patwari',
+      'mptet-varg-2',
+      'law-entrance',
+      'bpsc',
+      'mppsc',
+      'mp-police',
+      'reet',
+    ];
+    const rank = (slug: string) => {
+      const index = tieBreakPriority.indexOf(slug);
+      return index === -1 ? tieBreakPriority.length : index;
+    };
+    const withPapers = exams.filter(
+      (exam) => exam.slug && (countBySlug.get(exam.slug) || 0) > 0
+    );
+    const pinned = ['ctet', 'mp-tet']
+      .map((slug) => withPapers.find((exam) => exam.slug === slug))
+      .filter((exam): exam is ExamRecord => Boolean(exam));
+    const rest = withPapers
+      .filter((exam) => !pinned.some((pin) => pin.slug === exam.slug))
+      .sort(
+        (a, b) =>
+          (countBySlug.get(b.slug) || 0) - (countBySlug.get(a.slug) || 0) ||
+          rank(a.slug) - rank(b.slug) ||
+          (a.displayOrder ?? 999) - (b.displayOrder ?? 999)
+      );
+    // Catalog load hone se pehle seed count par galat chip flash na ho —
+    // tab tak pinned fallback hi dikhe, load hote hi live count lagega.
+    const selected: ExamRecord[] = catalogReady
+      ? [...pinned, ...rest].slice(0, 4)
+      : [];
+    if (selected.length < 4) {
+      for (const slug of ['ctet', 'mp-tet', 'upsc', 'uppsc']) {
+        if (selected.length >= 4) break;
+        const found = exams.find((exam) => exam.slug === slug);
+        if (found && !selected.some((exam) => exam.slug === slug)) {
+          selected.push(found);
+        }
+      }
+    }
+    return selected.map((exam) => {
+      const label = exam.shortName || exam.name || exam.slug;
+      const words = label.split(/\s+/).filter(Boolean);
+      const initials = (
+        words.length > 1
+          ? words.slice(0, 2).map((word) => word[0]).join('')
+          : label.slice(0, 2)
+      ).toUpperCase();
+      return { label, initials, route: getPrimaryRouteForExam(exam) };
+    });
+    // getPrimaryRouteForExam pyq/cbt papers par nirbhar hai, deps me hain.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exams, pyqPapers, cbtPapers, catalogReady]);
+
   // Sample exam badges per category for PW-style compact chip cards
   const sampleExamsByCat = useMemo(() => {
     const map: Record<string, string[]> = {};
@@ -425,12 +492,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             </a>
           </div>
           <div className="grid grid-cols-4 gap-[7px]">
-            {[
-              { label: 'CTET', initials: 'CT', route: 'pyq/ctet' },
-              { label: 'MP TET', initials: 'MP', route: 'pyq/mp-tet' },
-              { label: 'SSC CGL', initials: 'SC', route: 'pyq/ssc-cgl' },
-              { label: 'NEET', initials: 'NE', route: 'pyq/neet' },
-            ].map((exam) => (
+            {mobilePopularExams.map((exam) => (
               <a
                 key={exam.label}
                 href={`/${exam.route}`}
