@@ -382,9 +382,9 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   },
 
   'omr-sheet-pdf': {
-    title: 'OMR Sheet PDF Download – Free Printable 25 to 200 Questions | OMRWallah',
+    title: 'OMR Sheet PDF Download – Exam-wise Prebuilt Sheets (CTET, UPSC, SSC, NEET) | OMRWallah',
     description:
-      'Free download of A4 print-ready black-and-white OMR sheet PDFs (25, 50, 100, 150, 180 & 200 questions). No signup required — preview layouts and print at 100% scale.',
+      'Search and free download A4 print-ready OMR sheet PDFs for CTET, UPTET, MP TET, REET, UPSC, MPPSC, UPPSC, BPSC, MP Patwari, SSC, Railway, Banking, NEET, JEE and CLAT — plus blank 25 to 200 question sheets. No signup required.',
     canonicalPath: '/omr-sheet-pdf',
     type: 'website',
     breadcrumbs: [
@@ -406,6 +406,11 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
         question: 'Are these OMR PDF templates black-and-white printer friendly?',
         answer:
           'Yes, all downloadable blank sheets are formatted in high-contrast monochrome black-and-white so they print sharply on standard home, school, and Xerox laser or inkjet printers.',
+      },
+      {
+        question: 'Which exam-wise prebuilt OMR sheets can I download here?',
+        answer:
+          'Search or filter on this page to download unofficial practice OMR sheets for 31 exam patterns — CTET, UPTET, MP TET Varg 2 and 3, REET, BPSC TRE, UPSC GS and CSAT, MPPSC, UPPSC GS and CSAT, BPSC, MP Patwari, MP Police, MP ESB, SSC CGL/CHSL/GD/MTS/CPO/Selection Post, RRB NTPC/Group D/ALP/Technician, Banking, NEET, JEE Main, CLAT and CUET — each with its question count, duration and marking pattern.',
       },
       {
         question: 'Are there watermarks on the downloaded OMR sheet PDF?',

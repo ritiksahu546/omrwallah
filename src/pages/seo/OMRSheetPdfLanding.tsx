@@ -10,6 +10,7 @@ import {
   Play,
   Sliders,
   ShieldCheck,
+  Search,
 } from 'lucide-react';
 import { RelatedToolsSection } from '../../components/common/RelatedToolsSection';
 import { TestPassContextualCta } from '../../components/common/TestPassContextualCta';
@@ -17,8 +18,8 @@ import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { TemplatePreviewModal } from '../../components/omr/TemplatePreviewModal';
 import { useInstantOMRPdfDownload } from '../../hooks/useInstantOMRPdfDownload';
 import {
+  ALL_EXAM_STATIC_OMR_PDFS,
   BLANK_STATIC_OMR_PDFS,
-  CTET_STATIC_OMR_PDFS,
   StaticOMRPdfItem,
 } from '../../data/staticPdfs';
 import { PracticeLaunchConfig } from '../../types/omr';
@@ -48,6 +49,32 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
 }) => {
   const { downloadingId, triggerDownload, pdfRenderHost } = useInstantOMRPdfDownload(showToast);
   const [previewItem, setPreviewItem] = useState<StaticOMRPdfItem | null>(null);
+  const [sheetSearch, setSheetSearch] = useState('');
+  const [sheetStream, setSheetStream] = useState<'all' | 'teaching' | 'government' | 'entrance' | 'blank'>('all');
+  const [sheetCount, setSheetCount] = useState<number | null>(null);
+
+  const sheetMatches = (item: StaticOMRPdfItem) => {
+    const stream = item.category === 'blank' ? 'blank' : item.stream;
+    if (sheetStream !== 'all' && stream !== sheetStream) return false;
+    if (sheetCount !== null && item.questions !== sheetCount) return false;
+    const q = sheetSearch.trim().toLowerCase();
+    if (!q) return true;
+    const hay = `${item.title} ${item.shortTitle} ${item.examType} ${item.searchText || ''} ${item.questions} questions`.toLowerCase();
+    return q.split(/\s+/).every((word) => hay.includes(word));
+  };
+  const filteredBlankPdfs = BLANK_STATIC_OMR_PDFS.filter(sheetMatches);
+  const filteredExamPdfs = ALL_EXAM_STATIC_OMR_PDFS.filter(sheetMatches);
+  const sheetFilterActive = sheetSearch.trim() !== '' || sheetStream !== 'all' || sheetCount !== null;
+  const sheetCountOptions = Array.from(
+    new Set([...BLANK_STATIC_OMR_PDFS, ...ALL_EXAM_STATIC_OMR_PDFS].map((i) => i.questions))
+  ).sort((a, b) => a - b);
+  const streamChips: Array<{ id: typeof sheetStream; label: string }> = [
+    { id: 'all', label: 'All' },
+    { id: 'teaching', label: 'Teaching' },
+    { id: 'government', label: 'Government' },
+    { id: 'entrance', label: 'Entrance' },
+    { id: 'blank', label: 'Blank' },
+  ];
   const [lastDownloadedItem, setLastDownloadedItem] = useState<StaticOMRPdfItem | null>(null);
 
   const faqs = [
@@ -62,6 +89,10 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
     {
       q: 'Are these OMR PDF templates black-and-white printer friendly?',
       a: 'Yes, all downloadable blank sheets are formatted in high-contrast monochrome black-and-white so they print sharply on standard home, school, and Xerox laser or inkjet printers.',
+    },
+    {
+      q: 'Which exam-wise prebuilt OMR sheets can I download here?',
+      a: `Search or filter above to download unofficial practice OMR sheets for ${ALL_EXAM_STATIC_OMR_PDFS.length} exam patterns — CTET, UPTET, MP TET Varg 2 & 3, REET, UPSC, MPPSC, UPPSC, BPSC, MP Patwari, MP Police, SSC, Railway, Banking, NEET, JEE Main and CLAT — each with its question count, duration and marking pattern printed on the card.`,
     },
     {
       q: 'Are there watermarks on the downloaded OMR sheet PDF?',
@@ -148,6 +179,10 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
         target_route: 'practice',
       });
     }
+    if (item.category === 'exam' && item.examSlug) {
+      onNavigate(`pyq/${item.examSlug}`);
+      return;
+    }
     if (onStartPractice) {
       onStartPractice({
         id: item.id,
@@ -178,6 +213,9 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
         <img src={item.previewImage} alt={item.imageAlt} width={item.imageWidth} height={item.imageHeight} loading="lazy" decoding="async" className="mx-auto h-[150px] w-auto max-w-full object-contain" />
       </button>
       <p className="mt-2.5 line-clamp-2 min-h-[34px] text-[12px] font-semibold leading-snug text-[#66748a]">{item.shortTitle || item.title}</p>
+      {item.patternNote && (
+        <p className="mt-1 line-clamp-2 text-[11px] font-medium leading-snug text-[#8a97ad]">{item.patternNote}</p>
+      )}
       <div className="mt-3 grid grid-cols-2 gap-2">
         <a href={item.pdfPath} download={item.pdfFilename} onClick={() => handleStaticDownloadClick(item, 'omr-sheet-pdf')} className={`${mobilePrimaryButtonClass} min-h-[46px] px-2 text-[14px]`}>PDF</a>
         <button type="button" onClick={() => handleLaunchPractice(item)} className={`${mobileSecondaryButtonClass} min-h-[46px] px-2 text-[14px]`}>Practice</button>
@@ -190,13 +228,73 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
       <MobilePrototypePage
         routeLabel="/omr-sheet-pdf"
         title="OMR Sheet PDFs"
-        description="Free, printable A4 answer sheets. Choose your question count."
+        description="Free, printable A4 answer sheets. Apne exam ki prebuilt sheet search karo ya question count chuno."
         onBack={() => onNavigate('home')}
       >
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            {BLANK_STATIC_OMR_PDFS.map(renderMobilePdfCard)}
+          <label className="flex items-center gap-2 rounded-[13px] border border-[#e2e8f1] bg-white px-3.5 py-3">
+            <Search className="h-5 w-5 shrink-0 text-[#66748a]" />
+            <input
+              value={sheetSearch}
+              onChange={(e) => setSheetSearch(e.target.value)}
+              placeholder="Exam search karo — CTET, UPSC, NEET..."
+              aria-label="Search OMR sheets by exam"
+              className="w-full bg-transparent text-[15px] font-semibold text-[#17243e] outline-none placeholder:text-[#8a97ad]"
+            />
+            {sheetSearch && (
+              <button type="button" onClick={() => setSheetSearch('')} aria-label="Clear search" className="text-[13px] font-bold text-[#2463eb]">Clear</button>
+            )}
+          </label>
+          <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filter sheets by exam type">
+            {streamChips.map((chip) => (
+              <button
+                key={chip.id}
+                type="button"
+                role="tab"
+                aria-selected={sheetStream === chip.id}
+                onClick={() => setSheetStream(chip.id)}
+                className={`shrink-0 rounded-full px-4 py-2 text-[13px] font-bold ${sheetStream === chip.id ? 'bg-[#2463eb] text-white' : 'border border-[#e2e8f1] bg-white text-[#43536b]'}`}
+              >
+                {chip.label}
+              </button>
+            ))}
           </div>
+          <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Filter sheets by question count">
+            <button type="button" onClick={() => setSheetCount(null)} className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-bold ${sheetCount === null ? 'bg-[#17243e] text-white' : 'border border-[#e2e8f1] bg-white text-[#43536b]'}`}>Sab count</button>
+            {sheetCountOptions.map((count) => (
+              <button key={count} type="button" onClick={() => setSheetCount(sheetCount === count ? null : count)} className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-bold ${sheetCount === count ? 'bg-[#17243e] text-white' : 'border border-[#e2e8f1] bg-white text-[#43536b]'}`}>{count}Q</button>
+            ))}
+          </div>
+          {sheetFilterActive && (
+            <MobileInfoStrip>
+              {filteredExamPdfs.length + filteredBlankPdfs.length} sheet mili
+              {sheetSearch.trim() ? ` "${sheetSearch.trim()}" ke liye` : ''}.{' '}
+              <button type="button" className="font-bold text-[#2463eb] underline" onClick={() => { setSheetSearch(''); setSheetStream('all'); setSheetCount(null); }}>
+                Filter saaf karo
+              </button>
+            </MobileInfoStrip>
+          )}
+          {filteredExamPdfs.length > 0 && (
+            <>
+              <MobileSectionTitle>Exam-wise prebuilt sheets</MobileSectionTitle>
+              <div className="grid grid-cols-2 gap-3">
+                {filteredExamPdfs.map(renderMobilePdfCard)}
+              </div>
+            </>
+          )}
+          {filteredBlankPdfs.length > 0 && (
+            <>
+              <MobileSectionTitle className="pt-2">Blank sheets</MobileSectionTitle>
+              <div className="grid grid-cols-2 gap-3">
+                {filteredBlankPdfs.map(renderMobilePdfCard)}
+              </div>
+            </>
+          )}
+          {filteredExamPdfs.length === 0 && filteredBlankPdfs.length === 0 && (
+            <MobileInfoStrip>
+              Is search par koi sheet nahi mili. Exam ka naam dusre shabdon me try karo, jaise "CTET", "Patwari" ya "SSC".
+            </MobileInfoStrip>
+          )}
           {lastDownloadedItem && (
             <MobileInfoStrip>
               {lastDownloadedItem.questions}Q PDF download ho gaya. Ab isi count par online practice bhi kar sakte ho.
@@ -205,10 +303,6 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
               </button>
             </MobileInfoStrip>
           )}
-          <MobileSectionTitle className="pt-2">CTET sheets</MobileSectionTitle>
-          <div className="grid grid-cols-2 gap-3">
-            {CTET_STATIC_OMR_PDFS.map(renderMobilePdfCard)}
-          </div>
           <MobileSectionTitle className="pt-2">More free tools</MobileSectionTitle>
           <div className="space-y-3">
             <MobileListRow icon={<Sliders className="h-5 w-5" />} title="OMR Sheet Creator" subtitle="Custom count and sections" onClick={() => onNavigate('creator')} />
@@ -244,10 +338,10 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
             <span>NO LOGIN REQUIRED • A4 BLACK &amp; WHITE PRINTABLE</span>
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
-            Free OMR Sheet PDF Download – 25, 50, 100, 150, 180 &amp; 200 Questions
+            Free OMR Sheet PDF Download – Exam-wise Prebuilt Sheets &amp; Blank 25–200 Questions
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
-            Download free, watermark-free black-and-white A4 (210 × 297 mm) blank OMR sheet PDFs for 25, 50, 100, 150, 180, and 200 questions without login — calibrated for 100% Actual Size printing on 70–80 GSM paper. Preview every verified layout below, explore exam-specific sheets in our{' '}
+            Search and download free, watermark-free black-and-white A4 (210 × 297 mm) prebuilt OMR sheet PDFs for CTET, UPSC, MPPSC, UPPSC, BPSC, MP Patwari, SSC, Railway, NEET, JEE, CLAT and more exams — plus blank 25, 50, 100, 150, 180, and 200 question sheets — without login — calibrated for 100% Actual Size printing on 70–80 GSM paper. Preview every verified layout below, explore exam-specific sheets in our{' '}
             <a
               href="https://omrwallah.in/templates"
               onClick={(e) => {
@@ -413,8 +507,41 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
             </a>
           </div>
 
+          <div className="ow-card p-4 sm:p-5 space-y-3">
+            <label className="flex items-center gap-2.5 rounded-xl border border-slate-300 bg-white px-4 py-3">
+              <Search className="w-5 h-5 shrink-0 text-slate-500" />
+              <input
+                value={sheetSearch}
+                onChange={(e) => setSheetSearch(e.target.value)}
+                placeholder="Apne exam ki sheet search karo — CTET, UPSC, MP Patwari, NEET..."
+                aria-label="Search OMR sheets by exam"
+                className="w-full bg-transparent text-sm font-semibold text-slate-900 outline-none placeholder:text-slate-400"
+              />
+              {sheetSearch && (
+                <button type="button" onClick={() => setSheetSearch('')} className="text-xs font-bold text-[#2463eb]">Clear</button>
+              )}
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              {streamChips.map((chip) => (
+                <button key={chip.id} type="button" onClick={() => setSheetStream(chip.id)} className={`rounded-full px-4 py-2 text-xs font-bold ${sheetStream === chip.id ? 'bg-[#2463eb] text-white' : 'border border-slate-300 bg-white text-slate-700 hover:border-[#2463eb]'}`}>{chip.label}</button>
+              ))}
+              <span className="mx-1 hidden h-5 w-px bg-slate-300 sm:block" />
+              <button type="button" onClick={() => setSheetCount(null)} className={`rounded-full px-3 py-1.5 text-[11px] font-bold ${sheetCount === null ? 'bg-[#17243e] text-white' : 'border border-slate-300 bg-white text-slate-700'}`}>Sab count</button>
+              {sheetCountOptions.map((count) => (
+                <button key={count} type="button" onClick={() => setSheetCount(sheetCount === count ? null : count)} className={`rounded-full px-3 py-1.5 text-[11px] font-bold ${sheetCount === count ? 'bg-[#17243e] text-white' : 'border border-slate-300 bg-white text-slate-700'}`}>{count}Q</button>
+              ))}
+            </div>
+            {sheetFilterActive && (
+              <p className="text-xs font-semibold text-slate-600">
+                {filteredExamPdfs.length + filteredBlankPdfs.length} sheet mili.{' '}
+                <button type="button" className="font-bold text-[#2463eb] underline" onClick={() => { setSheetSearch(''); setSheetStream('all'); setSheetCount(null); }}>Filter saaf karo</button>
+              </p>
+            )}
+          </div>
+
+          {filteredBlankPdfs.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {BLANK_STATIC_OMR_PDFS.map((item, idx) => (
+            {filteredBlankPdfs.map((item, idx) => (
               <article
                 key={item.id}
                 className="ow-card-interactive overflow-hidden flex flex-col sm:flex-row"
@@ -514,6 +641,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
               </article>
             ))}
           </div>
+          )}
         </section>
 
         {/* Exam-Specific Printable PDFs Strip */}
@@ -521,10 +649,10 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
-                Looking for Exam-Specific OMR Sheet PDFs?
+                Exam-wise Prebuilt OMR Sheet PDFs — Search &amp; Download
               </h2>
               <p className="text-xs sm:text-sm text-slate-600">
-                Download unofficial practice layouts formatted for Indian competitive and teacher eligibility exams. All exam-specific sheets are unofficial self-study practice resources.
+                Har exam ke asal pattern (question count, duration, marking) par bani unofficial practice sheet — upar search/filter se apna exam chuno. All exam-specific sheets are unofficial self-study practice resources.
               </p>
             </div>
             <a
@@ -542,9 +670,12 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
             </a>
           </div>
 
-          {/* Direct Static Unofficial CTET Paper 1 & Paper 2 PDF Downloads */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {CTET_STATIC_OMR_PDFS.map((item) => (
+          {/* Direct Static Unofficial Exam-wise PDF Downloads */}
+          {filteredExamPdfs.length === 0 ? (
+            <p className="text-sm font-semibold text-slate-600">Is search/filter par koi exam sheet nahi mili. Exam ka naam dusre shabdon me try karo, jaise "CTET", "Patwari" ya "SSC".</p>
+          ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {filteredExamPdfs.map((item) => (
               <article
                 key={item.id}
                 className="bg-[#F8FAFC] border border-slate-200/90 rounded-xl p-4 flex flex-col sm:flex-row gap-4 items-center sm:items-stretch"
@@ -579,6 +710,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                       {item.shortTitle}
                     </h3>
                     <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
+                    {item.patternNote && <p className="text-[11px] font-semibold text-slate-500">{item.patternNote} • {item.durationMinutes} mins</p>}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <a
@@ -597,11 +729,19 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                     >
                       Preview
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => handleLaunchPractice(item)}
+                      className="py-2 px-3 bg-indigo-50 hover:bg-[#1E1B4B] text-[#1E1B4B] hover:text-white border border-indigo-200 font-bold text-xs rounded-lg transition cursor-pointer"
+                    >
+                      Practice
+                    </button>
                   </div>
                 </div>
               </article>
             ))}
           </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
             {[
@@ -768,7 +908,9 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
         subtitle={
           previewItem
             ? `${previewItem.questions} Questions • ${
-                previewItem.examType === 'CTET' ? '4 Options (1–4)' : '4 Options (A–D)'
+                previewItem.examType === 'CTET'
+                  ? '4 Options (1–4)'
+                  : `${previewItem.options} Options (A–${String.fromCharCode(64 + previewItem.options)})`
               } • ${previewItem.columns} Columns • Monochrome A4`
             : undefined
         }
