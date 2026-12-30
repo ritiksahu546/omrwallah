@@ -794,6 +794,7 @@ async function runPrerender() {
   const SPA_APP_ROUTES = [
     'results',
     'dashboard',
+    'my-purchases',
     'saved',
     'tests',
     'analytics',
