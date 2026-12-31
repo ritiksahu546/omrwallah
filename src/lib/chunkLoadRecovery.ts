@@ -14,6 +14,13 @@ import { lazy, type ComponentType } from 'react';
 export const CHUNK_RELOAD_GUARD_KEY = 'omrwallah_chunk_reload_v27';
 export const CHUNK_RELOAD_GUARD_WINDOW_MS = 10 * 60 * 1000;
 
+// Is page-load me reload shuru ho chuka hai ya nahi. Reload par reset ho
+// jata hai, isliye loop/boundary wala purana vyavhaar nahi badalta.
+let reloadStartedThisLoad = false;
+export function isChunkReloadStarted(): boolean { return reloadStartedThisLoad; }
+// Test ke liye reset (production me call nahi hota)
+export function __resetChunkReloadStartedForTest(): void { reloadStartedThisLoad = false; }
+
 const CHUNK_ERROR_PATTERNS = [
   /failed to fetch dynamically imported module/i,
   /error loading dynamically imported module/i,
@@ -113,6 +120,7 @@ export function recoverFromChunkLoadError(error: unknown, deps: ChunkRecoveryDep
     (() => {
       if (typeof window !== 'undefined') window.location.reload();
     });
+  reloadStartedThisLoad = true;
   reload();
   return true;
 }
@@ -130,7 +138,7 @@ export function lazyWithRecovery<T extends ComponentType<any>>(
     try {
       return await factory();
     } catch (error) {
-      if (recoverFromChunkLoadError(error)) {
+      if (recoverFromChunkLoadError(error) || (isChunkLoadError(error) && reloadStartedThisLoad)) {
         // Reload ho raha hai; tab tak loading fallback hi rahe.
         return new Promise<{ default: T }>(() => {});
       }
@@ -145,11 +153,12 @@ export function lazyWithRecovery<T extends ComponentType<any>>(
  */
 export function installChunkLoadRecovery(): void {
   if (typeof window === 'undefined') return;
-  window.addEventListener('vite:preloadError', (event) => {
-    // Guard ijazat de to default throw roko aur reload karo; guard rok de
-    // to event aage jaane do taaki asal error boundary dikhe.
-    if (recoverFromChunkLoadError(new Error('Failed to fetch dynamically imported module'))) {
-      event.preventDefault();
-    }
+  window.addEventListener('vite:preloadError', () => {
+    // preventDefault KABHI mat karo: Vite ka preload helper defaultPrevented
+    // dekh kar error nigal leta hai aur import() undefined resolve hota hai,
+    // fir .then(m => m.PageName) par TypeError aata hai (Sentry OMRWALLAH-3,
+    // /creator). Reload shuru karo, asal chunk error throw hone do —
+    // lazyWithRecovery use pakad kar loading fallback rakhega.
+    recoverFromChunkLoadError(new Error('Failed to fetch dynamically imported module'));
   });
 }

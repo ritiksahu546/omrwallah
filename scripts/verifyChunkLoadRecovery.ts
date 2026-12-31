@@ -10,6 +10,9 @@ import {
   isChunkLoadError,
   recoverFromChunkLoadError,
   shouldAutoReloadForChunk,
+  installChunkLoadRecovery,
+  isChunkReloadStarted,
+  __resetChunkReloadStartedForTest,
 } from '../src/lib/chunkLoadRecovery';
 
 function fakeStorage() {
@@ -109,4 +112,17 @@ console.log('ok - asal error chunk nahi maana');
   console.log('ok - asal error / bina storage reload nahi');
 }
 
+// 6) Preload handler preventDefault nahi karta (OMRWALLAH-3 regression)
+{
+  __resetChunkReloadStartedForTest();
+  let handler: ((e:any)=>void)|null=null;
+  let prevented=false;
+  (globalThis as any).window={ addEventListener:(n:string,f:any)=>{ if(n==='vite:preloadError') handler=f; }, sessionStorage: fakeStorage(), location:{ reload:()=>{} } };
+  installChunkLoadRecovery();
+  assert.ok(handler,'preload handler laga');
+  handler!({ preventDefault:()=>{ prevented=true; } });
+  assert.equal(prevented,false,'preventDefault nahi hua, import undefined nahi hoga');
+  assert.equal(isChunkReloadStarted(),true,'reload flag set hua');
+  console.log('ok - preload handler preventDefault nahi karta');
+}
 console.log('verifyChunkLoadRecovery: sab pass');
