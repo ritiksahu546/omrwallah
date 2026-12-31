@@ -159,6 +159,18 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     faqs: HOME_FAQS,
   },
 
+  notes: {
+    title: 'Handwritten Notes for CTET & MP TET | OMRWallah',
+    description:
+      'CTET Paper 1, CTET Paper 2 aur MP TET handwritten notes — shuddh Hindi aur shuddh English alag PDF, Basic to Advance, udaharan, har adhyay ke baad MCQ aur hal. Free sample dekhein.',
+    canonicalPath: '/notes',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Handwritten Notes', path: '/notes' },
+    ],
+  },
+
   creator: {
     title: 'OMR Sheet Creator – Design Printable A4 Sheets | OMRWallah',
     description:

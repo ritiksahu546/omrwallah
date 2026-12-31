@@ -186,6 +186,7 @@ export const PUBLIC_SITEMAP_ROUTES: SitemapRouteEntry[] = [
   { routeKey: 'blank-omr-sheet-pdf', path: '/blank-omr-sheet-pdf', changefreq: 'weekly', priority: 0.9 },
   { routeKey: 'exam-planner', path: '/exam-planner', changefreq: 'weekly', priority: 0.85 },
   { routeKey: 'test-pass', path: '/test-pass', changefreq: 'weekly', priority: 0.85 },
+  { routeKey: 'notes', path: '/notes', changefreq: 'weekly', priority: 0.85 },
   { routeKey: 'free-kit', path: '/free-kit', changefreq: 'weekly', priority: 0.85 },
   { routeKey: 'practice', path: '/practice', changefreq: 'weekly', priority: 0.9 },
   { routeKey: 'pyq', path: '/pyq', changefreq: 'weekly', priority: 0.9 },

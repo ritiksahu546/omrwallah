@@ -151,7 +151,8 @@ async function run() {
     );
     assert.ok(homeHtml.length > 5000, `HomePage slim render too short (${homeHtml.length})`);
     assert.ok(homeHtml.includes('Practice Your Exam Papers'), 'HomePage hero headline missing');
-    assert.ok(homeHtml.includes('State PSC'), 'Non-seeded slim exam missing on HomePage');
+    assert.ok(homeHtml.includes('Popular exams'), 'Desktop redesign popular exams missing on HomePage');
+    assert.ok(homeHtml.includes('Handwritten Notes'), 'Desktop redesign notes card missing on HomePage');
     assert.equal(homeErrs.length, 0, `HomePage slim console errors: ${homeErrs.join('\n')}`);
     passed++;
     console.log(`PASS [1] HomePage renders with live slim catalog (${homeHtml.length} bytes, 0 console errors)`);

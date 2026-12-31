@@ -1,21 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import {
-  FileText,
-  Menu,
-  X,
-  Layers,
-  User as UserIcon,
-  ArrowRight,
-  Plus,
-  LogOut,
-  Sliders,
-  ShieldCheck,
-  ChevronDown,
-  Receipt,
-  UserRound,
-  Search,
-  ArrowRight as ArrowRightIcon,
-} from 'lucide-react';
+import { Menu, X, ArrowRight, Plus, ShieldCheck, UserRound, Search } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { PWAInstallButton } from './PWAInstallButton';
 import { isSupabaseActive } from '../../lib/supabase';
@@ -36,24 +20,17 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const { user, userProfile, loading, logOut } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
-  const [openNavGroup, setOpenNavGroup] = useState<string | null>(null);
-  const [pinnedNavGroup, setPinnedNavGroup] = useState<string | null>(null);
   const [isVerifiedAdmin, setIsVerifiedAdmin] = useState(false);
 
   // Close open navigation dropdowns, account menu, or mobile drawer on Escape
   useEffect(() => {
-    if (!openNavGroup && !userDropdownOpen && !mobileMenuOpen) return;
+    if (!mobileMenuOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpenNavGroup(null);
-        setUserDropdownOpen(false);
-        setMobileMenuOpen(false);
-      }
+      if (e.key === 'Escape') setMobileMenuOpen(false);
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [openNavGroup, userDropdownOpen, mobileMenuOpen]);
+  }, [mobileMenuOpen]);
 
   // Role-gated visibility check reusing the exact same verification logic as /admin
   // (stays strictly false / invisible for guests, students, and non-admin accounts)
@@ -87,60 +64,16 @@ export const Navbar: React.FC<NavbarProps> = ({
     };
   }, [user]);
 
-  // Grouped dropdown navigation keeping the desktop header clean in a single row
-  const desktopNavGroups = [
-    {
-      id: 'omr',
-      label: 'OMR Tools',
-      routes: ['creator', 'templates', 'omr-sheet-pdf', 'blank-omr-sheet-pdf', 'online-omr-sheet', 'practice'],
-      items: [
-        { label: 'OMR Creator', route: 'creator', href: '/creator', desc: 'Design 5–200Q A4 sheets' },
-        { label: 'OMR Templates', route: 'templates', href: '/templates', desc: 'Ready-to-print exam sets' },
-        { label: 'Blank OMR Sheet PDF', route: 'blank-omr-sheet-pdf', href: '/blank-omr-sheet-pdf', desc: '25 to 200 question grids' },
-        { label: 'All OMR Sheet PDFs', route: 'omr-sheet-pdf', href: '/omr-sheet-pdf', desc: 'Monochrome printable PDFs' },
-        { label: 'Online OMR Practice', route: 'practice', href: '/practice', desc: 'Digital timer & instant scorecard' },
-      ],
-    },
-    {
-      id: 'exam',
-      label: 'Exams & Kits',
-      routes: ['free-kit', 'exam-planner', 'test-pass', 'pyq', 'pyq/local-practice', 'cbt', 'mock-tests', 'omr-exams', 'ctet-omr-sheet', 'neet-omr-sheet', 'hindi/ctet-omr-sheet'],
-      items: [
-        { label: 'Upload PDF & Start Practice', route: 'pyq/local-practice', href: '/pyq/local-practice', desc: 'Apna question paper PDF + digital OMR' },
-        { label: 'Free Exam Kit (5 PDFs)', route: 'free-kit', href: '/free-kit', desc: 'Planner, CDP sheet & topics' },
-        { label: 'Exam Planner PDF', route: 'exam-planner', href: '/exam-planner', desc: '30/60/90 din padhai ka naksha' },
-        { label: 'Test Pass (₹149/₹299)', route: 'test-pass', href: '/test-pass', desc: 'Live PYQ/CBT papers (6 months)' },
-        { label: 'PYQ Library', route: 'pyq', href: '/pyq', desc: 'Previous year question papers' },
-        { label: 'CBT Practice', route: 'cbt', href: '/cbt', desc: 'Computer-based mock simulator' },
-        { label: 'Mock Tests', route: 'mock-tests', href: '/mock-tests', desc: 'Timed full & mini mocks' },
-        { label: 'Exam Guides', route: 'omr-exams', href: '/omr-exams', desc: 'CTET, NEET, JEE, SSC, CUET' },
-      ],
-    },
-    {
-      id: 'tools',
-      label: 'Tools & Games',
-      routes: ['student-tools', 'pdf-tools', 'image-tools', 'teacher-tools', 'kids-games', 'brain-games', 'daily-learning'],
-      items: [
-        { label: 'Student Tools (14)', route: 'student-tools', href: '/student-tools', desc: 'Calculators, timers & planner' },
-        { label: 'PDF Tools (7)', route: 'pdf-tools', href: '/pdf-tools', desc: 'Merge, split & compress locally' },
-        { label: 'Image Tools (8)', route: 'image-tools', href: '/image-tools', desc: 'Photo, signature & resize' },
-        { label: 'Teacher Tools (7)', route: 'teacher-tools', href: '/teacher-tools', desc: 'Worksheets, MCQs & answer keys' },
-        { label: 'Learning Games (12)', route: 'kids-games', href: '/kids-games', desc: 'Maths, spelling & memory' },
-        { label: 'Brain Games (10)', route: 'brain-games', href: '/brain-games', desc: 'Sudoku, series & logic drills' },
-      ],
-    },
-    {
-      id: 'resources',
-      label: 'Resources',
-      routes: ['free-resources', 'dashboard', 'blog', 'faq', 'pricing'],
-      items: [
-        { label: 'Free Resources Library', route: 'free-resources', href: '/free-resources', desc: 'Study tables & printables' },
-        { label: 'Student Dashboard', route: 'dashboard', href: '/dashboard', desc: 'Saved sheets & scorecards' },
-        { label: 'OMR Knowledge Hub', route: 'blog', href: '/blog', desc: 'Guides & exam strategies' },
-        { label: 'FAQ & Help', route: 'faq', href: '/faq', desc: 'Answers & print tips' },
-        { label: 'Free Tools & Test Pass', route: 'pricing', href: '/pricing', desc: 'Free tools, 1 free demo in live-paper exams' },
-      ],
-    },
+  // Desktop nav — redesign file jaisa flat, koi dropdown/extra button nahi
+  const desktopNavLinks = [
+    { label: 'Home', route: 'home', href: '/' },
+    { label: 'Free PDFs', route: 'omr-sheet-pdf', href: '/omr-sheet-pdf' },
+    { label: 'OMR Practice', route: 'practice', href: '/practice' },
+    { label: 'CBT Tests', route: 'cbt', href: '/cbt' },
+    { label: 'PYQ Papers', route: 'pyq', href: '/pyq' },
+    { label: 'Notes', route: 'notes', href: '/notes' },
+    { label: 'Test Pass', route: 'test-pass', href: '/test-pass' },
+    { label: 'Tools', route: 'student-tools', href: '/student-tools' },
   ];
 
   // Full responsive drawer list preserving every primary & expansion link
@@ -170,6 +103,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { label: 'Exam Guides', route: 'omr-exams', href: '/omr-exams' },
     { label: 'Blog & Guides', route: 'blog', href: '/blog' },
     { label: 'FAQ', route: 'faq', href: '/faq' },
+    { label: 'Handwritten Notes', route: 'notes', href: '/notes' },
     { label: 'Student Dashboard', route: 'dashboard', href: '/dashboard' },
   ];
 
@@ -180,16 +114,15 @@ export const Navbar: React.FC<NavbarProps> = ({
     (route === 'mock-tests' && currentRoute.startsWith('mock-tests/'));
 
   const handleLogOut = async () => {
-    setUserDropdownOpen(false);
     setMobileMenuOpen(false);
     await logOut();
     onNavigate('home');
   };
 
   return (
-    <header className="omr-mobile-design-font sticky top-0 z-40 bg-white text-[#17243e] md:text-[#0F172A] border-b border-[#e3e8f1] md:border-slate-200/90 shadow-none md:shadow-2xs">
-      <div className="ow-container max-md:px-[18px] max-[350px]:px-[12px]">
-        <div className="flex items-center justify-between h-[68px] md:h-16 gap-2 sm:gap-5">
+    <header className="omr-mobile-design-font sticky top-0 z-40 border-b border-[#e3e8f1] bg-white text-[#17243e] shadow-none md:border-[#dfe6ef] md:text-[#15233e]">
+      <div className="ow-container max-md:px-[18px] max-[350px]:px-[12px] md:mx-auto md:w-[calc(100%-36px)] md:max-w-none md:px-0 min-[1001px]:w-[min(1320px,calc(100%-56px))]">
+        <div className="flex h-[68px] items-center justify-between gap-2 sm:gap-5 md:h-[72px] md:gap-3 min-[1201px]:gap-[22px]">
           {/* Brand Logo */}
           <a
             href="/"
@@ -200,123 +133,75 @@ export const Navbar: React.FC<NavbarProps> = ({
               }
             }}
             aria-label="OMRWallah Homepage"
-            className="flex items-center gap-[9px] md:gap-2.5 text-left group cursor-pointer focus:outline-none shrink-0"
+            className="group flex shrink-0 cursor-pointer items-center gap-[9px] text-left focus:outline-none md:gap-[10px]"
           >
             <span className="grid h-[40px] w-[40px] shrink-0 place-items-center rounded-[10px] bg-[#1f5fe0] text-white md:hidden" aria-hidden="true"><BubbleGridIcon className="h-[24px] w-[24px]" /></span>
-            <span className="hidden h-[42px] w-[42px] shrink-0 place-items-center rounded-[11px] bg-[#1f5fe0] text-white md:grid" aria-hidden="true">
-              <BubbleGridIcon className="h-[25px] w-[25px]" />
+            <span
+              className="hidden h-[38px] w-[38px] shrink-0 grid-cols-[repeat(3,4px)] grid-rows-[repeat(3,4px)] place-content-center gap-[3px] rounded-[10px] bg-[#235ee8] shadow-[0_3px_6px_rgba(37,92,228,0.15)] md:grid"
+              aria-hidden="true"
+            >
+              {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                <i
+                  key={i}
+                  className={`block rounded-full border-[1.4px] border-white ${[1, 4, 8].includes(i) ? 'bg-white' : ''}`}
+                />
+              ))}
             </span>
             <div className="shrink-0">
               <div className="flex items-center gap-1.5 leading-none">
-                <span className="text-[18px] max-md:font-extrabold md:text-[21px] font-[800] tracking-[-0.65px] text-[#17243e] whitespace-nowrap md:font-extrabold md:text-xl md:tracking-tight md:text-[#1a2436]">
-                  OMR<span className="text-[#1f5fe0]">Wallah</span>
+                <span className="whitespace-nowrap text-[18px] font-[800] tracking-[-0.65px] text-[#17243e] max-md:font-extrabold md:text-[20px] md:font-extrabold md:leading-[1.1] md:tracking-[-0.7px] md:text-[#15233e]">
+                  OMR<span className="text-[#1f5fe0] md:text-[#235ee8]">Wallah</span>
                 </span>
               </div>
               <p className="text-[11px] text-[#5d6b82] font-medium leading-none mt-[2px] md:hidden whitespace-nowrap">
                 Practice today. Perform better.
               </p>
-              <p className="text-[11px] text-[#5d6b82] font-medium tracking-tight mt-0.5 hidden md:block whitespace-nowrap">
+              <p className="mt-[3px] hidden whitespace-nowrap text-[10px] font-normal leading-none tracking-[0.1px] text-[#718095] min-[1201px]:block">
                 Practice today. Perform better.
               </p>
             </div>
           </a>
 
-          {/* Primary Desktop Navigation with clean dropdown menus */}
-          <nav
-            className="hidden lg:flex items-center gap-0.5"
-            aria-label="Main Navigation"
-            onMouseLeave={() => { setOpenNavGroup(null); setPinnedNavGroup(null); }}
-          >
-            <a
-              href="/"
-              onClick={(e) => {
-                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                  e.preventDefault();
-                  setOpenNavGroup(null);
-                  onNavigate('home');
-                }
-              }}
-              className={`px-2.5 py-2 text-xs font-bold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                currentRoute === 'home'
-                  ? 'text-[#047857] bg-emerald-50 ring-1 ring-inset ring-emerald-300/80 font-bold'
-                  : 'text-slate-700 hover:text-[#047857] hover:bg-emerald-50/60'
-              }`}
-            >
-              Home
-            </a>
-
-            {desktopNavGroups.map((group) => {
-              const isOpen = openNavGroup === group.id;
-              const isGroupActive = group.routes.some((r) => isRouteActive(r));
+          {/* Primary Desktop Navigation — redesign file jaisa flat */}
+          <nav className="hidden flex-1 items-center gap-[3px] lg:flex" aria-label="Main Navigation">
+            {desktopNavLinks.map((link) => {
+              const active = isRouteActive(link.route);
               return (
-                <div
-                  key={group.id}
-                  className="relative"
-                  onMouseEnter={() => setOpenNavGroup(group.id)}
-                >
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    onClick={() => {
-                      // Hover se pehle hi khula hai to pehla click use band
-                      // na kare (wahi bug tha) — pin karo, dusra click band.
-                      if (isOpen && pinnedNavGroup === group.id) {
-                        setOpenNavGroup(null);
-                        setPinnedNavGroup(null);
-                      } else {
-                        setOpenNavGroup(group.id);
-                        setPinnedNavGroup(group.id);
+                <a
+                  key={link.route}
+                  href={link.href}
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      if (link.route === 'test-pass') {
+                        trackOMREvent('test_pass_cta_clicked', { source: 'navbar' });
                       }
-                    }}
-                    className={`px-2.5 py-2 text-xs font-bold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
-                      isGroupActive || isOpen
-                        ? 'text-[#047857] bg-emerald-50 font-bold'
-                        : 'text-slate-700 hover:text-[#047857] hover:bg-emerald-50/60'
-                    }`}
-                  >
-                    <span>{group.label}</span>
-                    <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180 text-[#047857]' : 'text-slate-400'}`} />
-                  </button>
-
-                  {isOpen && (
-                    <div className="ow-menu-in absolute left-0 top-full pt-1.5 w-64 z-50">
-                      <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl shadow-xl p-2 space-y-0.5">
-                        {group.items.map((item) => (
-                          <a
-                            key={item.route}
-                            href={item.href}
-                            onClick={(e) => {
-                              if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                                e.preventDefault();
-                                if (item.route === 'test-pass') {
-                                  trackOMREvent('test_pass_cta_clicked', { source: 'navbar' });
-                                }
-                                setOpenNavGroup(null);
-                                onNavigate(item.route);
-                              }
-                            }}
-                            className={`block px-3 py-2 rounded-xl transition-colors ${
-                              isRouteActive(item.route)
-                                ? 'bg-emerald-50 text-[#047857] font-bold'
-                                : 'hover:bg-slate-50 text-slate-800'
-                            }`}
-                          >
-                            <div className="text-xs font-bold">{item.label}</div>
-                            <div className="text-[11px] text-slate-500">{item.desc}</div>
-                          </a>
-                        ))}
-                      </div>
-                    </div>
+                      onNavigate(link.route);
+                    }
+                  }}
+                  className={`whitespace-nowrap rounded-[7px] px-[9px] py-[9px] text-[13px] font-[650] transition-colors focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2 max-[1200px]:px-[6px] max-[1200px]:py-2 max-[1200px]:text-[12px] ${
+                    active
+                      ? 'bg-[#eef3ff] text-[#1647bf]'
+                      : link.route === 'test-pass'
+                        ? 'text-[#995f17] hover:bg-[#eef3ff] hover:text-[#1647bf]'
+                        : 'text-[#516078] hover:bg-[#eef3ff] hover:text-[#1647bf]'
+                  }`}
+                >
+                  {link.label}
+                  {link.route === 'notes' && (
+                    <span className="ml-[3px] rounded-[8px] bg-[#e84393] px-[5px] py-px align-[2px] text-[9px] font-bold text-white">
+                      नया
+                    </span>
                   )}
-                </div>
+                </a>
               );
             })}
           </nav>
 
-          {/* Action Buttons */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Action Buttons — search (bina button), Create OMR, profile icon */}
+          <div className="flex shrink-0 items-center gap-2">
             <form
-              className="hidden h-[44px] w-[232px] items-center gap-2 rounded-[12px] border border-[#e3e8f1] bg-[#f4f6fa] py-0 pl-3.5 pr-1.5 transition-[width,background-color,border-color] duration-300 focus-within:w-[312px] focus-within:border-[#c7d7f5] focus-within:bg-white xl:flex"
+              className="hidden h-10 min-h-[40px] w-[200px] shrink-0 items-center gap-[9px] rounded-[10px] border border-[#dfe6ef] bg-[#f8fafd] px-3 transition-[border-color,box-shadow] duration-150 focus-within:border-[#90b0fa] focus-within:shadow-[0_0_0_2px_#e6efff] max-[1200px]:w-[155px] min-[1280px]:flex"
               onSubmit={(e) => {
                 e.preventDefault();
                 const q = String(new FormData(e.currentTarget).get('q') || '').trim();
@@ -330,184 +215,43 @@ export const Navbar: React.FC<NavbarProps> = ({
                 );
               }}
             >
-              <Search className="h-[17px] w-[17px] shrink-0 text-[#8a97ad]" aria-hidden="true" />
+              <Search className="h-5 w-5 shrink-0 stroke-[1.8] text-[#7b8aa1]" aria-hidden="true" />
               <input
                 name="q"
                 type="search"
-                placeholder="CTET, SSC CGL, UPSC…"
-                aria-label="Exam ya paper khojen"
-                className="min-w-0 flex-1 bg-transparent text-[13.5px] font-medium text-[#1a2436] outline-none placeholder:text-[#8a97ad]"
+                placeholder="Search exams, PDFs…"
+                aria-label="Search exams"
+                className="h-10 w-full min-w-[70px] bg-transparent text-[14px] text-[#15233e] outline-none placeholder:text-[#7b8aa1] focus-visible:outline-none"
               />
-              <button
-                type="submit"
-                aria-label="Search"
-                className="grid h-[34px] w-[34px] shrink-0 cursor-pointer place-items-center rounded-[9px] bg-[#1f5fe0] text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5fe0]"
-              >
-                <ArrowRightIcon className="h-[16px] w-[16px]" aria-hidden="true" />
-              </button>
             </form>
-            <div className="hidden 2xl:flex">
-              <PWAInstallButton variant="nav" />
-            </div>
 
-            {loading ? (
-              <div
-                aria-hidden="true"
-                className="hidden sm:flex items-center justify-end gap-2 w-[164px] h-9 shrink-0"
-              >
-                <div className="h-9 w-16 rounded-xl bg-slate-100 animate-pulse" />
-                <div className="h-9 w-22 rounded-xl bg-slate-200/80 animate-pulse" />
-              </div>
-            ) : user ? (
-              <div className="hidden items-center justify-end gap-2 relative md:flex sm:min-w-[164px]">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('creator')}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs ow-btn-primary shrink-0 whitespace-nowrap"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Create OMR</span>
-                </button>
+            <a
+              href="/creator"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  onNavigate('creator');
+                }
+              }}
+              className="hidden min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#235ee8] bg-[#235ee8] px-[15px] py-[10px] font-[650] text-white transition-colors focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2 md:inline-flex"
+            >
+              <Plus className="h-5 w-5 stroke-[1.8]" aria-hidden="true" />
+              Create OMR
+            </a>
 
-                {/* User Dropdown */}
-                <div className="relative shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                    className="flex items-center gap-1.5 p-1 rounded-xl border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/40 transition-colors cursor-pointer shrink-0"
-                    title={userProfile?.name || user.displayName || user.email || 'User Account'}
-                    aria-expanded={userDropdownOpen}
-                    aria-label="Account menu"
-                  >
-                    <div className="w-8 h-8 rounded-lg bg-[#047857] text-white font-bold flex items-center justify-center text-xs shrink-0 ring-1 ring-emerald-300/40">
-                      {(userProfile?.name || user.displayName || user.email || 'U')
-                        .charAt(0)
-                        .toUpperCase()}
-                    </div>
-                    <span className="text-xs font-bold text-slate-800 max-w-[90px] truncate hidden 2xl:inline-block pr-1">
-                      {userProfile?.name || user.displayName || user.email?.split('@')[0]}
-                    </span>
-                  </button>
-
-                  {userDropdownOpen && (
-                    <div className="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-2xl shadow-xl py-2 z-50">
-                      <div className="px-4 py-2.5 border-b border-slate-100">
-                        <p className="text-xs font-extrabold text-slate-900 truncate">
-                          {userProfile?.name || user.displayName || 'Student'}
-                        </p>
-                        <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
-                        <p className="mt-1 text-[10px] font-bold text-[#047857]">
-                          Free OMR Tools • Test Pass
-                        </p>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setUserDropdownOpen(false);
-                          onNavigate('dashboard');
-                        }}
-                        className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-[#064E3B] flex items-center gap-2 cursor-pointer"
-                      >
-                        <Layers className="w-3.5 h-3.5 text-slate-400" />
-                        <span>Dashboard</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setUserDropdownOpen(false);
-                          onNavigate('saved');
-                        }}
-                        className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-[#064E3B] flex items-center gap-2 cursor-pointer"
-                      >
-                        <FileText className="w-3.5 h-3.5 text-slate-400" />
-                        <span>Saved Sheets</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setUserDropdownOpen(false);
-                          onNavigate('my-purchases');
-                        }}
-                        className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-[#064E3B] flex items-center gap-2 cursor-pointer"
-                      >
-                        <Receipt className="w-3.5 h-3.5 text-slate-400" />
-                        <span>My Purchases</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setUserDropdownOpen(false);
-                          onNavigate('profile');
-                        }}
-                        className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-[#064E3B] flex items-center gap-2 cursor-pointer"
-                      >
-                        <UserIcon className="w-3.5 h-3.5 text-slate-400" />
-                        <span>Student Profile</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setUserDropdownOpen(false);
-                          onNavigate('settings');
-                        }}
-                        className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-[#064E3B] flex items-center gap-2 cursor-pointer"
-                      >
-                        <Sliders className="w-3.5 h-3.5 text-slate-400" />
-                        <span>Settings</span>
-                      </button>
-
-                      {isVerifiedAdmin && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setUserDropdownOpen(false);
-                            onNavigate('admin');
-                          }}
-                          className="w-full text-left px-4 py-2 text-xs font-bold text-[#064E3B] hover:bg-emerald-50 flex items-center gap-2 cursor-pointer"
-                        >
-                          <ShieldCheck className="w-3.5 h-3.5 text-[#047857]" />
-                          <span>Admin Portal</span>
-                        </button>
-                      )}
-
-                      <div className="border-t border-slate-100 mt-1 pt-1">
-                        <button
-                          type="button"
-                          onClick={handleLogOut}
-                          className="w-full text-left px-4 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
-                        >
-                          <LogOut className="w-3.5 h-3.5" />
-                          <span>Sign Out</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="hidden sm:flex items-center justify-end gap-2 shrink-0 min-w-[164px]">
-                <button
-                  type="button"
-                  onClick={() => onOpenAuth('login')}
-                  className="px-3.5 py-2 text-xs font-bold text-slate-700 hover:text-[#047857] hover:bg-emerald-50/60 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  Log In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenAuth('signup')}
-                  className="px-3.5 py-2 text-xs ow-btn-primary whitespace-nowrap"
-                >
-                  <span>Sign Up Free</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
+            <button
+              type="button"
+              aria-label="Account and tools"
+              disabled={loading}
+              onClick={() => {
+                if (loading) return;
+                if (user) onNavigate('profile');
+                else onOpenAuth('login');
+              }}
+              className="hidden h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-[10px] border border-[#dbe5fb] bg-[#eaf0ff] text-[#235ee8] focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2 disabled:cursor-wait md:grid"
+            >
+              <UserRound className="h-5 w-5 stroke-[1.8]" aria-hidden="true" />
+            </button>
 
             {/* Mobile profile icon (design topbar) */}
             <button

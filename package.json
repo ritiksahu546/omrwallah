@@ -15,7 +15,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx scripts/verifySeo.ts && tsx scripts/verifyCatalogData.ts && tsx scripts/verifySupabaseShift.ts && tsx scripts/verifyPublicCatalogCache.ts && tsx scripts/verifyMultiBonus.ts && tsx scripts/verifyV37Regression.ts && tsx scripts/verifySignedOutRender.tsx && tsx scripts/verifyPaperHubSibling.ts && tsx scripts/verifyStudentTestingFixes.ts && tsx scripts/verifyMarkingVarg3Banner.ts && tsx scripts/verifyChunkLoadRecovery.ts && tsx scripts/verifyRulesFix.ts && tsx scripts/verifySentryNoise.ts && tsx scripts/verifyPracticeTextOnly.ts && tsx scripts/verifyAnalyticsFix.ts && tsx scripts/verifyPdfFunnel.ts && tsx scripts/verifyNotesSection.ts",
+    "test": "tsx scripts/verifySeo.ts && tsx scripts/verifyCatalogData.ts && tsx scripts/verifySupabaseShift.ts && tsx scripts/verifyPublicCatalogCache.ts && tsx scripts/verifyMultiBonus.ts && tsx scripts/verifyV37Regression.ts && tsx scripts/verifySignedOutRender.tsx && tsx scripts/verifyPaperHubSibling.ts && tsx scripts/verifyStudentTestingFixes.ts && tsx scripts/verifyMarkingVarg3Banner.ts && tsx scripts/verifyChunkLoadRecovery.ts && tsx scripts/verifyRulesFix.ts && tsx scripts/verifySentryNoise.ts && tsx scripts/verifyPracticeTextOnly.ts && tsx scripts/verifyAnalyticsFix.ts && tsx scripts/verifyPdfFunnel.ts && tsx scripts/verifyNotesSection.ts && tsx scripts/verifyDesktopRedesign.ts",
     "smoke": "tsx scripts/smokeLive.ts",
     "test:security:api": "tsx scripts/verifyV271Security.ts",
     "test:security:emulators": "tsx scripts/testRulesEmulators.ts",

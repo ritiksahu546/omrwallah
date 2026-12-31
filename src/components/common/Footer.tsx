@@ -8,8 +8,102 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   return (
-    <footer className="ow-cv-footer bg-[#064E3B] text-emerald-100 border-t border-emerald-800/90 text-sm w-full max-w-full overflow-hidden min-w-0">
-      <div className="ow-container py-12 sm:py-16">
+    <footer className="ow-cv-footer w-full min-w-0 max-w-full overflow-hidden border-t border-emerald-800/90 bg-[#064E3B] text-sm text-emerald-100 md:border-[#dfe6ef] md:bg-white md:text-[12px] md:text-[#69798e] md:[font-family:Inter,'Segoe_UI',Arial,sans-serif]">
+      {/* Desktop footer — redesign file jaisa; mobile footer neeche wala hi hai */}
+      <div className="mx-auto hidden w-[calc(100%-36px)] py-[26px] min-[1001px]:w-[min(1320px,calc(100%-56px))] md:block">
+        <div className="grid grid-cols-[1.5fr_1fr_1fr_1fr] gap-[25px]">
+          <div>
+            <a
+              href="/"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  onNavigate('home');
+                }
+              }}
+              aria-label="OMRWallah Homepage"
+              className="block focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2"
+            >
+              <span
+                className="grid h-[38px] w-[38px] grid-cols-[repeat(3,4px)] grid-rows-[repeat(3,4px)] place-content-center gap-[3px] rounded-[10px] bg-[#235ee8] shadow-[0_3px_6px_rgba(37,92,228,0.15)]"
+                aria-hidden="true"
+              >
+                {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                  <i
+                    key={i}
+                    className={`block rounded-full border-[1.4px] border-white ${[1, 4, 8].includes(i) ? 'bg-white' : ''}`}
+                  />
+                ))}
+              </span>
+              <span className="text-[20px] font-extrabold leading-[1.1] tracking-[-0.7px]">
+                OMR<span className="text-[#235ee8]">Wallah</span>
+              </span>
+            </a>
+            <p className="mb-0 mt-[10px] max-w-[310px] text-[#69798e]">
+              Free OMR sheets, digital practice and previous year exam preparation tools.
+            </p>
+          </div>
+          {[
+            {
+              heading: 'Practice',
+              links: [
+                ['Online OMR', 'practice'],
+                ['CBT Tests', 'cbt'],
+                ['Previous Year Papers', 'pyq'],
+                ['Mock Tests', 'mock-tests'],
+              ],
+            },
+            {
+              heading: 'Resources',
+              links: [
+                ['OMR Sheet PDFs', 'omr-sheet-pdf'],
+                ['OMR Creator', 'creator'],
+                ['Student tools', 'student-tools'],
+                ['Handwritten Notes', 'notes'],
+                ['Test Pass', 'test-pass'],
+              ],
+            },
+            {
+              heading: 'Support',
+              links: [
+                ['Contact', 'contact'],
+                ['Privacy Policy', 'privacy-policy'],
+                ['Terms', 'terms'],
+                ['Refund policy', 'refund'],
+              ],
+            },
+          ].map((col) => (
+            <div key={col.heading}>
+              <h3 className="mb-2 mt-0 text-[13px] font-bold text-[#15233e]">{col.heading}</h3>
+              {col.links.map(([label, route]) => (
+                <a
+                  key={route}
+                  href={`/${route}`}
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                      e.preventDefault();
+                      if (route === 'test-pass') {
+                        trackOMREvent('test_pass_cta_clicked', { source: 'footer' });
+                      }
+                      onNavigate(route);
+                    }
+                  }}
+                  className="my-[7px] block text-[#69798e] hover:text-[#235ee8] hover:underline focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2"
+                >
+                  {label}
+                </a>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div className="mt-5 flex flex-wrap justify-between gap-3 border-t border-[#dfe6ef] pt-[13px]">
+          <span>© 2026 OMRWallah</span>
+          <a href="mailto:omrwallah@gmail.com" className="text-[#69798e] hover:text-[#235ee8] hover:underline">
+            omrwallah@gmail.com
+          </a>
+        </div>
+      </div>
+      <div className="ow-container py-12 sm:py-16 md:hidden">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 sm:gap-10">
           {/* Brand Col */}
           <div className="sm:col-span-2 lg:col-span-1 space-y-4">

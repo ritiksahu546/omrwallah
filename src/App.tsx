@@ -51,6 +51,9 @@ const PricingPage = lazy(() =>
 const BlogPage = lazy(() =>
   import('./pages/BlogPage').then((m) => ({ default: m.BlogPage }))
 );
+const NotesPage = lazy(() =>
+  import('./pages/NotesPage').then((m) => ({ default: m.NotesPage }))
+);
 const FAQPage = lazy(() =>
   import('./pages/FAQPage').then((m) => ({ default: m.FAQPage }))
 );
@@ -287,6 +290,7 @@ const VALID_PUBLIC_ROUTES = [
   'blank-omr-sheet-pdf',
   'exam-planner',
   'test-pass',
+  'notes',
   'free-kit',
   'online-omr-sheet',
   'omr-sheet-for-coaching',
@@ -1926,6 +1930,8 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
           {currentRoute === 'test-pass' && (
             <TestPassPage onNavigate={handleNavigate} />
           )}
+
+          {currentRoute === 'notes' && <NotesPage onNavigate={handleNavigate} />}
 
           {currentRoute === 'free-kit' && (
             <FreeKitPage onNavigate={handleNavigate} showToast={showToast} />
