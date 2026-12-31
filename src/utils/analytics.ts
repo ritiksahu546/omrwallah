@@ -70,8 +70,11 @@ export type OMRAnalyticsEvent =
   | 'purchase_recovered'
   | 'paid_pdf_downloaded'
   | 'hero_banner_view'
+  | 'hero_banner_autoplay_view'
   | 'hero_banner_click'
-  | 'hero_banner_swipe';
+  | 'hero_banner_swipe'
+  | 'free_demo_cta_clicked'
+  | 'resume_checkout_clicked';
 
 export interface OMRAnalyticsParams {
   exam_type?: string;
@@ -86,6 +89,7 @@ export interface OMRAnalyticsParams {
   // Phase 2, 3 & 4 PYQ / CBT / Mock privacy-safe whitelisted parameters
   exam_id?: string;
   exam_slug?: string;
+  paper_slug?: string;
   exam_category?: string;
   paper_id?: string;
   paper_type?: string;
@@ -508,6 +512,10 @@ export function trackOMREvent(
   if (params.exam_slug) {
     const val = sanitizeSafeLabel(params.exam_slug, 60);
     if (val) safeParams.exam_slug = val;
+  }
+  if (params.paper_slug) {
+    const val = sanitizeSafeLabel(params.paper_slug, 80);
+    if (val) safeParams.paper_slug = val;
   }
   if (params.exam_category) {
     const val = sanitizeSafeLabel(params.exam_category, 60);

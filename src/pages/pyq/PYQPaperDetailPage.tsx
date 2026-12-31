@@ -211,17 +211,29 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
       });
   }, [examSlug, paperSlug, isSummaryOnly, isUnlocked, isPassLocked, attemptKey, retryNonce, Boolean(paper)]);
 
+  // Har detail view par fire ho — paper load ho ya locked/manifest state
+  // dikhe, dono me. Pehle sirf paper object aane par fire hota tha, isliye
+  // pyq_viewed starters se kam dikhta tha. Ek route-view par ek baar.
+  const viewedPaperKeyRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!paper) return;
+    const viewKey = `${examSlug}/${paperSlug}`;
+    if (viewedPaperKeyRef.current === viewKey) return;
+    const manifestEntry = findManifestPaper('pyq', examSlug, paperSlug);
+    if (!paper && !manifestEntry) return;
+    viewedPaperKeyRef.current = viewKey;
     trackOMREvent('pyq_viewed', {
-      exam_id: paper.examId,
-      exam_category: paper.categoryId,
-      paper_id: paper.id,
-      paper_type: paper.paperType,
-      exam_mode: paper.examMode,
-      question_count: paper.totalQuestions,
+      exam_id: paper?.examId,
+      exam_slug: examSlug,
+      exam_category: paper?.categoryId,
+      paper_id: paper?.id,
+      paper_slug: paperSlug,
+      paper_type: paper?.paperType,
+      exam_mode: paper?.examMode || 'pyq',
+      question_count: paper?.totalQuestions,
+      is_demo: manifestEntry?.isFreeDemo ? 'true' : 'false',
+      action_type: 'detail_view',
     });
-  }, [paper]);
+  }, [examSlug, paperSlug, paper]);
 
   if (!paper) {
     if (isHydratingPaper) {

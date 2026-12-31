@@ -317,9 +317,12 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
           )}
           {lastDownloadedItem && (
             <MobileInfoStrip>
-              {lastDownloadedItem.questions}Q PDF download ho gaya. Ab isi count par online practice bhi kar sakte ho.
+              Your OMR sheet is ready! Ab isi format me online practice karein — bina print kiye, timer aur instant scorecard ke saath.
               <button type="button" onClick={() => handleLaunchPractice(lastDownloadedItem, true)} className={`${mobilePrimaryButtonClass} mt-3 w-full`}>
-                Practice {lastDownloadedItem.questions}Q
+                Start free practice ({lastDownloadedItem.questions}Q) →
+              </button>
+              <button type="button" onClick={() => setLastDownloadedItem(null)} className="mt-2 w-full text-center text-[12px] font-semibold text-slate-500 underline underline-offset-2">
+                Band karein
               </button>
             </MobileInfoStrip>
           )}
@@ -422,10 +425,10 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
             >
               <div className="min-w-0">
                 <div className="text-xs font-extrabold text-emerald-900">
-                  {lastDownloadedItem.questions}Q PDF download started
+                  Your OMR sheet is ready! ({lastDownloadedItem.questions}Q)
                 </div>
                 <p className="text-xs text-emerald-800">
-                  Online practice karni hai? Standard blank sheet chalao ya apna question paper PDF upload karo.
+                  Ab isi format me online practice karein — bina print kiye, timer, digital OMR bubbles aur instant scorecard ke saath.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -435,7 +438,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                   className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
                 >
                   <Play className="w-3.5 h-3.5" />
-                  <span>{`Practice Online Now (${lastDownloadedItem.questions}Q)`}</span>
+                  <span>{`Start free practice (${lastDownloadedItem.questions}Q) →`}</span>
                 </button>
                 <button
                   type="button"

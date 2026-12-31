@@ -36,6 +36,7 @@ import {
 } from '../services/studentWorkspaceService';
 import { resolveAnswerKeyStatus, unifiedResultToTestResult } from '../utils/unifiedScoringEngine';
 import { downloadAnyResultPdf } from '../utils/resultPdfExporter';
+import { ResultNextStepsCard } from '../components/common/ResultNextStepsCard';
 
 interface ResultsPageProps {
   result: TestResult | null;
@@ -847,6 +848,14 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
           </div>
         </div>
       )}
+
+      {/* Result ke baad: pehle free demo practice, fir Test Pass */}
+      <ResultNextStepsCard
+        examName="Previous Year Papers"
+        mode="omr"
+        source="omr_result"
+        onNavigate={onNavigate}
+      />
 
       {/* Action Buttons Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 ow-card p-4">

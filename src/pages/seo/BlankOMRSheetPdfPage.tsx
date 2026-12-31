@@ -291,10 +291,10 @@ export const BlankOMRSheetPdfPage: React.FC<BlankOMRSheetPdfPageProps> = ({
             >
               <div className="min-w-0 w-full">
                 <div className="text-xs font-extrabold text-emerald-900">
-                  {lastDownloadedItem.questions}Q Blank PDF download started
+                  Your OMR sheet is ready! ({lastDownloadedItem.questions}Q)
                 </div>
                 <p className="text-xs text-emerald-800">
-                  Try the matching online OMR sheet with live timer &amp; instant scorecard, or upload your own question paper PDF.
+                  Ab isi format me online practice karein — bina print kiye, timer, digital OMR bubbles aur instant scorecard ke saath.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -304,7 +304,7 @@ export const BlankOMRSheetPdfPage: React.FC<BlankOMRSheetPdfPageProps> = ({
                   className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
                 >
                   <Play className="w-3.5 h-3.5" />
-                  <span>{`Practice Online Now (${lastDownloadedItem.questions}Q)`}</span>
+                  <span>{`Start free practice (${lastDownloadedItem.questions}Q) →`}</span>
                 </button>
                 <button
                   type="button"

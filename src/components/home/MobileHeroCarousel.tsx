@@ -21,7 +21,8 @@ const AUTOPLAY_MS = 7000;
  * - interaction / page-hidden / reduced-motion par autoplay band
  * - sab slide ek height (min-h fixed), layout shift nahi
  * - H1 sirf pehli slide par (SEO stable), baki heading div
- * - GA4 hero_banner_view (har banner ek baar per mount), click, swipe
+ * - GA4: hero_banner_view sirf pehli + manual (swipe/dot/arrow) view par,
+ *   autoplay wali view alag hero_banner_autoplay_view — dono ghule nahi
  */
 export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNavigate, liveLineFor, desktop = false }) => {
   const [banners, setBanners] = useState<HeroBanner[]>(() => activeHeroBanners(DEFAULT_HERO_BANNERS));
@@ -30,7 +31,8 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
   const [userPaused, setUserPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const touchStartX = useRef<number | null>(null);
-  const viewedRef = useRef<Set<string>>(new Set());
+  const viewedAutoplayRef = useRef<Set<string>>(new Set());
+  const lastChangeRef = useRef<'initial' | 'autoplay' | 'manual'>('initial');
   const resumeTimer = useRef<number | null>(null);
 
   useEffect(() => {
@@ -60,8 +62,9 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
   const current = banners[Math.min(index, Math.max(0, count - 1))];
 
   const goTo = useCallback(
-    (next: number) => {
+    (next: number, source: 'autoplay' | 'manual' = 'manual') => {
       if (!count) return;
+      lastChangeRef.current = source;
       setIndex(((next % count) + count) % count);
     },
     [count]
@@ -72,6 +75,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
     if (count <= 1 || paused || userPaused || reducedMotion) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'hidden') return;
+      lastChangeRef.current = 'autoplay';
       setIndex((i) => (i + 1) % count);
     }, AUTOPLAY_MS);
     return () => window.clearInterval(timer);
@@ -84,16 +88,29 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
-  // Impression (duplicate roko)
+  // Impression: autoplay aur asli (manual) view alag event me.
+  // Autoplay har banner ek baar per mount (spam nahi), manual har baar.
   useEffect(() => {
     if (!current) return;
-    if (viewedRef.current.has(current.id)) return;
-    viewedRef.current.add(current.id);
+    const source = lastChangeRef.current;
+    if (source === 'autoplay') {
+      if (viewedAutoplayRef.current.has(current.id)) return;
+      viewedAutoplayRef.current.add(current.id);
+      trackOMREvent('hero_banner_autoplay_view', {
+        banner_id: current.id,
+        banner_title: current.heading,
+        banner_position: index + 1,
+        banner_destination: current.ctaUrl,
+        action_type: 'autoplay',
+      });
+      return;
+    }
     trackOMREvent('hero_banner_view', {
       banner_id: current.id,
       banner_title: current.heading,
       banner_position: index + 1,
       banner_destination: current.ctaUrl,
+      action_type: source,
     });
   }, [current, index]);
 
@@ -116,6 +133,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
         banner_title: target.heading,
         banner_position: next + 1,
         banner_destination: target.ctaUrl,
+        action_type: 'swipe',
       });
     }
   };
@@ -233,6 +251,15 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
             aria-label={`Banner ${i + 1}: ${banner.heading}`}
             aria-current={i === index}
             onClick={() => {
+              if (i !== index) {
+                trackOMREvent('hero_banner_swipe', {
+                  banner_id: banner.id,
+                  banner_title: banner.heading,
+                  banner_position: i + 1,
+                  banner_destination: banner.ctaUrl,
+                  action_type: 'dot',
+                });
+              }
               goTo(i);
               pauseTemporarily();
             }}
@@ -247,7 +274,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
           <button
             type="button"
             aria-label="Pichhla banner"
-            onClick={() => { goTo(index - 1); pauseTemporarily(); }}
+            onClick={() => { trackOMREvent('hero_banner_swipe', { action_type: 'arrow_prev', banner_position: ((index - 1 + count) % count) + 1 }); goTo(index - 1); pauseTemporarily(); }}
             className="absolute left-[16px] top-1/2 z-[2] grid h-[44px] w-[44px] -translate-y-1/2 place-items-center rounded-full bg-white/[0.16] text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <ChevronLeft className="h-[20px] w-[20px]" aria-hidden="true" />
@@ -255,7 +282,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
           <button
             type="button"
             aria-label="Agla banner"
-            onClick={() => { goTo(index + 1); pauseTemporarily(); }}
+            onClick={() => { trackOMREvent('hero_banner_swipe', { action_type: 'arrow_next', banner_position: ((index + 1) % count) + 1 }); goTo(index + 1); pauseTemporarily(); }}
             className="absolute right-[16px] top-1/2 z-[2] grid h-[44px] w-[44px] -translate-y-1/2 place-items-center rounded-full bg-white/[0.16] text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <ChevronRight className="h-[20px] w-[20px]" aria-hidden="true" />

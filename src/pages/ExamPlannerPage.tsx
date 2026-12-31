@@ -247,6 +247,12 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
   const [failedPreviews, setFailedPreviews] = useState<Record<string, boolean>>({});
   const [activePlan, setActivePlan] = useState<ExamPlannerPlanId | null>(null);
   const [checkoutStage, setCheckoutStage] = useState<'idle' | 'creating' | 'verifying'>('idle');
+  // Cancel hue checkout ka wahi Razorpay order — Resume par naya order
+  // nahi banta, isliye duplicate payment ka chance nahi.
+  const [cancelledCheckout, setCancelledCheckout] = useState<{
+    planId: ExamPlannerPlanId;
+    order: Awaited<ReturnType<typeof createPlannerOrder>>;
+  } | null>(null);
   const [paymentFeedback, setPaymentFeedback] = useState<{
     type: 'error' | 'info';
     planId?: ExamPlannerPlanId;
@@ -385,13 +391,20 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
-  const handleBuyPlan = async (planId: ExamPlannerPlanId, options?: { skipAuthGate?: boolean }) => {
+  const handleBuyPlan = async (
+    planId: ExamPlannerPlanId,
+    options?: {
+      skipAuthGate?: boolean;
+      resumeOrder?: Awaited<ReturnType<typeof createPlannerOrder>>;
+    }
+  ) => {
     // Double-click / concurrent checkout guard
     if (checkoutInFlightRef.current) return;
     // Buy intent login gate se PEHLE measure karo — guest login modal par
     // ruk jaye to login-drop checkout_started vs begin_checkout se dikhega.
     // Login ke baad auto-resume (skipAuthGate) par dobara fire nahi hota.
-    if (!options?.skipAuthGate) {
+    if (!options?.resumeOrder) setCancelledCheckout(null);
+    if (!options?.skipAuthGate && !options?.resumeOrder) {
       trackOMREvent('checkout_started', {
         item_id: `exam_planner_${planId}`,
         item_name: PLANNER_PLAN_META[planId].name,
@@ -431,7 +444,7 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
     } catch {
       // ignore
     }
-    trackOMREvent('begin_checkout', {
+    if (!options?.resumeOrder) trackOMREvent('begin_checkout', {
       item_id: `exam_planner_${planId}`,
       item_name: PLANNER_PLAN_META[planId].name,
       value: PLANNER_PLAN_META[planId].priceRupees,
@@ -452,7 +465,9 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
 
     try {
       const [orderResult, sdkLoaded] = await Promise.all([
-        createPlannerOrder(planId),
+        options?.resumeOrder?.ok
+          ? Promise.resolve(options.resumeOrder)
+          : createPlannerOrder(planId),
         loadRazorpayCheckoutScript(),
       ]);
 
@@ -506,11 +521,12 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
               method: 'razorpay',
               source_page: 'exam-planner',
             });
+            setCancelledCheckout({ planId, order: orderResult });
             setPaymentFeedback({
               type: 'info',
               planId,
               message:
-                'Payment cancel ho gaya hai. Aap jab chahein neeche se dobara try kar sakte hain.',
+                'Payment cancel ho gaya hai, paise nahi kate. Resume Checkout dabakar wahi order se dobara try karein — duplicate payment nahi hoga.',
             });
             releaseCheckout();
           },
@@ -537,6 +553,8 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
               return;
             }
 
+            setCancelledCheckout(null);
+            // purchase event sirf server verify ke BAAD, sahi value ke saath
             trackPurchaseEvent({
               orderId: verifyRes.orderId,
               value: verifyRes.amount ? verifyRes.amount / 100 : PLANNER_PLAN_META[planId].priceRupees,
@@ -1160,11 +1178,29 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
               {paymentFeedback.planId && (
                 <button
                   type="button"
-                  onClick={() => void handleBuyPlan(paymentFeedback.planId!)}
+                  onClick={() => {
+                    if (cancelledCheckout && cancelledCheckout.planId === paymentFeedback.planId) {
+                      trackOMREvent('resume_checkout_clicked', {
+                        item_id: `exam_planner_${cancelledCheckout.planId}`,
+                        value: PLANNER_PLAN_META[cancelledCheckout.planId].priceRupees,
+                        currency: 'INR',
+                        method: 'razorpay',
+                        source_page: 'exam-planner',
+                      });
+                      void handleBuyPlan(cancelledCheckout.planId, {
+                        skipAuthGate: true,
+                        resumeOrder: cancelledCheckout.order,
+                      });
+                    } else {
+                      void handleBuyPlan(paymentFeedback.planId!);
+                    }
+                  }}
                   disabled={activePlan !== null}
-                  className="shrink-0 inline-flex items-center justify-center px-4 py-2 bg-white hover:bg-slate-100 text-slate-900 border border-slate-300 text-xs font-bold rounded-lg transition cursor-pointer"
+                  className="shrink-0 inline-flex items-center justify-center min-h-[40px] px-4 py-2 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold rounded-lg transition cursor-pointer disabled:opacity-60"
                 >
-                  Dobara Try Karein
+                  {cancelledCheckout && cancelledCheckout.planId === paymentFeedback.planId
+                    ? 'Resume Checkout'
+                    : 'Dobara Try Karein'}
                 </button>
               )}
             </div>

@@ -41,6 +41,27 @@ export function findManifestPaper(
   );
 }
 
+/**
+ * Result page ke liye: usi exam ka free demo paper (pehle dusra mode —
+ * PYQ result par CBT demo, CBT result par PYQ demo — fir same mode).
+ * Current paper khud demo ho to use chhod kar dusra demo, na mile to null.
+ */
+export function findFreeDemoManifestPaper(
+  examSlug: string,
+  preferKind: 'pyq' | 'cbt',
+  excludeSlug?: string
+): ManifestPaperEntry | null {
+  if (!examSlug) return null;
+  const demos = MANIFEST_ROUTES.filter(
+    (entry) =>
+      entry.examSlug === examSlug &&
+      entry.isFreeDemo === true &&
+      entry.slug !== excludeSlug &&
+      entry.title
+  );
+  return demos.find((entry) => entry.kind === preferKind) || demos[0] || null;
+}
+
 /** Same exam ke dusre published papers — related internal links ke liye. */
 export function listManifestPapers(
   kind: 'pyq' | 'cbt' | 'mock',

@@ -111,6 +111,12 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
   const pendingAccountCheckRef = useRef(false);
   const [checkingOutPlan, setCheckingOutPlan] = useState<TestPassPlanId | null>(null);
   const [checkoutStage, setCheckoutStage] = useState<'idle' | 'creating' | 'verifying'>('idle');
+  // Cancel hue checkout ka wahi Razorpay order — Resume par naya order
+  // nahi banta, isliye duplicate payment ka chance nahi.
+  const [cancelledCheckout, setCancelledCheckout] = useState<{
+    plan: TestPassPlanMeta;
+    order: Awaited<ReturnType<typeof createTestPassOrder>>;
+  } | null>(null);
   const [feedback, setFeedback] = useState<{
     type: 'error' | 'info' | 'success';
     message: string;
@@ -291,7 +297,13 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
         (activePass.planId === planId || activePass.planId === 'all-govt')
     );
 
-  const handleBuyPlan = async (plan: TestPassPlanMeta, options?: { skipAuthGate?: boolean }) => {
+  const handleBuyPlan = async (
+    plan: TestPassPlanMeta,
+    options?: {
+      skipAuthGate?: boolean;
+      resumeOrder?: Awaited<ReturnType<typeof createTestPassOrder>>;
+    }
+  ) => {
     if (checkoutInFlightRef.current) return;
     // Duplicate purchase guard: active pass se covered plan dobara mat becho.
     if (isPlanCovered(plan.planId)) {
@@ -308,7 +320,8 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
     // Buy intent login gate se PEHLE measure karo — guest login modal par
     // ruk jaye to login-drop checkout_started vs begin_checkout se dikhega.
     // Login ke baad auto-resume (skipAuthGate) par dobara fire nahi hota.
-    if (!options?.skipAuthGate) {
+    if (!options?.resumeOrder) setCancelledCheckout(null);
+    if (!options?.skipAuthGate && !options?.resumeOrder) {
       trackOMREvent('checkout_started', {
         item_id: `test_pass_${plan.planId}`,
         item_name: plan.name,
@@ -347,7 +360,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
     } catch {
       // ignore
     }
-    trackOMREvent('begin_checkout', {
+    if (!options?.resumeOrder) trackOMREvent('begin_checkout', {
       item_id: `test_pass_${plan.planId}`,
       item_name: plan.name,
       value: plan.priceRupees,
@@ -368,7 +381,9 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
 
     try {
       const [orderResult, sdkLoaded] = await Promise.all([
-        createTestPassOrder(plan.planId),
+        options?.resumeOrder?.ok
+          ? Promise.resolve(options.resumeOrder)
+          : createTestPassOrder(plan.planId),
         loadRazorpayCheckoutScript(),
       ]);
 
@@ -418,9 +433,11 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
               method: 'razorpay',
               source_page: 'test-pass',
             });
+            setCancelledCheckout({ plan, order: orderResult });
             setFeedback({
               type: 'info',
-              message: 'Payment cancel ho gaya hai. Aap jab chahein neeche se dobara try kar sakte hain.',
+              message:
+                'Payment cancel ho gaya hai, paise nahi kate. Resume Checkout dabakar wahi order se dobara try karein — duplicate payment nahi hoga.',
             });
             release();
           },
@@ -445,6 +462,8 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
               return;
             }
 
+            setCancelledCheckout(null);
+            // purchase event sirf server verify ke BAAD, sahi value ke saath
             trackPurchaseEvent({
               orderId: verifyRes.orderId,
               value: verifyRes.amount ? verifyRes.amount / 100 : plan.priceRupees,
@@ -677,6 +696,28 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
             <section className={`rounded-[16px] border p-4 text-[14px] font-semibold leading-relaxed ${feedback.type === 'success' ? 'border-[#bfe9dc] bg-[#e6f8f1] text-[#087f68]' : feedback.type === 'error' ? 'border-red-200 bg-red-50 text-red-700' : 'border-[#c9dcff] bg-[#e9f0ff] text-[#2463eb]'}`}>
               {feedback.message}
               {feedback.paymentId && <span className="mt-1 block break-all font-mono text-[12px]">Payment ID: {feedback.paymentId}</span>}
+              {cancelledCheckout && (
+                <button
+                  type="button"
+                  disabled={checkoutStage !== 'idle'}
+                  onClick={() => {
+                    trackOMREvent('resume_checkout_clicked', {
+                      item_id: `test_pass_${cancelledCheckout.plan.planId}`,
+                      value: cancelledCheckout.plan.priceRupees,
+                      currency: 'INR',
+                      method: 'razorpay',
+                      source_page: 'test-pass',
+                    });
+                    void handleBuyPlan(cancelledCheckout.plan, {
+                      skipAuthGate: true,
+                      resumeOrder: cancelledCheckout.order,
+                    });
+                  }}
+                  className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#047857] px-4 py-2 text-[13px] font-bold text-white disabled:opacity-60"
+                >
+                  Resume Checkout — {cancelledCheckout.plan.name}
+                </button>
+              )}
             </section>
           )}
 
@@ -931,6 +972,28 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
               <p className="font-semibold">{feedback.message}</p>
               {feedback.paymentId && (
                 <p className="font-mono text-xs">Payment ID: {feedback.paymentId}</p>
+              )}
+              {cancelledCheckout && (
+                <button
+                  type="button"
+                  disabled={checkoutStage !== 'idle'}
+                  onClick={() => {
+                    trackOMREvent('resume_checkout_clicked', {
+                      item_id: `test_pass_${cancelledCheckout.plan.planId}`,
+                      value: cancelledCheckout.plan.priceRupees,
+                      currency: 'INR',
+                      method: 'razorpay',
+                      source_page: 'test-pass',
+                    });
+                    void handleBuyPlan(cancelledCheckout.plan, {
+                      skipAuthGate: true,
+                      resumeOrder: cancelledCheckout.order,
+                    });
+                  }}
+                  className="mt-2 inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#047857] hover:bg-[#065F46] px-4 py-2 text-xs font-bold text-white disabled:opacity-60 cursor-pointer"
+                >
+                  Resume Checkout — {cancelledCheckout.plan.name}
+                </button>
               )}
             </div>
           </div>

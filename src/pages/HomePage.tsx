@@ -1330,7 +1330,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               className="mt-3 p-3 rounded-xl bg-emerald-50 border border-emerald-300/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-emerald-950"
             >
               <span className="leading-snug">
-                <strong>{`${lastDownloadedQ}Q Blank OMR PDF`}</strong> download started. Practice online with a matching {lastDownloadedQ}Q digital timer?
+                <strong>Your OMR sheet is ready!</strong> Ab isi format me online practice karein — bina print kiye, timer, digital OMR bubbles aur instant scorecard ke saath.
               </span>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
@@ -1369,7 +1369,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Play className="w-3 h-3" />
-                  <span>{`Practice Online Now (${lastDownloadedQ}Q)`}</span>
+                  <span>{`Start free practice (${lastDownloadedQ}Q) →`}</span>
                 </button>
                 <a
                   href="/pyq/local-practice"

@@ -190,15 +190,26 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
       });
   }, [examSlug, paperSlug, isSummaryOnly, isUnlocked, isPassLocked, attemptKey, retryNonce, Boolean(paper)]);
 
+  // Har detail view par fire ho — paper load ho ya locked/manifest state
+  // dikhe, dono me. Pehle sirf paper object aane par fire hota tha, isliye
+  // cbt_viewed starters se kam dikhta tha. Ek route-view par ek baar.
+  const viewedPaperKeyRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!paper) return;
+    const viewKey = `${examSlug}/${paperSlug}`;
+    if (viewedPaperKeyRef.current === viewKey) return;
+    const manifestEntry = findManifestPaper('cbt', examSlug, paperSlug);
+    if (!paper && !manifestEntry) return;
+    viewedPaperKeyRef.current = viewKey;
     trackEvent('cbt_viewed', {
-      exam_slug: paper.examSlug,
-      paper_id: paper.id,
-      paper_type: paper.paperType,
-      is_demo: paper.isDemonstration ? 'true' : 'false',
+      exam_slug: examSlug,
+      paper_id: paper?.id,
+      paper_slug: paperSlug,
+      paper_type: paper?.paperType,
+      is_demo:
+        paper?.isDemonstration || manifestEntry?.isFreeDemo ? 'true' : 'false',
+      action_type: 'detail_view',
     });
-  }, [paper]);
+  }, [examSlug, paperSlug, paper]);
 
   if (!paper) {
     if (isHydratingPaper) {

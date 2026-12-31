@@ -26,6 +26,7 @@ import { downloadUnifiedResultPdf } from '../../utils/resultPdfExporter';
 import { useOptionalAuth } from '../../context/AuthContext';
 import { resolveOwnerScope } from '../../services/studentWorkspaceService';
 import { TestAnswerReviewView } from '../../components/omr/TestAnswerReviewView';
+import { ResultNextStepsCard } from '../../components/common/ResultNextStepsCard';
 
 interface PYQResultViewProps {
   result: UnifiedAttemptResult;
@@ -518,6 +519,18 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
             </div>
           </section>
         </div>
+        )}
+
+        {/* Result ke baad: pehle free demo practice, fir Test Pass */}
+        {!result.isLocalStudentPdf && (
+          <ResultNextStepsCard
+            examName={result.examName}
+            examSlug={result.examSlug}
+            excludeSlug={result.paperSlug}
+            mode={result.examMode === 'cbt' ? 'cbt' : 'pyq'}
+            source={result.examMode === 'cbt' ? 'cbt_result' : 'pyq_result'}
+            onNavigate={onNavigate}
+          />
         )}
 
         {/* Question-Wise Review */}
