@@ -15,6 +15,8 @@ import { RelatedToolsSection } from '../../components/common/RelatedToolsSection
 import { TestPassContextualCta } from '../../components/common/TestPassContextualCta';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { OMR_PREVIEW_IMAGE_HEIGHT, OMR_PREVIEW_IMAGE_WIDTH } from '../../data/staticPdfs';
+import { trackOMREvent } from '../../utils/analytics';
+import { notifyPdfDownloaded } from '../../utils/postDownloadBanner';
 
 interface ExamPageProps {
   onNavigate: (route: string) => void;
@@ -22,6 +24,29 @@ interface ExamPageProps {
 }
 
 export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelectTemplate }) => {
+  // Free download roke bina: click par tracking + post-download bar
+  // (free NEET practice + Test Pass) dikhta hai, download apne aap chalta hai.
+  const handleNeetDownload = (questions: number) => {
+    const eventParams = {
+      template_id: `neet-${questions}`,
+      exam_type: 'NEET',
+      question_count: questions,
+      options_count: 4,
+      source_page: 'neet-omr-sheet',
+      action_type: 'static_pdf',
+    };
+    trackOMREvent('pdf_downloaded', eventParams);
+    trackOMREvent('template_downloaded', eventParams);
+    notifyPdfDownloaded({
+      id: `neet-${questions}`,
+      name: `NEET ${questions}Q Practice`,
+      questionsCount: questions,
+      optionsCount: 4,
+      durationMinutes: 180,
+      examType: 'NEET',
+      sourcePage: 'neet-omr-sheet',
+    });
+  };
   const faqs = [
     {
       q: 'What is the structure of the NEET UG OMR sheet?',
@@ -189,7 +214,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <a
               href="/pdfs/omr-sheet-180-questions.pdf"
-              download="omr-sheet-180-questions.pdf"
+              download="omr-sheet-180-questions.pdf" onClick={() => handleNeetDownload(180)}
               className="px-6 py-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center gap-2"
             >
               <span>Download 180Q Practice PDF</span>
@@ -260,7 +285,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
               <div className="flex flex-wrap gap-2.5">
                 <a
                   href="/pdfs/omr-sheet-180-questions.pdf"
-                  download="omr-sheet-180-questions.pdf"
+                  download="omr-sheet-180-questions.pdf" onClick={() => handleNeetDownload(180)}
                   className="px-4 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white font-bold text-xs sm:text-sm rounded-xl inline-flex items-center gap-2 transition-colors"
                 >
                   <Download className="w-4 h-4" />
@@ -268,7 +293,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
                 </a>
                 <a
                   href="/pdfs/omr-sheet-200-questions.pdf"
-                  download="omr-sheet-200-questions.pdf"
+                  download="omr-sheet-200-questions.pdf" onClick={() => handleNeetDownload(200)}
                   className="px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs sm:text-sm rounded-xl border border-slate-300 inline-flex items-center gap-2 transition-colors"
                 >
                   <Printer className="w-4 h-4" />
@@ -373,7 +398,7 @@ export const NeetOMRGuidePage: React.FC<ExamPageProps> = ({ onNavigate, onSelect
             <strong>Legacy 200-Question Pattern Note:</strong> If you are solving 2021–2024 past NEET question papers or older coaching booklets containing Section A (35 Qs) + Section B (15 Qs, attempt any 10) per subject, download our blank{' '}
             <a
               href="/pdfs/omr-sheet-200-questions.pdf"
-              download="omr-sheet-200-questions.pdf"
+              download="omr-sheet-200-questions.pdf" onClick={() => handleNeetDownload(200)}
               className="text-[#1E1B4B] font-bold hover:underline"
             >
               200-Question Blank OMR PDF

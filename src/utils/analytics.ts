@@ -13,6 +13,26 @@ import { isProductionHost } from '../config/platformConfig';
 export const GA_MEASUREMENT_ID = 'G-BRCKWGNR3M';
 export const GA_STREAM_ID = '15780011611';
 export const ANALYTICS_CONSENT_STORAGE_KEY = 'omrwallah_analytics_consent';
+export const INTERNAL_TRAFFIC_STORAGE_KEY = 'omrwallah_internal_traffic';
+
+/**
+ * Internal (own-team) visit marker for GA4's internal-traffic data filter.
+ * Ritik/team ek baar kisi bhi page par ?internal=1 kholein to ye browser
+ * hamesha ke liye internal flag ho jata hai (?internal=0 se hat jata hai);
+ * fir har page_view/event ke saath traffic_type:'internal' jata hai, jise
+ * GA4 Admin > Data filters > Internal traffic rule alag kar deta hai.
+ */
+export function isInternalTraffic(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const flag = new URLSearchParams(window.location.search).get('internal');
+    if (flag === '1') window.localStorage?.setItem(INTERNAL_TRAFFIC_STORAGE_KEY, '1');
+    if (flag === '0') window.localStorage?.removeItem(INTERNAL_TRAFFIC_STORAGE_KEY);
+    return window.localStorage?.getItem(INTERNAL_TRAFFIC_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 export type AnalyticsConsentStatus = 'granted' | 'denied';
 
@@ -74,7 +94,10 @@ export type OMRAnalyticsEvent =
   | 'hero_banner_click'
   | 'hero_banner_swipe'
   | 'free_demo_cta_clicked'
-  | 'resume_checkout_clicked';
+  | 'resume_checkout_clicked'
+  // Free-to-paid funnel: sample/card viewed -> CTA -> begin_checkout -> purchase
+  | 'sample_viewed'
+  | 'product_cta_clicked';
 
 export interface OMRAnalyticsParams {
   exam_type?: string;
@@ -145,6 +168,8 @@ export interface OMRAnalyticsParams {
   banner_position?: number;
   banner_destination?: string;
   banner_surface?: string;
+  /** GA4 internal-traffic marker; set automatically for flagged internal visits */
+  traffic_type?: 'internal';
 }
 
 type GtagCommand = 'event' | 'config' | 'js' | 'consent' | 'set';
@@ -437,6 +462,7 @@ export function trackPageView(pagePath: string, pageTitle?: string): void {
     page_path: cleanPath,
     page_location: `${origin}${cleanPath}`,
     device_type: getDeviceType(),
+    ...(isInternalTraffic() ? { traffic_type: 'internal' } : {}),
     ...(safeTitle ? { page_title: safeTitle } : {}),
   };
 
@@ -652,6 +678,9 @@ export function trackOMREvent(
   if (params.banner_surface) {
     const val = sanitizeSafeLabel(params.banner_surface, 20);
     if (val) safeParams.banner_surface = val;
+  }
+  if (params.traffic_type === 'internal' || isInternalTraffic()) {
+    safeParams.traffic_type = 'internal';
   }
   safeParams.device_type =
     params.device_type === 'mobile' ||

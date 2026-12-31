@@ -1,5 +1,5 @@
 import { isTestPassOfferActive } from '../../lib/testPassOffer';
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { trackOMREvent } from '../../utils/analytics';
 
@@ -25,6 +25,25 @@ export const TestPassContextualCta: React.FC<TestPassContextualCtaProps> = ({
   onNavigate,
 }) => {
   // Call site regular price likhte hain; offer window me yahi label badal jata hai.
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const sampleViewedRef = useRef(false);
+  // Funnel step 1: card asal me screen par aaye tabhi sample_viewed (ek baar).
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || sampleViewedRef.current) return;
+    const fire = () => {
+      if (sampleViewedRef.current) return;
+      sampleViewedRef.current = true;
+      trackOMREvent('sample_viewed', { source, item_id: 'test_pass', item_name: 'Test Pass' });
+    };
+    if (typeof IntersectionObserver === 'undefined') { fire(); return; }
+    const observer = new IntersectionObserver(
+      (entries) => { if (entries.some((entry) => entry.isIntersecting)) { fire(); observer.disconnect(); } },
+      { threshold: 0.35 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [source]);
   const planLabel = isTestPassOfferActive()
     ? rawPlanLabel
         .replace('₹149', '₹99 (New Year Offer 1–3 Jan, regular ₹149)')
@@ -32,6 +51,7 @@ export const TestPassContextualCta: React.FC<TestPassContextualCtaProps> = ({
     : rawPlanLabel;
   return (
   <section
+    ref={sectionRef}
     aria-label={`${examName} Test Pass`}
     className="ow-card bg-amber-50/70 border-amber-200/80 p-6 sm:p-8 space-y-3"
   >
@@ -50,6 +70,7 @@ export const TestPassContextualCta: React.FC<TestPassContextualCtaProps> = ({
       href="/test-pass"
       onClick={(e) => {
         trackOMREvent('test_pass_cta_clicked', { source });
+        trackOMREvent('product_cta_clicked', { source, item_id: 'test_pass', item_name: 'Test Pass', target_route: 'test-pass' });
         if (!e.ctrlKey && !e.metaKey && e.button === 0) {
           e.preventDefault();
           onNavigate('test-pass');

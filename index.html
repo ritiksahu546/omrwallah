@@ -64,8 +64,16 @@
           analytics_storage: consentState,
         });
         window.gtag('js', new Date());
+        var internalTraffic = false;
+        try {
+          var internalFlag = new URLSearchParams(window.location.search).get('internal');
+          if (internalFlag === '1') window.localStorage.setItem('omrwallah_internal_traffic', '1');
+          if (internalFlag === '0') window.localStorage.removeItem('omrwallah_internal_traffic');
+          internalTraffic = window.localStorage.getItem('omrwallah_internal_traffic') === '1';
+        } catch (e) { /* storage band ho to internal flag nahi lagega */ }
         window.gtag('config', MEASUREMENT_ID, {
           send_page_view: false,
+          traffic_type: internalTraffic ? 'internal' : undefined,
           anonymize_ip: true,
           allow_google_signals: false,
           allow_ad_personalization_signals: false,

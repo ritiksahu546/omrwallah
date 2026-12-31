@@ -38,6 +38,20 @@ export const PostDownloadPracticeBar: React.FC<PostDownloadPracticeBarProps> = (
     return () => window.removeEventListener(PDF_DOWNLOADED_EVENT, handleDownloaded);
   }, []);
 
+  // Funnel step 1: post-download card dikha = sample_viewed (har download par ek baar).
+  useEffect(() => {
+    if (rec) {
+      trackOMREvent('sample_viewed', {
+        source: 'post_download',
+        source_page: rec.sourcePage,
+        item_id: 'test_pass',
+        item_name: 'Test Pass',
+        exam_type: rec.examType,
+        question_count: rec.questionsCount,
+      });
+    }
+  }, [rec]);
+
   // Automatically clear when navigating into an active practice view or local PDF practice
   useEffect(() => {
     if (
@@ -89,6 +103,14 @@ export const PostDownloadPracticeBar: React.FC<PostDownloadPracticeBarProps> = (
   };
 
   const handleTestPassClick = () => {
+    trackOMREvent('product_cta_clicked', {
+      source: 'post_download',
+      source_page: rec.sourcePage,
+      item_id: 'test_pass',
+      item_name: 'Test Pass',
+      question_count: rec.questionsCount,
+      target_route: 'test-pass',
+    });
     trackOMREvent('test_pass_cta_clicked', {
       source: 'post_download',
       source_page: rec.sourcePage,

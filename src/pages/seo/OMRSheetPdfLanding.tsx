@@ -1,5 +1,5 @@
 import { isTestPassOfferActive, testPassPriceLabel } from '../../lib/testPassOffer';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Download,
   Printer,
@@ -152,6 +152,20 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
       tag: 'Exam Hub',
     },
   ];
+
+  // Funnel step 1: download ke baad wala card (mobile+desktop) dikha.
+  useEffect(() => {
+    if (lastDownloadedItem) {
+      trackOMREvent('sample_viewed', {
+        source: 'post_download',
+        source_page: 'omr-sheet-pdf',
+        item_id: 'test_pass',
+        item_name: 'Test Pass',
+        exam_type: lastDownloadedItem.examType,
+        question_count: lastDownloadedItem.questions,
+      });
+    }
+  }, [lastDownloadedItem]);
 
   const handleStaticDownloadClick = (item: StaticOMRPdfItem, sourcePage: string) => {
     const eventParams = {
@@ -322,6 +336,20 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
               <button type="button" onClick={() => handleLaunchPractice(lastDownloadedItem, true)} className={`${mobilePrimaryButtonClass} mt-3 w-full`}>
                 Start free practice ({lastDownloadedItem.questions}Q) →
               </button>
+              <a
+                href="/test-pass"
+                onClick={(e) => {
+                  trackOMREvent('product_cta_clicked', { source: 'post_download', source_page: 'omr-sheet-pdf', item_id: 'test_pass', item_name: 'Test Pass', target_route: 'test-pass' });
+                  trackOMREvent('test_pass_cta_clicked', { source: 'post_download', source_page: 'omr-sheet-pdf' });
+                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                    e.preventDefault();
+                    onNavigate('test-pass');
+                  }
+                }}
+                className="mt-2 flex min-h-[44px] w-full items-center justify-center rounded-xl border border-amber-500 bg-amber-400 px-3 text-[13px] font-bold text-amber-950"
+              >
+                Test Pass {testPassPriceLabel('teaching')} se{isTestPassOfferActive() ? ' (New Year Offer, regular ₹149)' : ''} — Live PYQ Papers
+              </a>
               <button type="button" onClick={() => setLastDownloadedItem(null)} className="mt-2 w-full text-center text-[12px] font-semibold text-slate-500 underline underline-offset-2">
                 Band karein
               </button>
@@ -457,6 +485,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                       e.preventDefault();
+                      trackOMREvent('product_cta_clicked', { source: 'post_download', source_page: 'omr-sheet-pdf', item_id: 'test_pass', item_name: 'Test Pass', target_route: 'test-pass' });
                       trackOMREvent('test_pass_cta_clicked', {
                         source: 'post_download',
                         source_page: 'omr-sheet-pdf',
