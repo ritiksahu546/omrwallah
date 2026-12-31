@@ -95,7 +95,7 @@ export const TEST_PASS_FAQS = [
   {
     question: 'Agar maine guest ke roop mein kharida tha to pass wapas kaise check karoon?',
     answer:
-      'Neeche diye gaye "Already bought? Recover Pass" form mein apna Razorpay Order ID (order_...) aur Payment ID (pay_...) dalein. Server Razorpay aur order record se verify karke aapka pass active dikha dega. Signed-in buyers seedhe apna active pass check kar sakte hain.',
+      'Neeche diye gaye "Already bought? Recover Pass" form mein sirf apna Razorpay Payment ID (pay_...) dalein. Order ID optional hai. Server Razorpay aur order record se verify karke aapka pass active dikha dega. Signed-in buyers seedhe apna active pass check kar sakte hain.',
   },
   {
     question: 'Kya blank OMR sheet generator, local PDF practice aur exam guides free rahenge?',
@@ -559,7 +559,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
           `Aapka ${res.expiredPass.planName} ${formatPassExpiryDate(res.expiredPass.expiresAt)} ko expire ho chuka hai.`
         );
       } else {
-        setRecoveryError('Is Order ID aur Payment ID se koi active Test Pass nahi mila.');
+        setRecoveryError('Is Payment ID se koi active Test Pass nahi mila.');
       }
     } finally {
       setIsRecovering(false);
@@ -786,7 +786,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
             </button>
             <form onSubmit={(event) => void handleRecoverByIds(event)} className="mt-4 space-y-3">
               <label className="block">
-                <span className="mb-2 block text-[14px] font-bold text-[#1a2436]">Order ID</span>
+                <span className="mb-2 block text-[14px] font-bold text-[#1a2436]">Order ID (optional)</span>
                 <input id="mobile-tp-recovery-order" type="text" value={recoveryOrderId} onChange={(event) => setRecoveryOrderId(event.target.value)} placeholder="order_..." autoComplete="off" className={`${mobileInputClass} font-mono`} />
               </label>
               <label className="block">
@@ -1226,7 +1226,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                 </h2>
               </div>
               <p className="text-xs sm:text-sm text-slate-600">
-                Guest buyers apna Razorpay Order ID aur Payment ID dalein. Signed-in buyers seedhe
+                Guest buyers sirf Payment ID daal kar pass recover karein. Order ID optional hai. Signed-in buyers seedhe
                 account se check kar sakte hain.
               </p>
             </div>
@@ -1251,7 +1251,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                 htmlFor="tp-recovery-order"
                 className="block text-xs font-bold text-slate-700 mb-1"
               >
-                Order ID
+                Order ID (optional)
               </label>
               <input
                 id="tp-recovery-order"
