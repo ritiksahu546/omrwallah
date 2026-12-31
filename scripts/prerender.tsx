@@ -510,6 +510,96 @@ export function generateSitemapXml(extraCatalogRoutes: CatalogManifestRoute[] = 
   ].join('\n');
 }
 
+
+// ---------------------------------------------------------------------------
+// 2b. Static internal links (SEO audit 31 Dec 2026)
+// Prerendered hub/library HTML me paper links nahi the (list JS se aati hai),
+// isliye crawler ko raw HTML me PYQ/CBT/exam internal linking kamzor milti thi.
+// Ye block sirf un hubs/papers ko link karta hai jinke catalog me asal paper
+// hain — zero-paper (noindex) hub ko link nahi jata. React mount hote hi
+// createRoot isse hata deta hai; no-JS/crawler ko saaf link list milti hai.
+// ---------------------------------------------------------------------------
+const MODE_LABEL: Record<string, string> = {
+  pyq: 'PYQ Papers (Digital OMR)',
+  cbt: 'CBT Practice Tests',
+  'mock-tests': 'Mock Tests',
+};
+
+function buildInternalLinksHtml(
+  pagePath: string,
+  catalogRoutes: CatalogManifestRoute[]
+): string {
+  if (!catalogRoutes.length) return '';
+  const byModeExam = new Map<string, CatalogManifestRoute[]>();
+  for (const r of catalogRoutes) {
+    const prefix = r.routeKey.split('/')[0];
+    const key = `${prefix}/${r.examSlug}`;
+    if (!byModeExam.has(key)) byModeExam.set(key, []);
+    byModeExam.get(key)!.push(r);
+  }
+  const hubLink = (key: string): string => {
+    const papers = byModeExam.get(key) || [];
+    if (!papers.length) return '';
+    const [prefix, examSlug] = key.split('/');
+    const name = papers[0].examName || examSlug;
+    return `<li><a href="/${key}">${escapeHtmlAttr(name)} ${MODE_LABEL[prefix]} (${papers.length})</a></li>`;
+  };
+  const paperLink = (r: CatalogManifestRoute): string =>
+    `<li><a href="${r.path}">${escapeHtmlAttr(r.title || r.slug)}</a></li>`;
+
+  const clean = pagePath.replace(/\/+$/, '') || '/';
+  const sections: Array<[string, string[]]> = [];
+  const libraryMatch = clean.match(/^\/(pyq|cbt|mock-tests)$/);
+  const hubMatch = clean.match(/^\/(pyq|cbt|mock-tests)\/([a-z0-9-]+)$/i);
+  const paperMatch = clean.match(/^\/(pyq|cbt|mock-tests)\/([a-z0-9-]+)\/([a-z0-9-]+)$/i);
+
+  if (libraryMatch) {
+    const prefix = libraryMatch[1];
+    const hubs = [...byModeExam.keys()]
+      .filter((k) => k.startsWith(`${prefix}/`))
+      .sort()
+      .map(hubLink)
+      .filter(Boolean);
+    if (hubs.length) sections.push([`Exam-wise ${MODE_LABEL[prefix]}`, hubs]);
+  } else if (hubMatch) {
+    const [, prefix, examSlug] = hubMatch;
+    const papers = byModeExam.get(`${prefix}/${examSlug}`) || [];
+    if (papers.length) {
+      sections.push([
+        `${papers[0].examName || examSlug} ${MODE_LABEL[prefix]}`,
+        papers.slice(0, 60).map(paperLink),
+      ]);
+    }
+    const siblings = ['pyq', 'cbt', 'mock-tests']
+      .filter((p) => p !== prefix)
+      .map((p) => hubLink(`${p}/${examSlug}`))
+      .filter(Boolean);
+    if (siblings.length) sections.push(['Isi exam ki aur practice', siblings]);
+  } else if (paperMatch) {
+    const [, prefix, examSlug] = paperMatch;
+    const papers = byModeExam.get(`${prefix}/${examSlug}`) || [];
+    const others = papers.filter((r) => r.path !== clean).slice(0, 12).map(paperLink);
+    if (others.length) sections.push(['Isi exam ke aur papers', others]);
+    const siblings = ['pyq', 'cbt', 'mock-tests']
+      .filter((p) => p !== prefix)
+      .map((p) => hubLink(`${p}/${examSlug}`))
+      .filter(Boolean);
+    const ownHub = hubLink(`${prefix}/${examSlug}`);
+    const hubLinks = [ownHub, ...siblings].filter(Boolean);
+    if (hubLinks.length) sections.push(['Exam practice pages', hubLinks]);
+  } else {
+    return '';
+  }
+  if (!sections.length) return '';
+  const inner = sections
+    .map(
+      ([heading, items]) =>
+        `<h2>${escapeHtmlAttr(heading)}</h2><ul>${items.join('')}</ul>`
+    )
+    .join('');
+  return `<nav aria-label="Exam practice links" style="max-width:960px;margin:24px auto;padding:0 16px;font-family:system-ui,sans-serif">${inner}</nav>`;
+}
+
 // ---------------------------------------------------------------------------
 // 3. Inject Route-Specific SEO Metadata & Pre-Rendered HTML into Template
 // ---------------------------------------------------------------------------
@@ -517,7 +607,8 @@ function injectSeoAndHtml(
   templateHtml: string,
   routeKey: string,
   appHtml: string,
-  pagePath?: string
+  pagePath?: string,
+  extraHtml = ''
 ): string {
   const seo = getRouteSEO(routeKey);
   const canonicalUrl = seo.canonicalPath
@@ -650,11 +741,11 @@ function injectSeoAndHtml(
 
   // Inject pre-rendered React HTML into <div id="root">...</div> (idempotent on empty or already-prerendered template)
   if (/<div\s+id="root"\s*><\/div>/i.test(html)) {
-    html = html.replace(/<div\s+id="root"\s*><\/div>/i, () => `<div id="root">${appHtml}</div>`);
+    html = html.replace(/<div\s+id="root"\s*><\/div>/i, () => `<div id="root">${appHtml}${extraHtml}</div>`);
   } else {
     html = html.replace(
       /<div\s+id="root"\s*>[\s\S]*?<\/div>(\s*(?:<script|<\/body>))/i,
-      (_match, trailing) => `<div id="root">${appHtml}</div>${trailing}`
+      (_match, trailing) => `<div id="root">${appHtml}${extraHtml}</div>${trailing}`
     );
   }
 
@@ -851,7 +942,13 @@ async function runPrerender() {
     setupBrowserShims(route.path);
 
     const appHtml = await renderElementToHtml(React.createElement(App, { initialRoute: route.routeKey }));
-    const fullPageHtml = injectSeoAndHtml(baseTemplate, route.routeKey, appHtml, route.path);
+    const fullPageHtml = injectSeoAndHtml(
+      baseTemplate,
+      route.routeKey,
+      appHtml,
+      route.path,
+      buildInternalLinksHtml(route.path, catalogRoutes)
+    );
     writeStaticRouteFile(route.path, fullPageHtml);
 
     renderedCount++;

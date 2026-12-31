@@ -109,6 +109,34 @@ check(
     (missingImages.length ? `; missing: ${missingImages.slice(0, 5).join(', ')}` : ''),
 );
 
+
+// Manifest ke har published paper + uska exam hub sitemap me hona chahiye.
+// (31 Dec 2026 audit: naye CBT papers apply ke baad sitemap refresh na hone se
+// 113 paper + unke hub sitemap se bahar reh gaye the.)
+const manifestPath = path.join(rootDir, 'src', 'data', 'publishedCmsRoutes.json');
+if (existsSync(manifestPath)) {
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf-8')) as {
+    routes?: Array<{ path?: string; examSlug?: string; routeKey?: string }>;
+  };
+  const locSet = new Set(pageLocs.map((l) => new URL(l).pathname.replace(/\/+$/, '') || '/'));
+  const missing: string[] = [];
+  for (const r of manifest.routes || []) {
+    if (!r.path) continue;
+    if (!locSet.has(r.path)) missing.push(r.path);
+    const prefix = (r.routeKey || '').split('/')[0];
+    if (prefix && r.examSlug && !locSet.has(`/${prefix}/${r.examSlug}`)) {
+      missing.push(`/${prefix}/${r.examSlug} (hub)`);
+    }
+  }
+  check(
+    'manifest papers + hubs all in sitemap',
+    missing.length === 0,
+    missing.length ? `${missing.length} missing: ${[...new Set(missing)].slice(0, 5).join(', ')}` : `${(manifest.routes || []).length} papers`,
+  );
+} else {
+  check('manifest papers + hubs all in sitemap', false, 'publishedCmsRoutes.json missing');
+}
+
 if (failures > 0) {
   console.log(`\nverifySeo: ${failures} check(s) FAILED`);
   process.exit(1);
