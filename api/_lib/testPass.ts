@@ -460,7 +460,7 @@ export function isTestPassRecoveryRequest(body: TestPassAuthBody | null | undefi
   if (hasSig) return false;
   const hasOrderId = typeof body.orderId === 'string' && body.orderId.trim().length > 0;
   const hasPaymentId = typeof body.paymentId === 'string' && body.paymentId.trim().length > 0;
-  return hasOrderId && hasPaymentId;
+  return hasPaymentId; // Payment ID akela kaafi hai (Order ID optional)
 }
 
 function readOptionalNoteString(notes: unknown, key: string): string | null {
@@ -1106,17 +1106,17 @@ export async function authorizeTestPassRequest(
   const hasPaymentIdField = body.paymentId !== undefined && body.paymentId !== null && String(body.paymentId).trim() !== '';
 
   if (hasPaymentIdField || (hasOrderIdField && !verifiedUid)) {
-    // Ek ID kaafi hai: Payment ID se Order ID aur Order ID se captured
-    // Payment ID Razorpay se server par nikal aata hai. Dono diye hon to
+    // Payment ID akela kaafi hai: usse Order ID Razorpay se server par
+    // nikal aata hai. Order ID akela nahi chalega (wo zyada exposed hai). Dono diye hon to
     // dono sahi format me hone chahiye.
     const orderIdOk = !hasOrderIdField || isValidRazorpayOrderId(body.orderId);
-    const paymentIdOk = !hasPaymentIdField || isValidRazorpayPaymentId(body.paymentId);
-    if (!orderIdOk || !paymentIdOk || (!hasOrderIdField && !hasPaymentIdField)) {
+    const paymentIdOk = hasPaymentIdField && isValidRazorpayPaymentId(body.paymentId);
+    if (!orderIdOk || !paymentIdOk) {
       return {
         ok: false,
         status: 400,
         code: 'INVALID_RECOVERY_IDS',
-        error: 'Kripya sahi Order ID (order_...) ya Payment ID (pay_...) me se koi ek dalein.',
+        error: 'Kripya sahi Payment ID (pay_...) dalein. Order ID optional hai.',
       };
     }
 
