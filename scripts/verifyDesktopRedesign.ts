@@ -67,4 +67,53 @@ for (const text of ['CTET Paper 1 Notes', 'CTET Paper 2 Notes', 'MP TET Notes', 
 if (notes.includes('Razorpay') || notes.includes('openCheckout')) fail('notes par nakli checkout jud gaya');
 if (!app.includes("'notes'")) fail('app me notes route nahi');
 
-console.log('PASS: desktop homepage redesign same-to-same, navbar flat bina extra button, mobile untouched, notes page live route');
+
+// PDF / CBT / PYQ / Test Pass desktop pages redesign file jaise, mobile alag
+const pdfPage = readFileSync('src/pages/seo/OMRSheetPdfLanding.tsx', 'utf8');
+const cbtPage = readFileSync('src/pages/cbt/CBTLibraryPage.tsx', 'utf8');
+const pyqPage = readFileSync('src/pages/pyq/PYQLibraryPage.tsx', 'utf8');
+const passPage = readFileSync('src/pages/TestPassPage.tsx', 'utf8');
+const notesPage = readFileSync('src/pages/NotesPage.tsx', 'utf8');
+for (const [name, src, texts] of [
+  ['pdf', pdfPage, ['Free OMR Sheet PDFs', 'Search CTET, NEET, MP TET, 100 questions…', 'All categories', 'All question counts', 'All sizes', 'Download PDF', 'Practice online', 'grid-cols-[138px_1fr]', 'grid-cols-2 gap-[14px]']],
+  ['cbt', cbtPage, ['CBT Practice Tests', 'Practice computer-based exams with a timer, question palette and results.', 'Search by exam, title or year', 'All exams', 'All years', 'All access', 'All paper types', 'Try before buying.', 'grid-cols-3 gap-[14px]', 'Unlock with Pass', 'Try demo']],
+  ['pyq', pyqPage, ['Previous Year Papers', 'Browse exam-wise previous papers and OMR practice. Filter by exam, year or paper type.', 'Search by exam, title or year', 'All exams', 'All years', 'All access', 'All paper types', 'Try before buying.', 'grid-cols-3 gap-[14px]', 'Unlock with Pass', 'Try demo']],
+  ['test-pass', passPage, ['Choose your Test Pass', 'Choose six-month access with a single payment. No auto-renewal.', 'Browse free demos', 'TEACHING EXAMS', 'ALL EXAM CATEGORIES', 'Compare access', 'Already purchased?', 'Frequently asked questions', '₹99', '₹199']],
+] as const) {
+  if (!src.includes('MobilePrototypePage')) fail(`${name} mobile page gayab`);
+  if (!src.includes('hidden min-h-screen bg-[#f3f6fb]')) fail(`${name} desktop redesign wrapper gayab`);
+  if (!src.includes('text-[31px]')) fail(`${name} chhoti redesign heading gayab`);
+  for (const text of texts) if (!src.includes(text)) fail(`${name} redesign me "${text}" gayab hai`);
+}
+if (pdfPage.includes('Free OMR Sheet PDF Download – Exam-wise')) fail('pdf purani lambi heading wapas aa gayi');
+if (!notesPage.includes('PRIMARY_BTN') || !notesPage.includes('bg-[#235ee8]')) fail('notes Muft Sample button neela bhara nahi');
+if (notesPage.includes('${BTN} flex-1 border-[#235ee8]')) fail('notes sample button par bg-white wala takraav wapas aa gaya');
+
+console.log('PASS: desktop homepage redesign same-to-same, navbar flat bina extra button, mobile untouched, notes page live route, pdf/cbt/pyq/test-pass desktop redesign, notes sample button blue');
+
+// Tools bade card + OMR Practice desktop setup (practice screen purani)
+const toolsPage = readFileSync('src/pages/tools/StudentToolsHub.tsx', 'utf8');
+for (const text of ['All supporting tools in one place. Advanced utilities open on the live website.', 'Upload PDF Practice', 'Exam Planner', 'PDF Tools', 'Image Tools', 'Teacher Tools', 'Brain Games', 'Saved Sheets', 'Open tool', 'grid-cols-3 gap-[13px]']) {
+  if (!toolsPage.includes(text)) fail(`tools redesign me "${text}" gayab hai`);
+}
+if (!toolsPage.includes('STUDENT_TOOL_GROUPS')) fail('tools ke asli 14 calculator selector gayab');
+const practicePage = readFileSync('src/pages/PracticeOMRPage.tsx', 'utf8');
+for (const text of ['Online OMR Practice', 'Set up your own answer sheet and practice marking bubbles.', 'Configure your practice', 'Practice your way', 'Start free practice', 'Practice a PYQ', 'Options per question']) {
+  if (!practicePage.includes(text)) fail(`omr setup redesign me "${text}" gayab hai`);
+}
+if (!practicePage.includes("mobileSetupOpen ? 'hidden' : 'flex'")) fail('setup khula ho to practice screen chhupni chahiye');
+if (!practicePage.includes('Online OMR Practice Simulator')) fail('purani practice screen gayab');
+console.log('PASS: tools bade card, omr practice desktop setup, purani practice screen barkarar');
+
+// Homepage 100% same fixes
+const homeDesktop = readFileSync('src/components/home/DesktopHomeRedesign.tsx', 'utf8');
+for (const text of ['hover:border-[#1647bf] hover:bg-[#1647bf]', 'w-[102px]', 'h-[20px] w-[20px]', "testPassPriceLabel('teaching')"]) {
+  if (!homeDesktop.includes(text)) fail(`homepage fix "${text}" gayab hai`);
+}
+if (homeDesktop.includes('hover:bg-[#235ee8]\'')) fail('primary button hover bug wapas aa gaya');
+const navbarSrc = readFileSync('src/components/common/Navbar.tsx', 'utf8');
+if (!navbarSrc.includes('min-[721px]:flex')) fail('nav 721px se nahi dikhta');
+if (!navbarSrc.includes('min-[1001px]:flex')) fail('search 1001px se nahi dikhta');
+const footerSrc = readFileSync('src/components/common/Footer.tsx', 'utf8');
+if (!footerSrc.includes('flex items-center gap-[10px]')) fail('footer logo side-by-side nahi');
+console.log('PASS: homepage hover/search/nav/notes-heading/pause/footer-logo/sheet-photo fixes');

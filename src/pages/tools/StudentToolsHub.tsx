@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Calculator } from 'lucide-react';
+import { BookOpen, Bookmark, Brain, Calculator, CalendarDays, FileText, Image as ImageIcon, LayoutGrid, Upload } from 'lucide-react';
 import { ToolHubShell } from '../../components/platform/ToolHubShell';
 import {
   PLATFORM_HUBS,
@@ -31,6 +31,19 @@ interface StudentToolsHubProps {
   onNavigate: (route: string) => void;
   routeSearch?: string;
 }
+
+
+// Redesign file ke bade tool card (desktop hub grid)
+const TOOL_HUB_CARDS = [
+  { icon: Upload, title: 'Upload PDF Practice', desc: 'Use your own question paper in the live practice portal', route: 'pyq/local-practice' },
+  { icon: CalendarDays, title: 'Exam Planner', desc: 'See study planner and revision tools', route: 'exam-planner' },
+  { icon: FileText, title: 'PDF Tools', desc: 'Process and organize PDFs', route: 'pdf-tools' },
+  { icon: ImageIcon, title: 'Image Tools', desc: 'Image preparation tools', route: 'image-tools' },
+  { icon: BookOpen, title: 'Teacher Tools', desc: 'Resources for educators', route: 'teacher-tools' },
+  { icon: Brain, title: 'Brain Games', desc: 'Practice concentration and mental skills', route: 'brain-games' },
+  { icon: Bookmark, title: 'Saved Sheets', desc: 'Access your stored OMR sheets', route: 'saved' },
+  { icon: LayoutGrid, title: 'Student Tools', desc: 'Explore the full student tool library', route: 'student-tools' },
+] as const;
 
 const STUDENT_TOOL_GROUPS = [
   {
@@ -139,7 +152,7 @@ export const StudentToolsHub: React.FC<StudentToolsHubProps> = ({ onNavigate, ro
     <ToolHubShell
       hub={PLATFORM_HUBS.student}
       h1="Student Tools"
-      subtitle="Calculate exam scores with negative marking, convert CGPA to percentage, plan your weekly study timetable, track attendance, and run persistent Pomodoro timers — all free and private inside your browser."
+      subtitle="All supporting tools in one place. Advanced utilities open on the live website."
       instructions={[
         'Choose any calculator, timer, or planner from the grouped 14-tool grid above.',
         'Pick a preset or customize formulas (marking scheme, CGPA multiplier, or grade limits).',
@@ -158,7 +171,47 @@ export const StudentToolsHub: React.FC<StudentToolsHubProps> = ({ onNavigate, ro
       activeToolId={activeTool}
       onSelectMobileTool={selectTool}
     >
-      <div className="space-y-6">
+      <div className="space-y-8">
+        {/* Redesign file jaise bade tool card — desktop */}
+        <div className="hidden grid-cols-3 gap-[13px] md:grid">
+          {TOOL_HUB_CARDS.map((tool) => {
+            const Icon = tool.icon;
+            const isCurrent = tool.route === 'student-tools';
+            return (
+              <article key={tool.route} className="flex flex-col rounded-[14px] border border-[#e2e8f1] bg-white p-5">
+                <span className="grid h-[44px] w-[44px] place-items-center rounded-[12px] bg-[#e9f0ff] text-[#235ee8]">
+                  <Icon className="h-[22px] w-[22px]" />
+                </span>
+                <h2 className="mt-3.5 text-[17px] font-extrabold leading-snug text-[#17243e]">{tool.title}</h2>
+                <p className="mb-4 mt-1.5 text-[13px] leading-relaxed text-[#5b6b82]">{tool.desc}</p>
+                {isCurrent ? (
+                  <button
+                    type="button"
+                    onClick={() => workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                    className="mt-auto inline-flex min-h-[40px] items-center justify-center rounded-[10px] border border-[#cfd9e8] bg-white px-4 text-[13px] font-bold text-[#17243e] transition hover:border-[#9eb8f4] hover:bg-[#f4f8ff] cursor-pointer"
+                  >
+                    Open tool
+                  </button>
+                ) : (
+                  <a
+                    href={`/${tool.route}`}
+                    onClick={(e) => {
+                      if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                        e.preventDefault();
+                        onNavigate(tool.route);
+                      }
+                    }}
+                    className="mt-auto inline-flex min-h-[40px] items-center justify-center rounded-[10px] border border-[#cfd9e8] bg-white px-4 text-[13px] font-bold text-[#17243e] transition hover:border-[#9eb8f4] hover:bg-[#f4f8ff]"
+                  >
+                    Open tool
+                  </a>
+                )}
+              </article>
+            );
+          })}
+        </div>
+
+        <div className="space-y-6">
         {/* Grouped 14-Tool Selector */}
         <div className="hidden space-y-4 md:block">
           {STUDENT_TOOL_GROUPS.map((group) => {
@@ -209,6 +262,7 @@ export const StudentToolsHub: React.FC<StudentToolsHubProps> = ({ onNavigate, ro
         {/* Active Tool Panel */}
         <div ref={workspaceRef} className="ow-card p-5 sm:p-7 min-w-0 scroll-mt-20">
           {renderTool()}
+        </div>
         </div>
       </div>
     </ToolHubShell>

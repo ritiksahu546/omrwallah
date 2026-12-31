@@ -12,10 +12,12 @@ import {
   Sliders,
   ShieldCheck,
   Search,
+  Plus,
+  Pencil,
+  ChevronRight,
 } from 'lucide-react';
 import { RelatedToolsSection } from '../../components/common/RelatedToolsSection';
 import { TestPassContextualCta } from '../../components/common/TestPassContextualCta';
-import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { TemplatePreviewModal } from '../../components/omr/TemplatePreviewModal';
 import { useInstantOMRPdfDownload } from '../../hooks/useInstantOMRPdfDownload';
 import {
@@ -65,6 +67,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
   };
   const filteredBlankPdfs = BLANK_STATIC_OMR_PDFS.filter(sheetMatches);
   const filteredExamPdfs = ALL_EXAM_STATIC_OMR_PDFS.filter(sheetMatches);
+  const desktopPdfs = [...filteredBlankPdfs, ...filteredExamPdfs];
   const sheetFilterActive = sheetSearch.trim() !== '' || sheetStream !== 'all' || sheetCount !== null;
   const sheetCountOptions = Array.from(
     new Set([...BLANK_STATIC_OMR_PDFS, ...ALL_EXAM_STATIC_OMR_PDFS].map((i) => i.questions))
@@ -258,6 +261,95 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
     </article>
   );
 
+  const renderDesktopPdfCard = (item: StaticOMRPdfItem, idx: number) => (
+    <article
+      key={item.id}
+      className="grid min-h-[216px] grid-cols-[138px_1fr] overflow-hidden rounded-[15px] border border-[#dfe6ef] bg-white shadow-[0_2px_8px_rgba(25,45,80,0.045)]"
+    >
+      <div className="grid place-items-center border-r border-[#dfe6ef] bg-[#f6f8fc] p-[15px]">
+        <button
+          type="button"
+          onClick={() => setPreviewItem(item)}
+          aria-label={`Preview ${item.title}`}
+          className="cursor-pointer rounded-[2px] transition-transform hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#235ee8]"
+        >
+          <img
+            src={thumbWebp(item)}
+            alt={item.imageAlt}
+            width={item.imageWidth}
+            height={item.imageHeight}
+            loading={idx < 2 ? 'eager' : 'lazy'}
+            decoding="async"
+            className="h-auto w-[108px] rounded-[2px] border border-slate-300 bg-white shadow-xs"
+          />
+        </button>
+      </div>
+      <div className="flex min-w-0 flex-col gap-[9px] p-[17px]">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center rounded-[6px] bg-[#f1f4f8] px-2 py-1 text-[11px] font-bold text-[#53647c]">
+            {item.questions} QUESTIONS
+          </span>
+          <span className="inline-flex items-center rounded-[6px] bg-[#e6f5ed] px-2 py-1 text-[11px] font-bold text-[#187448]">
+            FREE
+          </span>
+        </div>
+        <h2 className="text-[17px] font-bold leading-[1.35] tracking-[-0.22px] text-[#15233e]">
+          {item.category === 'blank'
+            ? `${item.questions} Questions Blank OMR Sheet`
+            : item.shortTitle}
+        </h2>
+        <p className="text-[12px] leading-[1.5] text-[#66758c]">
+          {item.category === 'blank'
+            ? 'A4 black-and-white · 4 options · printable'
+            : `Unofficial practice sheet · A4 printable${item.patternNote ? ` · ${item.patternNote}` : ''}`}
+        </p>
+        <div className="mt-auto flex gap-[7px] pt-[5px]">
+          <a
+            href={item.pdfPath}
+            download={item.pdfFilename}
+            onClick={() => handleStaticDownloadClick(item, 'omr-sheet-pdf')}
+            className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#235ee8] bg-[#235ee8] px-[15px] py-[10px] text-[14px] font-[650] text-white transition hover:border-[#1647bf] hover:bg-[#1647bf] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#87b0ff]"
+          >
+            <Download className="h-5 w-5" aria-hidden="true" />
+            Download PDF
+          </a>
+          <button
+            type="button"
+            onClick={() => setPreviewItem(item)}
+            className="inline-flex min-h-[42px] flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#dfe6ef] bg-white px-[15px] py-[10px] text-[14px] font-[650] text-[#15233e] transition hover:border-[#9eb8f4] hover:bg-[#f9fbff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#87b0ff]"
+          >
+            <Eye className="h-5 w-5" aria-hidden="true" />
+            Preview
+          </button>
+        </div>
+        <div className="flex gap-[7px]">
+          <button
+            type="button"
+            onClick={() => handleLaunchPractice(item)}
+            className="inline-flex min-h-[42px] flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#dfe9ff] bg-[#edf3ff] px-[15px] py-[10px] text-[14px] font-[650] text-[#1647bf] transition hover:border-[#9eb8f4] hover:bg-[#f9fbff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#87b0ff]"
+          >
+            <Play className="h-5 w-5" aria-hidden="true" />
+            Practice online
+          </button>
+          <a
+            href="https://omrwallah.in/creator"
+            onClick={(e) => {
+              if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                e.preventDefault();
+                if (item.templateId && onSelectTemplate) onSelectTemplate(item.templateId);
+                else onNavigate('creator');
+              }
+            }}
+            className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#dfe6ef] bg-white px-[15px] py-[10px] text-[14px] font-[650] text-[#15233e] transition hover:border-[#9eb8f4] hover:bg-[#f9fbff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#87b0ff]"
+          >
+            <Pencil className="h-5 w-5" aria-hidden="true" />
+            Customize
+          </a>
+        </div>
+      </div>
+    </article>
+  );
+
   return (
     <>
       <MobilePrototypePage
@@ -373,84 +465,116 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
           </div>
         </div>
       </MobilePrototypePage>
-    <div className="hidden bg-[#F8FAFC] min-h-screen py-8 sm:py-12 px-4 sm:px-6 lg:px-8 md:block">
-      <div className="max-w-6xl mx-auto space-y-12 sm:space-y-14">
-        <Breadcrumbs
-          items={[
-            { label: 'Home', route: 'home', path: '/' },
-            { label: 'OMR Sheet PDF' },
-          ]}
-          onNavigate={onNavigate}
-        />
+    <div className="hidden min-h-screen bg-[#f3f6fb] px-7 pb-[34px] pt-[25px] text-[#15233e] md:block">
+      <div className="mx-auto w-full max-w-[1320px]">
+        <nav aria-label="Breadcrumb" className="mb-[18px] flex items-center gap-2 text-[12px] text-[#79879b]">
+          <a
+            href="/"
+            onClick={(e) => {
+              if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                e.preventDefault();
+                onNavigate('home');
+              }
+            }}
+            className="font-semibold text-[#5876bb] hover:underline"
+          >
+            Home
+          </a>
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          <span aria-current="page">Free OMR Sheet PDFs</span>
+        </nav>
 
-        {/* Hero Section */}
-        <header className="text-left space-y-4">
-          <div className="ow-kicker inline-flex items-center gap-2">
-            <Download className="w-3.5 h-3.5" />
-            <span>No login · A4 printable</span>
+        <header className="mb-5 flex items-end justify-between gap-4">
+          <div>
+            <span className="mb-[7px] block text-[12px] font-[650] uppercase tracking-[0.04em] text-[#3570d8]">
+              A4 printable · No login required
+            </span>
+            <h1 className="mb-[7px] text-[31px] font-bold leading-[1.15] tracking-[-1.1px] text-[#15233e]">
+              Free OMR Sheet PDFs
+            </h1>
+            <p className="max-w-[780px] text-[14px] leading-[1.5] text-[#66758c]">
+              Download printable A4 answer sheets by exam or choose a blank sheet with your preferred question count.
+            </p>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
-            Free OMR Sheet PDF Download – Exam-wise Prebuilt Sheets &amp; Blank 25–200 Questions
-          </h1>
-          <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
-            Search and download free, watermark-free black-and-white A4 (210 × 297 mm) prebuilt OMR sheet PDFs for CTET, UPSC, MPPSC, UPPSC, BPSC, MP Patwari, SSC, Railway, NEET, JEE, CLAT and more exams — plus blank 25, 50, 100, 150, 180, and 200 question sheets — without login — calibrated for 100% Actual Size printing on 70–80 GSM paper. Preview every verified layout below, explore exam-specific sheets in our{' '}
-            <a
-              href="https://omrwallah.in/templates"
-              onClick={(e) => {
-                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                  e.preventDefault();
-                  onNavigate('templates');
-                }
-              }}
-              className="text-[#1E1B4B] font-bold underline decoration-indigo-300 underline-offset-2 hover:decoration-[#1E1B4B]"
-            >
-              OMR Sheet Template Library
-            </a>
-            , or start timed digital bubbling on our{' '}
-            <a
-              href="https://omrwallah.in/online-omr-sheet"
-              onClick={(e) => {
-                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                  e.preventDefault();
-                  onNavigate('online-omr-sheet');
-                }
-              }}
-              className="text-[#1E1B4B] font-bold underline decoration-indigo-300 underline-offset-2 hover:decoration-[#1E1B4B]"
-            >
-              Online OMR Sheet
-            </a>{' '}
-            page.
-          </p>
+          <a
+            href="https://omrwallah.in/creator"
+            onClick={(e) => {
+              if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                e.preventDefault();
+                onNavigate('creator');
+              }
+            }}
+            className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#235ee8] bg-[#235ee8] px-[15px] py-[10px] text-[14px] font-[650] text-white transition hover:border-[#1647bf] hover:bg-[#1647bf] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#87b0ff]"
+          >
+            <Plus className="h-5 w-5" aria-hidden="true" />
+            Create custom OMR
+          </a>
+        </header>
 
-          {/* Quick Size Shortcuts (50 / 100 / 150 / 200 Questions) */}
-          <div className="flex flex-wrap justify-center gap-2 pt-2">
-            {[
-              { q: 50, href: '/pdfs/omr-sheet-50-questions.pdf', file: 'omr-sheet-50-questions.pdf' },
-              { q: 100, href: '/pdfs/omr-sheet-100-questions.pdf', file: 'omr-sheet-100-questions.pdf' },
-              { q: 150, href: '/pdfs/omr-sheet-150-questions.pdf', file: 'omr-sheet-150-questions.pdf' },
-              { q: 200, href: '/pdfs/omr-sheet-200-questions.pdf', file: 'omr-sheet-200-questions.pdf' },
-            ].map((s) => (
-              <a
-                key={s.q}
-                href={s.href}
-                download={s.file}
-                onClick={() => {
-                  const found = BLANK_STATIC_OMR_PDFS.find((x) => x.questions === s.q);
-                  if (found) handleStaticDownloadClick(found, 'omr-sheet-pdf-hero-shortcut');
-                }}
-                className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 rounded-xl text-xs font-bold text-[#1E1B4B] transition tabular-nums shadow-2xs"
-              >
-                <Download className="w-3.5 h-3.5 text-[#C2410C]" />
-                <span>{`${s.q}Q PDF`}</span>
-              </a>
-            ))}
+        <section aria-label="Search and filter OMR sheet PDFs" className="mb-4 rounded-[15px] border border-[#dfe6ef] bg-white p-[14px] shadow-[0_2px_8px_rgba(25,45,80,0.045)]">
+          <div className="flex items-center gap-2">
+            <label className="flex min-h-[42px] min-w-[220px] flex-1 items-center gap-[9px] rounded-[10px] border border-[#dfe6ef] bg-[#f8fafd] px-3 focus-within:border-[#90b0fa] focus-within:shadow-[0_0_0_2px_#e6efff]">
+              <Search className="h-5 w-5 shrink-0 text-[#7b8aa1]" aria-hidden="true" />
+              <input
+                value={sheetSearch}
+                onChange={(e) => setSheetSearch(e.target.value)}
+                placeholder="Search CTET, NEET, MP TET, 100 questions…"
+                aria-label="Search PDFs"
+                className="h-[40px] w-full min-w-[70px] bg-transparent text-[14px] text-[#15233e] outline-none placeholder:text-[#66758c]"
+              />
+              {sheetSearch && (
+                <button type="button" onClick={() => setSheetSearch('')} className="shrink-0 text-[12px] font-bold text-[#235ee8]">
+                  Clear
+                </button>
+              )}
+            </label>
+            <select
+              aria-label="Filter by category"
+              value={sheetStream}
+              onChange={(e) => setSheetStream(e.target.value as typeof sheetStream)}
+              className="min-h-[42px] min-w-[150px] rounded-[9px] border border-[#dfe6ef] bg-white px-3 py-[11px] text-[13px] text-[#15233e] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#87b0ff]"
+            >
+              <option value="all">All categories</option>
+              <option value="blank">Blank</option>
+              <option value="teaching">Teaching</option>
+              <option value="government">Government</option>
+              <option value="entrance">Entrance</option>
+            </select>
+            <select
+              aria-label="Filter by question count"
+              value={sheetCount === null ? 'all' : String(sheetCount)}
+              onChange={(e) => setSheetCount(e.target.value === 'all' ? null : Number(e.target.value))}
+              className="min-h-[42px] min-w-[170px] rounded-[9px] border border-[#dfe6ef] bg-white px-3 py-[11px] text-[13px] text-[#15233e] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#87b0ff]"
+            >
+              <option value="all">All question counts</option>
+              {sheetCountOptions.map((count) => (
+                <option key={count} value={count}>{count}</option>
+              ))}
+            </select>
           </div>
+          <div className="mt-3 flex flex-wrap gap-[7px]" aria-label="Question count shortcuts">
+            {(['All', 25, 50, 100, 150, 180, 200] as const).map((count) => {
+              const active = count === 'All' ? sheetCount === null : sheetCount === count;
+              return (
+                <button
+                  key={count}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSheetCount(count === 'All' ? null : count)}
+                  className={`cursor-pointer whitespace-nowrap rounded-[8px] border px-3 py-[7px] text-[14px] font-semibold transition ${active ? 'border-[#b8cdfc] bg-[#eaf0ff] text-[#194cc9]' : 'border-[#dfe6ef] bg-white text-[#516078] hover:border-[#9eb8f4] hover:bg-[#f9fbff]'}`}
+                >
+                  {count === 'All' ? 'All sizes' : `${count}Q`}
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
           {lastDownloadedItem && (
             <div
               role="status"
               aria-live="polite"
-              className="max-w-3xl mx-auto mt-3 p-3.5 sm:px-5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left shadow-xs"
+              className="mb-4 p-3.5 sm:px-5 rounded-[11px] bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left shadow-xs"
             >
               <div className="min-w-0">
                 <div className="text-xs font-extrabold text-emerald-900">
@@ -510,342 +634,69 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
             </div>
           )}
 
-          <div className="flex flex-wrap justify-center items-center gap-x-5 gap-y-2 text-xs font-semibold text-slate-600 pt-1">
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-[#1E1B4B]" />
-              <span>A4 Size (210 × 297 mm)</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-[#1E1B4B]" />
-              <span>Black &amp; White Xerox-Friendly</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-[#1E1B4B]" />
-              <span>4-Corner Alignment Marks</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-[#1E1B4B]" />
-              <span>100% Free • No Watermark</span>
-            </span>
-          </div>
-        </header>
-
-        {/* Direct Download Blank OMR PDF Cards (25, 50, 100, 150, 180, 200 Questions) */}
-        <section aria-labelledby="blank-pdf-downloads-heading" className="space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <div>
-              <h2
-                id="blank-pdf-downloads-heading"
-                className="text-xl sm:text-2xl font-extrabold text-slate-900"
+        <p className="mb-3 text-[12px] text-[#66758c]" aria-live="polite">
+          {desktopPdfs.length} sheets · free A4 PDF download
+          {sheetFilterActive && (
+            <>
+              {' · '}
+              <button
+                type="button"
+                onClick={() => { setSheetSearch(''); setSheetStream('all'); setSheetCount(null); }}
+                className="font-bold text-[#235ee8] underline underline-offset-2"
               >
-                Blank Printable A4 OMR Sheet PDFs (Instant Download)
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                Click any verified A4 preview image to inspect the full layout or download the ready-to-print black-and-white PDF directly.
-              </p>
-            </div>
+                Reset filters
+              </button>
+            </>
+          )}
+        </p>
+
+        {desktopPdfs.length > 0 ? (
+          <section aria-label="OMR sheet PDF downloads" className="grid grid-cols-2 gap-[14px]">
+            {desktopPdfs.map(renderDesktopPdfCard)}
+          </section>
+        ) : (
+          <section className="rounded-[15px] border border-[#dfe6ef] bg-white p-[42px] text-center shadow-[0_2px_8px_rgba(25,45,80,0.045)]">
+            <h2 className="mb-2 text-[17px] font-bold text-[#15233e]">No sheets match</h2>
+            <p className="mb-4 text-[14px] text-[#66758c]">Try a different exam or question count.</p>
+            <button
+              type="button"
+              onClick={() => { setSheetSearch(''); setSheetStream('all'); setSheetCount(null); }}
+              className="inline-flex min-h-[42px] cursor-pointer items-center justify-center rounded-[9px] border border-[#dfe6ef] bg-white px-[15px] py-[10px] text-[14px] font-[650] text-[#15233e] transition hover:border-[#9eb8f4] hover:bg-[#f9fbff]"
+            >
+              Reset filters
+            </button>
+          </section>
+        )}
+
+        <section aria-label="Exam OMR sheet guides" className="mt-7 grid grid-cols-4 gap-[14px]">
+          {[
+            { title: 'CTET 150Q OMR Guide', desc: 'Paper 1 & Paper 2 unofficial practice sheets + 2.5h timer', route: 'ctet-omr-sheet', path: '/ctet-omr-sheet' },
+            { title: 'NEET UG OMR Sheet', desc: '180 compulsory Qs & mock guide for Physics, Chem & Bio', route: 'neet-omr-sheet', path: '/neet-omr-sheet' },
+            { title: 'SSC & PSC 100Q Sheet', desc: '4-column 100-question answer sheet for SSC, UPSC & MPPSC', route: 'ssc-omr-sheet', path: '/ssc-omr-sheet' },
+            { title: 'CUET 50Q OMR Sheet', desc: '2-column 50-question practice layout for domain subjects', route: 'cuet-omr-sheet', path: '/cuet-omr-sheet' },
+          ].map((item) => (
             <a
-              href="https://omrwallah.in/creator"
+              key={item.route}
+              href={`https://omrwallah.in${item.path}`}
               onClick={(e) => {
                 if (!e.ctrlKey && !e.metaKey && e.button === 0) {
                   e.preventDefault();
-                  onNavigate('creator');
+                  onNavigate(item.route);
                 }
               }}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E1B4B] hover:underline shrink-0"
+              className="block rounded-[15px] border border-[#dfe6ef] bg-white p-[17px] shadow-[0_2px_8px_rgba(25,45,80,0.045)] transition hover:border-[#9eb8f4] hover:bg-[#f9fbff]"
             >
-              <Sliders className="w-3.5 h-3.5" />
-              <span>Need custom count (5–200 Qs)? Open Creator</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <span className="flex items-center justify-between gap-2 text-[14px] font-bold text-[#15233e]">
+                {item.title}
+                <ArrowRight className="h-4 w-4 shrink-0 text-[#235ee8]" aria-hidden="true" />
+              </span>
+              <span className="mt-1 block text-[12px] leading-[1.5] text-[#66758c]">{item.desc}</span>
             </a>
-          </div>
-
-          <div className="ow-card p-4 sm:p-5 space-y-3">
-            <label className="flex items-center gap-2.5 rounded-xl border border-slate-300 bg-white px-4 py-3">
-              <Search className="w-5 h-5 shrink-0 text-slate-500" />
-              <input
-                value={sheetSearch}
-                onChange={(e) => setSheetSearch(e.target.value)}
-                placeholder="Apne exam ki sheet search karo — CTET, UPSC, MP Patwari, NEET..."
-                aria-label="Search OMR sheets by exam"
-                className="w-full bg-transparent text-sm font-semibold text-slate-900 outline-none placeholder:text-slate-400"
-              />
-              {sheetSearch && (
-                <button type="button" onClick={() => setSheetSearch('')} className="text-xs font-bold text-[#2463eb]">Clear</button>
-              )}
-            </label>
-            <div className="flex flex-wrap items-center gap-2">
-              {streamChips.map((chip) => (
-                <button key={chip.id} type="button" onClick={() => setSheetStream(chip.id)} className={`rounded-full px-4 py-2 text-xs font-bold ${sheetStream === chip.id ? 'bg-[#2463eb] text-white' : 'border border-slate-300 bg-white text-slate-700 hover:border-[#2463eb]'}`}>{chip.label}</button>
-              ))}
-              <span className="mx-1 hidden h-5 w-px bg-slate-300 sm:block" />
-              <button type="button" onClick={() => setSheetCount(null)} className={`rounded-full px-3 py-1.5 text-[11px] font-bold ${sheetCount === null ? 'bg-[#17243e] text-white' : 'border border-slate-300 bg-white text-slate-700'}`}>Sab count</button>
-              {sheetCountOptions.map((count) => (
-                <button key={count} type="button" onClick={() => setSheetCount(sheetCount === count ? null : count)} className={`rounded-full px-3 py-1.5 text-[11px] font-bold ${sheetCount === count ? 'bg-[#17243e] text-white' : 'border border-slate-300 bg-white text-slate-700'}`}>{count}Q</button>
-              ))}
-            </div>
-            {sheetFilterActive && (
-              <p className="text-xs font-semibold text-slate-600">
-                {filteredExamPdfs.length + filteredBlankPdfs.length} sheet mili.{' '}
-                <button type="button" className="font-bold text-[#2463eb] underline" onClick={() => { setSheetSearch(''); setSheetStream('all'); setSheetCount(null); }}>Filter saaf karo</button>
-              </p>
-            )}
-          </div>
-
-          {filteredBlankPdfs.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {filteredBlankPdfs.map((item, idx) => (
-              <article
-                key={item.id}
-                className="ow-card-interactive overflow-hidden flex flex-col sm:flex-row"
-              >
-                {/* Real PDF Preview Image Column */}
-                <div className="sm:w-48 bg-slate-100/80 border-b sm:border-b-0 sm:border-r border-slate-200 p-4 flex flex-col items-center justify-center relative shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewItem(item)}
-                    className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1E1B4B] rounded-sm transition-transform hover:scale-[1.03]"
-                    aria-label={`Preview full A4 ${item.title}`}
-                  >
-                    <img
-                      src={thumbWebp(item)}
-                      alt={item.imageAlt}
-                      width={item.imageWidth}
-                      height={item.imageHeight}
-                      loading={idx < 2 ? 'eager' : 'lazy'}
-                      decoding="async"
-                      className="w-[136px] h-auto rounded-xs border border-slate-300 bg-white shadow-xs"
-                    />
-                  </button>
-                  <span className="mt-2.5 text-[10px] font-bold text-slate-600">
-                    1 Page A4 • {item.columns} Columns
-                  </span>
-                </div>
-
-                {/* Card Details & Actions */}
-                <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-extrabold tracking-wider bg-indigo-50 text-[#1E1B4B] border border-indigo-200/80 px-2 py-0.5 rounded-md">
-                        {item.badge}
-                      </span>
-                      <span className="text-[11px] font-bold text-slate-500">
-                        A–D Bubbles • B&amp;W
-                      </span>
-                    </div>
-                    <h3 className="font-extrabold text-base sm:text-lg text-slate-900">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      {item.description}
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      <strong className="text-slate-700">Ideal for:</strong> {item.bestFor}
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <a
-                      href={item.pdfPath}
-                      download={item.pdfFilename}
-                      onClick={() => handleStaticDownloadClick(item, 'omr-sheet-pdf')}
-                      className="w-full py-2.5 px-4 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-2"
-                    >
-                      <Download className="w-4 h-4" />
-                      <span>Download {item.questions}Q Blank PDF</span>
-                    </a>
-
-                    <div className="grid grid-cols-3 gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setPreviewItem(item)}
-                        className="py-2 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] rounded-lg transition flex items-center justify-center gap-1 cursor-pointer"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>Preview</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleLaunchPractice(item)}
-                        className="py-2 px-2 bg-indigo-50 hover:bg-[#1E1B4B] text-[#1E1B4B] hover:text-white border border-indigo-200 hover:border-[#1E1B4B] font-bold text-[11px] rounded-lg transition flex items-center justify-center gap-1 cursor-pointer"
-                      >
-                        <Play className="w-3 h-3" />
-                        <span>Practice</span>
-                      </button>
-                      <a
-                        href="https://omrwallah.in/creator"
-                        onClick={(e) => {
-                          if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                            e.preventDefault();
-                            if (item.templateId && onSelectTemplate) {
-                              onSelectTemplate(item.templateId);
-                            } else {
-                              onNavigate('creator');
-                            }
-                          }
-                        }}
-                        className="py-2 px-2 bg-white hover:bg-indigo-50 text-[#1E1B4B] border border-slate-300 font-bold text-[11px] rounded-lg transition flex items-center justify-center gap-1"
-                      >
-                        <span>Customize</span>
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-          )}
-        </section>
-
-        {/* Exam-Specific Printable PDFs Strip */}
-        <section className="ow-card p-6 sm:p-8 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
-                Exam-wise Prebuilt OMR Sheet PDFs — Search &amp; Download
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-600">
-                Har exam ke asal pattern (question count, duration, marking) par bani unofficial practice sheet — upar search/filter se apna exam chuno. All exam-specific sheets are unofficial self-study practice resources.
-              </p>
-            </div>
-            <a
-              href="https://omrwallah.in/templates"
-              onClick={(e) => {
-                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                  e.preventDefault();
-                  onNavigate('templates');
-                }
-              }}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E1B4B] hover:underline shrink-0"
-            >
-              <span>View All Exam Templates</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </a>
-          </div>
-
-          {/* Direct Static Unofficial Exam-wise PDF Downloads */}
-          {filteredExamPdfs.length === 0 ? (
-            <p className="text-sm font-semibold text-slate-600">Is search/filter par koi exam sheet nahi mili. Exam ka naam dusre shabdon me try karo, jaise "CTET", "Patwari" ya "SSC".</p>
-          ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {filteredExamPdfs.map((item) => (
-              <article
-                key={item.id}
-                className="bg-[#F8FAFC] border border-slate-200/90 rounded-xl p-4 flex flex-col sm:flex-row gap-4 items-center sm:items-stretch"
-              >
-                <button
-                  type="button"
-                  onClick={() => setPreviewItem(item)}
-                  className="shrink-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1E1B4B] rounded-sm transition-transform hover:scale-[1.03]"
-                  aria-label={`Preview full A4 ${item.title}`}
-                >
-                  <img
-                    src={thumbWebp(item)}
-                    alt={item.imageAlt}
-                    width={item.imageWidth}
-                    height={item.imageHeight}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-[108px] h-auto rounded-xs border border-slate-300 bg-white shadow-xs"
-                  />
-                </button>
-                <div className="flex-1 flex flex-col justify-between gap-3 w-full">
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] font-extrabold tracking-wider bg-indigo-50 text-[#1E1B4B] border border-indigo-200/80 px-2 py-0.5 rounded-md">
-                        {item.badge}
-                      </span>
-                      <span className="text-[10px] font-bold bg-orange-50 text-[#9A3412] border border-orange-200/80 px-2 py-0.5 rounded-md">
-                        Unofficial Practice Sheet
-                      </span>
-                    </div>
-                    <h3 className="font-extrabold text-sm sm:text-base text-slate-900">
-                      {item.shortTitle}
-                    </h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
-                    {item.patternNote && <p className="text-[11px] font-semibold text-slate-500">{item.patternNote} • {item.durationMinutes} mins</p>}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <a
-                      href={item.pdfPath}
-                      download={item.pdfFilename}
-                      onClick={() => handleStaticDownloadClick(item, 'omr-sheet-pdf-ctet')}
-                      className="flex-1 py-2 px-3 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-xs rounded-lg transition flex items-center justify-center gap-1.5"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>Download PDF</span>
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => setPreviewItem(item)}
-                      className="py-2 px-3 bg-white hover:bg-indigo-50 text-[#1E1B4B] border border-indigo-200 font-bold text-xs rounded-lg transition cursor-pointer"
-                    >
-                      Preview
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleLaunchPractice(item)}
-                      className="py-2 px-3 bg-indigo-50 hover:bg-[#1E1B4B] text-[#1E1B4B] hover:text-white border border-indigo-200 font-bold text-xs rounded-lg transition cursor-pointer"
-                    >
-                      Practice
-                    </button>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-            {[
-              {
-                title: 'CTET 150Q OMR Guide',
-                desc: 'Paper 1 & Paper 2 unofficial practice sheets + 2.5h timer',
-                route: 'ctet-omr-sheet',
-                path: '/ctet-omr-sheet',
-              },
-              {
-                title: 'NEET UG OMR Sheet',
-                desc: '180 compulsory Qs & mock guide for Physics, Chem & Bio',
-                route: 'neet-omr-sheet',
-                path: '/neet-omr-sheet',
-              },
-              {
-                title: 'SSC & PSC 100Q Sheet',
-                desc: '4-column 100-question answer sheet for SSC, UPSC & MPPSC',
-                route: 'ssc-omr-sheet',
-                path: '/ssc-omr-sheet',
-              },
-              {
-                title: 'CUET 50Q OMR Sheet',
-                desc: '2-column 50-question practice layout for domain subjects',
-                route: 'cuet-omr-sheet',
-                path: '/cuet-omr-sheet',
-              },
-            ].map((item) => (
-              <a
-                key={item.route}
-                href={`https://omrwallah.in${item.path}`}
-                onClick={(e) => {
-                  if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                    e.preventDefault();
-                    onNavigate(item.route);
-                  }
-                }}
-                className="p-4 bg-[#F8FAFC] hover:bg-indigo-50/70 border border-slate-200 hover:border-indigo-300 rounded-xl transition space-y-1 block"
-              >
-                <div className="font-bold text-slate-900 flex items-center justify-between">
-                  <span>{item.title}</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-[#1E1B4B] shrink-0" />
-                </div>
-                <p className="text-slate-600 leading-relaxed">{item.desc}</p>
-              </a>
-            ))}
-          </div>
+          ))}
         </section>
 
         {/* Printing Best Practices */}
-        <section className="ow-card p-6 sm:p-8 space-y-5">
+        <section className="ow-card mt-7 p-6 sm:p-8 space-y-5">
           <div className="flex items-center gap-2.5">
             <Printer className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
@@ -881,7 +732,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
         </section>
 
         {/* FAQs */}
-        <section className="space-y-4">
+        <section className="mt-7 space-y-4">
           <div className="flex items-center gap-2">
             <HelpCircle className="w-5 h-5 text-[#1E1B4B]" />
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">

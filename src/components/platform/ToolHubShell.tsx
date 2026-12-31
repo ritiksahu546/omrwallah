@@ -94,8 +94,8 @@ export const ToolHubShell: React.FC<ToolHubShellProps> = ({
           <MobileSectionTitle className="pt-2">Tool workspace</MobileSectionTitle>
         </div>
       </MobilePrototypePage>
-    <div className="bg-[#f5f7fb] px-6 pb-32 pt-0 md:min-h-screen md:bg-[#F8FAFC] md:px-6 md:py-8 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-8 sm:space-y-10 min-w-0">
+    <div className="bg-[#f5f7fb] px-6 pb-32 pt-0 md:min-h-screen md:bg-[#f3f6fb] md:px-7 md:pb-[34px] md:pt-[25px]">
+      <div className="mx-auto max-w-[1320px] space-y-8 sm:space-y-10 min-w-0">
         <div className="hidden md:block">
           <Breadcrumbs
             items={[
@@ -118,7 +118,7 @@ export const ToolHubShell: React.FC<ToolHubShellProps> = ({
               No login required • Runs locally in browser
             </span>
           </div>
-          <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-[1.15]">
+          <h1 className="text-[31px] font-extrabold text-[#17243e] tracking-tight leading-[1.15]">
             {h1}
           </h1>
           <p className="text-sm sm:text-base text-slate-600 max-w-3xl leading-relaxed">

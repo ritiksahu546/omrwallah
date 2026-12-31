@@ -24,6 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { trackOMREvent } from '../../utils/analytics';
+import { testPassPriceLabel } from '../../lib/testPassOffer';
 import type { PracticeLaunchConfig } from '../../types/omr';
 
 /**
@@ -45,7 +46,7 @@ const CARD =
 const BTN =
   'inline-flex min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#dfe6ef] bg-white px-[15px] py-[10px] font-[650] text-[#15233e] transition-[border-color,background-color] duration-150 hover:border-[#9eb8f4] hover:bg-[#f9fbff] focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2';
 const BTN_PRIMARY =
-  'border-[#235ee8] bg-[#235ee8] text-white hover:border-[#235ee8] hover:bg-[#235ee8]';
+  'border-[#235ee8] bg-[#235ee8] text-white hover:border-[#1647bf] hover:bg-[#1647bf]';
 const ICO =
   'grid h-[44px] w-[44px] shrink-0 place-items-center rounded-[12px] bg-[#eaf0ff] text-[#235ee8]';
 const ICON_CLS = 'h-5 w-5 stroke-[1.8]';
@@ -206,7 +207,7 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
     return (
       <div
         aria-hidden="true"
-        className="w-[86px] border border-[#c9d3e2] bg-white px-[7px] py-[8px] text-[#15233e] shadow-[0_2px_8px_rgba(25,45,80,0.08)]"
+        className="aspect-[210/297] w-[102px] overflow-hidden border border-[#c9d3e2] bg-white px-[7px] py-[8px] text-[#15233e] shadow-[0_2px_8px_rgba(25,45,80,0.08)] max-[1000px]:w-[86px]"
       >
         <div className="border-b border-[#b5c2d6] pb-[3px] text-center text-[5px] font-extrabold tracking-[0.04em]">
           OMR ANSWER SHEET
@@ -296,7 +297,7 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
                 onNavigate('practice', 'desktop_home_pdf_practice');
               }
             }}
-            className={`${BTN} flex-1 border-[#dfe9ff] bg-[#edf3ff] text-[#1647bf] hover:border-[#dfe9ff] hover:bg-[#edf3ff] max-[1000px]:text-[12px]`}
+            className={`${BTN} flex-1 border-[#dfe9ff] bg-[#edf3ff] text-[#1647bf] hover:border-[#9eb8f4] hover:bg-[#f9fbff] max-[1000px]:text-[12px]`}
           >
             <ListChecks className={ICON_SM} aria-hidden="true" />
             Practice online
@@ -336,8 +337,10 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
                 {s.eyebrow}
               </div>
               <h1
-                className={`m-0 my-3 max-w-[480px] whitespace-pre-line text-[36px] font-bold leading-[1.15] tracking-[-1.15px] max-[1200px]:text-[32px] max-[1000px]:text-[30px] ${
-                  isNotes ? 'text-[32px] text-[#15233e] [font-family:\'Segoe_Print\',\'Comic_Sans_MS\',cursive]' : 'text-white'
+                className={`m-0 my-3 max-w-[480px] whitespace-pre-line font-bold leading-[1.15] tracking-[-1.15px] ${
+                  isNotes
+                    ? 'text-[32px] text-[#15233e] [font-family:\'Segoe_Print\',\'Comic_Sans_MS\',cursive]'
+                    : 'text-[36px] text-white max-[1200px]:text-[32px] max-[1000px]:text-[30px]'
                 }`}
               >
                 {s.title}
@@ -351,7 +354,7 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
                 className={`${BTN} mt-[21px] min-h-[44px] border-0 shadow-[0_3px_8px_rgba(16,40,77,0.19)] ${
                   isNotes
                     ? 'bg-[#e84393] text-white shadow-[0_3px_8px_rgba(232,67,147,0.25)] hover:border-0 hover:bg-[#e84393]'
-                    : 'text-[#1745a5] hover:border-0 hover:bg-white'
+                    : 'bg-white text-[#1745a5] hover:border-0 hover:bg-[#f9fbff]'
                 }`}
               >
                 {s.cta}
@@ -413,11 +416,11 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
                 type="button"
                 aria-label={auto ? 'Pause slides' : 'Play slides'}
                 onClick={() => setAuto((v) => !v)}
-                className={`grid h-[25px] w-[25px] place-items-center rounded-[7px] border-0 text-[11px] ${
+                className={`ml-[6px] grid h-[20px] w-[20px] place-items-center rounded-[7px] border-0 text-[10px] ${
                   isNotes ? 'bg-[#f3ecd7] text-[#7a6a3f]' : 'bg-white/10 text-white'
                 }`}
               >
-                {auto ? <Pause className="h-3 w-3" aria-hidden="true" /> : <Play className="h-3 w-3" aria-hidden="true" />}
+                {auto ? <Pause className="h-2.5 w-2.5" aria-hidden="true" /> : <Play className="h-2.5 w-2.5" aria-hidden="true" />}
               </button>
             </div>
             <div className="absolute bottom-3 right-[14px] flex gap-[6px]">
@@ -458,7 +461,7 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
               </div>
             </div>
             <div className="text-[32px] font-extrabold tracking-[-1px]">
-              ₹149 <small className="text-[12px] font-semibold tracking-normal text-[#66758c]">onwards / 6 months</small>
+              {testPassPriceLabel('teaching')} <small className="text-[12px] font-semibold tracking-normal text-[#66758c]">onwards / 6 months</small>
             </div>
             <div className="grid gap-[5px] text-[13px] text-[#546477]">
               {[

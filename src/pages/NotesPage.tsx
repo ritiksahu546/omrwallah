@@ -9,6 +9,9 @@ interface NotesPageProps {
 const BTN =
   'inline-flex min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#dfe6ef] bg-white px-[15px] py-[10px] font-[650] text-[#15233e] transition-[border-color,background-color] duration-150 hover:border-[#9eb8f4] hover:bg-[#f9fbff] focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2';
 
+const PRIMARY_BTN =
+  'inline-flex min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#235ee8] bg-[#235ee8] px-[15px] py-[10px] font-[650] text-white transition-[border-color,background-color] duration-150 hover:border-[#1647bf] hover:bg-[#1647bf] focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2';
+
 const CARDS: Array<[string, string, string]> = [
   ['CTET Paper 1 Notes', 'CDP + Pedagogy + Content', '₹149'],
   ['CTET Paper 2 Notes', 'CDP + Subject Pedagogy', '₹149'],
@@ -83,7 +86,7 @@ export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
                 <button
                   type="button"
                   onClick={openSample}
-                  className={`${BTN} flex-1 border-[#235ee8] bg-[#235ee8] text-white hover:border-[#235ee8] hover:bg-[#235ee8]`}
+                  className={`${PRIMARY_BTN} flex-1`}
                 >
                   <Eye className="h-4 w-4 stroke-[1.8]" aria-hidden="true" />
                   मुफ़्त Sample
@@ -148,7 +151,7 @@ export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
             <button
               type="button"
               onClick={() => setModal(null)}
-              className={`${BTN} mt-4 w-full border-[#235ee8] bg-[#235ee8] text-white hover:border-[#235ee8] hover:bg-[#235ee8]`}
+              className={`${PRIMARY_BTN} mt-4 w-full`}
             >
               {modal === 'sample' ? 'Close' : 'ठीक है'}
             </button>

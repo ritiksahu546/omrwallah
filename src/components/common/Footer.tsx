@@ -22,7 +22,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 }
               }}
               aria-label="OMRWallah Homepage"
-              className="block focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2"
+              className="flex items-center gap-[10px] focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2"
             >
               <span
                 className="grid h-[38px] w-[38px] grid-cols-[repeat(3,4px)] grid-rows-[repeat(3,4px)] place-content-center gap-[3px] rounded-[10px] bg-[#235ee8] shadow-[0_3px_6px_rgba(37,92,228,0.15)]"

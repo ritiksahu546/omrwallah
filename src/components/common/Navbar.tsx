@@ -163,7 +163,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </a>
 
           {/* Primary Desktop Navigation — redesign file jaisa flat */}
-          <nav className="hidden flex-1 items-center gap-[3px] lg:flex" aria-label="Main Navigation">
+          <nav className="hidden flex-1 items-center gap-[3px] min-[721px]:flex" aria-label="Main Navigation">
             {desktopNavLinks.map((link) => {
               const active = isRouteActive(link.route);
               return (
@@ -201,7 +201,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Action Buttons — search (bina button), Create OMR, profile icon */}
           <div className="flex shrink-0 items-center gap-2">
             <form
-              className="hidden h-10 min-h-[40px] w-[200px] shrink-0 items-center gap-[9px] rounded-[10px] border border-[#dfe6ef] bg-[#f8fafd] px-3 transition-[border-color,box-shadow] duration-150 focus-within:border-[#90b0fa] focus-within:shadow-[0_0_0_2px_#e6efff] max-[1200px]:w-[155px] min-[1280px]:flex"
+              className="hidden h-10 min-h-[40px] w-[200px] shrink-0 items-center gap-[9px] rounded-[10px] border border-[#dfe6ef] bg-[#f8fafd] px-3 transition-[border-color,box-shadow] duration-150 focus-within:border-[#90b0fa] focus-within:shadow-[0_0_0_2px_#e6efff] max-[1200px]:w-[155px] min-[1001px]:flex"
               onSubmit={(e) => {
                 e.preventDefault();
                 const q = String(new FormData(e.currentTarget).get('q') || '').trim();
@@ -233,7 +233,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onNavigate('creator');
                 }
               }}
-              className="hidden min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#235ee8] bg-[#235ee8] px-[15px] py-[10px] font-[650] text-white transition-colors focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2 md:inline-flex"
+              className="hidden min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#235ee8] bg-[#235ee8] px-[15px] py-[10px] font-[650] text-white transition-colors focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2 min-[721px]:inline-flex"
             >
               <Plus className="h-5 w-5 stroke-[1.8]" aria-hidden="true" />
               Create OMR
@@ -248,7 +248,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 if (user) onNavigate('profile');
                 else onOpenAuth('login');
               }}
-              className="hidden h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-[10px] border border-[#dbe5fb] bg-[#eaf0ff] text-[#235ee8] focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2 disabled:cursor-wait md:grid"
+              className="hidden h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-[10px] border border-[#dbe5fb] bg-[#eaf0ff] text-[#235ee8] focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2 disabled:cursor-wait min-[721px]:grid"
             >
               <UserRound className="h-5 w-5 stroke-[1.8]" aria-hidden="true" />
             </button>
@@ -273,7 +273,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
 
             {/* Mobile & Tablet Drawer Toggle */}
-            <div className="flex lg:hidden items-center gap-1.5 shrink-0">
+            <div className="flex min-[721px]:hidden items-center gap-1.5 shrink-0">
               <span className="hidden md:block lg:hidden"><PWAInstallButton variant="nav" className="text-[11px] px-2 py-1" /></span>
               <button
                 type="button"
@@ -292,7 +292,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Mobile & Tablet Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="omr-mobile-prototype omr-all-facilities lg:hidden border-t border-[#e2e8f1] bg-[#f5f7fb] px-[15px] pt-4 pb-24 space-y-2 shadow-xl max-h-[82vh] overflow-y-auto md:bg-white md:px-4 md:pt-3 md:pb-6"><div className="md:hidden pb-2"><h2>All facilities</h2><p className="mt-1 text-[13px] text-[#66748a]">Every major feature, organized in one place.</p></div>
+        <div className="omr-mobile-prototype omr-all-facilities min-[721px]:hidden border-t border-[#e2e8f1] bg-[#f5f7fb] px-[15px] pt-4 pb-24 space-y-2 shadow-xl max-h-[82vh] overflow-y-auto md:bg-white md:px-4 md:pt-3 md:pb-6"><div className="md:hidden pb-2"><h2>All facilities</h2><p className="mt-1 text-[13px] text-[#66748a]">Every major feature, organized in one place.</p></div>
           <PWAInstallButton variant="mobile-item" className="mb-2" />
 
           {/* Quick Dashboard CTA */}

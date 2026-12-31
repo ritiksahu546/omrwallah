@@ -28,6 +28,9 @@ import {
   FolderUp,
   AlertTriangle,
   FastForward,
+  BookOpen,
+  ListChecks,
+  ChevronRight,
 } from 'lucide-react';
 import { OMRSheetRenderer } from '../components/omr/OMRSheetRenderer';
 import { DEFAULT_OMR_CONFIG } from '../data/templates';
@@ -1410,9 +1413,109 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
           </section>
         </MobilePrototypePage>
       )}
+      {mobileSetupOpen && (
+        <div className="hidden min-h-screen bg-[#f3f6fb] px-7 pb-[34px] pt-[25px] md:block">
+          <div className="mx-auto max-w-[1320px]">
+            <nav aria-label="Breadcrumb" className="mb-3 flex items-center gap-1.5 text-[13px] font-semibold text-[#5b6b82]">
+              <button type="button" onClick={() => onNavigate?.('home')} className="hover:text-[#235ee8] cursor-pointer">Home</button>
+              <ChevronRight className="h-3.5 w-3.5" />
+              <span className="text-[#17243e]">Online OMR Practice</span>
+            </nav>
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <div>
+                <h1 className="text-[31px] font-extrabold leading-[1.15] tracking-tight text-[#17243e]">Online OMR Practice</h1>
+                <p className="mt-1.5 max-w-[780px] text-[14px] leading-relaxed text-[#5b6b82]">Set up your own answer sheet and practice marking bubbles.</p>
+              </div>
+              <button type="button" onClick={() => onNavigate?.('pyq')} className="inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-[10px] border border-[#cfd9e8] bg-white px-4 text-[13px] font-bold text-[#17243e] transition hover:border-[#9eb8f4] hover:bg-[#f4f8ff] cursor-pointer">
+                <BookOpen className="h-4 w-4" /> Practice a PYQ
+              </button>
+            </div>
+            <div className="grid grid-cols-2 items-start gap-[15px]">
+              <section className="rounded-[14px] border border-[#e2e8f1] bg-white p-[22px]">
+                <h2 className="mb-4 text-[17px] font-extrabold text-[#17243e]">Configure your practice</h2>
+                <div className="space-y-[18px]">
+                  <label className="block">
+                    <span className="mb-1.5 block text-[13px] font-bold text-[#17243e]">Exam preset</span>
+                    <select value={mobileDraft.presetId} onChange={(event) => handleMobilePresetChange(event.target.value)} className="min-h-[44px] w-full rounded-[10px] border border-[#cfd9e8] bg-white px-3 text-[14px] font-semibold text-[#17243e] outline-none focus:border-[#235ee8]">
+                      {EXAM_PRESETS.map((preset) => (
+                        <option key={preset.id} value={preset.id}>{preset.name}</option>
+                      ))}
+                      {!EXAM_PRESETS.some((preset) => preset.id === mobileDraft.presetId) && (
+                        <option value={mobileDraft.presetId}>Custom practice</option>
+                      )}
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className="mb-1.5 block text-[13px] font-bold text-[#17243e]">Test name</span>
+                    <input type="text" value={mobileDraft.testName} onChange={(event) => setMobileDraft((draft) => ({ ...draft, testName: event.target.value }))} placeholder="Practice test" className="min-h-[44px] w-full rounded-[10px] border border-[#cfd9e8] bg-white px-3 text-[14px] font-semibold text-[#17243e] outline-none focus:border-[#235ee8]" />
+                  </label>
+                  <div className="grid grid-cols-3 gap-3">
+                    <label className="block">
+                      <span className="mb-1.5 block text-[13px] font-bold text-[#17243e]">Questions</span>
+                      <select value={mobileDraft.questions} onChange={(event) => setMobileDraft((draft) => ({ ...draft, questions: event.target.value }))} className="min-h-[44px] w-full rounded-[10px] border border-[#cfd9e8] bg-white px-3 text-[14px] font-semibold text-[#17243e] outline-none focus:border-[#235ee8]">
+                        {Array.from(new Set([5, 10, 25, 50, 75, 100, 150, 180, 200, Number(mobileDraft.questions) || 25])).sort((a, b) => a - b).map((n) => (
+                          <option key={n} value={String(n)}>{n}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="mb-1.5 block text-[13px] font-bold text-[#17243e]">Options per question</span>
+                      <select value={mobileDraft.options} onChange={(event) => setMobileDraft((draft) => ({ ...draft, options: event.target.value }))} className="min-h-[44px] w-full rounded-[10px] border border-[#cfd9e8] bg-white px-3 text-[14px] font-semibold text-[#17243e] outline-none focus:border-[#235ee8]">
+                        {[2, 3, 4, 5, 6].map((n) => (
+                          <option key={n} value={String(n)}>{n}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="mb-1.5 block text-[13px] font-bold text-[#17243e]">Timer</span>
+                      <select value={mobileDraft.duration} onChange={(event) => setMobileDraft((draft) => ({ ...draft, duration: event.target.value }))} className="min-h-[44px] w-full rounded-[10px] border border-[#cfd9e8] bg-white px-3 text-[14px] font-semibold text-[#17243e] outline-none focus:border-[#235ee8]">
+                        {Array.from(new Set([5, 10, 15, 30, 60, 120, 150, 180, Number(mobileDraft.duration) || 30])).sort((a, b) => a - b).map((n) => (
+                          <option key={n} value={String(n)}>{n} minutes</option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  <div className="grid grid-cols-3 gap-3">
+                    <label className="block">
+                      <span className="mb-1.5 block text-[13px] font-bold text-[#17243e]">Correct marks</span>
+                      <input type="number" step="0.25" value={mobileDraft.correct} onChange={(event) => setMobileDraft((draft) => ({ ...draft, correct: event.target.value }))} className="min-h-[44px] w-full rounded-[10px] border border-[#cfd9e8] bg-white px-3 text-[14px] font-semibold text-[#17243e] outline-none focus:border-[#235ee8]" />
+                    </label>
+                    <label className="block">
+                      <span className="mb-1.5 block text-[13px] font-bold text-[#17243e]">Wrong deduction</span>
+                      <input type="number" step="0.25" max={0} value={mobileDraft.wrong} onChange={(event) => setMobileDraft((draft) => ({ ...draft, wrong: event.target.value }))} className="min-h-[44px] w-full rounded-[10px] border border-[#cfd9e8] bg-white px-3 text-[14px] font-semibold text-[#17243e] outline-none focus:border-[#235ee8]" />
+                    </label>
+                    <div>
+                      <span className="mb-1.5 block text-[13px] font-bold text-[#17243e]">Answer key</span>
+                      <button type="button" onClick={() => setShowAnswerKeyModal(true)} className="min-h-[44px] w-full rounded-[10px] border border-[#cfd9e8] bg-white px-3 text-[13px] font-bold text-[#17243e] transition hover:border-[#9eb8f4] hover:bg-[#f4f8ff] cursor-pointer">Optional key</button>
+                    </div>
+                  </div>
+                  <button type="button" onClick={handleMobileStartPractice} className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[10px] border border-[#235ee8] bg-[#235ee8] px-4 text-[14px] font-extrabold text-white transition hover:bg-[#1647bf] cursor-pointer">
+                    <ListChecks className="h-[18px] w-[18px]" /> Start free practice
+                  </button>
+                </div>
+              </section>
+              <section className="rounded-[14px] border border-[#e2e8f1] bg-white p-[22px]">
+                <span className="grid h-[44px] w-[44px] place-items-center rounded-[12px] bg-[#e9f0ff] text-[#235ee8]">
+                  <ListChecks className="h-[22px] w-[22px]" />
+                </span>
+                <h2 className="mt-[13px] text-[17px] font-extrabold text-[#17243e]">Practice your way</h2>
+                <ul className="mt-3 space-y-2.5 text-[13.5px] leading-relaxed text-[#40506a]">
+                  <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#12805c]" /> Mark answers with 2–6 options.</li>
+                  <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#12805c]" /> Track answered and unanswered questions.</li>
+                  <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#12805c]" /> Submit to view your attempt summary.</li>
+                </ul>
+                <p className="my-[15px] text-[13.5px] leading-relaxed text-[#5b6b82]">Answer key dalne par submit ke baad score, accuracy aur negative marking ke saath pura result milta hai. Timer Start dabane par chalega, jawab isi browser me save honge.</p>
+                <button type="button" onClick={() => onNavigate?.('pyq/local-practice')} className="inline-flex min-h-[42px] items-center gap-2 rounded-[10px] border border-[#cfd9e8] bg-white px-4 text-[13px] font-bold text-[#17243e] transition hover:border-[#9eb8f4] hover:bg-[#f4f8ff] cursor-pointer">
+                  <FolderUp className="h-4 w-4" /> Upload your PDF practice
+                </button>
+              </section>
+            </div>
+          </div>
+        </div>
+      )}
     <div
       className={`omr-practice-page flex-col flex-1 w-full ${
-        mobileSetupOpen ? 'hidden md:flex' : 'flex'
+        mobileSetupOpen ? 'hidden' : 'flex'
       } ${
         paperTheme === 'dark' ? 'bg-slate-950 text-slate-100' : 'bg-slate-100 text-slate-900'
       } relative select-none`}

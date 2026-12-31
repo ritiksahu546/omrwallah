@@ -1,19 +1,16 @@
 import { isTestPassOfferActive, testPassPriceLabel } from '../../lib/testPassOffer';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowRight,
   BookOpen,
   Calendar,
   ChevronLeft,
   ChevronRight,
-  Clock,
   FileText,
-  Filter,
+  Info,
   FolderUp,
   Languages,
   Lock,
-  PlayCircle,
   Search,
   ShieldCheck,
 } from 'lucide-react';
@@ -414,176 +411,65 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
           </div>
         )}
       </MobilePrototypePage>
-    <div className="hidden min-h-screen bg-[#F8FAFC] pb-24 md:block">
-      {/* Header Band */}
-      <section className="bg-white border-b border-slate-200/90">
-        <div className="ow-container py-3 sm:py-7">
-          {/* Breadcrumbs */}
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-500 mb-1 sm:mb-2.5">
-            <button
-              type="button"
-              onClick={() => onNavigate('home')}
-              className="hover:text-[#1E1B4B] font-medium cursor-pointer"
-            >
-              Home
-            </button>
-            <span>/</span>
-            {activeExam ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('pyq')}
-                  className="hover:text-[#1E1B4B] font-medium cursor-pointer"
-                >
-                  PYQ Library
-                </button>
-                <span>/</span>
-                <span className="text-slate-900 font-semibold">{activeExam.name}</span>
-              </>
-            ) : (
-              <span className="text-slate-900 font-semibold">PYQ Library</span>
-            )}
-          </nav>
-
-          <div className="max-w-3xl">
-            <div className="hidden sm:inline-flex items-center gap-2 ow-kicker mb-1.5">
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>1 OMR demo / exam</span>
-            </div>
-            <h1 className="text-lg sm:text-3xl font-extrabold text-slate-900 tracking-normal leading-tight">
-              {activeExam
-                ? `${activeExam.name} OMR Practice Papers & PYQ Library`
-                : 'Previous Year Papers'}
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-600 mt-1 sm:mt-1.5 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
-              {activeExam
-                ? `${activeExam.englishName} — Practice published question papers side by side with a timed Digital OMR bubble sheet, instant scoring, and downloadable Result PDF. 1 OMR demo paper per exam is free (CBT demo alag se CBT Library me); remaining papers unlock with Test Pass.`
-                : 'Read question paper PDFs side by side with a realistic Digital OMR sheet, exam timer, section-wise scorecards, and PDF result downloads. 1 OMR demo paper per exam is free (CBT demo alag se CBT Library me); full library unlocks with Test Pass.'}
-            </p>
+    <div className="hidden min-h-screen bg-[#f3f6fb] px-7 pb-[34px] pt-[25px] text-[#15233e] md:block">
+      <div className="mx-auto w-full max-w-[1320px]">
+        <nav aria-label="Breadcrumb" className="mb-[18px] flex items-center gap-2 text-[12px] text-[#79879b]">
+          <button type="button" onClick={() => onNavigate('home')} className="cursor-pointer font-semibold text-[#5876bb] hover:underline">Home</button>
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          {activeExam ? (
+            <>
+              <button type="button" onClick={() => onNavigate('pyq')} className="cursor-pointer font-semibold text-[#5876bb] hover:underline">Previous Year Papers</button>
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              <span aria-current="page">{activeExam.name}</span>
+            </>
+          ) : <span aria-current="page">Previous Year Papers</span>}
+        </nav>
+        <header className="mb-5 flex items-end justify-between gap-4">
+          <div>
+            <span className="mb-[7px] block text-[12px] font-[650] uppercase tracking-[0.04em] text-[#3570d8]">One free demo per exam on live site</span>
+            <h1 className="mb-[7px] text-[31px] font-bold leading-[1.15] tracking-[-1.1px] text-[#15233e]">{activeExam ? `${activeExam.name} Previous Year Papers` : 'Previous Year Papers'}</h1>
+            <p className="max-w-[780px] text-[14px] leading-[1.5] text-[#66758c]">{activeExam ? `Browse ${activeExam.name} previous papers and OMR practice. Filter by year or paper type.` : 'Browse exam-wise previous papers and OMR practice. Filter by exam, year or paper type.'}</p>
           </div>
-
-          {/* Exam Pattern Strip when viewing a specific exam hub */}
-          {activeExam && (
-            <div className="mt-7 pt-5 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3.5 text-xs">
-              <div className="bg-slate-50 border border-slate-200/90 rounded-xl px-4 py-3">
-                <div className="text-slate-500">Standard Duration</div>
-                <div className="font-bold text-slate-900 mt-0.5 tabular-nums">
-                  {activeExam.defaultDurationMinutes} min
-                </div>
-              </div>
-              <div className="bg-slate-50 border border-slate-200/90 rounded-xl px-4 py-3">
-                <div className="text-slate-500">Supported Modes</div>
-                <div className="font-bold text-slate-900 mt-0.5 uppercase">
-                  {(Array.isArray(activeExam.supportedModes) ? activeExam.supportedModes : ['pyq', 'omr']).join(' / ')}
-                </div>
-              </div>
-              <div className="bg-slate-50 border border-slate-200/90 rounded-xl px-4 py-3">
-                <div className="text-slate-500">Published Papers Here</div>
-                <div className="font-bold text-[#1E1B4B] tabular-nums mt-0.5">
-                  {catalogReady
-                    ? `${allPublished.length} Paper${allPublished.length === 1 ? '' : 's'}`
-                    : 'Load ho raha hai…'}
-                </div>
-              </div>
-              <div className="bg-slate-50 border border-slate-200/90 rounded-xl px-4 py-3">
-                <div className="text-slate-500">Access</div>
-                <div className="font-bold text-[#1E1B4B] mt-0.5">
-                  {catalogReady && allPublished.length === 0
-                    ? 'Papers jald aa rahe hain'
-                    : '1 Free Demo • Rest Test Pass'}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Main Content */}
-      <div className="ow-container pt-2.5 sm:pt-5 space-y-3 sm:space-y-5">
-        {/* Sticky Search & Filter Bar */}
-        <div className="ow-card p-2 sm:p-4 flex flex-col lg:flex-row gap-2 lg:items-center lg:justify-between sticky top-16 z-20 bg-white/95 backdrop-blur-sm shadow-sm">
-          <div className="relative flex-1 max-w-lg">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => handleFilterChange(() => setSearch(e.target.value))}
-              placeholder="Search exam, title, year, or code..."
-              className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-[#1E1B4B]"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
-            <span className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-slate-500 mr-1">
-              <Filter className="w-3.5 h-3.5" />
-              Filter:
-            </span>
-
+          <button type="button" onClick={() => onNavigate('cbt')} className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#dfe6ef] bg-white px-[15px] py-[10px] text-[14px] font-[650] text-[#15233e] transition hover:border-[#9eb8f4] hover:bg-[#f9fbff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#87b0ff]">CBT Library<ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
+        </header>
+        <section aria-label="Search and filter previous year papers" className="mb-4 rounded-[15px] border border-[#dfe6ef] bg-white p-[14px] shadow-[0_2px_8px_rgba(25,45,80,0.045)]">
+          <div className="flex items-center gap-2">
+            <label className="flex min-h-[42px] min-w-[220px] flex-1 items-center gap-[9px] rounded-[10px] border border-[#dfe6ef] bg-[#f8fafd] px-3 focus-within:border-[#90b0fa] focus-within:shadow-[0_0_0_2px_#e6efff]">
+              <Search className="h-5 w-5 shrink-0 text-[#7b8aa1]" aria-hidden="true" />
+              <input type="text" value={search} onChange={(e) => handleFilterChange(() => setSearch(e.target.value))} placeholder="Search by exam, title or year" aria-label="Search papers" className="h-[40px] w-full min-w-[70px] bg-transparent text-[14px] text-[#15233e] outline-none placeholder:text-[#66758c]" />
+              {search && <button type="button" onClick={() => handleFilterChange(() => setSearch(''))} className="shrink-0 text-[12px] font-bold text-[#235ee8]">Clear</button>}
+            </label>
             {!examSlug && (
-              <select
-                aria-label="Filter by exam"
-                value={selectedExamSlug}
-                onChange={(e) => handleFilterChange(() => setSelectedExamSlug(e.target.value))}
-                className="w-full sm:w-auto px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold bg-white border border-slate-300 rounded-xl text-slate-700"
-              >
-                <option value="all">All Exams</option>
-                {exams.map((ex) => {
-                  const n = allPublishedGlobalPYQ.filter((paper) => paper.examSlug === ex.slug).length;
-                  return (
-                    <option key={ex.id} value={ex.slug}>
-                      {ex.name} {n === 0 ? '(Papers jald)' : `(${n})`}
-                    </option>
-                  );
-                })}
+              <select aria-label="Filter by exam" value={selectedExamSlug} onChange={(e) => handleFilterChange(() => setSelectedExamSlug(e.target.value))} className="min-h-[42px] min-w-[150px] rounded-[9px] border border-[#dfe6ef] bg-white px-3 py-[11px] text-[13px] text-[#15233e] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#87b0ff]">
+                <option value="all">All exams</option>
+                {exams.map((ex) => { const n = allPublishedGlobalPYQ.filter((paper) => paper.examSlug === ex.slug).length; return <option key={ex.id} value={ex.slug}>{ex.name}{n === 0 ? ' (Papers jald)' : ` (${n})`}</option>; })}
               </select>
             )}
-
-            <select
-              aria-label="Filter by year"
-              value={selectedYear}
-              onChange={(e) => handleFilterChange(() => setSelectedYear(e.target.value))}
-              className="w-full sm:w-auto px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold bg-white border border-slate-300 rounded-xl text-slate-700"
-            >
-              <option value="all">All Years</option>
-              {availableYears.map((yr) => (
-                <option key={yr} value={String(yr)}>
-                  {yr}
-                </option>
-              ))}
+            <select aria-label="Filter by year" value={selectedYear} onChange={(e) => handleFilterChange(() => setSelectedYear(e.target.value))} className="min-h-[42px] min-w-[120px] rounded-[9px] border border-[#dfe6ef] bg-white px-3 py-[11px] text-[13px] text-[#15233e] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#87b0ff]">
+              <option value="all">All years</option>
+              {availableYears.map((yr) => <option key={yr} value={String(yr)}>{yr}</option>)}
             </select>
-
-            <select
-              aria-label="Filter by language"
-              value={selectedLanguage}
-              onChange={(e) => handleFilterChange(() => setSelectedLanguage(e.target.value))}
-              className="w-full sm:w-auto px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold bg-white border border-slate-300 rounded-xl text-slate-700"
-            >
-              <option value="All">All Langs</option>
-              <option value="Bilingual">Bilingual</option>
-              <option value="English">English</option>
-              <option value="Hindi">Hindi</option>
+            <select aria-label="Filter by access" value={mobileAccess} onChange={(e) => handleFilterChange(() => setMobileAccess(e.target.value as typeof mobileAccess))} className="min-h-[42px] min-w-[130px] rounded-[9px] border border-[#dfe6ef] bg-white px-3 py-[11px] text-[13px] text-[#15233e] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#87b0ff]">
+              <option value="all">All access</option><option value="demo">Free demo</option><option value="pass">Test pass</option><option value="unlocked">Unlocked</option>
             </select>
-            <select aria-label="Filter by access" value={mobileAccess} onChange={(e) => handleFilterChange(() => setMobileAccess(e.target.value as typeof mobileAccess))} className="w-full sm:w-auto px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold bg-white border border-slate-300 rounded-xl text-slate-700">
-              <option value="all">All Access</option>
-              <option value="demo">Free Demo</option>
-              <option value="pass">Premium</option>
-              <option value="unlocked">Unlocked</option>
+            <select aria-label="Filter by paper type" value={contentFilter} onChange={(e) => handleFilterChange(() => setContentFilter(e.target.value as typeof contentFilter))} className="min-h-[42px] min-w-[160px] rounded-[9px] border border-[#dfe6ef] bg-white px-3 py-[11px] text-[13px] text-[#15233e] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#87b0ff]">
+              <option value="all">All paper types</option><option value="full">Full Paper</option><option value="key-only">Key-Only Paper</option>
             </select>
-            <select aria-label="Filter by paper type" value={contentFilter} onChange={(e) => handleFilterChange(() => setContentFilter(e.target.value as typeof contentFilter))} className="w-full sm:w-auto px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold bg-white border border-slate-300 rounded-xl text-slate-700">
-              <option value="all">All Paper Types</option>
-              <option value="full">Full Paper</option>
-              <option value="key-only">Key-Only Paper</option>
+            <select aria-label="Filter by language" value={selectedLanguage} onChange={(e) => handleFilterChange(() => setSelectedLanguage(e.target.value))} className="min-h-[42px] min-w-[140px] rounded-[9px] border border-[#dfe6ef] bg-white px-3 py-[11px] text-[13px] text-[#15233e] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#87b0ff]">
+              <option value="All">All languages</option><option value="Bilingual">Bilingual (EN + HI)</option><option value="English">English</option><option value="Hindi">Hindi</option>
             </select>
           </div>
+        </section>
+        <div className="mb-[15px] flex items-center gap-[10px] rounded-[11px] border border-[#efdfaf] bg-[#fff9ed] px-[15px] py-[13px] text-[13px] text-[#7d5623]">
+          <Info className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <p className="min-w-0 flex-1 text-[#7d5623]"><strong className="text-[#6d451b]">Try before buying.</strong> Explore a free demo; paid access starts at {testPassPriceLabel('teaching')} for six months.{isTestPassOfferActive() ? ' New Year Offer 1–3 Jan (regular ₹149).' : ''}</p>
+          <a href="/test-pass" onClick={(e) => { if (!e.ctrlKey && !e.metaKey && e.button === 0) { e.preventDefault(); trackOMREvent('pyq_bundle_cta_clicked', { source_page: 'pyq', section_name: 'library_strip_test_pass' }); onNavigate('test-pass'); } }} className="inline-flex min-h-[34px] shrink-0 items-center justify-center rounded-[9px] border border-[#dfe6ef] bg-white px-[10px] py-[6px] text-[12px] font-[650] text-[#15233e] transition hover:border-[#9eb8f4] hover:bg-[#f9fbff]">View Test Pass</a>
         </div>
-
         {/* Results Count */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#66758c]">
           {catalogReady ? (
             <span>
-              Showing <strong className="text-slate-900 tabular-nums">{paginatedPapers.length}</strong>{' '}
-              of <strong className="text-slate-900 tabular-nums">{filteredPapers.length}</strong>{' '}
-              published paper{filteredPapers.length === 1 ? '' : 's'}
+              Showing {filteredPapers.length} previous year paper{filteredPapers.length === 1 ? '' : 's'} · page {safePage} of {totalPages}
             </span>
           ) : (
             <span className="font-semibold text-slate-500">Papers load ho rahe hain…</span>
@@ -592,53 +478,22 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('pyq')}
-              className="text-[#1E1B4B] hover:text-[#C2410C] font-bold hover:underline cursor-pointer"
+              className="cursor-pointer font-bold text-[#235ee8] hover:underline"
             >
-              View All Exams in PYQ Library →
+              View all exams
             </button>
           )}
         </div>
 
-        {/* Optional Paid Test Pass Strip (keeps free PYQ Library primary) */}
-        {!activeExam && (
-          <div className="ow-card p-3.5 sm:p-4 bg-gradient-to-r from-amber-50/60 via-white to-emerald-50/40 border border-amber-300/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">
-                Optional Paid Test Pass • {testPassPriceLabel('teaching')} / {testPassPriceLabel('all-govt')} (6 Months){isTestPassOfferActive() ? ' · New Year Offer 1–3 Jan (regular ₹149/₹299)' : ''}
-              </div>
-              <p className="text-xs sm:text-sm font-bold text-slate-900">
-                Har exam ka 1 OMR demo paper yahan aur 1 CBT demo paper CBT Library me free hai (free registration ke baad) — kul 27 demo papers. Baaki papers Test Pass se khulte hain.
-              </p>
-            </div>
-            <a
-              href="/test-pass"
-              onClick={(e) => {
-                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
-                  e.preventDefault();
-                  trackOMREvent('pyq_bundle_cta_clicked', {
-                    source_page: 'pyq',
-                    section_name: 'library_strip_test_pass',
-                  });
-                  onNavigate('test-pass');
-                }
-              }}
-              className="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer"
-            >
-              <span>Test Pass ({testPassPriceLabel('teaching')}/{testPassPriceLabel('all-govt')})</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </a>
-          </div>
-        )}
-
         {/* Paper Cards Grid OR Helpful Empty State */}
         {!catalogReady ? (
-          <div className="ow-card p-8 sm:p-10 text-center max-w-2xl mx-auto" role="status" aria-live="polite">
+          <section className="rounded-[15px] border border-[#dfe6ef] bg-white p-[42px] text-center shadow-[0_2px_8px_rgba(25,45,80,0.045)]" role="status" aria-live="polite">
             <div className="w-10 h-10 mx-auto mb-3.5 rounded-full border-4 border-slate-200 border-t-[#1E1B4B] animate-spin" aria-hidden="true" />
             <h2 className="text-lg font-extrabold text-slate-900">Papers load ho rahe hain…</h2>
             <p className="text-sm text-slate-600 mt-2">Ek second — poori library aa rahi hai.</p>
-          </div>
+          </section>
         ) : paginatedPapers.length === 0 ? (
-          <div className="ow-card p-8 sm:p-10 text-center max-w-2xl mx-auto">
+          <section className="rounded-[15px] border border-[#dfe6ef] bg-white p-[42px] text-center shadow-[0_2px_8px_rgba(25,45,80,0.045)]">
             <div className="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-100 text-[#1E1B4B] flex items-center justify-center mx-auto mb-3.5">
               <FileText className="w-6 h-6" />
             </div>
@@ -695,9 +550,9 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
                 Browse Printable OMR Templates
               </button>
             </div>
-          </div>
+          </section>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <section aria-label="Previous year papers" className="grid grid-cols-3 gap-[14px]">
             {paginatedPapers.map((paper) => (
               <PaperCard
                 key={paper.id}
@@ -716,38 +571,72 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
                 onNavigate={onNavigate}
               />
             ))}
-          </div>
+          </section>
         )}
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-center gap-2 pt-2">
+          <nav aria-label="PYQ paper pages" className="mt-5 flex items-center justify-center gap-[7px]">
             <button
               type="button"
               disabled={safePage <= 1}
               onClick={() => setPage(safePage - 1)}
-              className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+              className="inline-flex min-h-[38px] cursor-pointer items-center gap-1 rounded-[8px] border border-[#dfe6ef] bg-white px-3 py-[7px] text-[13px] font-semibold text-[#516078] transition hover:border-[#9eb8f4] hover:bg-[#f9fbff] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronLeft className="w-4 h-4" />
               Previous
             </button>
-            <span className="text-xs font-semibold text-slate-600 tabular-nums px-2.5 tracking-normal">
+            <span className="px-2.5 text-[13px] font-semibold tabular-nums text-[#66758c]">
               {`Page ${safePage} of ${totalPages}`}
             </span>
             <button
               type="button"
               disabled={safePage >= totalPages}
               onClick={() => setPage(safePage + 1)}
-              className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+              className="inline-flex min-h-[38px] cursor-pointer items-center gap-1 rounded-[8px] border border-[#dfe6ef] bg-white px-3 py-[7px] text-[13px] font-semibold text-[#516078] transition hover:border-[#9eb8f4] hover:bg-[#f9fbff] disabled:cursor-not-allowed disabled:opacity-40"
             >
               Next
               <ChevronRight className="w-4 h-4" />
             </button>
-          </div>
+          </nav>
         )}
 
+        {/* Exam Pattern Strip when viewing a specific exam hub */}
+          {activeExam && (
+            <div className="mt-7 grid grid-cols-4 gap-[14px] text-[12px]">
+              <div className="rounded-[15px] border border-[#dfe6ef] bg-white px-4 py-3 shadow-[0_2px_8px_rgba(25,45,80,0.045)]">
+                <div className="text-slate-500">Standard Duration</div>
+                <div className="font-bold text-slate-900 mt-0.5 tabular-nums">
+                  {activeExam.defaultDurationMinutes} min
+                </div>
+              </div>
+              <div className="rounded-[15px] border border-[#dfe6ef] bg-white px-4 py-3 shadow-[0_2px_8px_rgba(25,45,80,0.045)]">
+                <div className="text-slate-500">Supported Modes</div>
+                <div className="font-bold text-slate-900 mt-0.5 uppercase">
+                  {(Array.isArray(activeExam.supportedModes) ? activeExam.supportedModes : ['pyq', 'omr']).join(' / ')}
+                </div>
+              </div>
+              <div className="rounded-[15px] border border-[#dfe6ef] bg-white px-4 py-3 shadow-[0_2px_8px_rgba(25,45,80,0.045)]">
+                <div className="text-slate-500">Published Papers Here</div>
+                <div className="font-bold text-[#1E1B4B] tabular-nums mt-0.5">
+                  {catalogReady
+                    ? `${allPublished.length} Paper${allPublished.length === 1 ? '' : 's'}`
+                    : 'Load ho raha hai…'}
+                </div>
+              </div>
+              <div className="rounded-[15px] border border-[#dfe6ef] bg-white px-4 py-3 shadow-[0_2px_8px_rgba(25,45,80,0.045)]">
+                <div className="text-slate-500">Access</div>
+                <div className="font-bold text-[#1E1B4B] mt-0.5">
+                  {catalogReady && allPublished.length === 0
+                    ? 'Papers jald aa rahe hain'
+                    : '1 Free Demo • Rest Test Pass'}
+                </div>
+              </div>
+            </div>
+          )}
+
         {/* Own Local PDF CTA (Moved below paper list so first paper card stays above fold on mobile) */}
-        <section className="bg-emerald-50/75 border border-emerald-200/90 rounded-2xl p-4 sm:p-5">
+        <section className="mt-7 rounded-[15px] border border-emerald-200/90 bg-emerald-50/75 p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex items-start gap-3">
               <div className="w-9 h-9 rounded-xl bg-[#047857] text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -777,7 +666,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
         </section>
 
         {/* Exam Directory & Internal SEO Links */}
-        <section className="ow-card p-6 sm:p-7">
+        <section className="ow-card mt-7 p-6 sm:p-7">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
             <div>
               <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
@@ -819,7 +708,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
         </section>
 
         {/* Collapsed Platform Disclaimer (Moved below paper list for faster discovery) */}
-        <details className="rounded-xl bg-slate-100/90 border border-slate-200 text-xs text-slate-600 overflow-hidden">
+        <details className="mt-4 rounded-xl bg-slate-100/90 border border-slate-200 text-xs text-slate-600 overflow-hidden">
           <summary className="px-4 py-3 font-bold text-slate-800 cursor-pointer select-none flex items-center justify-between gap-2">
             <span>Independent Educational Platform &amp; Copyright Notice</span>
             <span className="text-[11px] font-semibold text-slate-500">Expand</span>
@@ -860,142 +749,60 @@ const PaperCard: React.FC<{
   const detailRoute = `pyq/${paper.examSlug}/${paper.slug}`;
   const practiceRoute = `pyq/${paper.examSlug}/${paper.slug}/practice`;
 
+  const typeLabel = isDemo
+    ? 'Practice Sample'
+    : isMock
+      ? paper.totalQuestions < 50
+        ? 'Mini Mock Test — Not an Official PYQ'
+        : 'Original Practice Mock — Not an Official PYQ'
+      : isOfficialLinkOnly
+        ? 'Genuine PYQ Reference • Official Source Link Only'
+        : paperContentType(paper) === 'key-only'
+          ? 'Key-Only Paper'
+          : 'Question Paper + Answer Key';
+
   return (
-    <article className="ow-card-interactive flex flex-col overflow-hidden">
-      {isDemo && (
-        <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 flex items-center gap-2 text-[11px] font-bold text-amber-900">
-          <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-          <span>Sample Mock Test</span>
-        </div>
-      )}
-      {isMock && (
-        <div className="bg-indigo-50/90 border-b border-indigo-200 px-4 py-2 flex items-center gap-2 text-[11px] font-bold text-[#1E1B4B]">
-          <ShieldCheck className="w-3.5 h-3.5 text-[#1E1B4B] shrink-0" />
-          <span>
-            {paper.totalQuestions < 50
-              ? 'Mini Mock Test — Not an Official PYQ'
-              : 'Original Practice Mock — Not an Official PYQ'}
-          </span>
-        </div>
-      )}
-      {!isDemo && !isMock && isOfficialLinkOnly && (
-        <div className="bg-slate-100 border-b border-slate-200 px-4 py-2 flex items-center gap-2 text-[11px] font-bold text-slate-700">
-          <FileText className="w-3.5 h-3.5 text-[#1E1B4B] shrink-0" />
-          <span>Genuine PYQ Reference • Official Source Link Only</span>
-        </div>
-      )}
-      {!isDemo && !isMock && !isOfficialLinkOnly && (
-        <div className="bg-emerald-50 border-b border-emerald-200 px-4 py-2 flex items-center gap-2 text-[11px] font-bold text-emerald-900">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-          <span>Genuine PYQ Paper • Official Source</span>
-        </div>
-      )}
-
-      <div className="p-4 sm:p-6 flex-1 flex flex-col">
-        <div className="flex items-center justify-between gap-2 text-xs mb-1.5 sm:mb-2.5">
-          <span className="font-bold text-[#1E1B4B] uppercase tracking-wide inline-flex items-center gap-1.5">
-            <span>{paper.examName}</span>
-            <span aria-hidden="true">•</span>
-            <span>{paper.examMode.toUpperCase()}</span>
-          </span>
-          {accessPending ? (
-            <span className="inline-flex items-center gap-1 font-bold text-slate-600 bg-slate-100 border border-slate-300 px-2 py-0.5 rounded-md text-[11px]">
-              Access check ho raha hai…
-            </span>
-          ) : access.locked ? (
-            <span className="inline-flex items-center gap-1 font-bold text-amber-800 bg-amber-50 border border-amber-300 px-2 py-0.5 rounded-md text-[11px]">
-              <Lock className="w-3 h-3 shrink-0" />
-              {access.badgeLabel}
-            </span>
-          ) : (
-            <span className="font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md text-[11px]">
-              {access.badgeLabel}
-            </span>
-          )}
-        </div>
-
-        <h2 className="text-[15px] sm:text-base font-extrabold text-slate-900 leading-snug tracking-normal">
-          <button
-            type="button"
-            onClick={() => onNavigate(detailRoute)}
-            className="text-left hover:text-[#1E1B4B] transition-colors cursor-pointer"
-          >
-            {paper.title}
-          </button>
-        </h2>
-
-        {paper.hindiTitle && (
-          <p className="text-xs text-slate-500 mt-1 line-clamp-1">{paper.hindiTitle}</p>
+    <article className="flex min-h-[294px] flex-col gap-3 rounded-[15px] border border-[#dfe6ef] bg-white p-[19px] shadow-[0_2px_8px_rgba(25,45,80,0.045)]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="inline-flex items-center rounded-[6px] bg-[#f1f4f8] px-2 py-1 text-[11px] font-bold text-[#53647c]">{paper.examName} · {paper.year}</span>
+        {accessPending ? (
+          <span className="inline-flex items-center rounded-[6px] bg-[#f1f4f8] px-2 py-1 text-[11px] font-bold text-[#53647c]">CHECKING</span>
+        ) : access.locked ? (
+          <span className="inline-flex items-center rounded-[6px] bg-[#fff2dd] px-2 py-1 text-[11px] font-bold text-[#935c17]">TEST PASS</span>
+        ) : (
+          <span className="inline-flex items-center rounded-[6px] bg-[#e6f5ed] px-2 py-1 text-[11px] font-bold text-[#187448]">{access.isFreeDemo ? 'FREE DEMO' : 'UNLOCKED'}</span>
         )}
-
-        <PaperContentTypeBadge paper={paper} hasSiblingText={hasSiblingText} className="mt-2 self-start" />
-
-        <div className="mt-2.5 sm:mt-4 pt-2.5 sm:pt-3.5 border-t border-slate-100 grid grid-cols-2 gap-y-1.5 sm:gap-y-2 gap-x-3 text-xs text-slate-600">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span className="tabular-nums font-medium text-slate-800 whitespace-nowrap">
-              {`${paper.totalQuestions} Qs`}
-              <span className="mx-1 text-slate-400" aria-hidden="true">•</span>
-              {`${paper.totalMarks} Marks`}
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span className="tabular-nums font-medium text-slate-800">
-              {`${paper.durationMinutes} min`}
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span className="tabular-nums">{paper.year}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <Languages className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span>{paper.language}</span>
-          </div>
-        </div>
-
-        <div className="mt-2 sm:mt-3 text-[11px] text-slate-500 tabular-nums">
-          Marking: <strong className="text-slate-700">+{paper.marksPerCorrect}</strong> correct /{' '}
-          <strong className="text-slate-700">-{Math.abs(paper.negativeMarks)}</strong> incorrect
-        </div>
-
-        <div className="mt-3 sm:mt-5 pt-2.5 sm:pt-3.5 border-t border-slate-100 flex items-center gap-2.5">
-          {accessPending ? (
-            <button
-              type="button"
-              disabled
-              className="flex-1 px-3.5 py-2.5 min-h-[44px] ow-btn-secondary text-xs opacity-70 cursor-wait"
-            >
-              Access check ho raha hai…
-            </button>
-          ) : access.locked ? (
-            <button
-              type="button"
-              onClick={() => onNavigate('test-pass')}
-              className="flex-1 px-3.5 py-2.5 min-h-[44px] ow-btn-primary text-xs"
-            >
-              <Lock className="w-4 h-4" />
-              Unlock with Test Pass
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onNavigate(practiceRoute)}
-              className="flex-1 px-3.5 py-2.5 min-h-[44px] ow-btn-primary text-xs"
-            >
-              <PlayCircle className="w-4 h-4" />
-              {access.unlockedByPass ? 'Start Practice' : 'Start Free Demo'}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => onNavigate(detailRoute)}
-            className="px-3.5 py-2.5 ow-btn-secondary text-xs"
-          >
-            Details
-          </button>
-        </div>
+      </div>
+      <div>
+        <h2 className="text-[18px] font-bold leading-[1.35] text-[#15233e]">
+          <button type="button" onClick={() => onNavigate(detailRoute)} className="cursor-pointer text-left transition-colors hover:text-[#235ee8]">{paper.title}</button>
+        </h2>
+        {paper.hindiTitle && <p className="mt-1 line-clamp-1 text-[12px] text-[#66758c]">{paper.hindiTitle}</p>}
+      </div>
+      <div className="flex items-center gap-[6px] text-[11px] font-[650] text-[#516789]">
+        <FileText className="h-4 w-4" aria-hidden="true" />
+        {typeLabel}
+      </div>
+      <PaperContentTypeBadge paper={paper} hasSiblingText={hasSiblingText} className="self-start" />
+      <div className="grid grid-cols-3 gap-[5px] text-center">
+        <div className="rounded-[8px] bg-[#f5f7fb] px-[6px] py-[9px] text-[11px] text-[#78879b]">Questions<strong className="block text-[14px] text-[#243650]">{paper.totalQuestions}</strong></div>
+        <div className="rounded-[8px] bg-[#f5f7fb] px-[6px] py-[9px] text-[11px] text-[#78879b]">Marks<strong className="block text-[14px] text-[#243650]">{paper.totalMarks}</strong></div>
+        <div className="rounded-[8px] bg-[#f5f7fb] px-[6px] py-[9px] text-[11px] text-[#78879b]">Duration<strong className="block text-[14px] text-[#243650]">{paper.durationMinutes}m</strong></div>
+      </div>
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#66758c]">
+        <span className="inline-flex items-center gap-1"><Languages className="h-4 w-4 text-[#516789]" aria-hidden="true" />{paper.language}</span>
+        <span className="inline-flex items-center gap-1"><Calendar className="h-4 w-4 text-[#516789]" aria-hidden="true" />{paper.year}</span>
+        <span>Marking +{paper.marksPerCorrect} / -{Math.abs(paper.negativeMarks)}</span>
+      </p>
+      <div className="mt-auto flex gap-2 pt-[5px]">
+        <button type="button" onClick={() => onNavigate(detailRoute)} className="inline-flex min-h-[42px] flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-[9px] border border-[#dfe6ef] bg-white px-[15px] py-[10px] text-[14px] font-[650] text-[#15233e] transition hover:border-[#9eb8f4] hover:bg-[#f9fbff]">Details</button>
+        {accessPending ? (
+          <button type="button" disabled className="inline-flex min-h-[42px] flex-1 cursor-wait items-center justify-center whitespace-nowrap rounded-[9px] border border-[#dfe6ef] bg-white px-[15px] py-[10px] text-[14px] font-[650] text-[#66758c] opacity-70">Checking…</button>
+        ) : access.locked ? (
+          <button type="button" onClick={() => onNavigate('test-pass')} className="inline-flex min-h-[42px] flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#dfe9ff] bg-[#edf3ff] px-[15px] py-[10px] text-[14px] font-[650] text-[#1647bf] transition hover:border-[#9eb8f4] hover:bg-[#f9fbff]"><Lock className="h-4 w-4" aria-hidden="true" />Unlock with Pass</button>
+        ) : (
+          <button type="button" onClick={() => onNavigate(practiceRoute)} className="inline-flex min-h-[42px] flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#235ee8] bg-[#235ee8] px-[15px] py-[10px] text-[14px] font-[650] text-white transition hover:bg-[#1647bf]">{access.unlockedByPass ? 'Start Practice' : 'Try demo'}<ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
+        )}
       </div>
     </article>
   );

@@ -168,7 +168,7 @@ async function run() {
     console.log(`PASS [2] MockTestsLibraryPage renders with slim mocks (${mockHtml.length} bytes, 0 console errors)`);
 
     const pyqHtml = renderToString(React.createElement(PYQLibraryPage, { examSlug: 'custom-state-psc', onNavigate: noop }));
-    assert.ok(pyqHtml.includes('State PSC OMR Practice Papers'), 'PYQLibraryPage exam hub failed');
+    assert.ok(pyqHtml.includes('State PSC Previous Year Papers'), 'PYQLibraryPage exam hub failed');
     const cbtHtml = renderToString(React.createElement(CBTLibraryPage, { onNavigate: noop }));
     assert.ok(cbtHtml.includes('State PSC Slim CBT'), 'CBTLibraryPage slim paper missing');
     const mockDetailHtml = renderToString(

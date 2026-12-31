@@ -8,13 +8,14 @@ import {
   Crown,
   FileText,
   HelpCircle,
+  Info,
+  ChevronRight,
   Loader2,
   LockOpen,
   Monitor,
   Repeat,
   ShieldCheck,
 } from 'lucide-react';
-import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { listExams } from '../services/adminDataService';
 import { listPublishedPYQPapers } from '../services/pyqDataService';
 import { listPublishedCBTPapers } from '../services/cbtDataService';
@@ -890,49 +891,31 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
           </div>
         </div>
       </MobilePrototypePage>
-    <div className="hidden bg-[#F8FAFC] min-h-screen py-6 sm:py-10 px-4 sm:px-6 lg:px-8 md:block">
-      <div className="max-w-6xl mx-auto space-y-10 sm:space-y-14">
-        <Breadcrumbs
-          items={[
-            { label: 'Home', route: 'home', path: '/' },
-            { label: 'Test Pass' },
-          ]}
-          onNavigate={onNavigate}
-        />
-
-        {/* Hero */}
-        <header className="ow-card bg-white p-6 sm:p-10 text-left space-y-4">
-          <div className="ow-kicker">6 mahine · One-time</div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-[1.15]">
-            Choose your Test Pass
-          </h1>
-          <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            6 months access · One-time payment · No auto-renewal
-          </p>
-          {isTestPassOfferActive() && (
-            <p className="text-sm sm:text-base font-extrabold text-[#c62828]">
-              {TEST_PASS_OFFER_LABEL} — Teaching <s>₹149</s> ₹99 · All Govt <s>₹299</s> ₹199, sirf 3 din
-            </p>
-          )}
-          <p className="text-xs sm:text-sm font-semibold text-slate-600">
-            har exam me 1 OMR demo + 1 CBT demo free hai (free registration ke baad).
-          </p>
-          <p className="text-xs sm:text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 max-w-2xl mx-auto leading-relaxed">
-            <strong>Paper type pehle dekhein:</strong> kuch OMR papers{' '}
-            <strong>Key-Only Paper — Answer Key + OMR Sheet</strong> hain (unme
-            question text shamil nahi hota; aap apne paas wale question paper
-            ke saath OMR practice + answer key check karte hain). Baaki papers{' '}
-            <strong>Question Paper + Answer Key</strong> ke saath aate hain.
-            Har paper ke card par uska label saaf likha hai — kharidne se pehle
-            PYQ Library me card par label zaroor dekhein.
-          </p>
+    <div className="hidden min-h-screen bg-[#f3f6fb] px-7 pb-[34px] pt-[25px] text-[#15233e] md:block">
+      <div className="mx-auto w-full max-w-[1320px]">
+        <nav aria-label="Breadcrumb" className="mb-[18px] flex items-center gap-2 text-[12px] text-[#79879b]">
+          <button type="button" onClick={() => onNavigate('home')} className="cursor-pointer font-semibold text-[#5876bb] hover:underline">Home</button>
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          <span aria-current="page">Test Pass</span>
+        </nav>
+        <header className="mb-5 flex items-end justify-between gap-4">
+          <div>
+            <h1 className="mb-[7px] text-[31px] font-bold leading-[1.15] tracking-[-1.1px] text-[#15233e]">Choose your Test Pass</h1>
+            <p className="max-w-[780px] text-[14px] leading-[1.5] text-[#66758c]">Choose six-month access with a single payment. No auto-renewal.</p>
+          </div>
+          <button type="button" onClick={() => onNavigate('pyq')} className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#dfe6ef] bg-white px-[15px] py-[10px] text-[14px] font-[650] text-[#15233e] transition hover:border-[#9eb8f4] hover:bg-[#f9fbff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#87b0ff]"><BookOpen className="h-4 w-4" aria-hidden="true" />Browse free demos</button>
         </header>
-
+        {isTestPassOfferActive() && (
+          <div className="mb-[15px] flex items-center gap-[10px] rounded-[11px] border border-[#efdfaf] bg-[#fff9ed] px-[15px] py-[13px] text-[13px] text-[#7d5623]" role="status">
+            <Info className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <p className="text-[#7d5623]"><strong className="text-[#6d451b]">{TEST_PASS_OFFER_LABEL}:</strong> Teaching <s>₹149</s> <strong>₹99</strong> · All Govt <s>₹299</s> <strong>₹199</strong> — sirf 1–3 Jan, regular price kata hua dikhaya hai.</p>
+          </div>
+        )}
         {/* Active / Expired Pass Status */}
         {activePass && (
           <section
             role="status"
-            className="rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            className="mb-[15px] flex items-center justify-between gap-4 rounded-[15px] border-2 border-emerald-300 bg-emerald-50 p-5"
           >
             <div className="flex items-start gap-3">
               <LockOpen className="w-6 h-6 text-[#047857] shrink-0 mt-0.5" aria-hidden="true" />
@@ -978,7 +961,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
         {!activePass && expiredPass && (
           <section
             role="status"
-            className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-xs sm:text-sm text-amber-950 flex items-start gap-3"
+            className="mb-[15px] flex items-start gap-3 rounded-[15px] border border-amber-300 bg-amber-50 p-5 text-[13px] text-amber-950"
           >
             <CalendarClock className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
@@ -996,7 +979,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
         {feedback && (
           <div
             role="alert"
-            className={`rounded-2xl border p-4 text-xs sm:text-sm flex items-start gap-2.5 ${
+            className={`mb-[15px] flex items-start gap-2.5 rounded-[15px] border p-4 text-[13px] ${
               feedback.type === 'success'
                 ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
                 : feedback.type === 'error'
@@ -1040,20 +1023,8 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
           </div>
         )}
 
-        {/* Side-by-Side Comparison */}
-        <section id="plans" className="space-y-6">
-          <div className="text-left max-w-2xl space-y-2">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Teaching ya All Govt?
-            </h2>
-            <p className="text-sm sm:text-base text-slate-600">
-              {isTestPassOfferActive()
-                ? 'New Year Offer 1–3 Jan — kata hua regular price hai, 3 Jan ke baad wahi lagega. Koi auto-renewal nahi.'
-                : 'Seedhi one-time pricing — koi fake discount nahi, koi auto-renewal nahi.'}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <section id="plans">
+          <div className="grid grid-cols-2 gap-[15px]">
             {TEST_PASS_PLAN_LIST.map((plan) => {
               const isAllGovt = plan.planId === 'all-govt';
               const isLoading = checkingOutPlan === plan.planId;
@@ -1063,57 +1034,47 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
               return (
                 <article
                   key={plan.planId}
-                  className={`ow-card bg-white p-6 sm:p-8 flex flex-col justify-between gap-6 ${
-                    isAllGovt ? 'border-2 border-[#047857] shadow-sm' : 'border border-slate-200'
-                  }`}
+                  className={`relative flex flex-col gap-[14px] rounded-[15px] bg-white p-6 shadow-[0_2px_8px_rgba(25,45,80,0.045)] ${isAllGovt ? 'border-2 border-[#235ee8]' : 'border border-[#dfe6ef]'}`}
                 >
-                  <div className="space-y-5">
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                  <div className="flex flex-col gap-[14px]">
+                    <div className="flex flex-col gap-[14px]">
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-[22px] font-bold leading-[1.25] tracking-[-0.55px] text-[#15233e]">
                           {plan.name}
-                        </h3>
-                        <span
-                          className={`text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md ${
-                            isAllGovt
-                              ? 'bg-[#047857] text-white'
-                              : 'bg-slate-100 text-slate-800'
-                          }`}
-                        >
-                          {plan.durationLabel}
+                        </h2>
+                        <span className={`inline-flex items-center rounded-[6px] px-2 py-1 text-[11px] font-bold ${isAllGovt ? 'bg-[#edf2fc] text-[#2b50a4]' : 'bg-[#f1f4f8] text-[#53647c]'}`}>
+                          {isAllGovt ? 'ALL EXAM CATEGORIES' : 'TEACHING EXAMS'}
                         </span>
                       </div>
-                      <p className="text-xs sm:text-sm font-semibold text-slate-500">
+                      <p className="text-[14px] leading-[1.5] text-[#66758c]">
                         {plan.tagline}
                       </p>
-                      <div className="pt-2 flex items-baseline gap-2 tabular-nums">
+                      <div className="flex items-baseline gap-2 tabular-nums">
                         {plan.isOffer && (
-                          <s className="text-xl font-bold text-slate-400">₹{plan.regularPriceRupees}</s>
+                          <s className="text-[20px] font-bold text-[#8a97a8]">₹{plan.regularPriceRupees}</s>
                         )}
-                        <span className="text-4xl font-extrabold text-slate-900">
+                        <span className="text-[38px] font-extrabold leading-none tracking-[-1px] text-[#15233e]">
                           ₹{plan.priceRupees}
                         </span>
                         {plan.isOffer && (
-                          <span className="rounded-md bg-[#c62828] px-2 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">
+                          <span className="rounded-[6px] bg-[#c62828] px-2 py-1 text-[11px] font-bold uppercase text-white">
                             New Year Offer
                           </span>
                         )}
-                        <span className="text-xs sm:text-sm font-semibold text-slate-500">
-                          for {plan.durationLabel} (one-time)
-                        </span>
+                        <span className="text-[13px] font-semibold text-[#66758c]">/ 6 months</span>
                       </div>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs sm:text-sm text-slate-700">
-                      <strong className="text-slate-900 block mb-0.5">Covered Exams:</strong>
+                    <div className="rounded-[9px] bg-[#f6f8fc] p-[11px] text-[13px] leading-[1.5] text-[#15233e]">
+                      <strong className="block">Covered exams</strong>
                       {plan.coveredExams}
                     </div>
 
-                    <ul className="space-y-2.5 text-sm text-slate-700">
+                    <ul className="grid list-none gap-[10px] p-0 text-[14px] text-[#15233e]">
                       {plan.highlights.map((item) => (
-                        <li key={item} className="flex items-start gap-2.5">
+                        <li key={item} className="flex items-start gap-[9px]">
                           <CheckCircle2
-                            className="w-4.5 h-4.5 text-[#047857] shrink-0 mt-0.5"
+                            className="mt-[2px] h-4 w-4 shrink-0 text-[#087e69]"
                             aria-hidden="true"
                           />
                           <span>{item}</span>
@@ -1127,11 +1088,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                     onClick={() => void handleBuyPlan(plan)}
                     disabled={checkingOutPlan !== null || covered}
                     aria-busy={isLoading}
-                    className={`w-full min-h-[48px] px-5 py-3 text-sm font-bold rounded-xl inline-flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
-                      isAllGovt
-                        ? 'bg-[#047857] hover:bg-[#065F46] text-white shadow-xs'
-                        : 'bg-[#0F172A] hover:bg-slate-800 text-white'
-                    }`}
+                    className="mt-auto inline-flex min-h-[42px] w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#235ee8] bg-[#235ee8] px-[15px] py-[10px] text-[14px] font-[650] text-white transition hover:border-[#1647bf] hover:bg-[#1647bf] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isLoading ? (
                       <>
@@ -1154,8 +1111,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                     ) : (
                       <>
                         <span>
-                          {isUpgrade ? 'All Govt me Upgrade Karein' : plan.name} — ₹
-                          {plan.priceRupees} Lein
+                          {isUpgrade ? 'Upgrade to All Govt' : `Buy ${plan.name}`} — ₹{plan.priceRupees}
                         </span>
                         <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                       </>
@@ -1166,12 +1122,18 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
             })}
           </div>
 
-          {/* Comparison Table */}
-          <div className="ow-card bg-white overflow-hidden">
+          <div className="mt-7 flex items-center gap-[10px] rounded-[11px] border border-[#efdfaf] bg-[#fff9ed] px-[15px] py-[13px] text-[13px] text-[#7d5623]">
+            <Info className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <p className="text-[#7d5623]"><strong className="text-[#6d451b]">Check paper availability before buying.</strong> Some papers provide only the answer key and OMR sheet; the question paper is not included. Check each paper label in the live library.</p>
+          </div>
+
+          <section className="mt-7" aria-labelledby="compare-access-heading">
+            <h2 id="compare-access-heading" className="mb-[14px] text-[22px] font-bold leading-[1.25] tracking-[-0.55px] text-[#15233e]">Compare access</h2>
+          <div className="overflow-hidden rounded-[15px] border border-[#dfe6ef] bg-white shadow-[0_2px_8px_rgba(25,45,80,0.045)]">
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+              <table className="w-full border-collapse text-left text-[13px]">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
+                  <tr className="border-b border-[#dfe6ef] bg-[#f7f9fc] font-bold text-[#15233e]">
                     <th className="py-3 px-4 sm:px-6">Feature</th>
                     <th className="py-3 px-4">Teaching Pass</th>
                     <th className="py-3 px-4">All Govt Exam Pass</th>
@@ -1243,15 +1205,16 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
               </table>
             </div>
           </div>
+          </section>
         </section>
 
         {/* Live Catalog Availability (dynamic, catalog se) */}
-        <section id="availability" className="space-y-4">
-          <div className="max-w-2xl space-y-2">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+        <section id="availability" className="mt-7">
+          <div className="mb-[14px] max-w-[780px]">
+            <h2 className="mb-1 text-[22px] font-bold leading-[1.25] tracking-[-0.55px] text-[#15233e]">
               Abhi Kaun Se Exams Ke Papers Live Hain?
             </h2>
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+            <p className="text-[14px] leading-[1.5] text-[#66758c]">
               Ye counts live catalog se aate hain aur papers judne par badalte rehte hain. Jin
               exams ke papers abhi live nahi hain, wo abhi pass me shamil nahi hain — pass ki
               validity ke dauran unke papers add hone par wo shamil ho jayenge.
@@ -1265,7 +1228,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
             )}
           </div>
 
-          <div className="ow-card bg-white overflow-hidden">
+          <div className="overflow-hidden rounded-[15px] border border-[#dfe6ef] bg-white shadow-[0_2px_8px_rgba(25,45,80,0.045)]">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-left border-collapse text-xs sm:text-sm">
                 <thead>
@@ -1333,15 +1296,16 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
           </div>
         </section>
 
-        {/* Guest & Signed-in Pass Recovery */}
-        <section id="recover-pass" className="ow-card bg-white p-6 sm:p-8 space-y-5">
+        <section className="mt-7 grid grid-cols-2 items-start gap-[15px]">
+          {/* Guest & Signed-in Pass Recovery */}
+        <div>
+            <h2 className="mb-[14px] text-[22px] font-bold leading-[1.25] tracking-[-0.55px] text-[#15233e]">Already purchased?</h2>
+            <section id="recover-pass" className="rounded-[15px] border border-[#dfe6ef] bg-white p-[22px] shadow-[0_2px_8px_rgba(25,45,80,0.045)]">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <Repeat className="w-5 h-5 text-[#047857]" aria-hidden="true" />
-                <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                  Already purchased? Recover Test Pass
-                </h2>
+                <h3 className="text-[17px] font-bold leading-[1.35] text-[#15233e]">Recover your access</h3>
               </div>
               <p className="text-xs sm:text-sm text-slate-600">
                 Guest buyers sirf Payment ID daal kar pass recover karein. Order ID optional hai. Signed-in buyers seedhe
@@ -1363,7 +1327,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
             </button>
           </div>
 
-          <form onSubmit={(e) => void handleRecoverByIds(e)} className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <form onSubmit={(e) => void handleRecoverByIds(e)} className="mt-4 grid gap-3">
             <div>
               <label
                 htmlFor="tp-recovery-order"
@@ -1402,7 +1366,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
               <button
                 type="submit"
                 disabled={isRecovering}
-                className="w-full min-h-[44px] px-5 py-2.5 bg-[#047857] hover:bg-[#065F46] disabled:opacity-60 text-white text-sm font-bold rounded-xl inline-flex items-center justify-center gap-2 transition cursor-pointer"
+                className="w-full min-h-[44px] px-5 py-2.5 border border-[#235ee8] bg-[#235ee8] hover:bg-[#1647bf] disabled:opacity-60 text-white text-[14px] font-[650] rounded-[9px] inline-flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 {isRecovering && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
                 <span>Recover Test Pass</span>
@@ -1416,9 +1380,23 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
             </p>
           )}
         </section>
+            </div>
+          {/* FAQs */}
+        <div>
+            <h2 className="mb-[14px] text-[22px] font-bold leading-[1.25] tracking-[-0.55px] text-[#15233e]">Frequently asked questions</h2>
+          <div className="overflow-hidden rounded-[15px] border border-[#dfe6ef] bg-white shadow-[0_2px_8px_rgba(25,45,80,0.045)]">
+            {TEST_PASS_FAQS.map((faq) => (
+              <details key={faq.question} className="border-b border-[#dfe6ef] px-4 py-[14px] last:border-b-0">
+                <summary className="cursor-pointer text-[14px] font-[650] text-[#15233e]">{faq.question}</summary>
+                <p className="mt-2 text-[13px] leading-[1.5] text-[#66758c]">{faq.answer}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+        </section>
 
         {/* Honest Notice */}
-        <section className="ow-card bg-emerald-50/60 border border-emerald-200 p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+        <section className="mt-7 flex items-center gap-4 rounded-[15px] border border-emerald-200 bg-emerald-50/60 p-6">
           <div className="w-11 h-11 rounded-xl bg-white border border-emerald-200 flex items-center justify-center text-[#047857] shrink-0">
             <FileText className="w-5 h-5" aria-hidden="true" />
           </div>
@@ -1444,26 +1422,8 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
           </div>
         </section>
 
-        {/* FAQs */}
-        <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <HelpCircle className="w-5 h-5 text-[#047857]" aria-hidden="true" />
-            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-              Aksar Puche Jaane Wale Sawal (FAQ)
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {TEST_PASS_FAQS.map((faq) => (
-              <div key={faq.question} className="ow-card bg-white p-5 space-y-2">
-                <h3 className="font-bold text-slate-900 text-sm sm:text-base">{faq.question}</h3>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{faq.answer}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
         {/* Explore Free Tools */}
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <section className="mt-7 grid grid-cols-2 gap-[14px]">
           <a
             href="/pyq"
             onClick={(e) => handleInternalLink(e, 'pyq')}
