@@ -2,20 +2,27 @@ import { auth } from '../lib/firebase';
 import { ensureSupabaseAccessToken, isSupabaseActive } from '../lib/supabase';
 
 export type ExamPlannerPlanId = 'basic' | 'complete';
+export type NotesPlanId = 'ctet-paper-1-notes';
+export type PaidPdfPlanId = ExamPlannerPlanId | NotesPlanId;
 
 export interface PlannerOrderRef {
   orderId: string;
-  planId: ExamPlannerPlanId;
+  planId: PaidPdfPlanId;
   paymentId: string;
 }
 
 const PLANNER_ORDER_REF_KEY = 'omrwallah_planner_order_ref';
+const NOTES_ORDER_REF_KEY = 'omrwallah_notes_order_ref';
+
+function orderRefKey(planId: PaidPdfPlanId): string {
+  return planId === 'ctet-paper-1-notes' ? NOTES_ORDER_REF_KEY : PLANNER_ORDER_REF_KEY;
+}
 
 export function savePlannerOrderRef(orderRef: PlannerOrderRef): void {
   try {
     if (typeof localStorage === 'undefined') return;
     localStorage.setItem(
-      PLANNER_ORDER_REF_KEY,
+      orderRefKey(orderRef.planId),
       JSON.stringify({
         orderId: orderRef.orderId,
         planId: orderRef.planId,
@@ -27,16 +34,18 @@ export function savePlannerOrderRef(orderRef: PlannerOrderRef): void {
   }
 }
 
-export function loadPlannerOrderRef(): PlannerOrderRef | null {
+export function loadPlannerOrderRef(planId?: PaidPdfPlanId): PlannerOrderRef | null {
   try {
     if (typeof localStorage === 'undefined') return null;
-    const raw = localStorage.getItem(PLANNER_ORDER_REF_KEY);
+    const raw = localStorage.getItem(planId ? orderRefKey(planId) : PLANNER_ORDER_REF_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<PlannerOrderRef>;
     if (
       typeof parsed.orderId !== 'string' ||
       typeof parsed.paymentId !== 'string' ||
-      (parsed.planId !== 'basic' && parsed.planId !== 'complete')
+      (parsed.planId !== 'basic' &&
+        parsed.planId !== 'complete' &&
+        parsed.planId !== 'ctet-paper-1-notes')
     ) {
       return null;
     }
@@ -50,10 +59,10 @@ export function loadPlannerOrderRef(): PlannerOrderRef | null {
   }
 }
 
-export function clearPlannerOrderRef(): void {
+export function clearPlannerOrderRef(planId?: PaidPdfPlanId): void {
   try {
     if (typeof localStorage === 'undefined') return;
-    localStorage.removeItem(PLANNER_ORDER_REF_KEY);
+    localStorage.removeItem(planId ? orderRefKey(planId) : PLANNER_ORDER_REF_KEY);
   } catch {
     // Clearing a disabled browser storage area is a no-op.
   }
@@ -65,12 +74,17 @@ export interface RazorpayCheckoutOrderResponse {
   amount: number;
   currency: 'INR';
   keyId: string;
-  planId: ExamPlannerPlanId;
+  planId: PaidPdfPlanId;
   planName: string;
   description: string;
 }
 
-export type PlannerProductKey = 'basic' | 'complete' | 'cdp';
+export type PlannerProductKey =
+  | 'basic'
+  | 'complete'
+  | 'cdp'
+  | 'ctet-paper-1-notes-hindi'
+  | 'ctet-paper-1-notes-english';
 
 export interface PlannerDownloadItem {
   productKey: PlannerProductKey;
@@ -85,7 +99,7 @@ export interface RazorpayVerifySuccessResponse {
   entitlementRecorded: boolean;
   orderId: string;
   paymentId: string;
-  planId: ExamPlannerPlanId;
+  planId: PaidPdfPlanId;
   planName: string;
   amount: number;
   currency: 'INR';
@@ -99,7 +113,7 @@ export interface PlannerDownloadLinksResponse {
   deliveryStatus: 'delivered';
   orderId: string;
   paymentId: string;
-  planId: ExamPlannerPlanId;
+  planId: PaidPdfPlanId;
   planName: string;
   downloads: PlannerDownloadItem[];
   message: string;
@@ -112,7 +126,7 @@ export interface PlannerDownloadLinksPendingOrError {
   deliveryStatus?: 'pending_assets';
   orderId?: string;
   paymentId?: string;
-  planId?: ExamPlannerPlanId;
+  planId?: PaidPdfPlanId;
   planName?: string;
   userMessage: string;
 }
@@ -278,6 +292,9 @@ async function authFetch(
 
 
 function mapServerErrorToHinglish(code?: string, status?: number): string {
+  if (code === 'DELIVERY_NOT_READY') {
+    return 'Notes abhi upload ho rahe hain — payment abhi nahi lagega. Free Sample dekhein aur kuch der baad dobara try karein.';
+  }
   if (code === 'PAYMENTS_NOT_CONFIGURED' || status === 503) {
     return 'Online payment abhi chalu nahi hua hai. Kripya thodi der baad dobara koshish karein ya Free Sample PDF download karein.';
   }
@@ -306,7 +323,7 @@ function mapServerErrorToHinglish(code?: string, status?: number): string {
  * Calls server endpoint with planId ONLY — price is determined strictly on the server.
  */
 export async function createPlannerOrder(
-  planId: ExamPlannerPlanId
+  planId: PaidPdfPlanId
 ): Promise<RazorpayCheckoutOrderResponse | PaymentApiErrorResult> {
   if (typeof fetch === 'undefined') {
     return {
@@ -358,7 +375,7 @@ export async function createPlannerOrder(
  */
 export async function verifyPlannerPayment(params: {
   payment: RazorpayPaymentSuccessPayload;
-  planId: ExamPlannerPlanId;
+  planId: PaidPdfPlanId;
 }): Promise<RazorpayVerifySuccessResponse | PaymentApiErrorResult> {
   try {
     const res = await authFetch('/api/payments/verify', {
@@ -468,7 +485,7 @@ export async function requestPlannerDownloadLinks(params: {
       deliveryStatus?: 'pending_assets' | 'delivered';
       orderId?: string;
       paymentId?: string;
-      planId?: ExamPlannerPlanId;
+      planId?: PaidPdfPlanId;
       planName?: string;
       error?: string;
       message?: string;

@@ -10,11 +10,12 @@ import {
   toFirestoreFields,
 } from './firebaseServerAuth.js';
 
-export type ProductFamily = 'exam-planner' | 'pyq-bundle' | 'test-pass';
+export type ProductFamily = 'exam-planner' | 'pyq-bundle' | 'test-pass' | 'handwritten-notes';
 export type PlannerPlanId = 'basic' | 'complete';
 export type PyqBundlePlanId = 'pyq-bundle';
 export type TestPassPlanId = 'teaching' | 'all-govt';
-export type PaidPlanId = PlannerPlanId | PyqBundlePlanId | TestPassPlanId;
+export type NotesPlanId = 'ctet-paper-1-notes';
+export type PaidPlanId = PlannerPlanId | PyqBundlePlanId | TestPassPlanId | NotesPlanId;
 
 export interface PaidPlan<TPlanId extends PaidPlanId = PaidPlanId> {
   planId: TPlanId;
@@ -34,6 +35,7 @@ export interface PaidPlan<TPlanId extends PaidPlanId = PaidPlanId> {
 export type PlannerPlan = PaidPlan<PlannerPlanId>;
 export type PyqBundlePlan = PaidPlan<PyqBundlePlanId>;
 export type TestPassPlan = PaidPlan<TestPassPlanId>;
+export type NotesPlan = PaidPlan<NotesPlanId>;
 
 /**
  * Single server-authoritative price catalog for Exam Planner digital PDFs.
@@ -112,12 +114,31 @@ export const TEST_PASS_PLANS: Record<TestPassPlanId, TestPassPlan> = {
   },
 };
 
+
+/**
+ * Handwritten Notes — CTET Paper 1 (Hindi 306 page + English 311 page,
+ * dono PDF ek hi ₹149 kharid me). ₹149 planner complete / teaching se
+ * takrata hai, isliye hamesha productFamily/planId hint se pehchano.
+ */
+export const NOTES_PLAN: NotesPlan = {
+  planId: 'ctet-paper-1-notes',
+  productFamily: 'handwritten-notes',
+  name: 'CTET Paper 1 Handwritten Notes (Hindi + English PDF)',
+  shortName: 'CTET Paper 1 Notes',
+  amountPaise: 14900,
+  amountRupees: 149,
+  currency: 'INR',
+  description: 'CTET Paper 1 handwritten notes: Hindi PDF (306 pages) + English PDF (311 pages), 50 chapters, chapter MCQ + solutions',
+  assetKeys: ['ctet-paper-1-notes-hindi', 'ctet-paper-1-notes-english'],
+};
+
 export const ALL_PAID_PLANS: Record<PaidPlanId, PaidPlan> = {
   basic: PLANNER_PLANS.basic,
   complete: PLANNER_PLANS.complete,
   'pyq-bundle': PYQ_BUNDLE_PLAN,
   teaching: TEST_PASS_PLANS.teaching,
   'all-govt': TEST_PASS_PLANS['all-govt'],
+  'ctet-paper-1-notes': NOTES_PLAN,
 };
 
 /**
@@ -251,8 +272,23 @@ export function getTestPassPlanByAmountPaise(amountPaise: number, currency: stri
   return null;
 }
 
+export function getNotesPlan(rawPlanId: unknown): NotesPlan | null {
+  if (typeof rawPlanId !== 'string') return null;
+  return rawPlanId.trim().toLowerCase() === 'ctet-paper-1-notes' ? NOTES_PLAN : null;
+}
+
+export function getNotesPlanByAmountPaise(amountPaise: number, currency: string): NotesPlan | null {
+  if (typeof currency !== 'string' || currency.toUpperCase() !== 'INR') return null;
+  return amountPaise === NOTES_PLAN.amountPaise ? NOTES_PLAN : null;
+}
+
 export function getPaidPlan(rawPlanId: unknown): PaidPlan | null {
-  return getPlannerPlan(rawPlanId) || getPyqBundlePlan(rawPlanId) || getTestPassPlan(rawPlanId);
+  return (
+    getPlannerPlan(rawPlanId) ||
+    getPyqBundlePlan(rawPlanId) ||
+    getTestPassPlan(rawPlanId) ||
+    getNotesPlan(rawPlanId)
+  );
 }
 
 /**
@@ -307,6 +343,8 @@ export function resolvePaidPlanForOrder(params: {
     candidate = getPlannerPlanByAmountPaise(amountPaise, currency);
   } else if (rawFamily === 'pyq-bundle') {
     candidate = getPyqBundlePlanByAmountPaise(amountPaise, currency);
+  } else if (rawFamily === 'handwritten-notes') {
+    candidate = getNotesPlanByAmountPaise(amountPaise, currency);
   } else if (rawFamily) {
     return null;
   } else if (planById) {

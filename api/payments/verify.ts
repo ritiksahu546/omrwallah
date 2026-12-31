@@ -21,7 +21,6 @@ import {
 } from '../_lib/plannerDelivery.js';
 import {
   PaidPlan,
-  PlannerPlanId,
   RazorpayConfigResult,
   buildRazorpayBasicAuthHeader,
   getPaidPlan,
@@ -497,7 +496,7 @@ export function createVerifyRazorpayPaymentHandler(deps: VerifyPaymentHandlerDep
     const delivery = !recordRes.recorded
       ? ({ ok: false, deliveryStatus: 'pending_assets', reason: 'blob_not_configured' } as const)
       : await checkPlannerAssetsAvailability({
-          assets: getEntitledAssetsForPlan(authoritativePlan.planId as PlannerPlanId),
+          assets: getEntitledAssetsForPlan(authoritativePlan.planId as 'basic' | 'complete' | 'ctet-paper-1-notes'),
           blobToken: deps.getBlobToken ? deps.getBlobToken() : undefined,
           headFn: deps.headBlob,
         });

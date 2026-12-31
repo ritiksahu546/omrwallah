@@ -3,7 +3,9 @@ import crypto from 'node:crypto';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import {
+  NOTES_PLAN,
   PLANNER_PLANS,
+  resolvePaidPlanForOrder,
   getPlannerPlan,
   getPlannerPlanByAmountPaise,
   verifyRazorpayPaymentSignature,
@@ -95,6 +97,28 @@ function createMockFirestoreAndRazorpayFetch(options: {
       }
       return new Response(
         JSON.stringify({ id: orderId, amount: found.amount, currency: found.currency, notes: found.notes || {} }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Razorpay fetch payment (verify endpoint captured check)
+    if (url.startsWith('https://api.razorpay.com/v1/payments/') && method === 'GET') {
+      const paymentId = decodeURIComponent(url.split('/').pop() || '');
+      const entries = Object.entries(options.razorpayOrderResponses || {});
+      if (entries.length === 0) {
+        return new Response(JSON.stringify({ error: { description: 'Payment not found' } }), { status: 404 });
+      }
+      const [orderId, found] = entries[0];
+      return new Response(
+        JSON.stringify({
+          id: paymentId,
+          order_id: orderId,
+          amount: found.amount,
+          currency: found.currency,
+          status: 'captured',
+          amount_refunded: 0,
+          notes: found.notes || {},
+        }),
         { status: 200, headers: { 'Content-Type': 'application/json' } }
       );
     }
@@ -211,6 +235,23 @@ async function run() {
     assert.equal(getPlannerPlanByAmountPaise(14900, 'INR')?.planId, 'complete');
     assert.equal(getPlannerPlanByAmountPaise(100, 'INR'), null);
     assert.equal(getPlannerPlanByAmountPaise(7900, 'USD'), null);
+  });
+
+  // 1b. Notes plan: 14900, family hint se hi pehchana jaye (149 collision)
+  await check('Notes plan 14900, hint bina planner complete hi, hint se notes', () => {
+    assert.equal(NOTES_PLAN.amountPaise, 14900);
+    assert.equal(
+      resolvePaidPlanForOrder({ amountPaise: 14900, currency: 'INR', productFamily: 'handwritten-notes', planId: 'ctet-paper-1-notes' })?.planId,
+      'ctet-paper-1-notes'
+    );
+    assert.equal(
+      resolvePaidPlanForOrder({ amountPaise: 14900, currency: 'INR', strictAmbiguous14900: true }),
+      null
+    );
+    assert.equal(
+      resolvePaidPlanForOrder({ amountPaise: 14900, currency: 'INR', productFamily: 'exam-planner', planId: 'ctet-paper-1-notes' }),
+      null
+    );
   });
 
   // 2. Client amount tampering ignored on create-order

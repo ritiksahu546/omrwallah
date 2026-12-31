@@ -62,11 +62,11 @@ for (const text of ['Desktop footer', 'Handwritten Notes', 'Free OMR sheets, dig
 }
 if (!footer.includes('md:hidden')) fail('mobile footer gayab');
 
-// Notes page + route, nakli checkout nahi
+// Notes page + route; CTET Paper 1 checkout live, baaki Coming Soon
 for (const text of ['CTET Paper 1 Notes', 'CTET Paper 2 Notes', 'MP TET Notes', 'मुफ़्त Sample', 'Coming Soon', 'disabled']) {
   if (!notes.includes(text)) fail(`notes page me "${text}" gayab hai`);
 }
-if (notes.includes('Razorpay') || notes.includes('openCheckout')) fail('notes par nakli checkout jud gaya');
+if (!notes.includes('ctet-paper-1-notes') || !notes.includes('createPlannerOrder')) fail('CTET Paper 1 notes checkout gayab hai');
 if (!app.includes("'notes'")) fail('app me notes route nahi');
 
 

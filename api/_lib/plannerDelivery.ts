@@ -9,9 +9,10 @@ import {
   verifyFirebaseIdToken,
 } from './firebaseServerAuth.js';
 import {
+  NotesPlanId,
   PlannerPlanId,
   RazorpayConfigResult,
-  getPlannerPlan,
+  getPaidPlan,
   getPlannerPlanByAmountPaise,
   buildRazorpayBasicAuthHeader,
   getRazorpayConfig,
@@ -21,7 +22,14 @@ import {
   verifyRazorpayPaymentSignature,
 } from './razorpay.js';
 
-export type PlannerProductKey = 'basic' | 'complete' | 'cdp';
+export type PlannerProductKey =
+  | 'basic'
+  | 'complete'
+  | 'cdp'
+  | 'ctet-paper-1-notes-hindi'
+  | 'ctet-paper-1-notes-english';
+
+export type PaidPdfPlanId = PlannerPlanId | NotesPlanId;
 
 export interface PlannerPrivateAsset {
   productKey: PlannerProductKey;
@@ -63,18 +71,31 @@ export const PLANNER_PRIVATE_ASSETS: Record<PlannerProductKey, PlannerPrivateAss
     fileName: 'omrwallah-cdp-one-liner-30p.pdf',
     pathname: 'paid-products/exam-planner/cdp.pdf',
   },
+  'ctet-paper-1-notes-hindi': {
+    productKey: 'ctet-paper-1-notes-hindi',
+    label: 'CTET Paper 1 Notes — Hindi (306 Pages)',
+    fileName: 'omrwallah-ctet-paper-1-notes-hindi.pdf',
+    pathname: 'paid-products/handwritten-notes/ctet-paper-1-hindi.pdf',
+  },
+  'ctet-paper-1-notes-english': {
+    productKey: 'ctet-paper-1-notes-english',
+    label: 'CTET Paper 1 Notes — English (311 Pages)',
+    fileName: 'omrwallah-ctet-paper-1-notes-english.pdf',
+    pathname: 'paid-products/handwritten-notes/ctet-paper-1-english.pdf',
+  },
 };
 
 /**
  * Authoritative plan-to-product mapping (server-side only).
  * Basic buyers can ONLY ever obtain `basic`. Complete buyers obtain `complete` + `cdp`.
  */
-export const PLAN_ENTITLED_PRODUCTS: Record<PlannerPlanId, PlannerProductKey[]> = {
+export const PLAN_ENTITLED_PRODUCTS: Record<PaidPdfPlanId, PlannerProductKey[]> = {
   basic: ['basic'],
   complete: ['complete', 'cdp'],
+  'ctet-paper-1-notes': ['ctet-paper-1-notes-hindi', 'ctet-paper-1-notes-english'],
 };
 
-export function getEntitledAssetsForPlan(planId: PlannerPlanId): PlannerPrivateAsset[] {
+export function getEntitledAssetsForPlan(planId: PaidPdfPlanId): PlannerPrivateAsset[] {
   const keys = PLAN_ENTITLED_PRODUCTS[planId] || [];
   return keys.map((k) => PLANNER_PRIVATE_ASSETS[k]);
 }
@@ -113,7 +134,7 @@ export interface ProductSelectionResult {
  * caller's verified plan entitlement. Basic can never request complete or cdp.
  */
 export function resolveEntitledAssetsSelection(
-  planId: PlannerPlanId,
+  planId: PaidPdfPlanId,
   rawRequested: unknown
 ): ProductSelectionResult {
   const allowedKeys = PLAN_ENTITLED_PRODUCTS[planId];
@@ -316,7 +337,7 @@ export async function fetchPrivatePlannerBlobStream(
 export interface VerifiedPlannerEntitlement {
   orderId: string;
   paymentId: string;
-  planId: PlannerPlanId;
+  planId: PaidPdfPlanId;
   planName: string;
   userId: string | null;
   status: string;
@@ -329,9 +350,20 @@ function parseEntitlementDoc(doc: Record<string, any>, fallbackOrderId: string):
 
   const amountPaise = Number(doc.amountPaise);
   const currency = String(doc.currency || 'INR');
+  // ₹149 teen product ka hai (planner complete / teaching / notes) —
+  // isliye pehle stored planId + productFamily, amount sirf cross-check.
+  const planById = getPaidPlan(doc.planId);
+  const family = typeof doc.productFamily === 'string' ? doc.productFamily.trim().toLowerCase() : '';
   const plan =
-    getPlannerPlanByAmountPaise(amountPaise, currency) ||
-    getPlannerPlan(doc.planId);
+    planById &&
+    (planById.productFamily === 'exam-planner' || planById.productFamily === 'handwritten-notes') &&
+    (!family || family === planById.productFamily) &&
+    planById.amountPaise === amountPaise &&
+    currency.toUpperCase() === 'INR'
+      ? planById
+      : !doc.planId && !family
+        ? getPlannerPlanByAmountPaise(amountPaise, currency)
+        : null;
   if (!plan) return null;
 
   const orderId = typeof doc.orderId === 'string' && doc.orderId ? doc.orderId : fallbackOrderId;
@@ -341,7 +373,7 @@ function parseEntitlementDoc(doc: Record<string, any>, fallbackOrderId: string):
   return {
     orderId,
     paymentId,
-    planId: plan.planId,
+    planId: plan.planId as PaidPdfPlanId,
     planName: plan.name,
     userId: typeof doc.userId === 'string' && doc.userId ? doc.userId : null,
     status,
@@ -492,7 +524,7 @@ export function isPlannerRecoveryRequest(body: PlannerAuthBodyInput): boolean {
 export interface VerifiedCapturedPlannerPayment {
     orderId: string;
     paymentId: string;
-    planId: PlannerPlanId;
+    planId: PaidPdfPlanId;
     planName: string;
 }
 
@@ -617,50 +649,43 @@ export async function verifyCapturedPlannerPaymentWithRazorpay(params: {
       };
     }
 
-    const plan = getPlannerPlanByAmountPaise(paymentAmount, 'INR');
+    // Strict notes (Test Pass recovery jaisa): product note kahin bhi galat ho
+    // ya dono jagah missing ho to reject — warna ₹149 Teaching Pass order
+    // (amount same) planner Complete / Notes unlock kar sakta hai.
+    // Create-order hamesha notes.product + notes.planId set karta hai.
+    const productNotes = [payment.notes, order.notes]
+      .filter((notes) => notes && typeof notes === 'object')
+      .map((notes) => notes.product)
+      .filter((product) => product !== undefined && product !== null && product !== '')
+      .map((product) => String(product).trim().toLowerCase());
+    const planIdNotes = [payment.notes, order.notes]
+      .filter((notes) => notes && typeof notes === 'object')
+      .map((notes) => notes.planId)
+      .filter((planId) => planId !== undefined && planId !== null && planId !== '')
+      .map((planId) => String(planId).trim().toLowerCase());
+    const planByNote = planIdNotes.length > 0 ? getPaidPlan(planIdNotes[0]) : null;
+    const plan =
+      planByNote &&
+      (planByNote.productFamily === 'exam-planner' ||
+        planByNote.productFamily === 'handwritten-notes') &&
+      planByNote.amountPaise === paymentAmount &&
+      productNotes.length > 0 &&
+      productNotes.every((product) => product === planByNote.productFamily) &&
+      planIdNotes.every((planId) => planId === planByNote.planId)
+        ? planByNote
+        : null;
     if (!plan) {
       return {
         ok: false,
         status: 403,
         code: 'NOT_EXAM_PLANNER_ORDER',
-        error: 'Yeh order Exam Planner purchase se match nahi hua.',
+        error: 'Yeh order is PDF purchase se match nahi hua.',
       };
-    }
-
-    // Strict notes (Test Pass recovery jaisa): product note kahin bhi galat ho
-    // ya dono jagah missing ho to reject — warna ₹149 Teaching Pass order
-    // (amount same) planner Complete unlock kar sakta hai. Create-order hamesha
-    // notes.product + notes.planId set karta hai.
-    const productNotes = [payment.notes, order.notes]
-      .filter((notes) => notes && typeof notes === 'object')
-      .map((notes) => notes.product)
-      .filter((product) => product !== undefined && product !== null && product !== '');
-    if (
-      productNotes.length === 0 ||
-      productNotes.some((product) => String(product).trim().toLowerCase() !== 'exam-planner')
-    ) {
-      return {
-        ok: false,
-        status: 403,
-        code: 'NOT_EXAM_PLANNER_ORDER',
-        error: 'Yeh order Exam Planner purchase se match nahi hua.',
-      };
-    }
-    for (const notes of [payment.notes, order.notes]) {
-      if (!notes || typeof notes !== 'object') continue;
-      if (notes.planId !== undefined && notes.planId !== plan.planId) {
-        return {
-          ok: false,
-          status: 403,
-          code: 'NOT_EXAM_PLANNER_ORDER',
-          error: 'Yeh order Exam Planner purchase se match nahi hua.',
-        };
-      }
     }
 
     return {
       ok: true,
-      payment: { orderId, paymentId, planId: plan.planId, planName: plan.name },
+      payment: { orderId, paymentId, planId: plan.planId as PaidPdfPlanId, planName: plan.name },
     };
 }
 
@@ -719,7 +744,7 @@ export async function crossCheckFirestoreRecordForRecovery(params: {
         (record.orderId !== undefined && record.orderId !== params.payment.orderId) ||
         record.paymentId !== params.payment.paymentId ||
         record.planId !== params.payment.planId ||
-        amountPaise !== getPlannerPlan(params.payment.planId)?.amountPaise ||
+        amountPaise !== getPaidPlan(params.payment.planId)?.amountPaise ||
         String(record.currency || '').toUpperCase() !== 'INR'
       ) {
         return {
@@ -779,13 +804,13 @@ export async function authorizePlannerRecoveryRequest(params: {
     }
   }
 
-  const plan = getPlannerPlan(verification.payment.planId);
+  const plan = getPaidPlan(verification.payment.planId);
   if (!plan) {
     return {
       ok: false,
       status: 403,
       code: 'NOT_EXAM_PLANNER_ORDER',
-      error: 'Yeh order Exam Planner purchase se match nahi hua.',
+      error: 'Yeh order is PDF purchase se match nahi hua.',
     };
   }
   return {
@@ -994,7 +1019,7 @@ export async function authorizePlannerDownloadRequest(params: {
   }
 
   if (body.planId !== undefined && body.planId !== null && body.planId !== '') {
-    const claimed = getPlannerPlan(body.planId);
+    const claimed = getPaidPlan(body.planId);
     if (!claimed || claimed.planId !== entitlement.planId) {
       return {
         ok: false,

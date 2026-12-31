@@ -10,3 +10,7 @@ coverage/
 .env*
 !.env.example
 
+.vercel
+
+# Paid notes PDF - private Blob me jayegi, git me kabhi nahi
+notes-upload/

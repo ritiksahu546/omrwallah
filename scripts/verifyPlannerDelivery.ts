@@ -107,6 +107,24 @@ function createMockFirestoreFetch(initialDocs: Record<string, Record<string, any
     const url = String(input);
     const method = (init?.method || 'GET').toUpperCase();
 
+    if (url.startsWith('https://api.razorpay.com/v1/payments/') && method === 'GET') {
+      const paymentId = decodeURIComponent(url.split('/').pop() || '');
+      const orderEntry = [...docs.entries()].find(([rel]) => rel.startsWith('plannerOrders/'));
+      if (!orderEntry) return new Response(JSON.stringify({ error: {} }), { status: 404 });
+      const [rel, doc] = orderEntry;
+      return new Response(
+        JSON.stringify({
+          id: paymentId,
+          order_id: rel.split('/')[1],
+          amount: Number(doc.fields?.amountPaise?.integerValue || doc.fields?.amountPaise?.doubleValue || 14900),
+          currency: 'INR',
+          status: 'captured',
+          amount_refunded: 0,
+          notes: {},
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
     if (url.endsWith('/documents:beginTransaction') && method === 'POST') {
       txCounter += 1;
       return new Response(JSON.stringify({ transaction: `tx_${txCounter}` }), {

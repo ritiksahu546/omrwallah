@@ -23,6 +23,10 @@ import {
   sanitizePhone,
 } from '../_lib/razorpay.js';
 import {
+  checkPlannerAssetsAvailability,
+  getEntitledAssetsForPlan,
+} from '../_lib/plannerDelivery.js';
+import {
   fetchSupabaseTestPassEntitlements,
   isSupabaseBackendEnabled,
   isSupabaseUuid,
@@ -57,6 +61,7 @@ export interface CreateOrderHandlerDeps {
   fetchFn?: FetchLike;
   nowMs?: () => number;
   ipRateLimitPerMin?: number;
+  checkNotesAssets?: typeof checkPlannerAssetsAvailability;
 }
 
 /**
@@ -111,7 +116,7 @@ export function createRazorpayOrderHandler(deps: CreateOrderHandlerDeps = {}) {
       res.status(400).json({
         ok: false,
         code: 'INVALID_PLAN',
-        error: 'Please select a valid plan (basic, complete, teaching, or all-govt).',
+        error: 'Please select a valid plan (basic, complete, teaching, all-govt, or ctet-paper-1-notes).',
       });
       return;
     }
@@ -124,6 +129,25 @@ export function createRazorpayOrderHandler(deps: CreateOrderHandlerDeps = {}) {
         error: 'PYQ Bundle is not available yet. Full PYQ/CBT access ke liye Test Pass dekhein.',
       });
       return;
+    }
+
+    // Notes fail-closed: dono PDF private storage me hone par hi order
+    // banega. Asset missing ho to payment hi nahi lagega — paid-but-
+    // undelivered kabhi nahi.
+    if (plan.productFamily === 'handwritten-notes') {
+      const checkAssets = deps.checkNotesAssets || checkPlannerAssetsAvailability;
+      const availability = await checkAssets({
+        assets: getEntitledAssetsForPlan('ctet-paper-1-notes'),
+      }).catch(() => ({ ok: false as const }));
+      if (!availability.ok) {
+        res.status(503).json({
+          ok: false,
+          code: 'DELIVERY_NOT_READY',
+          error:
+            'CTET Paper 1 Notes abhi upload ho rahe hain — payment abhi nahi lagega. Free Sample dekhein aur kuch der baad dobara try karein.',
+        });
+        return;
+      }
     }
 
     const projectConfig = deps.getConfig ? deps.getConfig() : getServerProjectConfig();
@@ -212,7 +236,8 @@ export function createRazorpayOrderHandler(deps: CreateOrderHandlerDeps = {}) {
 
     const buyerEmail = verifiedEmail || sanitizeEmail(parsedBody.data.buyerEmail);
     const buyerPhone = sanitizePhone(parsedBody.data.buyerPhone);
-    const receiptPrefix = plan.productFamily === 'test-pass' ? 'tp' : 'ep';
+    const receiptPrefix =
+      plan.productFamily === 'test-pass' ? 'tp' : plan.productFamily === 'handwritten-notes' ? 'nt' : 'ep';
     const receipt = `${receiptPrefix}_${plan.planId}_${nowMs}_${crypto.randomBytes(4).toString('hex')}`.slice(0, 40);
 
     const notes: Record<string, string> = {

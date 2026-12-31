@@ -877,7 +877,7 @@ export async function fetchSupabasePaperAnswerKey(params: {
 // kabhi re-link nahi hoga (ownership_conflict). Same user = idempotent.
 // ---------------------------------------------------------------------------
 
-export type SupabaseClaimProductFamily = 'test-pass' | 'exam-planner';
+export type SupabaseClaimProductFamily = 'test-pass' | 'exam-planner' | 'handwritten-notes';
 
 export interface SupabasePlanRef {
   productFamily: SupabaseClaimProductFamily;
@@ -894,6 +894,7 @@ const SUPABASE_PLAN_REFS: SupabasePlanRef[] = [
   { productFamily: 'test-pass', planId: 'all-govt', dbProduct: 'all_govt_pass', passType: 'all_govt' },
   { productFamily: 'exam-planner', planId: 'basic', dbProduct: 'exam_planner_basic', passType: null },
   { productFamily: 'exam-planner', planId: 'complete', dbProduct: 'exam_planner_complete', passType: null },
+  { productFamily: 'handwritten-notes', planId: 'ctet-paper-1-notes', dbProduct: 'ctet_paper1_notes', passType: null },
 ];
 
 /** Plan (family + planId) se DB product/pass_type mapping. Unknown = null. */
@@ -932,6 +933,9 @@ export function planRefForSupabaseDbProduct(
     case 'planner_complete':
     case 'complete':
       return { productFamily: 'exam-planner', planId: 'complete' };
+    case 'ctet_paper1_notes':
+    case 'ctet_paper_1_notes':
+      return { productFamily: 'handwritten-notes', planId: 'ctet-paper-1-notes' };
     default:
       return null;
   }

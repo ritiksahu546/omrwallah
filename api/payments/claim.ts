@@ -264,7 +264,9 @@ export function createClaimPaymentHandler(deps: ClaimHandlerDeps = {}) {
     if (
       productNotes.length === 0 ||
       productNotes.some((value) => value !== productNotes[0]) ||
-      (productNotes[0] !== 'test-pass' && productNotes[0] !== 'exam-planner')
+      (productNotes[0] !== 'test-pass' &&
+        productNotes[0] !== 'exam-planner' &&
+        productNotes[0] !== 'handwritten-notes')
     ) {
       genericFail();
       return;

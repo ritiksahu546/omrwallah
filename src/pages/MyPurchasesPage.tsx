@@ -49,6 +49,11 @@ function isTestPass(p: Purchase): boolean {
   return product.includes('test-pass') || product.includes('testpass') || p.planId === 'teaching' || p.planId === 'all-govt';
 }
 
+function isNotes(p: Purchase): boolean {
+  const product = normalizeKey(p.product);
+  return product.includes('notes') || p.planId === 'ctet-paper-1-notes';
+}
+
 function isPlanner(p: Purchase): boolean {
   const product = normalizeKey(p.product);
   return product.includes('planner') || p.planId === 'basic' || p.planId === 'complete';
@@ -60,6 +65,7 @@ function productName(p: Purchase): string {
     if (p.planId === 'all-govt') return 'All Govt Exam Pass';
     return 'OMRWallah Test Pass';
   }
+  if (isNotes(p)) return 'CTET Paper 1 Handwritten Notes (Hindi + English)';
   if (isPlanner(p)) {
     if (p.planId === 'basic') return 'Exam Planner — Basic';
     if (p.planId === 'complete') return 'Exam Planner — Complete Bundle';
@@ -302,7 +308,8 @@ export const MyPurchasesPage: React.FC<MyPurchasesPageProps> = ({ onNavigate }) 
         </button>
       );
     }
-    if (isPlanner(p)) {
+    if (isNotes(p)) return 'CTET Paper 1 Handwritten Notes (Hindi + English)';
+  if (isPlanner(p)) {
       return (
         <div className="flex flex-wrap gap-2">
           {status !== 'refunded' && (

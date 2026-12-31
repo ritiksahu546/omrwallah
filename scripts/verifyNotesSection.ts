@@ -61,3 +61,26 @@ for (const asset of [
 }
 
 console.log('PASS: handwritten notes sirf banner slider pehli slide, neeche section nahi, sample asal page');
+
+// CTET Paper 1 Notes live: checkout + free sample PDF + fail-closed gate.
+const notesPage = readFileSync('src/pages/NotesPage.tsx', 'utf8');
+for (const text of [
+  'ctet-paper-1-notes',
+  'खरीदें ₹149',
+  '/notes/ctet-paper1-notes-sample-hindi.pdf',
+  '/notes/ctet-paper1-notes-sample-english.pdf',
+  '50 chapter · 780 MCQ',
+]) {
+  if (!notesPage.includes(text)) fail(`NotesPage me "${text}" gayab hai`);
+}
+for (const asset of [
+  'public/notes/ctet-paper1-notes-sample-hindi.pdf',
+  'public/notes/ctet-paper1-notes-sample-english.pdf',
+]) {
+  if (!existsSync(asset)) fail(`sample asset gayab hai: ${asset}`);
+}
+const razorpayLib = readFileSync('api/_lib/razorpay.ts', 'utf8');
+if (!razorpayLib.includes("productFamily: 'handwritten-notes'")) fail('notes plan server catalog me nahi');
+const createOrder = readFileSync('api/payments/create-order.ts', 'utf8');
+if (!createOrder.includes('DELIVERY_NOT_READY')) fail('notes fail-closed asset gate gayab hai');
+console.log('PASS: CTET Paper 1 notes checkout + free sample + fail-closed gate');
