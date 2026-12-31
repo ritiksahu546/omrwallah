@@ -604,20 +604,23 @@ async function runTests() {
     assert.equal(rv.getJson().planId, 'teaching');
     assert.equal(rv.getJson().amount, 9900);
 
-    // Banner: window me offer pehli + kul 7, bahar offer gayab + 6;
-    // DB purane banner de tab bhi offer pehli guarantee
+    // Banner: notes hamesha pehli; window me offer dusri + kul 8,
+    // bahar offer gayab + 7; DB purane banner de tab bhi yahi kram
     const inWindow = activeHeroBanners(DEFAULT_HERO_BANNERS, new Date(inOffer));
-    assert.equal(inWindow.length, 7);
-    assert.equal(inWindow[0].id, 'new-year-offer');
+    assert.equal(inWindow.length, 8);
+    assert.equal(inWindow[0].id, 'handwritten-notes');
+    assert.equal(inWindow[1].id, 'new-year-offer');
     const outWindow = activeHeroBanners(DEFAULT_HERO_BANNERS, new Date(afterOffer));
-    assert.equal(outWindow.length, 6);
+    assert.equal(outWindow.length, 7);
+    assert.equal(outWindow[0].id, 'handwritten-notes');
     assert.ok(!outWindow.some((b) => b.id === 'new-year-offer'));
     const dbOld = activeHeroBanners(
-      [{ ...DEFAULT_HERO_BANNERS[1], id: 'local-pdf', sortOrder: 1 }],
+      [{ ...DEFAULT_HERO_BANNERS[2], id: 'local-pdf', sortOrder: 1 }],
       new Date(inOffer)
     );
-    assert.equal(dbOld[0].id, 'new-year-offer');
-    assert.equal(dbOld.length, 2);
+    assert.equal(dbOld[0].id, 'handwritten-notes');
+    assert.equal(dbOld[1].id, 'new-year-offer');
+    assert.equal(dbOld.length, 3);
   });
 
   // (b) ₹149 collision disambiguation

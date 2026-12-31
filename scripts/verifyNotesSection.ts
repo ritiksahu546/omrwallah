@@ -1,26 +1,52 @@
-// Homepage Handwritten Notes section (preview jaisa notebook layout).
-// Notes checkout abhi live nahi: Buy par nakli payment nahi, "जल्द आ रहा है"
-// + interest track; Sample asal notes page dikhata hai.
+// Handwritten Notes sirf homepage banner slider ki pehli slide hai.
+// Neeche wala notes section hata diya gaya hai — wapas aaye to fail.
+// Notes checkout abhi live nahi: Sample asal notes page kholta hai,
+// nakli payment/route nahi.
 import { existsSync, readFileSync } from 'node:fs';
+import { DEFAULT_HERO_BANNERS, activeHeroBanners } from '../src/data/heroBanners';
 
 const home = readFileSync('src/pages/HomePage.tsx', 'utf8');
-const section = readFileSync('src/components/home/HandwrittenNotesSection.tsx', 'utf8');
-const fail = (msg: string) => {
+const slide = readFileSync('src/components/home/HeroBannerSlide.tsx', 'utf8');
+const carousel = readFileSync('src/components/home/MobileHeroCarousel.tsx', 'utf8');
+const fail = (msg: string): never => {
   console.error(`FAIL: ${msg}`);
   process.exit(1);
 };
 
-if (!home.includes('<HandwrittenNotesSection variant="mobile" />')) fail('mobile homepage me notes section nahi');
-if (!home.includes('<HandwrittenNotesSection variant="desktop" />')) fail('desktop homepage me notes section nahi');
-for (const text of ['हाथ की लिखाई', 'CTET · MP TET', 'मुफ़्त Sample देखें', 'सभी Notes देखें', 'असली page ऐसा दिखेगा', '₹149', 'जल्द आ रहा है']) {
-  if (!section.includes(text)) fail(`notes section me "${text}" gayab hai`);
+if (home.includes('HandwrittenNotesSection')) fail('homepage me neeche wala notes section wapas aa gaya');
+if (existsSync('src/components/home/HandwrittenNotesSection.tsx')) {
+  fail('HandwrittenNotesSection component file abhi bhi hai');
 }
-for (const id of ['ctet-paper-1-notes', 'ctet-paper-2-notes', 'mp-tet-notes']) {
-  if (!section.includes(id)) fail(`product card ${id} gayab hai`);
+if (DEFAULT_HERO_BANNERS[0]?.id !== 'handwritten-notes') fail('default banner me notes pehla nahi');
+
+// DB purane banner de tab bhi notes pehla; offer window me dusra,
+// window ke bahar offer gayab aur notes fir bhi pehla.
+const inWindow = activeHeroBanners(
+  [{ ...DEFAULT_HERO_BANNERS[2], id: 'local-pdf', sortOrder: 1 }],
+  new Date('2027-01-02T12:00:00+05:30')
+);
+if (inWindow[0]?.id !== 'handwritten-notes') fail('offer window me notes pehla nahi');
+if (inWindow[1]?.id !== 'new-year-offer') fail('offer window me offer dusra nahi');
+const outWindow = activeHeroBanners([], new Date('2027-01-05T12:00:00+05:30'));
+if (outWindow[0]?.id !== 'handwritten-notes') fail('offer ke baad notes pehla nahi');
+if (outWindow.some((b) => b.id === 'new-year-offer')) fail('offer window ke bahar offer dikh raha hai');
+
+for (const text of [
+  'हाथ की लिखाई वाले',
+  'CTET · MP TET',
+  '₹149',
+  'असली page ऐसा दिखेगा',
+  '/images/notes/notes-cover.webp',
+  '/images/notes/notes-page.webp',
+  'Kalam Notes',
+]) {
+  if (!slide.includes(text)) fail(`notes banner slide me "${text}" gayab hai`);
 }
-if (section.includes('Razorpay') || section.includes('openCheckout')) fail('notes par nakli checkout jud gaya');
-if (!section.includes("trackOMREvent('sample_viewed'")) fail('sample_viewed event nahi');
-if (!section.includes("trackOMREvent('product_cta_clicked'")) fail('product_cta_clicked event nahi');
+if (!slide.includes("case 'handwritten-notes':")) fail('notes slide design id se nahi juda');
+if (!carousel.includes('HANDWRITTEN_NOTES_BANNER_ID')) fail('carousel me notes sample intercept nahi');
+if (!carousel.includes("trackOMREvent('sample_viewed'")) fail('sample_viewed event nahi');
+if (!carousel.includes("trackOMREvent('product_cta_clicked'")) fail('product_cta_clicked event nahi');
+if (carousel.includes('Razorpay') || carousel.includes('openCheckout')) fail('notes par nakli checkout jud gaya');
 for (const asset of [
   'public/images/notes/notes-cover.webp',
   'public/images/notes/notes-page.webp',
@@ -30,4 +56,4 @@ for (const asset of [
   if (!existsSync(asset)) fail(`asset gayab hai: ${asset}`);
 }
 
-console.log('PASS: homepage handwritten notes section (mobile+desktop), sample asal page, buy = jald aayega + interest track');
+console.log('PASS: handwritten notes sirf banner slider pehli slide, neeche section nahi, sample asal page');

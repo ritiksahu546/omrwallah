@@ -1,6 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
-import { DEFAULT_HERO_BANNERS, HeroBanner, activeHeroBanners } from '../../data/heroBanners';
+import { ChevronLeft, ChevronRight, Pause, Play, X } from 'lucide-react';
+import {
+  DEFAULT_HERO_BANNERS,
+  HANDWRITTEN_NOTES_BANNER_ID,
+  HeroBanner,
+  activeHeroBanners,
+} from '../../data/heroBanners';
 import { loadHeroBanners } from '../../services/heroBannerService';
 import { trackOMREvent } from '../../utils/analytics';
 import { HeroBannerSlide } from './HeroBannerSlide';
@@ -17,8 +22,9 @@ const AUTOPLAY_MS = 7000;
 
 /**
  * Mobile homepage hero banner carousel.
- * - 7 unique slide design (HeroBannerSlide, id ke hisaab se), New Year
- *   Offer slide 1-3 Jan window me pehli guarantee (activeHeroBanners)
+ * - 8 unique slide design (HeroBannerSlide, id ke hisaab se),
+ *   Handwritten Notes slide hamesha pehli guarantee, New Year Offer
+ *   1-3 Jan window me dusri (activeHeroBanners)
  * - 7 sec autoplay, infinite loop, touch swipe, dots (slide ke neeche), pause/play
  * - interaction / page-hidden / reduced-motion par autoplay band
  * - sab slide ek height (min-h fixed), layout shift nahi
@@ -31,6 +37,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
+  const [notesSampleOpen, setNotesSampleOpen] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const touchStartX = useRef<number | null>(null);
   const rootRef = useRef<HTMLElement | null>(null);
@@ -58,6 +65,15 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
       alive = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!notesSampleOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setNotesSampleOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [notesSampleOpen]);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -181,6 +197,24 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
       banner_position: position,
       banner_destination: banner.ctaUrl,
     });
+    if (banner.id === HANDWRITTEN_NOTES_BANNER_ID) {
+      // Notes checkout abhi live nahi — Sample asal notes page kholta hai,
+      // nakli payment/route nahi.
+      trackOMREvent('sample_viewed', {
+        source: desktop ? 'desktop_hero_banner' : 'mobile_hero_banner',
+        item_id: 'handwritten_notes',
+        item_name: 'Handwritten Notes Sample',
+      });
+      trackOMREvent('product_cta_clicked', {
+        source: desktop ? 'desktop_hero_banner' : 'mobile_hero_banner',
+        item_id: 'handwritten_notes',
+        item_name: 'Handwritten Notes',
+        target_route: 'notes-sample',
+      });
+      setNotesSampleOpen(true);
+      pauseTemporarily();
+      return;
+    }
     if (/^https:\/\//i.test(banner.ctaUrl)) {
       if (/^\/(?!\/)/.test(banner.ctaUrl) || banner.ctaUrl.startsWith('https://omrwallah.in/')) {
         window.open(banner.ctaUrl, '_blank', 'noopener,noreferrer');
@@ -297,6 +331,37 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
           </button>
         )}
       </div>
+
+      {notesSampleOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Handwritten Notes sample page"
+          className="fixed inset-0 z-[80] grid place-items-center bg-[#0f1e3a]/80 p-4"
+          onClick={() => setNotesSampleOpen(false)}
+        >
+          <div className="relative max-h-full" onClick={(e) => e.stopPropagation()}>
+            <img
+              src="/images/notes/notes-page.webp"
+              alt="CTET Handwritten Notes ka asal sample page"
+              width={620}
+              height={877}
+              className="max-h-[86vh] w-auto rounded-[10px] shadow-2xl"
+            />
+            <button
+              type="button"
+              onClick={() => setNotesSampleOpen(false)}
+              aria-label="Sample band karein"
+              className="absolute -right-2 -top-2 grid h-10 w-10 place-items-center rounded-full bg-white text-[#0f1e3a] shadow-lg transition-transform active:scale-[0.95] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <p className="mt-3 text-center text-[13.5px] font-bold text-white">
+              असली sample page · पूरे Notes जल्द आ रहे हैं
+            </p>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

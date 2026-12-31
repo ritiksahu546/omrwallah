@@ -51,7 +51,6 @@ import { PracticeLaunchConfig } from '../types/omr';
 
 const HomeBelowFoldDetails = lazy(() => import('../components/home/HomeBelowFoldDetails'));
 import { MobileHeroCarousel } from '../components/home/MobileHeroCarousel';
-import { HandwrittenNotesSection } from '../components/home/HandwrittenNotesSection';
 import { BubbleGridIcon } from '../components/common/RealisticArt';
 import { ALL_EXAM_STATIC_OMR_PDFS, BLANK_STATIC_OMR_PDFS } from '../data/staticPdfs';
 import { getTestPassPrice, isTestPassOfferActive, testPassPriceLabel } from '../lib/testPassOffer';
@@ -599,9 +598,6 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </section>
 
-        {/* Handwritten Notes - preview jaisa notebook section */}
-        <HandwrittenNotesSection variant="mobile" />
-
         {/* Continue practice — asal adhura session ho tabhi */}
         {continuePractice && (
           <section aria-label="Continue practice">
@@ -946,9 +942,6 @@ export const HomePage: React.FC<HomePageProps> = ({
               ))}
             </div>
           </section>
-
-          {/* Handwritten Notes - preview jaisa notebook section */}
-          <HandwrittenNotesSection variant="desktop" />
 
           {/* Popular exams + Continue practice */}
           <div className="grid gap-10 xl:grid-cols-3">

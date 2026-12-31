@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Download } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, Download, PenLine } from 'lucide-react';
 import { HeroBanner } from '../../data/heroBanners';
 import { getTestPassPrice } from '../../lib/testPassOffer';
 import { BannerArt } from '../common/RealisticArt';
@@ -146,7 +146,122 @@ const SlideContent: React.FC<ContentProps> = ({
   );
 };
 
-/* ---------------- 1 · New Year Offer (OMR sheet) ---------------- */
+
+/* ---------------- 1 · Handwritten Notes (notebook page) ---------------- */
+
+const NotesSlide: React.FC<HeroBannerSlideProps> = ({ banner, desktop, isFirst, isActive, loadImage, onCta }) => {
+  const HeadingTag = isFirst ? 'h1' : 'div';
+  return (
+    <div
+      className="relative h-full overflow-hidden text-[#172554]"
+      style={{
+        background:
+          'linear-gradient(90deg,transparent 0 38px,#f3b8c6 38px 40px,transparent 40px),repeating-linear-gradient(#fffdf4 0 31px,#dbe7f7 31px 32px)',
+      }}
+    >
+      <style>{`
+        @font-face{font-family:'Kalam Notes';src:url('/fonts/kalam-regular.woff2') format('woff2');font-weight:400;font-display:swap}
+        @font-face{font-family:'Kalam Notes';src:url('/fonts/kalam-bold.woff2') format('woff2');font-weight:700;font-display:swap}
+      `}</style>
+      {/* Spiral binding */}
+      <div
+        aria-hidden="true"
+        className={`absolute bottom-0 top-0 flex flex-col justify-evenly ${desktop ? 'left-[14px]' : 'left-[7px]'}`}
+      >
+        {Array.from({ length: desktop ? 7 : 5 }).map((_, i) => (
+          <i
+            key={i}
+            className={`block rounded-[50%] border-[#33456b] bg-[#fffdf4] ${
+              desktop ? 'h-[15px] w-[30px] border-[3.5px]' : 'h-[10px] w-[20px] border-[3px]'
+            }`}
+          />
+        ))}
+      </div>
+
+      {/* Notes cover + asal page, tedhe rakhe hue */}
+      {loadImage ? (
+        <div aria-hidden="true" className={`absolute ${desktop ? 'right-[64px] top-[26px] h-[292px] w-[360px]' : 'right-[8px] top-[14px] h-[168px] w-[132px] max-[350px]:w-[112px]'}`}>
+          <img
+            src="/images/notes/notes-cover.webp"
+            alt=""
+            width={620}
+            height={877}
+            loading={isFirst ? 'eager' : 'lazy'}
+            fetchPriority={isFirst ? 'high' : 'low'}
+            decoding="async"
+            className={`absolute left-0 top-0 -rotate-[5deg] rounded-[8px] border border-[#e7ddc8] shadow-[0_16px_38px_rgba(15,30,58,0.25)] ${desktop ? 'w-[196px]' : 'w-[82px] max-[350px]:w-[70px]'}`}
+          />
+          <img
+            src={banner.imageUrl || '/images/notes/notes-page.webp'}
+            alt=""
+            width={620}
+            height={877}
+            loading={isFirst ? 'eager' : 'lazy'}
+            fetchPriority={isFirst ? 'high' : 'low'}
+            decoding="async"
+            className={`absolute right-0 rotate-[5deg] rounded-[8px] border border-[#e7ddc8] shadow-[0_16px_38px_rgba(15,30,58,0.25)] ${desktop ? 'top-[22px] w-[196px]' : 'top-[16px] w-[82px] max-[350px]:w-[70px]'}`}
+          />
+          <span
+            className={`absolute z-[2] -rotate-[4deg] rounded-[6px] bg-[#facc15] font-bold text-[#422006] shadow-[0_6px_16px_rgba(15,30,58,0.19)] ${
+              desktop ? 'bottom-[8px] left-[34%] px-[16px] py-[5px] text-[18px]' : 'bottom-0 left-[12%] px-[8px] py-[2px] text-[10px]'
+            }`}
+            style={{ fontFamily: "'Kalam Notes', cursive" }}
+          >
+            असली page ऐसा दिखेगा
+          </span>
+        </div>
+      ) : null}
+
+      <div className={`relative z-[2] ${desktop ? 'max-w-[58%] py-[26px] pl-[84px] pr-[24px]' : 'max-w-[68%] py-[10px] pl-[44px] pr-[8px] max-[350px]:pl-[38px]'}`}>
+        <span
+          className={`inline-flex items-center gap-[6px] rounded-full bg-[#7c3aed] font-extrabold uppercase tracking-[0.6px] text-white ${
+            desktop ? 'px-[14px] py-[6px] text-[12px]' : 'px-[9px] py-[4px] text-[8.5px]'
+          }`}
+        >
+          <PenLine className={desktop ? 'h-[14px] w-[14px]' : 'h-[11px] w-[11px]'} aria-hidden="true" />
+          {banner.eyebrow}
+        </span>
+        <HeadingTag
+          className={`mb-0 font-bold leading-[1.1] ${desktop ? 'mt-[10px] text-[46px]' : 'mt-[5px] text-[22px] max-[350px]:text-[20px]'}`}
+          style={{ fontFamily: "'Kalam Notes', cursive" }}
+        >
+          हाथ की लिखाई वाले <span className="text-[#7c3aed]">Notes</span>
+          <span className="block text-[#e11d63]">CTET · MP TET</span>
+        </HeadingTag>
+        <ul className={`grid font-bold text-[#24365e] ${desktop ? 'mt-[10px] max-w-[560px] grid-cols-2 gap-x-[24px] gap-y-[6px] text-[15px]' : 'mt-[4px] gap-[2px] text-[10px] max-[350px]:text-[9.5px]'}`}>
+          {(desktop
+            ? ['शुद्ध हिंदी + English अलग PDF', 'Basic to Advance', 'हर अध्याय के बाद MCQ + हल', 'समझने के लिए उदाहरण']
+            : ['हिंदी + English अलग PDF', 'अध्याय MCQ + हल']
+          ).map((tick) => (
+            <li key={tick} className="flex items-baseline gap-[5px]">
+              <Check className={`shrink-0 translate-y-[2px] text-[#0d9488] ${desktop ? 'h-[16px] w-[16px]' : 'h-[11px] w-[11px]'}`} strokeWidth={3.5} aria-hidden="true" />
+              <span>{tick}</span>
+            </li>
+          ))}
+        </ul>
+        <div className={`flex items-center ${desktop ? 'mt-[18px] gap-[16px]' : 'mt-[7px] gap-[8px]'}`}>
+          <button
+            type="button"
+            tabIndex={isActive ? 0 : -1}
+            onClick={onCta}
+            className={`inline-flex cursor-pointer items-center gap-[6px] whitespace-nowrap rounded-full bg-[#e11d63] font-extrabold leading-none text-white transition-transform active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e11d63] ${
+              desktop ? 'px-[24px] py-[14px] text-[15px]' : 'px-[13px] py-[8px] text-[11.5px]'
+            }`}
+          >
+            <BookOpen className={desktop ? 'h-[16px] w-[16px]' : 'h-[13px] w-[13px]'} aria-hidden="true" />
+            {banner.ctaLabel}
+          </button>
+          <div className={`font-black leading-none text-[#0f1e3a] ${desktop ? 'text-[30px]' : 'text-[19px]'}`}>
+            ₹149
+            <small className={`mt-[3px] block font-bold text-[#64748b] ${desktop ? 'text-[12px]' : 'text-[8.5px]'}`}>एक बार · One time</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ---------------- 2 · New Year Offer (OMR sheet) ---------------- */
 
 const OfferSlide: React.FC<HeroBannerSlideProps> = ({ banner, desktop, isFirst, isActive, onCta }) => {
   const HeadingTag = isFirst ? 'h1' : 'div';
@@ -314,7 +429,7 @@ const OfferSlide: React.FC<HeroBannerSlideProps> = ({ banner, desktop, isFirst, 
   );
 };
 
-/* ---------------- 2 · OMR Practice (green board + photo) ---------------- */
+/* ---------------- 3 · OMR Practice (green board + photo) ---------------- */
 
 const OmrSlide: React.FC<HeroBannerSlideProps> = (props) => {
   const { banner, desktop, liveLine, loadImage } = props;
@@ -676,6 +791,8 @@ export const HeroBannerSlide: React.FC<HeroBannerSlideProps> = (props) => {
   const { banner, desktop } = props;
   const body = (() => {
     switch (banner.id) {
+      case 'handwritten-notes':
+        return <NotesSlide {...props} />;
       case 'new-year-offer':
         return <OfferSlide {...props} />;
       case 'omr-practice':

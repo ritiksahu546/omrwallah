@@ -2,8 +2,9 @@
  * Homepage hero banner carousel — default slides + sanitize/validate helpers.
  * Admin banners Supabase `hero_banners` table se aate hain (heroBannerService);
  * DB na mile / khaali ho to ye default slides chalte hain.
- * Design slide ke id se lagta hai (MobileHeroCarousel): new-year-offer,
- * omr-practice, cbt-demo, pyq-library, free-omr-pdf, test-pass, exam-planner.
+ * Design slide ke id se lagta hai (MobileHeroCarousel): handwritten-notes,
+ * new-year-offer, omr-practice, cbt-demo, pyq-library, free-omr-pdf,
+ * test-pass, exam-planner.
  * Unknown id par generic blue design chalta hai, admin feature tootta nahi.
  */
 import {
@@ -12,6 +13,7 @@ import {
   isTestPassOfferActive,
 } from '../lib/testPassOffer';
 
+export const HANDWRITTEN_NOTES_BANNER_ID = 'handwritten-notes';
 export const NEW_YEAR_OFFER_BANNER_ID = 'new-year-offer';
 
 export interface HeroBanner {
@@ -32,6 +34,21 @@ export interface HeroBanner {
   endsAt?: string | null;
 }
 
+export const HANDWRITTEN_NOTES_BANNER: HeroBanner = {
+  id: HANDWRITTEN_NOTES_BANNER_ID,
+  eyebrow: 'Handwritten Notes · नया',
+  heading: 'हाथ की लिखाई वाले Notes',
+  description: 'CTET · MP TET — हिंदी + English अलग PDF, अध्याय MCQ + हल।',
+  ctaLabel: 'मुफ़्त Sample देखें',
+  // Asli route nahi: carousel is id par sample modal kholta hai.
+  ctaUrl: 'notes-sample',
+  gradient: '#fffdf4',
+  imageUrl: '/images/notes/notes-page.webp',
+  imageAlt: 'CTET Handwritten Notes ka asal sample page',
+  enabled: true,
+  sortOrder: 0,
+};
+
 export const NEW_YEAR_OFFER_BANNER: HeroBanner = {
   id: NEW_YEAR_OFFER_BANNER_ID,
   eyebrow: 'New Year Offer · 1–3 Jan',
@@ -41,13 +58,14 @@ export const NEW_YEAR_OFFER_BANNER: HeroBanner = {
   ctaUrl: 'test-pass',
   gradient: '#ffffff',
   enabled: true,
-  sortOrder: 0,
+  sortOrder: 1,
   startsAt: new Date(TEST_PASS_OFFER_START_MS).toISOString(),
   // activeHeroBanners endsAt inclusive maanta hai, isliye window ke aakhiri ms tak.
   endsAt: new Date(TEST_PASS_OFFER_END_MS - 1).toISOString(),
 };
 
 export const DEFAULT_HERO_BANNERS: HeroBanner[] = [
+  HANDWRITTEN_NOTES_BANNER,
   NEW_YEAR_OFFER_BANNER,
   {
     id: 'omr-practice',
@@ -60,7 +78,7 @@ export const DEFAULT_HERO_BANNERS: HeroBanner[] = [
     imageUrl: '/images/banner-omr.webp',
     imageAlt: 'Student OMR answer sheet par bubble bhar raha hai',
     enabled: true,
-    sortOrder: 1,
+    sortOrder: 2,
   },
   {
     id: 'cbt-demo',
@@ -71,7 +89,7 @@ export const DEFAULT_HERO_BANNERS: HeroBanner[] = [
     ctaUrl: 'cbt',
     gradient: '#0b1226',
     enabled: true,
-    sortOrder: 2,
+    sortOrder: 3,
   },
   {
     id: 'pyq-library',
@@ -84,7 +102,7 @@ export const DEFAULT_HERO_BANNERS: HeroBanner[] = [
     imageUrl: '/images/banner-pyq.webp',
     imageAlt: 'Previous year question papers aur OMR sheets',
     enabled: true,
-    sortOrder: 3,
+    sortOrder: 4,
   },
   {
     id: 'free-omr-pdf',
@@ -95,7 +113,7 @@ export const DEFAULT_HERO_BANNERS: HeroBanner[] = [
     ctaUrl: 'omr-sheet-pdf',
     gradient: '#fff1f0',
     enabled: true,
-    sortOrder: 4,
+    sortOrder: 5,
   },
   {
     id: 'test-pass',
@@ -106,7 +124,7 @@ export const DEFAULT_HERO_BANNERS: HeroBanner[] = [
     ctaUrl: 'test-pass',
     gradient: '#17130a',
     enabled: true,
-    sortOrder: 5,
+    sortOrder: 6,
   },
   {
     id: 'exam-planner',
@@ -117,7 +135,7 @@ export const DEFAULT_HERO_BANNERS: HeroBanner[] = [
     ctaUrl: 'exam-planner',
     gradient: '#e6f6f4',
     enabled: true,
-    sortOrder: 6,
+    sortOrder: 7,
   },
 ];
 
@@ -211,10 +229,11 @@ function hashCode(text: string): number {
 
 /**
  * Enabled + schedule ke andar wale banner, sortOrder ke kram me.
- * New Year Offer guarantee: 1–3 Jan window me offer slide hamesha pehli
- * rahegi — DB/cache purane banner de tab bhi offer gayab nahi hoga, aur
- * DB me offer banner ki purani copy ho to canonical copy chalegi.
- * Window ke bahar offer slide bilkul nahi dikhegi.
+ * Handwritten Notes guarantee: notes slide hamesha pehli rahegi —
+ * DB/cache purane banner de tab bhi notes gayab nahi hoga, aur DB me
+ * notes/offer ki purani copy ho to canonical copy chalegi.
+ * New Year Offer 1–3 Jan window me dusri slide rahegi; window ke
+ * bahar offer slide bilkul nahi dikhegi.
  */
 export function activeHeroBanners(banners: HeroBanner[], now: Date = new Date()): HeroBanner[] {
   const t = now.getTime();
@@ -222,8 +241,8 @@ export function activeHeroBanners(banners: HeroBanner[], now: Date = new Date())
     .filter((b) => b.enabled)
     .filter((b) => !b.startsAt || new Date(b.startsAt).getTime() <= t)
     .filter((b) => !b.endsAt || new Date(b.endsAt).getTime() >= t)
-    .filter((b) => b.id !== NEW_YEAR_OFFER_BANNER_ID)
+    .filter((b) => b.id !== HANDWRITTEN_NOTES_BANNER_ID && b.id !== NEW_YEAR_OFFER_BANNER_ID)
     .sort((a, b) => a.sortOrder - b.sortOrder);
-  if (isTestPassOfferActive(t)) return [NEW_YEAR_OFFER_BANNER, ...active];
-  return active;
+  if (isTestPassOfferActive(t)) return [HANDWRITTEN_NOTES_BANNER, NEW_YEAR_OFFER_BANNER, ...active];
+  return [HANDWRITTEN_NOTES_BANNER, ...active];
 }
