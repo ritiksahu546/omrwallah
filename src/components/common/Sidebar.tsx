@@ -100,8 +100,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <nav aria-label="Workspace Navigation" className="p-3 space-y-1">
           {menuItems.map((item) => {
             const Icon = item.icon;
+            const routeAliases: Record<string, string[]> = {
+              practice: ['practice', 'omr-practice'],
+              results: ['results', 'tests', 'my-tests'],
+              saved: ['saved', 'saved-sheets'],
+              dashboard: ['dashboard', 'my-purchases'],
+            };
             const isActive =
               currentRoute === item.id ||
+              (routeAliases[item.id] || []).includes(currentRoute) ||
               (item.id === 'pyq' && currentRoute.startsWith('pyq/')) ||
               (item.id === 'cbt' && currentRoute.startsWith('cbt/')) ||
               (item.id === 'mock-tests' && currentRoute.startsWith('mock-tests/'));
@@ -137,16 +144,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3.5 space-y-1.5">
             <div className="flex items-center gap-2 text-[#047857] font-bold text-xs">
               <ShieldCheck className="w-4 h-4 shrink-0 text-[#047857]" />
-              <span>Free Tools &amp; 1 Free Demo</span>
+              <span>Free Tools &amp; Free Demos</span>
             </div>
             <p className="text-[11px] text-slate-600 leading-relaxed">
-              OMR Sheet Creator, A4 PDFs, and Local PDF Practice are free. Every exam includes 1 free demo paper; full PYQ/CBT access uses Test Pass.
+              OMR Sheet Creator, A4 PDFs, and Local PDF Practice are free. Every live-paper exam includes 1 OMR demo + 1 CBT demo; full PYQ/CBT access uses Test Pass.
             </p>
           </div>
         ) : (
           <div
             className="w-full p-2.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-[#047857] flex items-center justify-center"
-            title="Free OMR Tools & 1 Free Demo Per Exam"
+            title="Free OMR Tools & Free Demos Per Exam"
           >
             <ShieldCheck className="w-5 h-5" />
           </div>

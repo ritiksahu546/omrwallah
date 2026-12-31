@@ -32,7 +32,7 @@ import {
 import { OMRSheetRenderer } from '../components/omr/OMRSheetRenderer';
 import { DEFAULT_OMR_CONFIG } from '../data/templates';
 import { OMRConfig, OMRSectionConfig, PracticeLaunchConfig, QuestionLayout } from '../types/omr';
-import { AnswerKeyModal, generateVariedAnswerKey } from '../components/omr/AnswerKeyModal';
+import { AnswerKeyModal } from '../components/omr/AnswerKeyModal';
 import { trackOMREvent } from '../utils/analytics';
 import {
   MobileInfoStrip,
@@ -477,16 +477,10 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     } catch {
       // fall through to varied default practice key
     }
-    const initialLabels = getOptionLabelsForCount(optionsCount);
-    return generateVariedAnswerKey(questionsCount, initialLabels);
+    // Default key khali rakho — pehle se bhari nakli key asal lagti thi.
+    // Student apni official key dale, ya modal me sample key khud chune.
+    return {};
   });
-
-  // Keep the default practice answer key aligned with question count / option labels until user saves a custom key
-  useEffect(() => {
-    if (hasCustomSavedKey) return;
-    const labels = getOptionLabelsForCount(optionsCount);
-    setCustomAnswerKey(generateVariedAnswerKey(questionsCount, labels));
-  }, [hasCustomSavedKey, questionsCount, optionsCount]);
 
   const [attemptId, setAttemptId] = useState<string>(
     () => initialSavedSession?.attemptId || createAttemptId()
@@ -1631,7 +1625,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
                     : 'bg-amber-200 text-amber-900'
                 }`}
               >
-                {configuredKeyCount > 0 ? `${configuredKeyCount}/${questionsCount}` : 'Set Key'}
+                {`${configuredKeyCount}/${questionsCount}`}
               </span>
             </button>
 

@@ -38,6 +38,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [openNavGroup, setOpenNavGroup] = useState<string | null>(null);
+  const [pinnedNavGroup, setPinnedNavGroup] = useState<string | null>(null);
   const [isVerifiedAdmin, setIsVerifiedAdmin] = useState(false);
 
   // Close open navigation dropdowns, account menu, or mobile drawer on Escape
@@ -224,7 +225,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <nav
             className="hidden lg:flex items-center gap-0.5"
             aria-label="Main Navigation"
-            onMouseLeave={() => setOpenNavGroup(null)}
+            onMouseLeave={() => { setOpenNavGroup(null); setPinnedNavGroup(null); }}
           >
             <a
               href="/"
@@ -256,7 +257,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <button
                     type="button"
                     aria-expanded={isOpen}
-                    onClick={() => setOpenNavGroup(isOpen ? null : group.id)}
+                    onClick={() => {
+                      // Hover se pehle hi khula hai to pehla click use band
+                      // na kare (wahi bug tha) — pin karo, dusra click band.
+                      if (isOpen && pinnedNavGroup === group.id) {
+                        setOpenNavGroup(null);
+                        setPinnedNavGroup(null);
+                      } else {
+                        setOpenNavGroup(group.id);
+                        setPinnedNavGroup(group.id);
+                      }
+                    }}
                     className={`px-2.5 py-2 text-xs font-bold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
                       isGroupActive || isOpen
                         ? 'text-[#047857] bg-emerald-50 font-bold'
@@ -308,15 +319,22 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="hidden h-[44px] w-[232px] items-center gap-2 rounded-[12px] border border-[#e3e8f1] bg-[#f4f6fa] py-0 pl-3.5 pr-1.5 transition-[width,background-color,border-color] duration-300 focus-within:w-[312px] focus-within:border-[#c7d7f5] focus-within:bg-white xl:flex"
               onSubmit={(e) => {
                 e.preventDefault();
-                const q = new FormData(e.currentTarget).get('q');
-                onNavigate(q ? `pyq?q=${encodeURIComponent(String(q).trim())}` : 'pyq');
+                const q = String(new FormData(e.currentTarget).get('q') || '').trim();
+                // SSC/Banking/Railway jaise CBT-only exam PYQ me 0 aate the —
+                // search dono mode ke hisab se sahi library bhejo.
+                const cbtOnly = /\b(ssc|cgl|chsl|cpo|gd|mts|banking|ibps|sbi|rrb|railway|ntpc|alp)\b/i.test(q);
+                onNavigate(
+                  q
+                    ? `${cbtOnly ? 'cbt' : 'pyq'}?q=${encodeURIComponent(q)}`
+                    : 'pyq'
+                );
               }}
             >
               <Search className="h-[17px] w-[17px] shrink-0 text-[#8a97ad]" aria-hidden="true" />
               <input
                 name="q"
                 type="search"
-                placeholder="CTET, UPSC, OMR…"
+                placeholder="CTET, SSC CGL, UPSC…"
                 aria-label="Exam ya paper khojen"
                 className="min-w-0 flex-1 bg-transparent text-[13.5px] font-medium text-[#1a2436] outline-none placeholder:text-[#8a97ad]"
               />

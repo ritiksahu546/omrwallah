@@ -120,7 +120,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
       desc: 'Filter exam-specific printable PDFs for CTET, NEET (180Q), UPSC, MPPSC, UPTET, MP TET & REET.',
       route: 'templates',
       path: 'templates',
-      tag: '17+ Templates',
+      tag: '17 Creator Templates',
     },
     {
       title: 'CTET 150Q OMR Sheet PDF & Practice',

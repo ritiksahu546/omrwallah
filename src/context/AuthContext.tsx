@@ -559,6 +559,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
     };
 
+    // Safety: auth check kahin atke to page 20s skeleton par na ruke.
+    // 6s baad loading band — user baad me aaye to subscription use set kar dega.
+    const loadingSafetyTimer = window.setTimeout(() => {
+      if (!cancelled) setLoading(false);
+    }, 6000);
+
     // OAuth / email-confirm / recovery redirect hash pehle consume karo
     consumeSupabaseAuthHash()
       .then(async (hashResult) => {
@@ -609,6 +615,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     return () => {
       cancelled = true;
+      window.clearTimeout(loadingSafetyTimer);
       unsubscribe?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

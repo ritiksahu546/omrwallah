@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { User, Mail, School, Award, Shield, Save, CheckCircle2, AlertCircle, BarChart3, Bookmark, FileText, LayoutDashboard, ListChecks } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { checkTestPassStatus } from '../services/testPassService';
 import { AccountDataDeletionSection } from '../components/common/AccountDataDeletionSection';
 import {
   MobileBadge,
@@ -31,6 +32,51 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [institute, setInstitute] = useState('');
   const [rollNumber, setRollNumber] = useState('');
   const [saving, setSaving] = useState(false);
+  // Asal plan Test Pass status se — profile.plan 'free' reh jata hai jab
+  // pass grant/purchase se active ho, isliye FREE PLAN galat dikhta tha.
+  const [passLabel, setPassLabel] = useState<string | null>(null);
+  const [passChecking, setPassChecking] = useState(false);
+
+  useEffect(() => {
+    if (!user) {
+      setPassLabel(null);
+      setPassChecking(false);
+      return;
+    }
+    let cancelled = false;
+    setPassChecking(true);
+    checkTestPassStatus()
+      .then((res) => {
+        if (cancelled) return;
+        if (res.ok && res.hasActivePass && res.pass) {
+          const expiry = res.pass.expiresAt
+            ? new Date(res.pass.expiresAt).toLocaleDateString('en-IN', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+              })
+            : '';
+          setPassLabel(`${res.pass.planName} active${expiry ? ` · ${expiry} tak` : ''}`);
+        } else {
+          setPassLabel(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setPassLabel(null);
+      })
+      .finally(() => {
+        if (!cancelled) setPassChecking(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const planLabel = passLabel
+    ? passLabel
+    : passChecking
+      ? 'Plan check ho raha hai…'
+      : `${userProfile?.plan || 'Free'} Plan`;
 
   useEffect(() => {
     // Sanitize any previous session dummy demo values
@@ -126,7 +172,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               {user ? email || 'Signed in' : 'Login karke progress save karo'}
             </p>
             <span className="mt-[13px] inline-flex min-h-[38px] items-center rounded-full border border-[#c7d7f5] bg-[#eef3fd] px-[15px] py-[9px] text-[13px] font-bold text-[#1748b5]">
-              {userProfile?.plan || 'Free'} Plan
+              {planLabel}
             </span>
             {!user && onOpenAuth && (
               <button type="button" onClick={() => onOpenAuth('login')} className={`${mobilePrimaryButtonClass} mt-4 w-full`}>
@@ -177,7 +223,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
             <h1 className="text-2xl font-extrabold text-slate-900">{name || 'Student Aspirant'}</h1>
             <span className="text-[10px] font-bold uppercase tracking-wider bg-indigo-50 text-[#1E1B4B] border border-indigo-200/80 px-2.5 py-0.5 rounded-full">
-              {userProfile?.plan || 'Free'} Plan
+              {planLabel}
             </span>
           </div>
           {(targetExam || institute) ? (

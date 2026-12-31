@@ -21,7 +21,8 @@ export const AccountDataDeletionSection: React.FC<AccountDataDeletionSectionProp
   onClearLocalData,
   onNavigate,
 }) => {
-  const { user, deleteAccountAndData } = useAuth();
+  const { user, userProfile, deleteAccountAndData } = useAuth();
+  const accountEmail = user?.email || userProfile?.email || 'aapka signed-in account';
 
   // Local data clear states
   const [confirmLocalClear, setConfirmLocalClear] = useState(false);
@@ -183,7 +184,7 @@ export const AccountDataDeletionSection: React.FC<AccountDataDeletionSectionProp
           </h4>
           {user ? (
             <p className="text-xs text-slate-700 leading-relaxed">
-              Signed in as <strong className="text-slate-900">{user.email}</strong>. Deleting your
+              Signed in as <strong className="text-slate-900">{accountEmail}</strong>. Deleting your
               account removes your Firebase Authentication login, your{' '}
               <code className="bg-white px-1 py-0.5 rounded border border-rose-200 font-mono text-[11px]">
                 users
@@ -273,7 +274,7 @@ export const AccountDataDeletionSection: React.FC<AccountDataDeletionSectionProp
                 className="w-4 h-4 mt-0.5 accent-rose-600 rounded cursor-pointer shrink-0"
               />
               <span>
-                I permanently confirm deletion of my OMRWallah account ({user.email}), my cloud
+                I permanently confirm deletion of my OMRWallah account ({accountEmail}), my cloud
                 sheets &amp; scorecards, and my local practice data.
               </span>
             </label>

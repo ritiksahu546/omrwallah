@@ -134,11 +134,14 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
   const mobileExamRows = useMemo(() => {
     const counts = new Map<string, number>();
     allPublishedPapers.forEach((paper) => counts.set(paper.examSlug, (counts.get(paper.examSlug) || 0) + 1));
+    const pyqCounts = new Map<string, number>();
+    listPublishedPYQPapers().forEach((paper) => pyqCounts.set(paper.examSlug, (pyqCounts.get(paper.examSlug) || 0) + 1));
     const query = mobileExamSearch.trim().toLowerCase();
     return exams
       .map((exam) => ({
         exam,
         count: counts.get(exam.slug) || 0,
+        pyqCount: pyqCounts.get(exam.slug) || 0,
         category: exam.categoryId === 'cat-teaching' ? 'Teaching' : 'Government',
       }))
       .filter(({ exam, category }) => {
@@ -203,15 +206,23 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
               <MobileChip active={mobileCategory === 'teaching'} onClick={() => setMobileCategory('teaching')}>Teaching</MobileChip>
               <MobileChip active={mobileCategory === 'government'} onClick={() => setMobileCategory('government')}>Government</MobileChip>
             </div>
-            <MobileInfoStrip>1 demo paper free · baki Test Pass se</MobileInfoStrip>
+            <MobileInfoStrip>1 CBT demo free · baki Test Pass se</MobileInfoStrip>
             <div className="space-y-3">
-              {mobileExamRows.map(({ exam, count, category }) => (
+              {mobileExamRows.map(({ exam, count, pyqCount, category }) => (
                 <MobileListRow
                   key={exam.id}
                   icon={<Monitor className="h-5 w-5" />}
                   title={exam.name}
-                  subtitle={count === 0 ? `${category} · Papers jald` : `${count} papers · ${category}`}
-                  onClick={() => onNavigate(`cbt/${exam.slug}`)}
+                  subtitle={
+                    count === 0 && pyqCount > 0
+                      ? `${category} · OMR me ${pyqCount} papers`
+                      : count === 0
+                        ? `${category} · Papers jald`
+                        : `${count} CBT papers · ${category}`
+                  }
+                  onClick={() =>
+                    onNavigate(count === 0 && pyqCount > 0 ? `pyq/${exam.slug}` : `cbt/${exam.slug}`)
+                  }
                 />
               ))}
               {mobileExamRows.length === 0 && <MobileInfoStrip>Is search se koi exam nahi mila.</MobileInfoStrip>}
@@ -252,7 +263,7 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
               </select>
             </label>
             <MobileInfoStrip>
-              {catalogReady ? `${currentExamPaperCount} live paper${currentExamPaperCount === 1 ? '' : 's'} · 1 demo free` : 'CBT papers load ho rahe hain…'}
+              {catalogReady ? `${currentExamPaperCount} live paper${currentExamPaperCount === 1 ? '' : 's'} · 1 CBT demo free` : 'CBT papers load ho rahe hain…'}
             </MobileInfoStrip>
             <div className="space-y-3">
               {mobilePaginatedPapers.map((paper) => {
@@ -359,8 +370,8 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
                 ? catalogReady &&
                   !allPublishedPapers.some((p) => p.examSlug === currentExam.slug)
                   ? `${currentExam.name} ke CBT papers jald aa rahe hain. Tab tak dusre exams ke free demo CBT paper se practice karein.`
-                  : `Practice ${currentExam.name} with a 5-state Question Palette, bilingual EN/HI toggle, live countdown, and instant scorecard. 1 paper per exam is a free demo; remaining papers unlock with Test Pass.`
-                : 'Experience SSC, Banking, Railway, and Teaching CBT tests with 5-state palette navigation, bilingual switching, auto-save resume, and PDF scorecards. 1 paper per exam is a free demo; full library unlocks with Test Pass.'}
+                  : `Practice ${currentExam.name} with a 5-state Question Palette, bilingual EN/HI toggle, live countdown, and instant scorecard. 1 CBT demo paper per exam is free (OMR demo alag se PYQ Library me); remaining papers unlock with Test Pass.`
+                : 'Experience SSC, Banking, Railway, and Teaching CBT tests with 5-state palette navigation, bilingual switching, auto-save resume, and PDF scorecards. 1 CBT demo paper per exam is free (OMR demo alag se PYQ Library me); full library unlocks with Test Pass.'}
             </p>
           </div>
         </div>
@@ -490,6 +501,15 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
               >
                 Browse All Published CBT Tests
               </button>
+              {search.trim() && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate(`pyq?q=${encodeURIComponent(search.trim())}`)}
+                  className="ow-btn-primary px-4 py-2.5 text-xs sm:text-sm"
+                >
+                  PYQ Library me dhundo
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => onNavigate('practice')}

@@ -484,7 +484,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               if (bannerId === 'pyq-library') return `${pyqPapers.length} papers live.`;
               if (bannerId === 'cbt-demo') return `${cbtPapers.length} tests live.`;
               if (bannerId === 'test-pass') return `${pyqPapers.length + cbtPapers.length} papers live.`;
-              if (bannerId === 'mock-tests') return `${mockTests.length} mocks live.`;
+              if (bannerId === 'mock-tests') return `${mockTests.length} mock${mockTests.length === 1 ? '' : 's'} live.`;
               return null;
             }}
           />
@@ -836,7 +836,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               if (bannerId === 'pyq-library') return `${pyqPapers.length} papers live.`;
               if (bannerId === 'cbt-demo') return `${cbtPapers.length} tests live.`;
               if (bannerId === 'test-pass') return `${pyqPapers.length + cbtPapers.length} papers live.`;
-              if (bannerId === 'mock-tests') return `${mockTests.length} mocks live.`;
+              if (bannerId === 'mock-tests') return `${mockTests.length} mock${mockTests.length === 1 ? '' : 's'} live.`;
               return null;
             }}
           />
@@ -850,7 +850,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               { value: pyqPapers.length + cbtPapers.length, suffix: '+', label: 'Papers live' },
               { value: pyqPapers.length, suffix: '', label: 'PYQ · OMR' },
               { value: cbtPapers.length, suffix: '', label: 'CBT tests' },
-              { value: ALL_EXAM_STATIC_OMR_PDFS.length + BLANK_STATIC_OMR_PDFS.length, suffix: '', label: 'OMR sheet PDFs' },
+              { value: ALL_EXAM_STATIC_OMR_PDFS.length + BLANK_STATIC_OMR_PDFS.length, suffix: '', label: 'OMR sheet PDFs (exam + blank)' },
             ].map((stat, i) => (
               <div key={stat.label} className={`text-center ${i > 0 ? 'border-l border-[#e3e8f1]' : ''}`}>
                 <strong className="block text-[28px] font-extrabold leading-tight tracking-[-0.6px] tabular-nums">
@@ -1053,7 +1053,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <h2 className="m-0 mb-5 text-[22px] font-extrabold tracking-[-0.4px]">Answer sheets &amp; tools</h2>
               <div className="overflow-hidden rounded-[16px] border border-[#e3e8f1] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
                 {[
-                  { route: 'omr-sheet-pdf', label: 'OMR Sheet PDFs', sub: `${ALL_EXAM_STATIC_OMR_PDFS.length} exam ki taiyaar sheet`, badge: 'FREE', icon: <Download className="h-[22px] w-[22px]" aria-hidden="true" /> },
+                  { route: 'omr-sheet-pdf', label: 'OMR Sheet PDFs', sub: `${ALL_EXAM_STATIC_OMR_PDFS.length} exam + ${BLANK_STATIC_OMR_PDFS.length} blank sheet`, badge: 'FREE', icon: <Download className="h-[22px] w-[22px]" aria-hidden="true" /> },
                   { route: 'creator', label: 'Sheet Creator', sub: 'Apni sheet khud banao', badge: null, icon: <PenTool className="h-[22px] w-[22px]" aria-hidden="true" /> },
                   { route: 'pyq/local-practice', label: 'Upload PDF Practice', sub: 'Apne paper par practice', badge: null, icon: <FileUp className="h-[22px] w-[22px]" aria-hidden="true" /> },
                   { route: 'exam-planner', label: 'Exam Planner', sub: 'Roz ka plan, ek jagah', badge: null, icon: <Calendar className="h-[22px] w-[22px]" aria-hidden="true" /> },
@@ -1095,7 +1095,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 {[
                   { route: 'results', label: 'History', sub: 'Apne tests', icon: <History className="h-[24px] w-[24px]" aria-hidden="true" /> },
                   { route: 'exam-planner', label: 'Planner', sub: 'Aaj ka plan', icon: <Calendar className="h-[24px] w-[24px]" aria-hidden="true" /> },
-                  { route: 'saved', label: 'Saved', sub: 'Bookmarks', icon: <Bookmark className="h-[24px] w-[24px]" aria-hidden="true" /> },
+                  { route: 'saved', label: 'Saved Sheets', sub: 'Apni banayi sheets', icon: <Bookmark className="h-[24px] w-[24px]" aria-hidden="true" /> },
                 ].map((item) => (
                   <a
                     key={item.route}
@@ -1128,7 +1128,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <span>
                 <h2 className="m-0 text-[22px] font-extrabold tracking-[-0.4px]">Test Pass</h2>
                 <small className="text-[13.5px] font-medium text-[#5d6b82]">
-                  Ek pass · saare {pyqPapers.length + cbtPapers.length} papers unlock · ek baar payment, auto-renew nahi
+                  {`Ek pass · saare ${pyqPapers.length + cbtPapers.length} papers unlock · ek baar payment, auto-renew nahi`}
                 </small>
               </span>
             </div>
@@ -1574,7 +1574,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 route: 'mock-tests',
                 href: '/mock-tests',
                 icon: ClipboardList,
-                badge: catalogReady ? `${mockTests.length} Mocks` : 'Load ho raha hai…',
+                badge: catalogReady ? `${mockTests.length} Mock${mockTests.length === 1 ? '' : 's'}` : 'Load ho raha hai…',
               },
             ].map((card) => {
               const Icon = card.icon;

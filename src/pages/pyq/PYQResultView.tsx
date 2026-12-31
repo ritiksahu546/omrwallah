@@ -106,6 +106,16 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
 
   const convertedResult = useMemo(() => unifiedResultToTestResult(result), [result]);
 
+  // Result.negativeMarks purane attempt me 0 ho to review se asal total lo.
+  const derivedNegativeMarks = useMemo(() => {
+    const fromReviews = Math.abs(
+      result.questionReviews
+        .filter((r) => r.status === 'incorrect' && typeof r.marksAwarded === 'number')
+        .reduce((sum, r) => sum + Math.min(0, r.marksAwarded || 0), 0)
+    );
+    return Math.max(Math.abs(result.negativeMarks || 0), Math.round(fromReviews * 100) / 100);
+  }, [result]);
+
   const handleDownloadPdf = async () => {
     setDownloadingPdf(true);
     try {
@@ -301,14 +311,14 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
                   <div className="text-[11px] text-slate-600 mt-1 tabular-nums">
                     ({result.correct} Correct, {result.incorrect} Wrong
                     {bonusCount > 0 ? `, ${bonusCount} Bonus` : ''} • +{result.positiveMarks} /{' '}
-                    {result.negativeMarks === 0 ? '0' : `-${Math.abs(result.negativeMarks)}`} marks
+                    {derivedNegativeMarks === 0 ? '0' : `-${derivedNegativeMarks}`} marks
                     {result.bonusMarks > 0 ? `, +${result.bonusMarks} Bonus` : ''})
                   </div>
                 </div>
 
                 <div className="ow-card p-4 sm:p-5">
                   <div className="text-xs font-semibold text-slate-500">Percentage</div>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-[#1E1B4B] tabular-nums mt-1">
+                  <div className={`text-2xl sm:text-3xl font-extrabold tabular-nums mt-1 ${result.percentage < 0 ? 'text-rose-700' : 'text-[#1E1B4B]'}`}>
                     {result.percentage.toFixed(2)}%
                   </div>
                   <div className="text-[11px] text-slate-500 mt-1">
@@ -361,7 +371,14 @@ export const PYQResultView: React.FC<PYQResultViewProps> = ({
                   { label: 'Total Qs', value: result.totalQuestions, cls: 'text-slate-900' },
                   { label: 'Attempted', value: result.attempted, cls: 'text-[#1E1B4B]' },
                   { label: 'Correct', value: result.correct, cls: 'text-[#15803D]' },
-                  { label: 'Incorrect', value: result.incorrect, cls: 'text-rose-700' },
+                  {
+                    label:
+                      derivedNegativeMarks > 0
+                        ? `Incorrect (-${derivedNegativeMarks})`
+                        : 'Incorrect (no negative)',
+                    value: result.incorrect,
+                    cls: 'text-rose-700',
+                  },
                   { label: 'Unattempted', value: result.unattempted, cls: 'text-slate-600' },
                   ...(keyMeta.notEvaluatedCount > 0
                     ? [

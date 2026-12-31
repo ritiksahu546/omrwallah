@@ -346,12 +346,29 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
   const maxScore = isMissingKey
     ? 0
     : localResult.maxScore || roundMarks(keyMeta.evaluatedCount * markingCorrect);
+  // Negative score ka % bhi negative dikhe — 0 par rokna galat hai.
   const percentage =
     !isMissingKey && maxScore > 0
-      ? Math.max(0, Math.round((localResult.score / maxScore) * 100))
+      ? Math.round((localResult.score / maxScore) * 1000) / 10
       : 0;
   const positiveMarks = roundMarks(localResult.correct * markingCorrect);
-  const negativeMarks = roundMarks(Math.abs(localResult.wrong * markingWrong));
+  // Purane attempt me markingWrong 0 save ho gaya ho to bhi question review
+  // ke asal marksAwarded se negative total nikalo — label kabhi jhootha 0 na ho.
+  const reviewNegativeMarks = roundMarks(
+    Math.abs(
+      (localResult.questionReviews || [])
+        .filter((r) => r.status === 'incorrect' && typeof r.marksAwarded === 'number')
+        .reduce((sum, r) => sum + Math.min(0, r.marksAwarded || 0), 0)
+    )
+  );
+  const negativeMarks = Math.max(
+    roundMarks(Math.abs(localResult.wrong * markingWrong)),
+    reviewNegativeMarks
+  );
+  const negativePerWrong =
+    localResult.wrong > 0 && negativeMarks > 0
+      ? roundMarks(negativeMarks / localResult.wrong)
+      : Math.abs(markingWrong);
 
   const handleDownloadReport = async () => {
     setIsExportingPdf(true);
@@ -651,7 +668,9 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
             <div className="min-w-0">
               <div className="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">{localResult.wrong}</div>
               <div className="text-[11px] sm:text-xs font-semibold text-slate-600 truncate">
-                Incorrect ({negativeMarks === 0 ? '0' : `-${negativeMarks}`})
+                {negativeMarks > 0
+                  ? `Incorrect (-${negativePerWrong} each · -${negativeMarks} total)`
+                  : 'Incorrect (no negative)'}
               </div>
             </div>
           </div>
@@ -675,7 +694,7 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
               <Award className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
             <div className="min-w-0">
-              <div className="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">
+              <div className={`text-xl sm:text-2xl font-extrabold tabular-nums ${percentage < 0 ? 'text-rose-700' : 'text-slate-900'}`}>
                 {`${percentage}%`}
               </div>
               <div className="text-[11px] sm:text-xs font-semibold text-slate-600 truncate">

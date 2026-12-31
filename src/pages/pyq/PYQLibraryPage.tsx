@@ -168,11 +168,14 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
   const mobileExamRows = useMemo(() => {
     const counts = new Map<string, number>();
     allPublishedGlobalPYQ.forEach((paper) => counts.set(paper.examSlug, (counts.get(paper.examSlug) || 0) + 1));
+    const cbtCounts = new Map<string, number>();
+    allPublishedGlobalCBT.forEach((paper) => cbtCounts.set(paper.examSlug, (cbtCounts.get(paper.examSlug) || 0) + 1));
     const query = mobileExamSearch.trim().toLowerCase();
     return exams
       .map((exam) => ({
         exam,
         count: counts.get(exam.slug) || 0,
+        cbtCount: cbtCounts.get(exam.slug) || 0,
         category: exam.categoryId === 'cat-teaching' ? 'Teaching' : 'Government',
       }))
       .filter(({ exam, category }) => {
@@ -186,7 +189,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
           .includes(query);
       })
       .sort((a, b) => b.count - a.count || a.exam.name.localeCompare(b.exam.name));
-  }, [allPublishedGlobalPYQ, exams, mobileCategory, mobileExamSearch]);
+  }, [allPublishedGlobalPYQ, allPublishedGlobalCBT, exams, mobileCategory, mobileExamSearch]);
 
   const mobileHubPapers = useMemo(
     () =>
@@ -241,20 +244,24 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
               <MobileChip active={mobileCategory === 'government'} onClick={() => setMobileCategory('government')}>Government</MobileChip>
             </div>
             <MobileInfoStrip>
-              1 demo paper free · baki Test Pass se
+              1 OMR demo free · baki Test Pass se
             </MobileInfoStrip>
             <div className="space-y-3">
-              {mobileExamRows.map(({ exam, count, category }) => (
+              {mobileExamRows.map(({ exam, count, cbtCount, category }) => (
                 <MobileListRow
                   key={exam.id}
                   icon={<BookOpen className="h-5 w-5" />}
                   title={exam.name}
                   subtitle={
-                    count === 0
-                      ? `${category} · Papers jald`
-                      : `${count} papers · ${category}`
+                    count === 0 && cbtCount > 0
+                      ? `${category} · CBT me ${cbtCount} papers`
+                      : count === 0
+                        ? `${category} · Papers jald`
+                        : `${count} OMR papers · ${category}`
                   }
-                  onClick={() => onNavigate(`pyq/${exam.slug}`)}
+                  onClick={() =>
+                    onNavigate(count === 0 && cbtCount > 0 ? `cbt/${exam.slug}` : `pyq/${exam.slug}`)
+                  }
                 />
               ))}
               {mobileExamRows.length === 0 && (
@@ -313,7 +320,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
             </label>
             <MobileInfoStrip>
               {catalogReady
-                ? `${allPublished.length} live paper${allPublished.length === 1 ? '' : 's'} · 1 demo free`
+                ? `${allPublished.length} live paper${allPublished.length === 1 ? '' : 's'} · 1 OMR demo free`
                 : 'Papers load ho rahe hain…'}
             </MobileInfoStrip>
             <div className="space-y-3">
@@ -440,7 +447,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
           <div className="max-w-3xl">
             <div className="hidden sm:inline-flex items-center gap-2 ow-kicker mb-1.5">
               <BookOpen className="w-3.5 h-3.5" />
-              <span>1 free demo / exam</span>
+              <span>1 OMR demo / exam</span>
             </div>
             <h1 className="text-lg sm:text-3xl font-extrabold text-slate-900 tracking-normal leading-tight">
               {activeExam
@@ -449,8 +456,8 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 mt-1 sm:mt-1.5 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
               {activeExam
-                ? `${activeExam.englishName} — Practice published question papers side by side with a timed Digital OMR bubble sheet, instant scoring, and downloadable Result PDF. 1 paper per exam is a free demo; remaining papers unlock with Test Pass.`
-                : 'Read question paper PDFs side by side with a realistic Digital OMR sheet, exam timer, section-wise scorecards, and PDF result downloads. 1 paper per exam is a free demo; full library unlocks with Test Pass.'}
+                ? `${activeExam.englishName} — Practice published question papers side by side with a timed Digital OMR bubble sheet, instant scoring, and downloadable Result PDF. 1 OMR demo paper per exam is free (CBT demo alag se CBT Library me); remaining papers unlock with Test Pass.`
+                : 'Read question paper PDFs side by side with a realistic Digital OMR sheet, exam timer, section-wise scorecards, and PDF result downloads. 1 OMR demo paper per exam is free (CBT demo alag se CBT Library me); full library unlocks with Test Pass.'}
             </p>
           </div>
 
@@ -599,7 +606,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
                 Optional Paid Test Pass • ₹149 / ₹299 (6 Months)
               </div>
               <p className="text-xs sm:text-sm font-bold text-slate-900">
-                Online PYQ Library mein har exam ka 1 paper free demo hai (free registration ke baad); baaki saare papers Test Pass se khulte hain.
+                Har exam ka 1 OMR demo paper yahan aur 1 CBT demo paper CBT Library me free hai (free registration ke baad) — kul 27 demo papers. Baaki papers Test Pass se khulte hain.
               </p>
             </div>
             <a
@@ -660,6 +667,15 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
                   className="px-4 py-2.5 ow-btn-secondary text-sm"
                 >
                   Clear Search Filter
+                </button>
+              )}
+              {search.trim() && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate(`cbt?q=${encodeURIComponent(search.trim())}`)}
+                  className="px-4 py-2.5 ow-btn-primary text-sm"
+                >
+                  CBT Library me dhundo
                 </button>
               )}
               <button

@@ -248,8 +248,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   Auto-Advance Question After Marking
                 </div>
                 <div className="text-[11px] text-slate-500">
-                  OFF by default. When enabled, selecting an option automatically advances by 1
-                  question.
+                  ON by default. Jab ON ho, option chunne par agla sawal apne aap khul jata hai.
+                  Abhi: {settings.autoAdvance ? 'ON' : 'OFF'}.
                 </div>
               </div>
               <input

@@ -83,71 +83,52 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
     const pcts = scoredResults.map((tr) => {
       const denom = tr.maxScore || tr.totalQuestions * (tr.markingCorrect || 4);
-      return denom > 0 ? Math.max(0, Math.min(100, Math.round((tr.score / denom) * 100))) : 0;
+      return denom > 0 ? Math.min(100, Math.round((tr.score / denom) * 100)) : 0;
     });
     const avgScorePct =
       scoredResults.length > 0
         ? Math.round(pcts.reduce((a, b) => a + b, 0) / scoredResults.length)
         : 0;
 
-    // Subject aggregation
-    const subjAcc: Record<string, { sum: number; count: number }> = {
-      Physics: { sum: 0, count: 0 },
-      Chemistry: { sum: 0, count: 0 },
-      Biology: { sum: 0, count: 0 },
-      Mathematics: { sum: 0, count: 0 },
+    // Subject aggregation — asal section/subject naam se, sirf 4 fixed nahi.
+    // Pehle General Studies/Hindi jaise section gin te hi nahi the, isliye
+    // subject accuracy khali dikhti thi.
+    const subjAcc = new Map<string, { correct: number; wrong: number }>();
+    const addSubject = (name: string, correct: number, wrong: number) => {
+      const clean = String(name || '').trim();
+      if (!clean || correct + wrong <= 0) return;
+      const entry = subjAcc.get(clean) || { correct: 0, wrong: 0 };
+      entry.correct += correct;
+      entry.wrong += wrong;
+      subjAcc.set(clean, entry);
     };
-
     for (const tr of scoredResults) {
       if (tr.sectionPerformance && tr.sectionPerformance.length > 0) {
         for (const sec of tr.sectionPerformance) {
-          const n = sec.sectionName.toLowerCase();
-          if (n.includes('phy')) {
-            subjAcc.Physics.sum += sec.accuracy;
-            subjAcc.Physics.count++;
-          } else if (n.includes('chem')) {
-            subjAcc.Chemistry.sum += sec.accuracy;
-            subjAcc.Chemistry.count++;
-          } else if (n.includes('bio') || n.includes('bot') || n.includes('zoo')) {
-            subjAcc.Biology.sum += sec.accuracy;
-            subjAcc.Biology.count++;
-          } else if (n.includes('math')) {
-            subjAcc.Mathematics.sum += sec.accuracy;
-            subjAcc.Mathematics.count++;
-          }
+          addSubject(sec.sectionName, sec.correct || 0, sec.wrong || 0);
         }
-      } else {
-        subjAcc.Physics.sum += tr.accuracy;
-        subjAcc.Physics.count++;
-        subjAcc.Chemistry.sum += tr.accuracy;
-        subjAcc.Chemistry.count++;
+      } else if (tr.subjectWise && tr.subjectWise.length > 0) {
+        for (const sub of tr.subjectWise) {
+          const total = Math.max(0, Math.round(sub.total || 0));
+          const correct = Math.max(0, Math.min(total, Math.round((sub.percentage / 100) * total)));
+          addSubject(sub.subject, correct, total - correct);
+        }
       }
     }
-
-    const getSpeedLabel = (acc: number, count: number) => {
-      if (count === 0) return 'No data';
-      if (acc >= 80) return 'Strong';
-      if (acc >= 60) return 'Moderate';
-      return 'Needs Focus';
-    };
-
-    const subjectBreakdown = (
-      [
-        { key: 'Physics', color: 'bg-[#1E1B4B]' },
-        { key: 'Chemistry', color: 'bg-indigo-500' },
-        { key: 'Biology', color: 'bg-[#15803D]' },
-        { key: 'Mathematics', color: 'bg-[#EA580C]' },
-      ] as const
-    ).map((item) => {
-      const entry = subjAcc[item.key];
-      const acc = entry.count > 0 ? Math.round(entry.sum / entry.count) : 0;
-      return {
-        subject: item.key,
-        accuracy: acc,
-        speed: getSpeedLabel(acc, entry.count),
-        color: item.color,
-      };
-    });
+    const subjectColors = ['bg-[#1E1B4B]', 'bg-indigo-500', 'bg-[#15803D]', 'bg-[#EA580C]', 'bg-sky-600', 'bg-rose-500'];
+    const subjectBreakdown = Array.from(subjAcc.entries())
+      .map(([subject, entry], i) => {
+        const evaluated = entry.correct + entry.wrong;
+        const acc = evaluated > 0 ? Math.round((entry.correct / evaluated) * 100) : 0;
+        return {
+          subject,
+          accuracy: acc,
+          speed: evaluated === 0 ? 'No data' : acc >= 80 ? 'Strong' : acc >= 60 ? 'Moderate' : 'Needs Focus',
+          color: subjectColors[i % subjectColors.length],
+        };
+      })
+      .sort((a, b) => b.accuracy - a.accuracy)
+      .slice(0, 8);
 
     const recentTrend = scoredResults
       .slice(0, 7)
@@ -157,7 +138,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
         return {
           label: `T${i + 1}`,
           score:
-            denom > 0 ? Math.max(0, Math.min(100, Math.round((tr.score / denom) * 100))) : 0,
+            denom > 0 ? Math.min(100, Math.round((tr.score / denom) * 100)) : 0,
           testName: tr.testName,
         };
       });
@@ -323,8 +304,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 </span>
                 <div className="w-full max-w-[42px] bg-indigo-100/80 rounded-t-xl overflow-hidden flex items-end h-36">
                   <div
-                    className="w-full bg-gradient-to-t from-[#1E1B4B] to-indigo-500 rounded-t-xl transition-all duration-500"
-                    style={{ height: `${Math.max(4, item.score)}%` }}
+                    className={`w-full rounded-t-xl transition-all duration-500 ${item.score < 0 ? 'bg-rose-500' : 'bg-gradient-to-t from-[#1E1B4B] to-indigo-500'}`}
+                    style={{ height: `${Math.max(2, Math.abs(item.score))}%` }}
                   />
                 </div>
                 <span className="text-xs font-bold text-slate-600">{item.label}</span>
@@ -345,6 +326,11 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
           </div>
 
           <div className="space-y-4 pt-2">
+            {analytics.subjectBreakdown.length === 0 && (
+              <p className="text-xs text-slate-500">
+                Section-wise data wala evaluated test karne par subject accuracy yahan dikhegi.
+              </p>
+            )}
             {analytics.subjectBreakdown.map((item) => (
               <div key={item.subject} className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">

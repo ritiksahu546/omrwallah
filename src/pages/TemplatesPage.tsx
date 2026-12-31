@@ -253,7 +253,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
 
           <div className="text-xs font-semibold text-slate-500 shrink-0 ow-tabular">
             Showing <strong className="text-slate-900">{filteredTemplates.length}</strong> of{' '}
-            {TEMPLATES_DATA.length} templates
+            {TEMPLATES_DATA.length} creator templates
           </div>
         </div>
       </div>
@@ -271,7 +271,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
         <div className="ow-card p-8 text-center space-y-2.5">
           <p className="text-sm font-bold text-slate-800">No templates match your filter.</p>
           <p className="text-xs text-slate-500">
-            Clear your search or reset filters to view all {TEMPLATES_DATA.length} printable OMR templates.
+            Clear your search or reset filters to view all {TEMPLATES_DATA.length} printable creator templates.
           </p>
           <button
             type="button"
@@ -427,7 +427,7 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
             <span>Template Specifications</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
-            Compare All {TEMPLATES_DATA.length} Print-Ready A4 OMR Templates
+            Compare All {TEMPLATES_DATA.length} Print-Ready Creator Templates
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
             Every template is calibrated to standard A4 paper (210mm × 297mm) with 4-corner optical registration marks and crisp black-and-white bubble borders. Open any format in the{' '}

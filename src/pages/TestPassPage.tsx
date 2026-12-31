@@ -80,7 +80,7 @@ export const TEST_PASS_FAQS = [
   {
     question: 'Kya har exam mein free demo paper milega?',
     answer:
-      'Jin exams ke papers live hain, unme 1 demo paper free registration ke baad bina payment ke milta hai (OMR mode, CBT mode aur PDF). Jin exams ke papers abhi live nahi hain, unme abhi demo paper bhi uplabdh nahi hai.',
+      'Jin exams ke papers live hain, unme har mode ka 1 demo paper free registration ke baad bina payment ke milta hai — 1 OMR demo (PYQ Library) + 1 CBT demo (CBT Library), kul 27 demo papers. Jin exams ke papers abhi live nahi hain, unme abhi demo paper bhi uplabdh nahi hai.',
   },
   {
     question: 'Pass ki validity ke dauran naye papers add honge to kya extra pay karna hoga?',
@@ -671,7 +671,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
               <Crown className="h-[27px] w-[27px]" aria-hidden="true" />
             </span>
             <p className="mb-0 text-[15px] font-bold leading-snug text-white">
-              Ek pass · saare {availability.totalPapers} papers unlock
+              {`Ek pass · saare ${availability.totalPapers} papers unlock`}
             </p>
             <p className="mb-0 mt-[4px] text-[13px] font-medium text-[#c7d7f5]">
               ₹149 Teaching · ₹299 All Govt · 6 mahine
@@ -682,7 +682,8 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
             <section className="rounded-[16px] border border-[#bfe9dc] bg-[#e6f8f1] p-4">
               <p className="text-[16px] font-extrabold text-[#087f68]">{activePass.planName} active hai</p>
               <p className="mt-1 text-[13px] font-medium leading-relaxed text-[#1a2436]">
-                Valid till {formatPassExpiryDate(activePass.expiresAt) || '6 calendar months'} • Order {activePass.orderId}
+                Valid till {formatPassExpiryDate(activePass.expiresAt) || '6 calendar months'}
+                {activePass.orderId ? ` • Order ${activePass.orderId}` : ' • Account par grant kiya gaya pass'}
               </p>
             </section>
           )}
@@ -731,7 +732,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                     : 'Teaching papers catalog me live hote hi shamil honge',
                   'PYQ PDF + Digital OMR + CBT, jahan available hai',
                   'Validity ke dauran naye teaching papers automatic shamil',
-                  'One demo paper free after registration, jahan papers live hain',
+                  'Har exam me 1 OMR + 1 CBT demo free, jahan papers live hain',
                 ]
               : [
                   `${availability.totalPapers} live papers • ${availability.liveExamCount} exams`,
@@ -765,7 +766,9 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                   className={`${mobilePrimaryButtonClass} mt-5 w-full`}
                 >
                   {covered
-                    ? 'Pass active hai'
+                    ? activePass?.planId === plan.planId
+                      ? 'Ye pass active hai'
+                      : 'All Govt Pass me shamil hai'
                     : checkingOutPlan === plan.planId
                       ? checkoutStage === 'verifying' ? 'Payment verify ho raha hai…' : 'Checkout khul raha hai…'
                       : `Choose ${plan.name}`}
@@ -881,7 +884,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
             6 months access · One-time payment · No auto-renewal
           </p>
           <p className="text-xs sm:text-sm font-semibold text-slate-600">
-            1 demo paper free hai (free registration ke baad).
+            har exam me 1 OMR demo + 1 CBT demo free hai (free registration ke baad).
           </p>
           <p className="text-xs sm:text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 max-w-2xl mx-auto leading-relaxed">
             <strong>Paper type pehle dekhein:</strong> kuch OMR papers{' '}
@@ -907,7 +910,14 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                   {activePass.planName} Active Hai
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-700">
-                  Order: <span className="font-mono font-bold">{activePass.orderId}</span> • Valid
+                  {activePass.orderId ? (
+                    <>
+                      Order: <span className="font-mono font-bold">{activePass.orderId}</span> •{' '}
+                    </>
+                  ) : (
+                    <>Account par grant kiya gaya pass • </>
+                  )}
+                  Valid
                   till:{' '}
                   <strong className="text-slate-900">
                     {formatPassExpiryDate(activePass.expiresAt) || '6 calendar months'}
@@ -944,7 +954,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
               <p className="font-bold">Aapka {expiredPass.planName} expire ho chuka hai</p>
               <p className="mt-0.5">
                 Validity {formatPassExpiryDate(expiredPass.expiresAt)} ko khatam hui thi. Jin
-                exams ke papers live hain, unme 1 demo paper free hai; baaki live papers unlock
+                exams ke papers live hain, unme 1 OMR demo + 1 CBT demo free hai; baaki live papers unlock
                 karne ke liye neeche se naya pass chunein.
               </p>
             </div>
@@ -1093,7 +1103,9 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                       </>
                     ) : covered ? (
                       <span>
-                        ✓ Active Hai
+                        {activePass?.planId === plan.planId
+                          ? '✓ Ye pass active hai'
+                          : '✓ All Govt Pass me shamil hai'}
                         {activePass?.expiresAt
                           ? ` (valid till ${formatPassExpiryDate(activePass.expiresAt)})`
                           : ''}
@@ -1174,10 +1186,10 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                       Free Demo Paper (live-paper exams me)
                     </td>
                     <td className="py-3 px-4 text-slate-700">
-                      Jin exams ke papers live hain, unme 1 demo free (everyone)
+                      Jin exams ke papers live hain, unme 1 OMR + 1 CBT demo free (everyone)
                     </td>
                     <td className="py-3 px-4 text-slate-700">
-                      Jin exams ke papers live hain, unme 1 demo free (everyone)
+                      Jin exams ke papers live hain, unme 1 OMR + 1 CBT demo free (everyone)
                     </td>
                   </tr>
                 </tbody>
@@ -1418,7 +1430,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                 <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
                   PYQ Library Dekhein
                 </h3>
-                <p className="text-xs text-slate-600">Live-paper exams me 1 free demo paper try karein</p>
+                <p className="text-xs text-slate-600">Live-paper exams me OMR + CBT demo try karein</p>
               </div>
             </div>
             <ArrowRight className="w-4 h-4 text-[#047857] shrink-0" aria-hidden="true" />

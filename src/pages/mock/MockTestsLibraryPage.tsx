@@ -318,7 +318,7 @@ export const MockTestsLibraryPage: React.FC<MockTestsLibraryPageProps> = ({
             </button>
             {exams.slice(0, 10).map((ex) => {
               const count = allPublishedMocks.filter((m) => m.examSlug === ex.slug).length;
-              if (count === 0 && ex.slug !== 'ssc-cgl') return null;
+              if (count === 0) return null;
               return (
                 <button
                   key={ex.id}
@@ -374,12 +374,18 @@ export const MockTestsLibraryPage: React.FC<MockTestsLibraryPageProps> = ({
                 aria-label="Filter by exam"
                 className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-[#1E1B4B]"
               >
-                <option value="all">All Exams</option>
-                {exams.map((ex) => (
-                  <option key={ex.id} value={ex.slug}>
-                    {ex.name}
-                  </option>
-                ))}
+                <option value="all">All Exams ({allPublishedMocks.length})</option>
+                {exams
+                  .map((ex) => ({
+                    ex,
+                    count: allPublishedMocks.filter((m) => m.examSlug === ex.slug).length,
+                  }))
+                  .filter(({ count }) => count > 0)
+                  .map(({ ex, count }) => (
+                    <option key={ex.id} value={ex.slug}>
+                      {ex.name} ({count})
+                    </option>
+                  ))}
               </select>
             )}
 
@@ -393,7 +399,9 @@ export const MockTestsLibraryPage: React.FC<MockTestsLibraryPageProps> = ({
               className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-[#1E1B4B]"
             >
               <option value="all">All Mock Types</option>
-              {FILTER_MOCK_TYPES.map((t) => (
+              {FILTER_MOCK_TYPES.filter((t) =>
+                allPublishedMocks.some((m) => (m as { mockType?: string }).mockType === t)
+              ).map((t) => (
                 <option key={t} value={t}>
                   {MOCK_FILTER_TYPE_LABELS[t]}
                 </option>

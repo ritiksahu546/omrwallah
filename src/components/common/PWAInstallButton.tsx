@@ -56,6 +56,10 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
       if (success && onInstalled) {
         onInstalled();
       }
+      if (!success) {
+        // Native prompt band/dismiss ho gaya — khali click na lage, guide dikhao.
+        setShowIOSGuide(true);
+      }
     } else {
       setShowIOSGuide(true);
     }
@@ -72,7 +76,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           title="Install OMRWallah App on your Device"
         >
           <Smartphone className="w-3.5 h-3.5 text-[#047857]" />
-          <span className="hidden sm:inline">Install App</span>
+          <span className="hidden sm:inline">{installing ? 'Install ho raha hai…' : 'Install App'}</span>
           <span className="sm:hidden">App</span>
         </button>
       )}
@@ -183,7 +187,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="ios-install-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
           onClick={() => setShowIOSGuide(false)}
         >
           <div

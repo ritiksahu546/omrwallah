@@ -358,6 +358,13 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
             <p className="mt-2 text-[14px] font-medium leading-relaxed text-[#5d6b82]">
               Questions, language and palette • {paper.totalQuestions} Qs • {paper.totalMarks} marks • {paper.durationMinutes} min • {paper.year} • {paper.language}
             </p>
+            {siblingPyqPaper && siblingPyqPaper.totalQuestions !== paper.totalQuestions && (
+              <p className="mt-2 text-[13px] font-semibold leading-relaxed text-[#b76c20]">
+                Note: Is CBT me {paper.totalQuestions} sawal hain, jabki OMR version me{' '}
+                {siblingPyqPaper.totalQuestions} hain — jo sawal saaf padh nahi sakte the, wo CBT
+                me nahi jode gaye. Score sirf in {paper.totalQuestions} sawalo par banta hai.
+              </p>
+            )}
             {(isDemo || paper.paperType === 'mock') && (
               <p className="mt-2 text-[13px] font-semibold leading-relaxed text-[#b76c20]">
                 {isDemo ? 'Demonstration / sample — not an official PYQ.' : 'Original practice mock — not an official exam board paper.'}

@@ -390,7 +390,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
               type="button"
               aria-label="Scroll settings tabs left"
               onClick={() => tabScrollRef.current?.scrollBy({ left: -140, behavior: 'smooth' })}
-              className="lg:hidden shrink-0 w-9 h-10 flex items-center justify-center text-slate-500 hover:text-[#1E1B4B] hover:bg-white border-r border-slate-200 cursor-pointer"
+              className="shrink-0 w-9 h-10 flex items-center justify-center text-slate-500 hover:text-[#1E1B4B] hover:bg-white border-r border-slate-200 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -407,7 +407,10 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
                     type="button"
                     role="tab"
                     aria-selected={activeTab === tab.id}
-                    onClick={() => setActiveTab(tab.id as any)}
+                    onClick={(e) => {
+                      setActiveTab(tab.id as any);
+                      e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+                    }}
                     className={`min-h-[38px] px-3 py-1.5 text-xs font-bold rounded-lg whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                       activeTab === tab.id
                         ? 'bg-white text-[#1E1B4B] shadow-xs border border-indigo-200/80 font-black'
@@ -427,7 +430,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
               type="button"
               aria-label="Scroll settings tabs right"
               onClick={() => tabScrollRef.current?.scrollBy({ left: 140, behavior: 'smooth' })}
-              className="lg:hidden shrink-0 w-9 h-10 flex items-center justify-center text-slate-500 hover:text-[#1E1B4B] hover:bg-white border-l border-slate-200 cursor-pointer"
+              className="shrink-0 w-9 h-10 flex items-center justify-center text-slate-500 hover:text-[#1E1B4B] hover:bg-white border-l border-slate-200 cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -461,7 +464,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
 
         {/* CENTER LIVE A4 CANVAS PREVIEW (Heart of OMR Creator) */}
         <div
-          className={`flex-1 flex flex-col bg-slate-200/80 overflow-hidden ${
+          className={`flex-1 flex flex-col bg-[#eef1f6] overflow-hidden ${
             mobilePreviewOpen ? 'flex' : 'hidden lg:flex'
           }`}
         >
@@ -471,6 +474,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
               <span className="font-extrabold text-slate-900 flex items-center gap-1.5 shrink-0">
                 <FileText className="w-4 h-4 text-[#1E1B4B]" />
                 <span className="text-[11px] sm:text-xs font-bold">Live Preview</span>
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white">B&amp;W print-ready</span>
               </span>
               <span className="text-[10px] text-slate-500 hidden sm:inline">
                 • A4 (210 × 297 mm) • {layoutSummary.columnsCount} Col{layoutSummary.columnsCount > 1 ? 's' : ''} • {layoutSummary.totalPages} {layoutSummary.totalPages > 1 ? 'Pages' : 'Page'}
@@ -528,7 +532,10 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
             ref={scrollContainerRef}
             className="flex-1 overflow-auto p-2 sm:p-8 flex flex-col items-center justify-start gap-8"
           >
-            <div className="origin-top transition-transform duration-150">
+            <div
+              className="origin-top transition-transform duration-150 bg-white shadow-[0_2px_18px_rgba(15,23,42,0.18)]"
+              style={{ colorScheme: 'light' }}
+            >
               <OMRSheetRenderer config={config} scale={zoomLevel} />
             </div>
           </div>

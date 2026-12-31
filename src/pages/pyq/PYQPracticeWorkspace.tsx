@@ -212,11 +212,22 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
       setPassCheckError('Paper load timed out. Kripya dobara koshish karein.');
       setIsHydratingPaper(false);
     }, 12_000);
-    fetchPublishedPaperDetailFromCacheOrServer('pyq', examSlug, paperSlug)
-      .then((ok) => {
-        if (!ok && isCurrent() && passAttemptKeyRef.current !== attemptKey) {
-          passAttemptKeyRef.current = attemptKey;
-          return hydratePaperWithTestPassAuth('pyq', examSlug, paperSlug)
+    // Detail fetch aur pass-hydrate ek ke baad ek chalte the — dono ke
+    // timeout jud kar 20s+ skeleton ban jata tha. Ab dono saath chalte hain.
+    const detailPromise = fetchPublishedPaperDetailFromCacheOrServer('pyq', examSlug, paperSlug);
+    const hydratePromise =
+      passAttemptKeyRef.current !== attemptKey
+        ? ((passAttemptKeyRef.current = attemptKey),
+          hydratePaperWithTestPassAuth('pyq', examSlug, paperSlug).catch(() => null))
+        : Promise.resolve(null);
+    detailPromise
+      .then(async (ok) => {
+        if (!ok && isCurrent()) {
+          return hydratePromise.then(
+            (res) =>
+              res ||
+              ({ ok: false } as Awaited<ReturnType<typeof hydratePaperWithTestPassAuth>>)
+          )
             .then((res) => {
               if (!isCurrent()) return;
               if (res.ok) {
