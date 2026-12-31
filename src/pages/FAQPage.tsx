@@ -56,7 +56,7 @@ export const FAQPage: React.FC<FAQPageProps> = ({ showToast, onNavigate }) => {
     <div className="ow-container max-w-5xl py-6 sm:py-8 lg:py-10 space-y-8 w-full max-w-full overflow-x-hidden">
       
       {/* Top Header */}
-      <div className="text-center max-w-2xl mx-auto space-y-2.5 w-full">
+      <div className="max-w-2xl space-y-2.5 w-full">
         <span className="ow-kicker">
           HELP CENTER
         </span>
@@ -64,15 +64,15 @@ export const FAQPage: React.FC<FAQPageProps> = ({ showToast, onNavigate }) => {
           Frequently Asked Questions
         </h1>
         <p className="text-sm text-slate-600">
-          Find answers to common questions about sheet creation, A4 printing, and online practice evaluation
+          Sheet, print aur practice ke sawaal-jawaab.
         </p>
 
         {/* Search */}
-        <div className="pt-4 relative max-w-md mx-auto w-full">
+        <div className="pt-4 relative max-w-md w-full">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-6.5" />
           <input
             type="text"
-            placeholder="Search questions (e.g. A4 size, answer key, negative marking, printing)..."
+            placeholder="Sawaal khojo..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-2xl shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#1E1B4B]/20 focus:border-[#1E1B4B]"
@@ -81,7 +81,7 @@ export const FAQPage: React.FC<FAQPageProps> = ({ showToast, onNavigate }) => {
       </div>
 
       {/* Category Filter Pills */}
-      <div className="flex items-center justify-start sm:justify-center gap-1.5 overflow-x-auto pb-2 scrollbar-none w-full max-w-full">
+      <div className="flex items-center justify-start gap-1.5 overflow-x-auto pb-2 scrollbar-none w-full max-w-full">
         {categories.map((cat) => (
           <button
             key={cat}

@@ -418,7 +418,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
           <div className="max-w-3xl">
             <div className="hidden sm:inline-flex items-center gap-2 ow-kicker mb-1.5">
               <BookOpen className="w-3.5 h-3.5" />
-              <span>1 Free Demo Per Exam • Test Pass</span>
+              <span>1 free demo / exam</span>
             </div>
             <h1 className="text-lg sm:text-3xl font-extrabold text-slate-900 tracking-normal leading-tight">
               {activeExam

@@ -168,23 +168,32 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
             <article
               key={banner.id}
               aria-hidden={i !== index}
-              className={desktop ? "relative flex min-h-[340px] w-full shrink-0 items-center overflow-hidden px-[56px] pb-[52px] pt-[44px]" : "relative flex min-h-[168px] w-full shrink-0 items-center overflow-hidden px-[20px] pb-[36px] pt-[20px] max-[350px]:px-[14px]"}
+              className={desktop ? "relative flex min-h-[340px] w-full shrink-0 items-center overflow-hidden pl-[84px] pr-[56px] pb-[52px] pt-[44px]" : "relative flex min-h-[168px] w-full shrink-0 items-center overflow-hidden px-[20px] pb-[36px] pt-[20px] max-[350px]:px-[14px]"}
               style={{ background: banner.gradient.includes('gradient') ? (banner.gradient.match(/#[0-9a-f]{6}/i)?.[0] || '#173f8f') : banner.gradient }}
             >
               {banner.imageUrl && (
-                <img
-                  src={banner.imageUrl}
-                  alt=""
-                  aria-hidden="true"
-                  loading={i === 0 ? 'eager' : 'lazy'}
-                  className="absolute inset-0 h-full w-full object-cover opacity-35"
-                />
+                <div
+                  className="absolute right-0 top-0 h-full w-[36%]"
+                >
+                  <img
+                    src={banner.imageUrl}
+                    alt={banner.imageAlt || ''}
+                    aria-hidden={banner.imageAlt ? undefined : 'true'}
+                    loading={i === 0 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    width={1200}
+                    height={571}
+                    className="h-full w-full object-cover"
+                  />
+                  {/* Text taraf halki neeli parat, photo saaf dikhe aur text padha jaye */}
+                  <div className="pointer-events-none absolute inset-0 shadow-[inset_36px_0_36px_-18px_rgba(23,63,143,0.65)]" />
+                </div>
               )}
-              <div className={desktop ? "relative z-[1] max-w-[55%]" : "relative z-[1] max-w-[62%]"}>
+              <div className={"relative z-[1] max-w-[60%]"}>
                 <span className="inline-block rounded-full border border-white/25 bg-white/[0.14] px-[10px] py-[5px] text-[10.5px] font-bold uppercase leading-none tracking-[0.06em] text-white">
                   {liveLine ? liveLine.replace(/\.$/, '').toUpperCase() : banner.eyebrow}
                 </span>
-                <HeadingTag className={desktop ? "mb-0 mt-[14px] text-[42px] font-extrabold leading-[1.15] tracking-[-1px]" : "mb-0 mt-[8px] text-[21px] font-extrabold leading-[1.25] tracking-[-0.4px]"}>
+                <HeadingTag className={desktop ? "mb-0 mt-[14px] whitespace-nowrap text-[clamp(28px,3vw,36px)] font-extrabold leading-[1.15] tracking-[-0.8px]" : "mb-0 mt-[8px] text-[21px] font-extrabold leading-[1.25] tracking-[-0.4px]"}>
                   {banner.heading}
                 </HeadingTag>
                 <p className={desktop ? "mb-0 mt-[12px] line-clamp-1 text-[16px] font-medium text-[#c7d7f5]" : "sr-only"}>
@@ -201,19 +210,19 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
                   <ArrowRight className="h-[15px] w-[15px]" aria-hidden="true" />
                 </button>
               </div>
-              {/* Realistic preview: asal OMR sheet / CBT window / Test Pass card */}
+              {!banner.imageUrl && (
               <BannerArt
                 bannerId={banner.id}
                 ctaUrl={banner.ctaUrl}
                 className={desktop ? "absolute right-[64px] top-1/2 h-[262px] w-[262px] -translate-y-1/2 rotate-[3deg] drop-shadow-[0_16px_28px_rgba(10,25,60,0.35)]" : "absolute right-[12px] top-1/2 h-[118px] w-[118px] -translate-y-1/2 rotate-[3deg] drop-shadow-[0_10px_16px_rgba(10,25,60,0.35)] max-[350px]:right-[2px] max-[350px]:h-[96px] max-[350px]:w-[96px]"}
-              />
+              />)}
             </article>
           );
         })}
       </div>
 
       {/* Dots + pause/play */}
-      <div className={desktop ? "absolute bottom-[20px] left-[56px] z-[2] flex items-center gap-[2px]" : "absolute bottom-[8px] left-[14px] z-[2] flex items-center gap-[2px]"}>
+      <div className={desktop ? "absolute bottom-[20px] left-[84px] z-[2] flex items-center gap-[2px]" : "absolute bottom-[8px] left-[14px] z-[2] flex items-center gap-[2px]"}>
         {banners.map((banner, i) => (
           <button
             key={banner.id}

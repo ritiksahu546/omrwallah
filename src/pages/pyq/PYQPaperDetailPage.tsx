@@ -423,9 +423,9 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
   const mobileContentLabel =
     paperContentType(paper) === 'key-only'
       ? hasSiblingText
-        ? 'Answer key + OMR sheet • CBT question text available'
-        : 'Answer key + OMR sheet • Question text is not included'
-      : 'Question paper + answer key, where available';
+        ? 'Answer key + OMR · CBT text available'
+        : 'Answer key + OMR · Question text nahi'
+      : 'Question paper + answer key';
 
   return (
     <>
@@ -445,7 +445,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
               ) : (
                 <MobileBadge tone="free">Unlocked</MobileBadge>
               )}
-              <MobileBadge>{paperContentType(paper) === 'key-only' ? 'Key-only' : 'Full paper'}</MobileBadge>
+              <MobileBadge>{paperContentType(paper) === 'key-only' ? (hasSiblingText ? 'Paper + CBT text' : 'Key-only') : 'Full paper'}</MobileBadge>
               {paper.officialSourceUrl && !isDemo && !isMockOrPractice ? (
                 <MobileBadge tone="free">✓ Verified source</MobileBadge>
               ) : isDemo ? (
@@ -672,12 +672,9 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
             <div className="mb-5 p-4 rounded-xl bg-amber-50 border border-amber-300 flex items-start gap-3">
               <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
               <div className="text-xs sm:text-sm text-amber-950">
-                <div className="font-bold">Demonstration / Sample — Not an Official PYQ</div>
+                <div className="font-bold">Sample demo — Not an Official PYQ</div>
                 <p className="mt-0.5 text-amber-900">
-                  This original sample paper is provided to test OMRWallah’s split-view PDF +
-                  Digital OMR practice and scorecard engine. It is not an official exam authority
-                  paper.
-                </p>
+                  Split-view PDF + OMR practice test karne ke liye sample hai. Official paper nahi hai.</p>
               </div>
             </div>
           )}
@@ -690,9 +687,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                   Original Practice Mock — Not an Official Exam Board Paper
                 </div>
                 <p className="mt-0.5 text-slate-700">
-                  Created for independent self-study practice on OMRWallah and clearly distinguished
-                  from official previous-year examination papers.
-                </p>
+                  Self-study ke liye banaya gaya hai. Official PYQ nahi hai.</p>
               </div>
             </div>
           )}
@@ -739,19 +734,11 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
               <PaperContentTypeBadge paper={paper} hasSiblingText={hasSiblingText} />
               {paperContentType(paper) === 'key-only' && hasSiblingText && (
                 <p className="text-xs sm:text-sm text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5 leading-relaxed max-w-2xl">
-                  Practice workspace me <strong>question paper PDF ek side aur OMR
-                  sheet dusri side</strong> dikhega — paper dekhkar bubble bharo,
-                  submit par answer key se score milega.
-                </p>
+                  PDF ek side, OMR dusri side — dekhkar bubble bharo, submit par score.</p>
               )}
               {paperContentType(paper) === 'key-only' && !hasSiblingText && (
                 <p className="text-xs sm:text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5 leading-relaxed max-w-2xl">
-                  Is paper me <strong>question text shamil nahi hai</strong> —
-                  aapko answer key + OMR sheet milti hai. Apne paas wale
-                  question paper ke saath OMR practice karein aur answer key
-                  se score check karein. Kharidne se pehle ye jaankari pakki
-                  kar lein.
-                </p>
+                  Question text nahi hai — answer key + OMR sheet milegi. Apne paper ke saath practice karo.</p>
               )}
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600 pt-1">
@@ -843,9 +830,9 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                     {isDownloadingPdf ? 'OMRWallah PDF ban raha hai...' : 'OMRWallah PDF Download'}
                   </button>
                   <p className="text-[11px] text-slate-500 leading-relaxed">
-                    {paperContentType(paper) === 'key-only'
-                      ? 'Answer key + OMR sheet ke saath OMRWallah-branded PDF (question text shamil nahi hai).'
-                      : 'Hindi + English questions, OMR sheet aur answer key ke saath OMRWallah-branded PDF.'}
+                    {paperContentType(paper) === 'key-only' && !hasSiblingText
+                      ? 'Answer key + OMR sheet wala branded PDF.'
+                      : 'Questions + OMR sheet + answer key wala branded PDF.'}
                   </p>
 
                   {pdfDownloadError && (
@@ -918,7 +905,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
           <section className="ow-card overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200">
               <h2 className="text-base font-extrabold text-slate-900">
-                Section-Wise Structure &amp; Marking
+                Sections &amp; marking
               </h2>
             </div>
             <div className="overflow-x-auto">
@@ -959,7 +946,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
 
           {/* Instructions */}
           <section className="ow-card p-6">
-            <h2 className="text-base font-extrabold text-slate-900 mb-3">Examination Instructions</h2>
+            <h2 className="text-base font-extrabold text-slate-900 mb-3">Instructions</h2>
             <ul className="space-y-2 text-sm text-slate-700 list-disc pl-5">
               {(paper.instructions || []).map((line, i) => (
                 <li key={i} className="leading-relaxed">
@@ -982,13 +969,13 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
           <div className="ow-card p-5 space-y-3">
             <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
               <ShieldCheck className="w-4 h-4 text-[#C2410C]" />
-              Source Attribution &amp; Transparency
+              Source
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
               {paper.sourceAttribution &&
               !['none', 'hosted'].includes(paper.sourceAttribution.trim().toLowerCase())
                 ? paper.sourceAttribution
-                : 'Published for free educational OMR practice on OMRWallah.'}
+                : 'Free OMR practice ke liye.'}
             </p>
             <p className="text-[11px] text-slate-500 pt-2 border-t border-slate-100 leading-relaxed">
               Independent platform notice: OMRWallah is not affiliated with CBSE, NTA, SSC, UPSC,
@@ -1005,7 +992,7 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
           </div>
 
           <div className="ow-card p-5 space-y-2.5">
-            <div className="text-sm font-extrabold text-slate-900">Related Free Tools</div>
+            <div className="text-sm font-extrabold text-slate-900">Free tools</div>
             {[
               { label: `All ${paper.examName} Papers`, route: `pyq/${paper.examSlug}` },
               { label: 'Practice Your Own Local PDF', route: 'pyq/local-practice' },

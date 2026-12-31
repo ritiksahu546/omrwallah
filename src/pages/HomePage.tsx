@@ -1167,9 +1167,9 @@ export const HomePage: React.FC<HomePageProps> = ({
         <section className="ow-container">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-3.5">
             <div>
-              <div className="ow-kicker">Print-Ready Blank Sheets</div>
+              <div className="ow-kicker">Blank sheets</div>
               <h2 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight mt-0.5">
-                Quick OMR PDF Downloads (Standard A4)
+                OMR PDF downloads
               </h2>
             </div>
             <a
@@ -1440,11 +1440,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <span>Official OMRWallah A4 Print Preview</span>
               </div>
               <h3 className="text-base sm:text-lg font-extrabold text-[#0F172A] leading-snug">
-                Crisp, Watermark-Free 100-Question A4 OMR Sheet
+                100-question A4 OMR sheet
               </h3>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl">
-                True black-and-white 210 × 297 mm vector layout with roll number grid, clear A–D bubbles, marking instructions, and timing marks — ready to print at 100% scale or practice digitally right in your browser.
-              </p>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl line-clamp-2">
+                A4 size, roll-number grid, A–D bubble. Print karo ya browser me practice karo.</p>
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
                 <a
                   href="/pdfs/omr-sheet-100-questions.pdf"
@@ -1489,13 +1488,12 @@ export const HomePage: React.FC<HomePageProps> = ({
         {/* ================================================================== */}
         <section className="ow-container">
           <div className="max-w-2xl mb-3.5">
-            <div className="ow-kicker">Core Practice Modes</div>
+            <div className="ow-kicker">Practice</div>
             <h2 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight mt-0.5">
-              Start Your Preparation
+              Start practice
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-              Pick the study mode that fits your routine — OMR tools &amp; 1 demo paper free in exams whose papers are live, remaining live PYQ/CBT papers via Test Pass.
-            </p>
+            <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed line-clamp-2">
+              Apne hisab se mode chuno — demo free, baki papers Test Pass se.</p>
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
@@ -1638,11 +1636,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <span>100% Free • Browser-Local • Zero Upload Privacy</span>
                 </div>
                 <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#0F172A] tracking-tight">
-                  Apna Question Paper Upload Karo, Online Exam Do.
+                  Apna paper upload karo.
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
-                  Coaching test series, Telegram PDF ya school mock paper — koi bhi question paper apne phone ya laptop se chunein aur digital OMR bubble sheet ke saath timed practice karein.
-                </p>
+                <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed line-clamp-2">
+                  Koi bhi paper chuno, digital OMR ke saath timed practice karo.</p>
               </div>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
@@ -1681,8 +1678,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </div>
                   <h3 className="text-sm font-bold text-slate-900">Upload PDF</h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Device se koi bhi question paper PDF select karein. PDF.js se seedha aapke browser memory mein khulta hai — server ya database par kabhi upload nahi hota.
-                  </p>
+                    PDF browser me khulta hai — server par upload nahi hota.</p>
                 </div>
 
                 {/* Step 2 */}
@@ -1697,8 +1693,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </div>
                   <h3 className="text-sm font-bold text-slate-900">Fill Digital OMR</h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Split-view screen par ek taraf PDF question paper dekhein aur doosri taraf 4 ya 5 option OMR bubbles bharein. Live countdown timer aur question palette ke saath.
-                  </p>
+                    Ek taraf PDF, dusri taraf OMR bubble. Timer + palette saath.</p>
                 </div>
 
                 {/* Step 3 */}
@@ -1713,8 +1708,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </div>
                   <h3 className="text-sm font-bold text-slate-900">Check Result</h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Submit karte hi attempt count, accurate time analysis aur response summary milti hai. Galti diary ke liye marked response sheet turant access karein.
-                  </p>
+                    Submit par score, time aur galtiyan turant dekho.</p>
                 </div>
               </div>
             </div>
@@ -1842,7 +1836,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <h2 className="text-lg sm:text-2xl font-extrabold text-[#0F172A] tracking-tight">
                   Exam Planner — Padhai Ka Naksha (Printable A4 PDF)
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
+                <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed line-clamp-2">
                   Roz kya padhna hai, dohrai kab karni hai, aur mock test ki galtiyan kahan likhni hain — sab ek jagah. OMR tools, Local PDF practice &amp; the demo paper in live-paper exams stay free.
                 </p>
               </div>
@@ -1931,7 +1925,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 >
                   Test Pass — Live PYQ Papers Unlock Karein (6 Months)
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
+                <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed line-clamp-2">
                   Abhi jin exams ke papers live hain — <strong>CTET, MP TET, MP Police, REET,
                   UPTET, JEE Main, NEET aur SSC CGL</strong> — unme har live-paper exam ka{' '}
                   <strong>1 demo paper free registration ke baad bilkul free</strong> hai.
@@ -2074,9 +2068,9 @@ export const HomePage: React.FC<HomePageProps> = ({
         <section className="ow-container space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
-              <div className="ow-kicker">Exam Streams</div>
+              <div className="ow-kicker">Exams</div>
               <h2 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight mt-0.5">
-                Browse by Competitive Exam Stream
+                Exam chuno
               </h2>
             </div>
             {selectedCategoryId !== 'all' && (
@@ -2257,9 +2251,9 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div className="p-4 sm:p-5 rounded-2xl border border-emerald-200 bg-emerald-50/30 space-y-3.5">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
               <div>
-                <div className="ow-kicker">Study Habit</div>
+                <div className="ow-kicker">Daily</div>
                 <h2 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight mt-0.5">
-                  Daily Learning &amp; Short Quiz Drills
+                  Roz ka quiz
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
                   15-minute daily practice sets to maintain exam speed and mental sharpness.
@@ -2347,10 +2341,9 @@ export const HomePage: React.FC<HomePageProps> = ({
         <section className="ow-container">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-3.5">
             <div>
-              <div className="ow-kicker">Application Form Utilities</div>
+              <div className="ow-kicker">Form tools</div>
               <h2 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight mt-0.5">
-                Exam Form Tools — Photo, Signature &amp; Age
-              </h2>
+                Photo, signature, age</h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
                 Prepare your exam application documents privately in your browser with zero cloud upload.
               </p>
@@ -2450,9 +2443,9 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-white space-y-3.5 shadow-2xs">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
               <div>
-                <div className="ow-kicker">Free Utilities</div>
+                <div className="ow-kicker">Free tools</div>
                 <h2 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight mt-0.5">
-                  Student, PDF &amp; Teacher Toolboxes
+                  Student + teacher tools
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
                   Calculators, local PDF processors, classroom generators, and printables.
@@ -2535,9 +2528,9 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div className="ow-card p-4 sm:p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
               <div>
-                <div className="ow-kicker">Educational Games</div>
+                <div className="ow-kicker">Games</div>
                 <h2 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight mt-0.5">
-                  Kids Learning &amp; Brain Puzzle Games
+                  Kids + brain games
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
                   100% ad-free, no tracking, works completely offline in browser.
@@ -2687,13 +2680,13 @@ export const HomePage: React.FC<HomePageProps> = ({
           aria-labelledby="home-faq-heading"
           className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8"
         >
-          <div className="text-center mb-6 sm:mb-8">
+          <div className="mb-6 sm:mb-8">
             <div className="ow-kicker">Frequently Asked Questions</div>
             <h2
               id="home-faq-heading"
               className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight mt-1"
             >
-              Everything Students Ask About OMRWallah
+              Aksar puche sawaal
             </h2>
           </div>
 

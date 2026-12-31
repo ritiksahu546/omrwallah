@@ -355,7 +355,7 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
         <header className="text-left space-y-4">
           <div className="ow-kicker inline-flex items-center gap-2">
             <Download className="w-3.5 h-3.5" />
-            <span>NO LOGIN REQUIRED • A4 BLACK &amp; WHITE PRINTABLE</span>
+            <span>No login · A4 printable</span>
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
             Free OMR Sheet PDF Download – Exam-wise Prebuilt Sheets &amp; Blank 25–200 Questions

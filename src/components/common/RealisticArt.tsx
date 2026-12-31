@@ -118,6 +118,9 @@ export const TestPassArt: React.FC<{ className?: string }> = ({ className }) => 
     <text x="16" y="60" fontFamily="Inter,sans-serif" fontSize="6" fontWeight="600" fill="#93a5c2">
       ALL GOVT EXAMS
     </text>
+    <text x="16" y="69" fontFamily="Inter,sans-serif" fontSize="5.5" fontWeight="600" fill="#93a5c2">
+      TEACHING ₹149
+    </text>
     <rect x="88" y="41" width="16" height="12" rx="2.5" fill="none" stroke="#fbbf24" strokeWidth="1.4" />
     <path d="M88 47h16M96 41v12" stroke="#fbbf24" strokeWidth="1" />
     <g fill="#5d6b82">
@@ -126,7 +129,7 @@ export const TestPassArt: React.FC<{ className?: string }> = ({ className }) => 
       ))}
     </g>
     <text x="104" y="81" fontFamily="Inter,sans-serif" fontSize="8" fontWeight="800" fill="#fbbf24" textAnchor="end">
-      ₹149
+      ₹299
     </text>
   </svg>
 );

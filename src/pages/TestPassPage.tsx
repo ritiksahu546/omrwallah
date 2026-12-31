@@ -832,7 +832,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
 
         {/* Hero */}
         <header className="ow-card bg-white p-6 sm:p-10 text-left space-y-4">
-          <div className="ow-kicker">6-Month One-Time Pass • PYQ PDF + OMR + CBT</div>
+          <div className="ow-kicker">6 mahine · One-time</div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-[1.15]">
             OMRWallah Test Pass
           </h1>
