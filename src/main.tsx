@@ -3,26 +3,16 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import AppErrorBoundary from './components/common/AppErrorBoundary.tsx';
 import { captureError, initSentry, isSentryReady } from './lib/sentry.ts';
+import { installChunkLoadRecovery, isChunkLoadError } from './lib/chunkLoadRecovery.ts';
 import './index.css';
 
 // Sentry error tracking: sirf production + DSN ho tab, idle time me lazy load.
 initSentry();
 
-// Recover cleanly if a client has an older cached HTML shell referencing a retired lazy chunk hash
-if (typeof window !== 'undefined') {
-  window.addEventListener('vite:preloadError', (event) => {
-    const reloadFlag = 'omrwallah_chunk_reload_v27';
-    try {
-      if (!sessionStorage.getItem(reloadFlag)) {
-        sessionStorage.setItem(reloadFlag, String(Date.now()));
-        event.preventDefault();
-        window.location.reload();
-      }
-    } catch {
-      // Fallback if sessionStorage is restricted
-    }
-  });
-}
+// Deploy ke baad purana cached index.html purana chunk maange to ek baar
+// auto-reload (sessionStorage timestamp guard, 10 min me dusra nahi).
+// React.lazy wale chunk fail lazyWithRecovery + error boundary sambhalte hain.
+installChunkLoadRecovery();
 
 if (typeof window !== 'undefined') {
   const seenErrors = new Set<string>();
@@ -30,9 +20,9 @@ if (typeof window !== 'undefined') {
   // asal crash Sentry me jayega, ye sirf ginati kharab karte the.
   const isBenignError = (message: string, name = '') =>
     name === 'AbortError' ||
-    /ResizeObserver loop|Script error\.?$|Loading chunk|ChunkLoadError|dynamically imported module|vite:preloadError/i.test(
-      message
-    );
+    isChunkLoadError(message) ||
+    name === 'ChunkLoadError' ||
+    /ResizeObserver loop|Script error\.?$|vite:preloadError/i.test(message);
   const reportError = (
     kind: string,
     message: string,

@@ -1,8 +1,9 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { captureError } from '../../lib/sentry';
+import { isChunkLoadError, recoverFromChunkLoadError } from '../../lib/chunkLoadRecovery';
 
 type Props = { children: ReactNode };
-type State = { hasError: boolean };
+type State = { hasError: boolean; recoveringChunk: boolean };
 
 /**
  * Poori app ke liye error boundary.
@@ -12,22 +13,41 @@ type State = { hasError: boolean };
 export default class AppErrorBoundary extends Component<Props, State> {
   declare props: Props;
   declare state: State;
+  declare setState: (partial: Partial<State>) => void;
 
   constructor(props: Props) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, recoveringChunk: false };
   }
 
-  static getDerivedStateFromError(): State {
-    return { hasError: true };
+  static getDerivedStateFromError(error: Error): State {
+    // Chunk-load fail par error screen ki jagah loading dikhao;
+    // componentDidCatch ek auto-reload karega (guard ke saath).
+    return { hasError: true, recoveringChunk: isChunkLoadError(error) };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
+    if (isChunkLoadError(error)) {
+      // Deploy ke baad purana chunk 404: ek baar reload, Sentry noise nahi.
+      // Guard rok de (dusri baar fail) to normal error screen dikhegi.
+      if (recoverFromChunkLoadError(error)) return;
+      this.setState({ recoveringChunk: false });
+      return;
+    }
     captureError(error, info.componentStack ?? undefined);
   }
 
   render(): ReactNode {
     if (!this.state.hasError) return this.props.children;
+
+    if (this.state.recoveringChunk) {
+      // Auto-reload ho raha hai — safed jhatke ki jagah loading hi rahe.
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-[#f5f7fb] px-4" role="status" aria-label="Page load ho raha hai">
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-[#2463eb]" />
+        </div>
+      );
+    }
 
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#f5f7fb] px-4">

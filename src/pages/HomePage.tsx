@@ -1,4 +1,5 @@
-import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import { lazyWithRecovery as lazy } from '../lib/chunkLoadRecovery'; // chunk 404 par ek auto-reload, loop nahi
 import {
   AlertTriangle,
   ArrowRight,

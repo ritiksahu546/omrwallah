@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useRef, useCallback, Suspense } from 'react';
+import { lazyWithRecovery as lazy } from './lib/chunkLoadRecovery'; // chunk 404 par ek auto-reload, loop nahi
 import { AuthProvider, useAuth } from './context/AuthContext';
 import {
   saveOMRSheetToFirestore,

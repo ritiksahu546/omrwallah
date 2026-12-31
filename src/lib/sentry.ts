@@ -4,6 +4,8 @@
 // Personal data nahi bhejte: dataCollection sab band (purana sendDefaultPii:false ka naya roop)
 // + beforeSend me user/headers/cookies saaf.
 
+import { isChunkLoadError } from './chunkLoadRecovery';
+
 type SentryModule = typeof import('@sentry/react');
 
 let sentryPromise: Promise<SentryModule | null> | null = null;
@@ -25,6 +27,14 @@ function loadSentry(): Promise<SentryModule | null> {
       .then((Sentry) => {
         Sentry.init({
           dsn,
+          // Deploy ke baad purana chunk 404 noise hai, asal crash nahi —
+          // page khud ek baar reload karke theek ho jata hai.
+          ignoreErrors: [
+            /Failed to fetch dynamically imported module/i,
+            /Importing a module script failed/i,
+            /Loading chunk [\w-]+ failed/i,
+            /ChunkLoadError/i,
+          ],
           environment: 'production',
           tracesSampleRate: 0.1,
           dataCollection: {
@@ -36,6 +46,16 @@ function loadSentry(): Promise<SentryModule | null> {
             stackFrameVariables: false,
           },
           beforeSend(event) {
+            // Chunk-load noise Sentry me mat bhejo (ignoreErrors ke upar
+            // dusri parat, taaki koi variant bhi fisal na jaye).
+            const exceptionValues = event.exception?.values || [];
+            const isChunkNoise =
+              exceptionValues.some(
+                (value) =>
+                  value.type === 'ChunkLoadError' ||
+                  isChunkLoadError(value.value || '')
+              ) || isChunkLoadError(event.message || '');
+            if (isChunkNoise) return null;
             // Extra suraksha: koi personal data bahar na jaye.
             delete event.user;
             if (event.request) {
@@ -71,6 +91,8 @@ export function initSentry(): void {
 
 /** Error boundary se crash report karo; Sentry abhi load na hua ho to pehle load karke bhejo. */
 export function captureError(error: unknown, componentStack?: string): void {
+  // Chunk-load fail auto-reload se theek hota hai, report mat karo.
+  if (isChunkLoadError(error)) return;
   void loadSentry().then((Sentry) => {
     if (!Sentry) return;
     Sentry.captureException(error, {

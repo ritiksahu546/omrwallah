@@ -1,5 +1,6 @@
 import { testPassPriceTextLabel } from '../../lib/testPassOffer';
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazyWithRecovery as lazy } from '../../lib/chunkLoadRecovery'; // chunk 404 par ek auto-reload, loop nahi
 import {
   AlertTriangle,
   ArrowLeft,
