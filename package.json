@@ -15,7 +15,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx scripts/verifySeo.ts && tsx scripts/verifyCatalogData.ts && tsx scripts/verifySupabaseShift.ts && tsx scripts/verifyPublicCatalogCache.ts && tsx scripts/verifyMultiBonus.ts && tsx scripts/verifyV37Regression.ts && tsx scripts/verifySignedOutRender.tsx && tsx scripts/verifyPaperHubSibling.ts && tsx scripts/verifyStudentTestingFixes.ts && tsx scripts/verifyMarkingVarg3Banner.ts && tsx scripts/verifyChunkLoadRecovery.ts",
+    "test": "tsx scripts/verifySeo.ts && tsx scripts/verifyCatalogData.ts && tsx scripts/verifySupabaseShift.ts && tsx scripts/verifyPublicCatalogCache.ts && tsx scripts/verifyMultiBonus.ts && tsx scripts/verifyV37Regression.ts && tsx scripts/verifySignedOutRender.tsx && tsx scripts/verifyPaperHubSibling.ts && tsx scripts/verifyStudentTestingFixes.ts && tsx scripts/verifyMarkingVarg3Banner.ts && tsx scripts/verifyChunkLoadRecovery.ts && tsx scripts/verifyRulesFix.ts",
+    "smoke": "tsx scripts/smokeLive.ts",
     "test:security:api": "tsx scripts/verifyV271Security.ts",
     "test:security:emulators": "tsx scripts/testRulesEmulators.ts",
     "test:security": "npm run test:security:api && npm run test:security:emulators"
@@ -23,7 +24,6 @@
   "dependencies": {
     "@sentry/react": "^11.30.0",
     "@vercel/blob": "^3.0.1",
-    "dotenv": "^17.2.3",
     "fflate": "0.8.4",
     "firebase": "13.5.0",
     "jspdf": "^4.2.1",
@@ -39,7 +39,6 @@
     "@types/node": "^22.14.0",
     "@types/qrcode": "^1.5.6",
     "@vitejs/plugin-react": "^5.0.4",
-    "autoprefixer": "^10.4.21",
     "esbuild": "^0.25.0",
     "sharp": "^0.35.4",
     "tailwindcss": "^4.1.14",

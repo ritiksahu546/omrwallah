@@ -188,7 +188,7 @@ export const SainikSchoolOMRGuidePage: React.FC<SainikSchoolOMRGuidePageProps> =
                 note: 'High-contrast 5-column × 30-row sheet if your practice booklet has over 100 questions.',
                 templateId: 'school-exam-50',
               },
-            ].map(({ item, label, note, templateId }) => (
+            ].map(({ item, label, note, templateId }, idx) => (
               <article
                 key={item.id}
                 className="ow-card p-5 flex flex-col justify-between gap-4"
@@ -200,7 +200,7 @@ export const SainikSchoolOMRGuidePage: React.FC<SainikSchoolOMRGuidePageProps> =
                       alt={`Printable ${item.questions} questions blank A4 OMR sheet PDF preview for Sainik School mock practice`}
                       width={item.imageWidth}
                       height={item.imageHeight}
-                      loading="eager"
+                      loading={idx === 0 ? 'eager' : 'lazy'}
                       decoding="async"
                       className="w-[104px] h-auto rounded-xs border border-slate-300 bg-white shadow-xs"
                     />

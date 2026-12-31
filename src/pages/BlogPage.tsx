@@ -287,6 +287,9 @@ export const BlogPage: React.FC<BlogPageProps> = ({ showToast, onNavigate, initi
               <img
                 src={activeArticle.imageUrl}
                 alt={activeArticle.title}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
                 className="w-full h-full object-cover"
               />
             </div>
@@ -464,7 +467,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ showToast, onNavigate, initi
 
       {/* Articles Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredArticles.map((art) => (
+        {filteredArticles.map((art, idx) => (
           <article
             key={art.id}
             className="ow-card-interactive overflow-hidden flex flex-col justify-between group"
@@ -479,6 +482,8 @@ export const BlogPage: React.FC<BlogPageProps> = ({ showToast, onNavigate, initi
                 <img
                   src={art.imageUrl}
                   alt={art.title}
+                  loading={idx < 3 ? 'eager' : 'lazy'}
+                  decoding="async"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
                 <span className="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-wider bg-[#1E1B4B] text-white px-2.5 py-1 rounded-md shadow-xs">

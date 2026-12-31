@@ -32,6 +32,8 @@ import testPassPaperHandler from '../_lib/testPassPaper.js';
 import testPassPaperPdfHandler from '../_lib/testPassPaperPdf.js';
 import testPassPaperKeyHandler from '../_lib/testPassPaperKey.js';
 import authBridgeHandler from '../_lib/authBridge.js';
+import { createHealthHandler } from '../_lib/health.js';
+import { pingSupabaseDb } from '../_lib/supabaseServer.js';
 
 export interface VercelLikeRequest {
   method?: string;
@@ -391,9 +393,11 @@ function toSlimPaperSummary(doc: Record<string, any>): Record<string, any> | nul
           contentType: hasQuestionText ? 'full' : 'key-only',
         }
       : {}),
-    pdfSourceType: source.pdfSourceType,
-    pdfUrl: source.pdfUrl,
-    externalPdfUrl: source.externalPdfUrl,
+    pdfSourceType: doc.isFreeDemo ? source.pdfSourceType : 'none',
+    // Paid/locked paper ka asal PDF URL public catalog me kabhi nahi —
+    // delivery entitlement check ke baad server stream se hoti hai.
+    pdfUrl: doc.isFreeDemo ? source.pdfUrl : undefined,
+    externalPdfUrl: doc.isFreeDemo ? source.externalPdfUrl : undefined,
     officialSourceUrl: source.officialSourceUrl,
     sourceAttribution: '',
     allowPdfDownload: source.allowPdfDownload,
@@ -1497,7 +1501,18 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
     return payload;
   };
 
+  const healthHandler = createHealthHandler({
+    pingDb: () => pingSupabaseDb(fetchFn),
+    checkRateLimit,
+    getClientIp,
+    now: nowFn,
+  });
+
   return async function handler(req: VercelLikeRequest, res: VercelLikeResponse) {
+    // Health check (catalog function par dispatch, nayi function nahi).
+    if (getQueryParam(req, '__health') || (req.url && new URL(req.url, 'https://omrwallah.in').pathname === '/api/health')) {
+      return healthHandler({ ...req, headers: req.headers || {} }, res);
+    }
     // Firebase -> Supabase session bridge (test-pass jaisa hi catalog
     // function par rewrite, alag serverless function nahi badhta).
     if (getQueryParam(req, '__authBridge') || (req.url && new URL(req.url, 'https://omrwallah.in').pathname === '/api/auth/bridge')) {

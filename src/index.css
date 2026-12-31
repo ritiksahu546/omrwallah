@@ -106,6 +106,24 @@
     }
   }
 
+  .ow-cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 700px;
+  }
+
+  .ow-cv-footer {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 1600px;
+  }
+
+  @media (min-width: 640px) {
+    .ow-cv-footer { contain-intrinsic-size: auto 900px; }
+  }
+
+  @media (min-width: 1024px) {
+    .ow-cv-footer { contain-intrinsic-size: auto 700px; }
+  }
+
   .ow-section {
     padding-top: 2.5rem;
     padding-bottom: 2.5rem;

@@ -627,7 +627,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // (login GA event hash-consume par fire hota hai). Tab tak Firebase
     // Google popup fallback — Google login kabhi tootta nahi.
     if (supabaseGoogleOAuthEnabled()) {
-      supabaseSignInWithGoogle(); // page redirect hota hai, wapas hash se session
+      await supabaseSignInWithGoogle(); // PKCE redirect, wapas code/hash se session
       return;
     }
     authWriteInProgressRef.current = true;

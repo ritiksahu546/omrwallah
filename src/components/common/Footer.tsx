@@ -8,7 +8,7 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   return (
-    <footer className="bg-[#064E3B] text-emerald-100 border-t border-emerald-800/90 text-sm w-full max-w-full overflow-hidden min-w-0">
+    <footer className="ow-cv-footer bg-[#064E3B] text-emerald-100 border-t border-emerald-800/90 text-sm w-full max-w-full overflow-hidden min-w-0">
       <div className="ow-container py-12 sm:py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 sm:gap-10">
           {/* Brand Col */}
@@ -31,6 +31,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   width={42}
                   height={42}
                   loading="lazy"
+                  decoding="async"
                   className="w-9 h-9 sm:w-10 sm:h-10 object-contain rounded-full bg-[#064E3B] block"
                 />
               </div>

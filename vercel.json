@@ -396,6 +396,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/health",
+      "destination": "/api/public/catalog?__health=1"
+    },
+    {
       "source": "/api/auth/bridge",
       "destination": "/api/public/catalog?__authBridge=1"
     },

@@ -171,7 +171,9 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
       banner_destination: banner.ctaUrl,
     });
     if (/^https:\/\//i.test(banner.ctaUrl)) {
-      window.open(banner.ctaUrl, '_blank', 'noopener,noreferrer');
+      if (/^\/(?!\/)/.test(banner.ctaUrl) || banner.ctaUrl.startsWith('https://omrwallah.in/')) {
+        window.open(banner.ctaUrl, '_blank', 'noopener,noreferrer');
+      }
     } else {
       onNavigate(banner.ctaUrl);
     }

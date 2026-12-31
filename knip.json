@@ -1,0 +1,28 @@
+{
+    "$schema":  "https://unpkg.com/knip@6/schema.json",
+    "entry":  [
+                  "src/main.tsx",
+                  "api/**/*.ts",
+                  "scripts/**/*.ts",
+                  "scripts/**/*.tsx",
+                  "tests/**/*.ts"
+              ],
+    "project":  [
+                    "src/**/*.{ts,tsx}",
+                    "api/**/*.ts",
+                    "scripts/**/*.{ts,tsx}"
+                ],
+    "ignore":  [
+                   "_archive/**"
+               ],
+    "ignoreBinaries":  [
+                           "gs",
+                           "convert",
+                           "java",
+                           "firebase"
+                       ],
+    "ignoreDependencies":  [
+                               "esbuild",
+                               "tailwindcss"
+                           ]
+}

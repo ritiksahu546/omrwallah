@@ -1955,7 +1955,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         {/* ================================================================== */}
         {/* 5c. TEST PASS PRICING TEASER (LIVE PAPERS ONLY — HONEST COPY)     */}
         {/* ================================================================== */}
-        <section className="ow-container" aria-labelledby="home-test-pass-heading">
+        <section className="ow-container ow-cv-auto" aria-labelledby="home-test-pass-heading">
           <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-emerald-50/60 via-white to-amber-50/40 border border-emerald-300/85 shadow-2xs space-y-3.5">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div className="space-y-1">
@@ -2112,7 +2112,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         {/* ================================================================== */}
         {/* 6. BROWSE BY EXAM CHIPS & POPULAR EXAMS CARDS                      */}
         {/* ================================================================== */}
-        <section className="ow-container space-y-4">
+        <section className="ow-container ow-cv-auto space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
               <div className="ow-kicker">Exams</div>
@@ -2294,7 +2294,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         {/* ================================================================== */}
         {/* 7. DAILY QUIZ / DAILY LEARNING HABIT SECTION COMPACT               */}
         {/* ================================================================== */}
-        <section className="ow-container">
+        <section className="ow-container ow-cv-auto">
           <div className="p-4 sm:p-5 rounded-2xl border border-emerald-200 bg-emerald-50/30 space-y-3.5">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
               <div>
@@ -2385,7 +2385,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         {/* ================================================================== */}
         {/* 8. EXAM FORM TOOLS (PHOTO, SIGNATURE, COMPRESSOR, AGE)             */}
         {/* ================================================================== */}
-        <section className="ow-container">
+        <section className="ow-container ow-cv-auto">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-3.5">
             <div>
               <div className="ow-kicker">Form tools</div>
@@ -2486,7 +2486,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         {/* ================================================================== */}
         {/* 9. STUDENT & PDF TOOLS COMPACT TOOLBOXES                           */}
         {/* ================================================================== */}
-        <section className="ow-container">
+        <section className="ow-container ow-cv-auto">
           <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-white space-y-3.5 shadow-2xs">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
               <div>
@@ -2571,7 +2571,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         {/* ================================================================== */}
         {/* 11. MORE / GAMES NEAR BOTTOM (KIDS & BRAIN GAMES COMPACT)          */}
         {/* ================================================================== */}
-        <section className="ow-container">
+        <section className="ow-container ow-cv-auto">
           <div className="ow-card p-4 sm:p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
               <div>
@@ -2771,7 +2771,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         </section>
 
         {/* Strong Internal Links Strip (Exam Guides & Resources) */}
-        <section className="ow-container">
+        <section className="ow-container ow-cv-auto">
           <div className="p-3.5 sm:p-4 rounded-xl border border-slate-200/90 bg-white flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
             <span className="font-bold text-slate-500 mr-1 text-[11px] sm:text-xs">Quick Exam Links:</span>
             {[

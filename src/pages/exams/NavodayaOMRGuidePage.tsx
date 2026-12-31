@@ -168,7 +168,7 @@ export const NavodayaOMRGuidePage: React.FC<NavodayaOMRGuidePageProps> = ({
               desc: 'Balanced 4-column A4 sheet (25 questions per column) with roll number grid and high-contrast borders — works well for longer mock booklets.',
               templateId: 'ssc-style-100',
             },
-          ].map(({ item, badge, title, desc, templateId }) => (
+          ].map(({ item, badge, title, desc, templateId }, idx) => (
             <article key={item.id} className="ow-card p-5 sm:p-6 flex flex-col sm:flex-row gap-5">
               <div className="sm:w-44 bg-slate-100/80 border border-slate-200 rounded-xl p-3 flex flex-col items-center justify-center shrink-0">
                 <img
@@ -176,7 +176,7 @@ export const NavodayaOMRGuidePage: React.FC<NavodayaOMRGuidePageProps> = ({
                   alt={`Printable ${item.questions} questions blank A4 OMR sheet PDF preview for Navodaya practice`}
                   width={item.imageWidth}
                   height={item.imageHeight}
-                  loading="eager"
+                  loading={idx === 0 ? 'eager' : 'lazy'}
                   decoding="async"
                   className="w-[124px] h-auto rounded-xs border border-slate-300 bg-white shadow-xs"
                 />

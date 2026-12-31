@@ -152,11 +152,21 @@ export async function supabaseSignInWithEmail(email: string, password: string): 
 }
 
 /** Returns session if email confirmation is off, else null (confirm-mail gaya). */
+/** Sirf apni site ka path. Bahari/protocol-relative/scheme URL reject. */
+export function safeInternalPath(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const path = value.trim();
+  if (!path.startsWith('/') || path.startsWith('//') || path.startsWith('/\\')) return null;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(path)) return null;
+  if (path.includes('\\')) return null;
+  return path;
+}
+
 function authRedirectUrl(): string {
   if (typeof window === 'undefined') return '';
   // Wahi page par wapas aao jahan se signup/reset shuru hua tha
   // (buy-gate pending checkout sessionStorage me rehta hai, wahi resume hoga).
-  return `${window.location.origin}${window.location.pathname}`;
+  return `${window.location.origin}${safeInternalPath(window.location.pathname) || '/login'}`;
 }
 
 export async function supabaseSignUpWithEmail(
@@ -339,13 +349,44 @@ export function supabaseGoogleOAuthEnabled(): boolean {
   return isSupabaseActive() && env.VITE_SUPABASE_GOOGLE_OAUTH === 'enabled';
 }
 
-export function supabaseSignInWithGoogle(): void {
+const PKCE_VERIFIER_KEY = 'omr_pkce_verifier';
+
+function base64Url(bytes: Uint8Array): string {
+  let bin = '';
+  bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export async function createPkcePair(): Promise<{ verifier: string; challenge: string } | null> {
+  try {
+    if (!window.crypto?.getRandomValues || !window.crypto?.subtle) return null;
+    const verifier = base64Url(window.crypto.getRandomValues(new Uint8Array(32)));
+    const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+    return { verifier, challenge: base64Url(new Uint8Array(digest)) };
+  } catch {
+    return null;
+  }
+}
+
+export async function supabaseSignInWithGoogle(): Promise<void> {
   if (!isSupabaseActive()) {
     throw new Error('Google sign-in abhi uplabdh nahi hai. Email se sign in karein.');
   }
   const redirectTo = authRedirectUrl();
-  const url = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`;
-  window.location.assign(url);
+  const params = new URLSearchParams({ provider: 'google', redirect_to: redirectTo });
+  // PKCE: verifier sirf sessionStorage me, challenge authorize URL me.
+  // Crypto na mile to purana implicit flow (login tootte nahi).
+  const pkce = await createPkcePair();
+  if (pkce) {
+    try {
+      sessionStorage.setItem(PKCE_VERIFIER_KEY, pkce.verifier);
+      params.set('code_challenge', pkce.challenge);
+      params.set('code_challenge_method', 's256');
+    } catch {
+      // storage band hai to implicit flow chalega
+    }
+  }
+  window.location.assign(`${SUPABASE_URL}/auth/v1/authorize?${params.toString()}`);
 }
 
 export interface SupabaseAuthHashResult {
@@ -373,7 +414,34 @@ function decodeJwtPayload(token: string): Record<string, any> | null {
  * share me na jaye. Hash me auth params na hon to null.
  */
 export async function consumeSupabaseAuthHash(): Promise<SupabaseAuthHashResult | null> {
-  if (typeof window === 'undefined' || !window.location.hash) return null;
+  if (typeof window === 'undefined') return null;
+  // PKCE return: ?code=... + sessionStorage verifier se session exchange.
+  try {
+    const search = new URLSearchParams(window.location.search);
+    const code = search.get('code');
+    if (code) {
+      const verifier = sessionStorage.getItem(PKCE_VERIFIER_KEY) || '';
+      sessionStorage.removeItem(PKCE_VERIFIER_KEY);
+      search.delete('code');
+      const cleanSearch = search.toString();
+      window.history.replaceState(null, '', `${window.location.pathname}${cleanSearch ? `?${cleanSearch}` : ''}${window.location.hash}`);
+      if (!verifier) {
+        return { session: null, type: null, provider: 'google', error: 'Sign-in session verify nahi ho saka. Dobara sign in karein.' };
+      }
+      const data = await authFetch('/token?grant_type=pkce', {
+        method: 'POST',
+        body: JSON.stringify({ auth_code: code, code_verifier: verifier }),
+      });
+      const session = sessionFromAuthResponse(data);
+      if (!session) {
+        return { session: null, type: null, provider: 'google', error: 'Sign-in session verify nahi ho saka. Dobara sign in karein.' };
+      }
+      return { session, type: null, provider: 'google', error: null };
+    }
+  } catch {
+    return { session: null, type: null, provider: 'google', error: 'Sign-in link kaam nahi kiya. Dobara try karein.' };
+  }
+  if (!window.location.hash) return null;
   const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
   const accessToken = params.get('access_token');
   const errorDescription = params.get('error_description') || params.get('error');

@@ -326,6 +326,7 @@ const OmrSlide: React.FC<HeroBannerSlideProps> = (props) => {
           src={banner.imageUrl}
           alt={banner.imageAlt || ''}
           loading={props.isFirst ? 'eager' : 'lazy'}
+          fetchPriority={props.isFirst ? 'high' : 'low'}
           decoding="async"
           className={`absolute right-0 top-0 h-full object-cover opacity-[0.92] ${desktop ? 'w-[36%]' : 'w-[38%]'}`}
         />
@@ -419,7 +420,8 @@ const PyqSlide: React.FC<HeroBannerSlideProps> = (props) => {
         <img
           src={banner.imageUrl}
           alt={banner.imageAlt || ''}
-          loading="lazy"
+          loading={props.isFirst ? 'eager' : 'lazy'}
+          fetchPriority={props.isFirst ? 'high' : 'low'}
           decoding="async"
           className={`absolute right-0 top-0 h-full object-cover opacity-[0.95] ${desktop ? 'w-[36%]' : 'w-[38%]'}`}
         />
@@ -636,7 +638,8 @@ const GenericSlide: React.FC<HeroBannerSlideProps> = (props) => {
           <img
             src={banner.imageUrl}
             alt={banner.imageAlt || ''}
-            loading="lazy"
+            loading={props.isFirst ? 'eager' : 'lazy'}
+          fetchPriority={props.isFirst ? 'high' : 'low'}
             decoding="async"
             className="h-full w-full object-cover"
           />

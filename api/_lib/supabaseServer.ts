@@ -22,6 +22,26 @@ export function isSupabaseServerConfigured(): boolean {
   return getSupabaseServerConfig() !== null;
 }
 
+/** Health deep-check ke liye sabse sasti DB ping. Error/env bahar nahi jata. */
+export async function pingSupabaseDb(
+  fetchFn: typeof fetch = fetch,
+): Promise<{ configured: boolean; reachable: boolean; latencyMs: number | null }> {
+  const config = getSupabaseServerConfig();
+  if (!config) return { configured: false, reachable: false, latencyMs: null };
+  const started = Date.now();
+  try {
+    const res = await fetchWithDeadline(fetchFn, `${config.url}/rest/v1/exams?select=id&limit=1`, {
+      headers: {
+        apikey: config.serviceRoleKey,
+        Authorization: `Bearer ${config.serviceRoleKey}`,
+      },
+    }, 2500);
+    return { configured: true, reachable: res.ok, latencyMs: res.ok ? Date.now() - started : null };
+  } catch {
+    return { configured: true, reachable: false, latencyMs: null };
+  }
+}
+
 async function serviceFetch(
   config: SupabaseServerConfig,
   path: string,

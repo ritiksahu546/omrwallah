@@ -403,6 +403,8 @@ export const KidsGamesHub: React.FC<KidsGamesHubProps> = ({
                   <img
                     src={item.meta.thumbnail}
                     alt={item.meta.thumbnailAlt}
+                    loading="lazy"
+                    decoding="async"
                     className="h-14 w-16 shrink-0 rounded-xl object-cover"
                     referrerPolicy="no-referrer"
                   />
