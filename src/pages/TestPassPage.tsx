@@ -794,7 +794,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                 <input id="mobile-tp-recovery-payment" type="text" value={recoveryPaymentId} onChange={(event) => setRecoveryPaymentId(event.target.value)} placeholder="pay_..." autoComplete="off" className={`${mobileInputClass} font-mono`} />
               </label>
               <button type="submit" disabled={isRecovering} className={`${mobilePrimaryButtonClass} sticky bottom-[84px] z-10 w-full shadow-[0_6px_16px_rgba(31,95,224,0.28)]`}>
-                {isRecovering ? 'Verify ho raha hai…' : 'Verify & Recover Pass'}
+                {isRecovering ? 'Verify ho raha hai…' : 'Recover Test Pass'}
               </button>
             </form>
             {recoveryError && <p className="mt-3 rounded-[13px] bg-[#fff2de] px-3.5 py-3 text-[13px] font-semibold leading-relaxed text-[#8a5414]">{recoveryError}</p>}
@@ -834,17 +834,13 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
         <header className="ow-card bg-white p-6 sm:p-10 text-left space-y-4">
           <div className="ow-kicker">6 mahine · One-time</div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-[1.15]">
-            OMRWallah Test Pass
+            Choose your Test Pass
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            Apni exam category ke catalog me live papers ko ek hi pass se unlock karein — PYQ PDF
-            download, Digital OMR mode aur CBT mode teeno shamil. 6 mahine ke dauran judne wale
-            naye papers automatic cover hote hain. Kaun se exams ke papers abhi live hain, ye
-            neeche availability table me dekhein.
+            6 months access · One-time payment · No auto-renewal
           </p>
           <p className="text-xs sm:text-sm font-semibold text-slate-600">
-            Jin exams ke papers live hain, unme <strong>1 demo paper</strong> sabke liye free hai (free registration ke baad, bina payment).
-            One-time payment via Razorpay — koi auto-renewal nahi.
+            1 demo paper free hai (free registration ke baad).
           </p>
           <p className="text-xs sm:text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 max-w-2xl mx-auto leading-relaxed">
             <strong>Paper type pehle dekhein:</strong> kuch OMR papers{' '}
@@ -944,7 +940,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
         <section id="plans" className="space-y-6">
           <div className="text-left max-w-2xl space-y-2">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Apna 6-Month Pass Chunein
+              Teaching ya All Govt?
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
               Seedhi one-time pricing — koi fake discount nahi, koi auto-renewal nahi.
@@ -1222,7 +1218,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
               <div className="flex items-center gap-2">
                 <Repeat className="w-5 h-5 text-[#047857]" aria-hidden="true" />
                 <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                  Pehle Kharid Chuke Hain? Pass Verify / Recover Karein
+                  Already purchased? Recover Test Pass
                 </h2>
               </div>
               <p className="text-xs sm:text-sm text-slate-600">
@@ -1287,7 +1283,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                 className="w-full min-h-[44px] px-5 py-2.5 bg-[#047857] hover:bg-[#065F46] disabled:opacity-60 text-white text-sm font-bold rounded-xl inline-flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 {isRecovering && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-                <span>Verify &amp; Recover Pass</span>
+                <span>Recover Test Pass</span>
               </button>
             </div>
           </form>

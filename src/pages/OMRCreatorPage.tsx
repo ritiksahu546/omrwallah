@@ -311,7 +311,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
             className="lg:hidden min-h-[40px] px-3 py-1.5 text-xs font-extrabold bg-indigo-50 hover:bg-indigo-100 text-[#1E1B4B] border border-indigo-200 rounded-lg flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
           >
             <Eye className="w-3.5 h-3.5 text-[#1E1B4B]" />
-            <span>{mobilePreviewOpen ? 'Settings' : 'Preview'}</span>
+            <span>{mobilePreviewOpen ? 'Customize' : 'Preview'}</span>
           </button>
 
           {/* Templates Link */}
@@ -540,7 +540,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
               onClick={() => setMobilePreviewOpen(false)}
               className="flex-1 py-2.5 bg-slate-100 text-slate-800 rounded-xl font-bold text-xs"
             >
-              Back to Settings
+              Customize
             </button>
             <button
               type="button"

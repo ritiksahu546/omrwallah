@@ -1759,6 +1759,7 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
               showToast={showToast}
               isZenMode={practiceZenMode}
               onToggleZenMode={() => setPracticeZenMode((prev) => !prev)}
+              onEnterZenMode={() => setPracticeZenMode(true)}
               onNavigate={handleNavigate}
               initialPracticeConfig={pendingPracticeConfig}
               onConsumePracticeConfig={() => setPendingPracticeConfig(null)}

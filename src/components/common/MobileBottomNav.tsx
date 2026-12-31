@@ -164,7 +164,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     {
       route: 'mock-tests/custom',
       section: 'mobile_sheet_custom',
-      title: 'Custom Test Builder',
+      title: 'Create Your Own Test',
       sub: 'Choose your exam and subjects',
       label: null,
       icon: <SlidersHorizontal className="h-[22px] w-[22px]" aria-hidden="true" />,

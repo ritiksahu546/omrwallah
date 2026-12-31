@@ -69,6 +69,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
   const [mobileCategory, setMobileCategory] = useState<'all' | 'teaching' | 'government'>('all');
   const [mobileExamSearch, setMobileExamSearch] = useState('');
   const [mobileAccess, setMobileAccess] = useState<'all' | 'demo' | 'pass' | 'unlocked'>('all');
+  const [contentFilter, setContentFilter] = useState<'all' | 'full' | 'key-only'>('all');
   const [cmsVersion, setCmsVersion] = useState<number>(0);
   const { plan: activePassPlan, checking: passChecking } = useActiveTestPassPlanState();
   const catalogReady = hasLoadedPublicCatalog();
@@ -120,6 +121,13 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
       if (effectiveExamFilter !== 'all' && p.examSlug !== effectiveExamFilter) return false;
       if (selectedYear !== 'all' && String(p.year) !== selectedYear) return false;
       if (selectedLanguage !== 'All' && p.language !== selectedLanguage) return false;
+      if (contentFilter !== 'all' && paperContentType(p) !== contentFilter) return false;
+      if (mobileAccess !== 'all') {
+        const access = resolvePaperAccessBadge(p as unknown as Record<string, any>, demoIds, activePassPlan);
+        if (mobileAccess === 'demo' && !access.isFreeDemo) return false;
+        if (mobileAccess === 'pass' && !access.locked) return false;
+        if (mobileAccess === 'unlocked' && (access.locked || access.isFreeDemo)) return false;
+      }
       if (debouncedSearch.trim()) {
         const q = debouncedSearch.trim().toLowerCase();
         const hay = [
@@ -142,7 +150,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
       }
       return true;
     }), demoIds);
-  }, [allPublished, effectiveExamFilter, selectedYear, selectedLanguage, debouncedSearch, demoIds]);
+  }, [allPublished, effectiveExamFilter, selectedYear, selectedLanguage, debouncedSearch, demoIds, contentFilter, mobileAccess, activePassPlan]);
 
   const totalPages = Math.max(1, Math.ceil(filteredPapers.length / ITEMS_PER_PAGE));
   const safePage = Math.min(page, totalPages);
@@ -289,6 +297,14 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
                 </select>
               </label>
             </div>
+            <label className="block">
+              <span className="mb-2 block text-[14px] font-bold text-[#1a2436]">Paper type</span>
+              <select aria-label="Filter by paper type" value={contentFilter} onChange={(event) => { setContentFilter(event.target.value as typeof contentFilter); setPage(1); }} className="h-[52px] w-full rounded-[10px] border border-[#e3e8f1] bg-[#f4f6fa] px-3.5 text-[15px] font-semibold text-[#1a2436] outline-none focus:border-[#1f5fe0]">
+                <option value="all">All paper types</option>
+                <option value="full">Full Paper</option>
+                <option value="key-only">Key-Only Paper</option>
+              </select>
+            </label>
             <MobileInfoStrip>
               {catalogReady
                 ? `${allPublished.length} live paper${allPublished.length === 1 ? '' : 's'} · 1 demo free`
@@ -423,7 +439,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
             <h1 className="text-lg sm:text-3xl font-extrabold text-slate-900 tracking-normal leading-tight">
               {activeExam
                 ? `${activeExam.name} OMR Practice Papers & PYQ Library`
-                : 'OMR PYQ Library & Split-View Exam Practice'}
+                : 'Previous Year Papers'}
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 mt-1 sm:mt-1.5 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
               {activeExam
@@ -483,7 +499,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
             <span className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-slate-500 mr-1">
               <Filter className="w-3.5 h-3.5" />
               Filter:
@@ -532,6 +548,17 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
               <option value="Bilingual">Bilingual</option>
               <option value="English">English</option>
               <option value="Hindi">Hindi</option>
+            </select>
+            <select aria-label="Filter by access" value={mobileAccess} onChange={(e) => handleFilterChange(() => setMobileAccess(e.target.value as typeof mobileAccess))} className="w-full sm:w-auto px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold bg-white border border-slate-300 rounded-xl text-slate-700">
+              <option value="all">All Access</option>
+              <option value="demo">Free Demo</option>
+              <option value="pass">Premium</option>
+              <option value="unlocked">Unlocked</option>
+            </select>
+            <select aria-label="Filter by paper type" value={contentFilter} onChange={(e) => handleFilterChange(() => setContentFilter(e.target.value as typeof contentFilter))} className="w-full sm:w-auto px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold bg-white border border-slate-300 rounded-xl text-slate-700">
+              <option value="all">All Paper Types</option>
+              <option value="full">Full Paper</option>
+              <option value="key-only">Key-Only Paper</option>
             </select>
           </div>
         </div>
@@ -635,7 +662,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
                 className="px-4 py-2.5 ow-btn-primary text-sm"
               >
                 <FolderUp className="w-4 h-4" />
-                Practice With Your Own Local PDF
+                Practice Your Own Paper
               </button>
               <button
                 type="button"
@@ -803,7 +830,7 @@ const PaperCard: React.FC<{
   onNavigate: (route: string) => void;
 }> = ({ paper, access, passChecking = false, hasSiblingText = false, onNavigate }) => {
   const accessPending = access.locked && passChecking;
-  const isDemo = paper.isDemonstration || paper.paperType === 'demonstration';
+  const isDemo = paper.isDemonstration || paper.paperType === 'demonstration' || /demonstration|sample/i.test(`${paper.slug} ${paper.title}`);
   const isMock = !isDemo && paper.paperType === 'mock';
   const isOfficialLinkOnly =
     paper.pdfSourceType === 'none' || paper.redistributionPermission === 'official_link_only';
@@ -815,7 +842,7 @@ const PaperCard: React.FC<{
       {isDemo && (
         <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 flex items-center gap-2 text-[11px] font-bold text-amber-900">
           <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-          <span>Demonstration / Sample — Not an Official PYQ</span>
+          <span>Sample Mock Test</span>
         </div>
       )}
       {isMock && (

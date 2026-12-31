@@ -272,7 +272,7 @@ export const CustomMockBuilderPage: React.FC<CustomMockBuilderPageProps> = ({
                 <span>Private Student Test Generator • 100% FREE</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                Build Your Own Custom Mock Test
+                Create Your Own Test
               </h1>
               <p className="text-sm text-slate-600 mt-2.5 leading-relaxed">
                 Select exam, subject(s), topic(s), difficulty mix, question count, and timer. We

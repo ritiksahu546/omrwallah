@@ -72,7 +72,7 @@ export const PLATFORM_HUBS: Record<
     id: 'student',
     route: 'student-tools',
     path: '/student-tools',
-    title: 'Student Calculators & Study Tools',
+    title: 'Student Tools',
     shortTitle: 'Student Tools',
     description:
       '14 free browser-based calculators, timers, converters, and planners — including negative marking, CGPA, attendance, Pomodoro, and scientific calculator.',

@@ -275,7 +275,7 @@ export const MockTestsLibraryPage: React.FC<MockTestsLibraryPageProps> = ({
                 </span>
               </div>
               <h2 className="text-lg font-extrabold text-slate-900 mt-3">
-                Create Your Own Custom Mock Test
+                Create Your Own Test
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
                 Choose your exam, subject(s), topic(s), Easy/Medium/Hard difficulty mix, question

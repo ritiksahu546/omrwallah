@@ -926,7 +926,61 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
           </div>
         </section>
 
-        {/* 4. Pricing Section */}
+        {/* 4. Planner Preview Section */}
+        <section className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="space-y-1.5">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                Planner Preview (Sample Pages)
+              </h2>
+              <p className="text-sm text-slate-600">
+                Asli A4 printable sample pages ka jhalak — print karne se pehle layout dekhein.
+              </p>
+            </div>
+            <div>{renderSampleButton(false)}</div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {PREVIEW_PAGES.map((page) => {
+              const isMissing = Boolean(failedPreviews[page.id]);
+              return (
+                <figure key={page.id} className="ow-card overflow-hidden flex flex-col">
+                  <div className="bg-slate-100 border-b border-slate-200 p-3 flex items-center justify-center">
+                    <div className="w-full max-w-[260px] aspect-[662/936] bg-white rounded-lg border border-slate-200 overflow-hidden flex items-center justify-center">
+                      {!isMissing ? (
+                        <img
+                          src={page.src}
+                          alt={page.alt}
+                          width={page.width}
+                          height={page.height}
+                          loading="lazy"
+                          onError={() => handlePreviewError(page.id)}
+                          className="w-full h-full object-contain"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center gap-2 p-4 text-center border-2 border-dashed border-slate-300 bg-slate-50 rounded-lg">
+                          <FileText className="w-8 h-8 text-slate-400" aria-hidden="true" />
+                          <span className="text-xs font-bold text-slate-600">
+                            Sample Preview Jald
+                          </span>
+                          <span className="text-[11px] text-slate-500">
+                            Real A4 page image upload hone par yahan dikhegi
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <figcaption className="p-4 space-y-1">
+                    <div className="text-sm font-extrabold text-slate-900">{page.title}</div>
+                    <p className="text-xs text-slate-600 leading-relaxed">{page.caption}</p>
+                  </figcaption>
+                </figure>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 5. Pricing Section */}
         <section id="pricing" ref={pricingSectionRef} className="space-y-6 scroll-mt-24">
           <div className="text-center max-w-2xl mx-auto space-y-2">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -1300,60 +1354,6 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
             </a>{' '}
             dekhein ya <span className="font-semibold text-slate-800">omrwallah@gmail.com</span> par sampark karein.
           </p>
-        </section>
-
-        {/* 5. Planner Preview Section */}
-        <section className="space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <div className="space-y-1.5">
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                Planner Preview (Sample Pages)
-              </h2>
-              <p className="text-sm text-slate-600">
-                Asli A4 printable sample pages ka jhalak — print karne se pehle layout dekhein.
-              </p>
-            </div>
-            <div>{renderSampleButton(false)}</div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {PREVIEW_PAGES.map((page) => {
-              const isMissing = Boolean(failedPreviews[page.id]);
-              return (
-                <figure key={page.id} className="ow-card overflow-hidden flex flex-col">
-                  <div className="bg-slate-100 border-b border-slate-200 p-3 flex items-center justify-center">
-                    <div className="w-full max-w-[260px] aspect-[662/936] bg-white rounded-lg border border-slate-200 overflow-hidden flex items-center justify-center">
-                      {!isMissing ? (
-                        <img
-                          src={page.src}
-                          alt={page.alt}
-                          width={page.width}
-                          height={page.height}
-                          loading="lazy"
-                          onError={() => handlePreviewError(page.id)}
-                          className="w-full h-full object-contain"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center gap-2 p-4 text-center border-2 border-dashed border-slate-300 bg-slate-50 rounded-lg">
-                          <FileText className="w-8 h-8 text-slate-400" aria-hidden="true" />
-                          <span className="text-xs font-bold text-slate-600">
-                            Sample Preview Jald
-                          </span>
-                          <span className="text-[11px] text-slate-500">
-                            Real A4 page image upload hone par yahan dikhegi
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <figcaption className="p-4 space-y-1">
-                    <div className="text-sm font-extrabold text-slate-900">{page.title}</div>
-                    <p className="text-xs text-slate-600 leading-relaxed">{page.caption}</p>
-                  </figcaption>
-                </figure>
-              );
-            })}
-          </div>
         </section>
 
         {/* 6. Kaise Kaam Karta Hai (3 Steps) */}

@@ -63,6 +63,7 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
   const [mobileCategory, setMobileCategory] = useState<'all' | 'teaching' | 'government'>('all');
   const [mobileExamSearch, setMobileExamSearch] = useState('');
   const [mobileAccess, setMobileAccess] = useState<'all' | 'demo' | 'pass' | 'unlocked'>('all');
+  const [contentFilter, setContentFilter] = useState<'all' | 'full' | 'key-only'>('all');
   const [cmsVersion, setCmsVersion] = useState<number>(0);
   const { plan: activePassPlan, checking: passChecking } = useActiveTestPassPlanState();
   const catalogReady = hasLoadedPublicCatalog();
@@ -110,8 +111,17 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
       year: yearFilter === 'all' ? undefined : Number(yearFilter),
       language: languageFilter === 'all' ? undefined : languageFilter,
       search: debouncedSearch.trim() || undefined,
+    }).filter((paper) => {
+      if (contentFilter !== 'all' && paperContentType(paper) !== contentFilter) return false;
+      if (mobileAccess !== 'all') {
+        const access = resolvePaperAccessBadge(paper as unknown as Record<string, any>, demoIds, activePassPlan);
+        if (mobileAccess === 'demo' && !access.isFreeDemo) return false;
+        if (mobileAccess === 'pass' && !access.locked) return false;
+        if (mobileAccess === 'unlocked' && (access.locked || access.isFreeDemo)) return false;
+      }
+      return true;
     }), demoIds);
-  }, [activeExamSlug, yearFilter, languageFilter, debouncedSearch, cmsVersion, demoIds]);
+  }, [activeExamSlug, yearFilter, languageFilter, debouncedSearch, cmsVersion, demoIds, contentFilter, mobileAccess, activePassPlan]);
 
   const mobileExamRows = useMemo(() => {
     const counts = new Map<string, number>();
@@ -225,6 +235,14 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
                 </select>
               </label>
             </div>
+            <label className="block">
+              <span className="mb-2 block text-[14px] font-bold text-[#1a2436]">Paper type</span>
+              <select aria-label="Filter by paper type" value={contentFilter} onChange={(event) => { setContentFilter(event.target.value as typeof contentFilter); setPage(1); }} className="h-[52px] w-full rounded-[10px] border border-[#e3e8f1] bg-[#f4f6fa] px-3.5 text-[15px] font-semibold text-[#1a2436] outline-none focus:border-[#1f5fe0]">
+                <option value="all">All paper types</option>
+                <option value="full">Full Paper</option>
+                <option value="key-only">Key-Only Paper</option>
+              </select>
+            </label>
             <MobileInfoStrip>
               {catalogReady ? `${currentExamPaperCount} live paper${currentExamPaperCount === 1 ? '' : 's'} · 1 demo free` : 'CBT papers load ho rahe hain…'}
             </MobileInfoStrip>
@@ -326,7 +344,7 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
             <h1 className="text-lg sm:text-3xl font-extrabold text-slate-900 tracking-normal leading-tight">
               {currentExam
                 ? `${currentExam.name} Online CBT Practice Tests`
-                : 'Online CBT Practice & Exam Simulator'}
+                : 'CBT Practice Tests'}
             </h1>
             <p className="text-slate-600 text-xs sm:text-sm mt-1 sm:mt-1.5 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
               {currentExam
@@ -361,7 +379,7 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
             <span className="hidden sm:inline-flex items-center gap-1 text-xs font-bold text-slate-500 mr-1">
               <Filter size={13} /> Filter:
             </span>
@@ -416,6 +434,17 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
               <option value="English">English</option>
               <option value="Hindi">Hindi</option>
             </select>
+            <select aria-label="Filter by access" value={mobileAccess} onChange={(e) => { setMobileAccess(e.target.value as typeof mobileAccess); setPage(1); }} className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-[#1E1B4B]">
+              <option value="all">All Access</option>
+              <option value="demo">Free Demo</option>
+              <option value="pass">Premium</option>
+              <option value="unlocked">Unlocked</option>
+            </select>
+            <select aria-label="Filter by paper type" value={contentFilter} onChange={(e) => { setContentFilter(e.target.value as typeof contentFilter); setPage(1); }} className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-[#1E1B4B]">
+              <option value="all">All Paper Types</option>
+              <option value="full">Full Paper</option>
+              <option value="key-only">Key-Only Paper</option>
+            </select>
           </div>
         </div>
 
@@ -437,7 +466,7 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
             <p className="text-sm text-slate-600 mt-1.5">
               {currentExam
                 ? `Verified ${currentExam.name} CBT sets will appear here as soon as they are published. Meanwhile, try our SSC-style Demonstration CBT or practice with custom OMR sheets.`
-                : 'Clear your filters to browse all published CBT papers, or explore the OMR PYQ Library.'}
+                : 'Clear your filters to browse all published CBT papers, or explore Previous Year Papers.'}
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
               <button
@@ -465,7 +494,7 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {pagedPapers.map((paper) => {
-              const isDemo = paper.isDemonstration || paper.paperType === 'demonstration';
+              const isDemo = paper.isDemonstration || paper.paperType === 'demonstration' || /demonstration|sample/i.test(`${paper.slug} ${paper.title}`);
               const access = resolvePaperAccessBadge(
                 paper as unknown as Record<string, any>,
                 demoIds,
@@ -501,7 +530,7 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
 
                     {isDemo ? (
                       <div className="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">
-                        Demonstration / Sample — Not an Official PYQ
+                        Sample Mock Test
                       </div>
                     ) : paper.paperType === 'mock' ? (
                       <div className="px-2.5 py-1 rounded-lg bg-indigo-50/90 border border-indigo-200 text-[#1E1B4B] text-[11px] font-bold">
@@ -627,7 +656,7 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
               className="ow-btn-secondary px-3.5 py-2 text-xs min-h-[40px]"
             >
               <BookOpen size={14} />
-              Switch to OMR PYQ Library
+              Previous Year Papers
             </button>
           </div>
           <div className="flex flex-wrap gap-2">

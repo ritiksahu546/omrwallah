@@ -13,11 +13,11 @@ interface MobileHeroCarouselProps {
   desktop?: boolean;
 }
 
-const AUTOPLAY_MS = 5000;
+const AUTOPLAY_MS = 7000;
 
 /**
  * Mobile homepage hero banner carousel.
- * - 5 sec autoplay, infinite loop, touch swipe, dots, pause/play
+ * - 7 sec autoplay, infinite loop, touch swipe, dots, pause/play
  * - interaction / page-hidden / reduced-motion par autoplay band
  * - sab slide ek height (min-h fixed), layout shift nahi
  * - H1 sirf pehli slide par (SEO stable), baki heading div
@@ -168,7 +168,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
             <article
               key={banner.id}
               aria-hidden={i !== index}
-              className={desktop ? "relative flex min-h-[340px] w-full shrink-0 items-center overflow-hidden pl-[84px] pr-[56px] pb-[52px] pt-[44px]" : "relative flex min-h-[168px] w-full shrink-0 items-center overflow-hidden px-[20px] pb-[36px] pt-[20px] max-[350px]:px-[14px]"}
+              className={desktop ? "relative flex h-[340px] w-full shrink-0 items-center overflow-hidden pl-[84px] pr-[56px] pb-[52px] pt-[44px]" : "relative flex h-[168px] w-full shrink-0 items-center overflow-hidden px-[20px] pb-[36px] pt-[20px] max-[350px]:px-[14px]"}
               style={{ background: banner.gradient.includes('gradient') ? (banner.gradient.match(/#[0-9a-f]{6}/i)?.[0] || '#173f8f') : banner.gradient }}
             >
               {banner.imageUrl && (

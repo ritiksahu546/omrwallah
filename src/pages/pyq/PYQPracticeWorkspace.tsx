@@ -1495,7 +1495,7 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
                 100% Browser-Local &amp; Free
               </div>
               <h1 className="text-2xl font-extrabold text-slate-900 mt-1">
-                Practice With Your Own Local PDF
+                Practice Your Own Paper
               </h1>
               <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
                 Open any question paper PDF stored on your phone or computer alongside our timed

@@ -138,7 +138,7 @@ export const StudentToolsHub: React.FC<StudentToolsHubProps> = ({ onNavigate, ro
   return (
     <ToolHubShell
       hub={PLATFORM_HUBS.student}
-      h1="Student Calculators, Timers & Study Tools (14 Free Utilities)"
+      h1="Student Tools"
       subtitle="Calculate exam scores with negative marking, convert CGPA to percentage, plan your weekly study timetable, track attendance, and run persistent Pomodoro timers — all free and private inside your browser."
       instructions={[
         'Choose any calculator, timer, or planner from the grouped 14-tool grid above.',

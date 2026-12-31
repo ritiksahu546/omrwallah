@@ -222,6 +222,7 @@ interface PracticeOMRPageProps {
   showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
   isZenMode?: boolean;
   onToggleZenMode?: () => void;
+  onEnterZenMode?: () => void;
   onNavigate?: (route: string) => void;
   initialPracticeConfig?: PracticeLaunchConfig | null;
   onConsumePracticeConfig?: () => void;
@@ -388,6 +389,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
   showToast,
   isZenMode = false,
   onToggleZenMode,
+  onEnterZenMode,
   onNavigate,
   initialPracticeConfig,
   onConsumePracticeConfig,
@@ -548,6 +550,10 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     }
     return false;
   });
+  // Practice chalte hi distraction-free: bottom nav/banner/marketing gayab.
+  useEffect(() => {
+    if (timerRunning) onEnterZenMode?.();
+  }, [timerRunning, onEnterZenMode]);
   const [mobileSetupOpen, setMobileSetupOpen] = useState<boolean>(() => {
     if (initialPracticeConfig) return false;
     if (!initialSavedSession) return true;
