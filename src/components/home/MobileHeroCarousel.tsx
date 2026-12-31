@@ -210,7 +210,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
             <article
               key={banner.id}
               aria-hidden={i !== index}
-              className={desktop ? "relative flex h-[340px] w-full shrink-0 items-center overflow-hidden pl-[84px] pr-[56px] pb-[52px] pt-[44px]" : "relative flex h-[168px] w-full shrink-0 items-center overflow-hidden px-[20px] pb-[36px] pt-[20px] max-[350px]:px-[14px]"}
+              className={desktop ? "relative flex h-[340px] w-full shrink-0 items-center overflow-hidden pl-[84px] pr-[56px] pb-[52px] pt-[44px]" : "relative flex h-[196px] w-full shrink-0 items-center overflow-hidden px-[20px] pb-[42px] pt-[16px] max-[350px]:px-[14px]"}
               style={{ background: banner.gradient.includes('gradient') ? (banner.gradient.match(/#[0-9a-f]{6}/i)?.[0] || '#173f8f') : banner.gradient }}
             >
               {banner.imageUrl &&
@@ -238,7 +238,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
                 <span className="inline-block rounded-full border border-white/25 bg-white/[0.14] px-[10px] py-[5px] text-[10.5px] font-bold uppercase leading-none tracking-[0.06em] text-white">
                   {liveLine ? liveLine.replace(/\.$/, '').toUpperCase() : banner.eyebrow}
                 </span>
-                <HeadingTag className={desktop ? "mb-0 mt-[14px] whitespace-nowrap text-[clamp(28px,3vw,36px)] font-extrabold leading-[1.15] tracking-[-0.8px]" : "mb-0 mt-[8px] text-[21px] font-extrabold leading-[1.25] tracking-[-0.4px]"}>
+                <HeadingTag className={desktop ? "mb-0 mt-[14px] whitespace-nowrap text-[clamp(28px,3vw,36px)] font-extrabold leading-[1.15] tracking-[-0.8px]" : "mb-0 mt-[8px] text-[20px] font-extrabold leading-[1.22] tracking-[-0.4px]"}>
                   {banner.heading}
                 </HeadingTag>
                 <p className={desktop ? "mb-0 mt-[12px] line-clamp-1 text-[16px] font-medium text-[#c7d7f5]" : "sr-only"}>
@@ -267,7 +267,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
       </div>
 
       {/* Dots + pause/play */}
-      <div className={desktop ? "absolute bottom-[20px] left-[84px] z-[2] flex items-center gap-[2px]" : "absolute bottom-[8px] left-[14px] z-[2] flex items-center gap-[2px]"}>
+      <div className={desktop ? "absolute bottom-[20px] left-[84px] z-[2] flex items-center gap-[2px]" : "absolute bottom-[12px] left-[20px] z-[2] flex items-center gap-[3px] max-[350px]:left-[14px]"}>
         {banners.map((banner, i) => (
           <button
             key={banner.id}

@@ -699,13 +699,13 @@ export const HomePage: React.FC<HomePageProps> = ({
                       navigateWithTracking(exam.route, 'mobile_home_popular_exam');
                     }
                   }}
-                  className="flex items-center gap-[12px] rounded-[14px] border border-[#e3e8f1] bg-white p-[14px] shadow-[0_1px_2px_rgba(16,24,40,0.05)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5fe0]"
+                  className="flex items-center gap-[10px] rounded-[14px] border border-[#e3e8f1] bg-white p-[12px] shadow-[0_1px_2px_rgba(16,24,40,0.05)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5fe0]"
                 >
-                  <span className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-[10px] border border-[#c7d7f5] bg-[#eef3fd] text-[13.5px] font-extrabold text-[#1748b5]">
+                  <span className="grid h-[36px] w-[36px] shrink-0 place-items-center rounded-[10px] border border-[#c7d7f5] bg-[#eef3fd] text-[12.5px] font-extrabold text-[#1748b5]">
                     {exam.initials}
                   </span>
                   <span className="min-w-0">
-                    <strong className="block truncate text-[15px] font-bold leading-tight">{exam.label}</strong>
+                    <strong className="block text-[14px] font-bold leading-[1.2]">{exam.label}</strong>
                     <small className="block truncate text-[11.5px] font-medium text-[#5d6b82]">
                       {exam.isTarget ? 'Target · ' : ''}{exam.papers > 0 ? `${exam.papers} papers` : exam.category}
                     </small>

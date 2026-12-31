@@ -3,6 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Pehli visit par catalog pehle se mangao: PYQ/CBT skeleton der tak na
+         dikhe. Returning user ke paas cache hai, unke liye preload bekar
+         request hoga isliye sirf bina-cache par. -->
+    <script>
+      try {
+        if (!window.localStorage.getItem('omrwallah_cms_public_version_v1')) {
+          var catalogPreload = document.createElement('link');
+          catalogPreload.rel = 'preload';
+          catalogPreload.as = 'fetch';
+          catalogPreload.href = '/api/public/catalog?resource=catalog&limit=500';
+          catalogPreload.crossOrigin = 'anonymous';
+          document.head.appendChild(catalogPreload);
+        }
+      } catch (e) { /* storage band ho to aam fetch chalega */ }
+    </script>
     <meta name="google-adsense-account" content="ca-pub-4196120585468773">
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4196120585468773" crossorigin="anonymous"></script>
     <!-- Google tag (gtag.js) - GA4 (G-BRCKWGNR3M) — strictly gated to production hosts -->

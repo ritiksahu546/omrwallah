@@ -16,6 +16,12 @@ import { isSupabaseActive, supabaseSelect, supabaseTableRequest } from '../lib/s
 
 const CACHE_KEY = 'omr_hero_banners_cache_v1';
 const CACHE_TTL_MS = 5 * 60 * 1000;
+// Table abhi bani nahi ho (404) to har visit par wahi galat call na jaye:
+// 6 ghante negative cache, default banner chalte rahenge. Admin save par
+// clearHeroBannerCache ise bhi saaf kar deta hai.
+const NEGATIVE_KEY = 'omr_hero_banners_missing_v1';
+const NEGATIVE_TTL_MS = 6 * 60 * 60 * 1000;
+let inFlightLoad: Promise<HeroBanner[]> | null = null;
 
 interface BannerCache {
   savedAt: number;
@@ -48,19 +54,47 @@ function writeCache(banners: HeroBanner[]): void {
 export function clearHeroBannerCache(): void {
   try {
     localStorage.removeItem(CACHE_KEY);
+    localStorage.removeItem(NEGATIVE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+function tableMissingRecently(): boolean {
+  try {
+    const ts = Number(localStorage.getItem(NEGATIVE_KEY) || 0);
+    return Number.isFinite(ts) && ts > 0 && Date.now() - ts < NEGATIVE_TTL_MS;
+  } catch {
+    return false;
+  }
+}
+
+function markTableMissing(): void {
+  try {
+    localStorage.setItem(NEGATIVE_KEY, String(Date.now()));
   } catch {
     // ignore
   }
 }
 
 /** Homepage ke liye active banner (cache -> DB -> default). */
-export async function loadHeroBanners(): Promise<HeroBanner[]> {
+export function loadHeroBanners(): Promise<HeroBanner[]> {
+  // Mobile + desktop dono carousel mount hote hain - ek hi call jaye.
+  if (!inFlightLoad) {
+    inFlightLoad = loadHeroBannersOnce().finally(() => {
+      inFlightLoad = null;
+    });
+  }
+  return inFlightLoad;
+}
+
+async function loadHeroBannersOnce(): Promise<HeroBanner[]> {
   const cached = readCache();
   if (cached) {
     const active = activeHeroBanners(cached);
     if (active.length) return active;
   }
-  if (isSupabaseActive()) {
+  if (isSupabaseActive() && !tableMissingRecently()) {
     try {
       const rows = await supabaseSelect<any>(
         'hero_banners',
@@ -73,6 +107,7 @@ export async function loadHeroBanners(): Promise<HeroBanner[]> {
         if (active.length) return active;
       }
     } catch {
+      markTableMissing();
       // table abhi bani nahi / DB band — default banner
     }
   }

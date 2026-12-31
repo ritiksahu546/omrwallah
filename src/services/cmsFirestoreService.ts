@@ -1599,7 +1599,7 @@ export async function fetchPublishedCMSFromFirestore(options?: {
         catalogVersion?: number;
         quotaFallback?: boolean;
         pagination?: { limit?: number; offset?: number; totalPyq?: number; totalCbt?: number; totalMocks?: number };
-      }>(`resource=catalog&limit=200${vParam}${refreshParam}`);
+      }>(`resource=catalog&limit=500${vParam}${refreshParam}`);
 
       if (apiRes.status === 'ok' && apiRes.data) {
         const d = apiRes.data;
@@ -1609,7 +1609,7 @@ export async function fetchPublishedCMSFromFirestore(options?: {
         const totalPyq = d.pagination?.totalPyq ?? 0;
         const totalCbt = d.pagination?.totalCbt ?? 0;
         const totalMocks = d.pagination?.totalMocks ?? 0;
-        const pageSize = d.pagination?.limit || 200;
+        const pageSize = d.pagination?.limit || 500;
         let offset = pageSize;
         while (
           offset < Math.max(totalPyq, totalCbt, totalMocks) &&

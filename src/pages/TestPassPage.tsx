@@ -246,6 +246,10 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
       setRecoveryOrderId(saved.orderId);
       setRecoveryPaymentId(saved.paymentId);
     }
+    // Guest (bina login, bina saved ref) status call mat karo - server
+    // 401 deta tha, console me bekar error. Login hote hi ye effect
+    // user dependency se dobara chalega.
+    if (!saved && !user) return;
     let mounted = true;
     void (async () => {
       const res = await checkTestPassStatus(

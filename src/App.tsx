@@ -1555,11 +1555,14 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
         {/* Dynamic Page Content */}
         <main
           className={`flex-1 min-w-0 w-full max-w-full overflow-x-hidden bg-slate-50 flex flex-col ${
+            // Bottom nav ke liye neeche spacer div pehle se hai; main par
+            // aur pb doge to footer ke neeche bada khali hissa banta hai.
+            // Install banner in-flow hai, uske liye bhi extra pb nahi.
             currentRoute === 'practice'
               ? 'pb-0'
-              : pwaBannerVisible
-              ? 'pb-36 sm:pb-36 md:pb-8'
-              : 'pb-20 sm:pb-20 md:pb-8'
+              : currentRoute.endsWith('/practice') || currentRoute.endsWith('/attempt')
+              ? 'pb-20 sm:pb-20 md:pb-8'
+              : 'pb-0 md:pb-8'
           }`}
         >
           {currentRoute === 'home' && (

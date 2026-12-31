@@ -1628,7 +1628,7 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
 
       // 2. Public slim catalog endpoint (categories, exams, slim paper/mock summaries, settings)
       if (resource === 'catalog') {
-        const limitParam = parseBoundedInt(getQueryParam(req, 'limit'), 200, 1, 200);
+        const limitParam = parseBoundedInt(getQueryParam(req, 'limit'), 500, 1, 500);
         const offsetParam = parseBoundedInt(getQueryParam(req, 'offset'), 0, 0, 1000);
         const sliceCatalog = (payload: PublicCatalogPayload) => ({
           ...payload,
