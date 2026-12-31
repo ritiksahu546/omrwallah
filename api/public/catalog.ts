@@ -1569,7 +1569,7 @@ export function createPublicCatalogHandler(options: PublicCatalogServerOptions =
             res,
             result.quotaFallback
               ? 'public, max-age=15, s-maxage=30, stale-while-revalidate=300'
-              : 'public, max-age=30, s-maxage=60, stale-while-revalidate=300'
+              : 'public, max-age=120, s-maxage=300, stale-while-revalidate=600'
           );
           return res.status(200).json({
             ok: true,

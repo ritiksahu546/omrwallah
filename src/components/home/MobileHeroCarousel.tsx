@@ -171,7 +171,10 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
               className={desktop ? "relative flex h-[340px] w-full shrink-0 items-center overflow-hidden pl-[84px] pr-[56px] pb-[52px] pt-[44px]" : "relative flex h-[168px] w-full shrink-0 items-center overflow-hidden px-[20px] pb-[36px] pt-[20px] max-[350px]:px-[14px]"}
               style={{ background: banner.gradient.includes('gradient') ? (banner.gradient.match(/#[0-9a-f]{6}/i)?.[0] || '#173f8f') : banner.gradient }}
             >
-              {banner.imageUrl && (
+              {banner.imageUrl &&
+                (i === index ||
+                  i === (index + 1) % banners.length ||
+                  i === (index - 1 + banners.length) % banners.length) && (
                 <div
                   className="absolute right-0 top-0 h-full w-[36%]"
                 >

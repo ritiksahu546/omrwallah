@@ -2,12 +2,28 @@ User-agent: OAI-SearchBot
 Allow: /
 Disallow: /api/
 Disallow: /scan
+Disallow: /admin
+Disallow: /analytics
 
 User-agent: *
 Allow: /
 
 Disallow: /api/
 Disallow: /scan
+Disallow: /admin
+Disallow: /analytics
+
+# SEO scraper bots: site ka data khurachte hain, student nahi laate, CDN request khate hain
+User-agent: AhrefsBot
+Disallow: /
+
+User-agent: SemrushBot
+Disallow: /
+
+User-agent: MJ12bot
+Disallow: /
+
+User-agent: DotBot
+Disallow: /
 
 Sitemap: https://omrwallah.in/sitemap.xml
-
