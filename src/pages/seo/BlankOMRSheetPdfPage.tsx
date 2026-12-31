@@ -1,3 +1,4 @@
+import { isTestPassOfferActive, testPassPriceLabel } from '../../lib/testPassOffer';
 import React, { useState } from 'react';
 import {
   Download,
@@ -331,7 +332,7 @@ export const BlankOMRSheetPdfPage: React.FC<BlankOMRSheetPdfPageProps> = ({
                   }}
                   className="min-h-[38px] max-w-full px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 border border-amber-500 text-amber-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
                 >
-                  <span>Test Pass ₹149 se — Live Papers</span>
+                  <span>Test Pass {testPassPriceLabel('teaching')} se{isTestPassOfferActive() ? ' (New Year Offer, regular ₹149)' : ''} — Live Papers</span>
                   <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                 </a>
                 <button

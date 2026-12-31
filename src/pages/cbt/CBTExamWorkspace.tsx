@@ -1,3 +1,4 @@
+import { testPassPriceTextLabel } from '../../lib/testPassOffer';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -918,8 +919,8 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
         : getRequiredPassPlanClient(paper);
     const reqPlan =
       reqPlanId === 'teaching'
-        ? 'Teaching Pass (₹149 / 6 months)'
-        : 'All Govt Exam Pass (₹299 / 6 months)';
+        ? `Teaching Pass (${testPassPriceTextLabel('teaching')} / 6 months)`
+        : `All Govt Exam Pass (${testPassPriceTextLabel('all-govt')} / 6 months)`;
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
         <div className="max-w-md w-full ow-card p-8 text-center space-y-4">

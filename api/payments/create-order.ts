@@ -16,7 +16,7 @@ import {
 import {
   RazorpayConfigResult,
   buildRazorpayBasicAuthHeader,
-  getPaidPlan,
+  getPaidPlanForOrderCreation,
   getRazorpayConfig,
   isValidRazorpayOrderId,
   sanitizeEmail,
@@ -64,6 +64,8 @@ export interface CreateOrderHandlerDeps {
  * Creates a Razorpay order using strictly server-defined pricing
  * (basic = 7900 paise, complete = 14900 paise,
  * teaching = 14900 paise [6m], all-govt = 29900 paise [6m], INR).
+ * New Year Offer window (1-3 Jan 2027 IST) me server date ke hisaab se
+ * teaching = 9900, all-govt = 19900 banta hai.
  * Never trusts client amounts or currencies.
  */
 export function createRazorpayOrderHandler(deps: CreateOrderHandlerDeps = {}) {
@@ -103,7 +105,8 @@ export function createRazorpayOrderHandler(deps: CreateOrderHandlerDeps = {}) {
       return;
     }
 
-    const plan = getPaidPlan(parsedBody.data.planId);
+    // Server date hi authoritative hai: offer window me Test Pass offer price lagega.
+    const plan = getPaidPlanForOrderCreation(parsedBody.data.planId, nowMs);
     if (!plan) {
       res.status(400).json({
         ok: false,

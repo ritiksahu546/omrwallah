@@ -1,3 +1,4 @@
+import { testPassPriceTextLabel } from '../../lib/testPassOffer';
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, Play, Sparkles, X } from 'lucide-react';
 import { trackOMREvent } from '../../utils/analytics';
@@ -40,8 +41,8 @@ export const ResultNextStepsCard: React.FC<ResultNextStepsCardProps> = ({
   );
   const planLabel =
     getRequiredPassPlanClient({ examSlug: examSlug || '' }) === 'teaching'
-      ? 'Teaching Pass ₹149'
-      : 'All Govt Pass ₹299';
+      ? `Teaching Pass ${testPassPriceTextLabel('teaching')}`
+      : `All Govt Pass ${testPassPriceTextLabel('all-govt')}`;
 
   if (dismissed) return null;
 

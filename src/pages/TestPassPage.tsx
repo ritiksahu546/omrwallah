@@ -25,6 +25,13 @@ import {
   selectFreeDemoPaperIdsClient,
 } from '../utils/testPassAccess';
 import { trackOMREvent, trackPurchaseEvent } from '../utils/analytics';
+import {
+  TEST_PASS_OFFER_LABEL,
+  getTestPassPrice,
+  isTestPassOfferActive,
+  testPassPriceLabel,
+  testPassPriceTextLabel,
+} from '../lib/testPassOffer';
 import { AuthModal } from '../components/common/AuthModal';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -73,9 +80,9 @@ interface TestPassPageProps {
 
 export const TEST_PASS_FAQS = [
   {
-    question: 'Teaching Pass (₹149) aur All Govt Exam Pass (₹299) mein kya antar hai?',
+    question: `Teaching Pass (${testPassPriceTextLabel('teaching')}) aur All Govt Exam Pass (${testPassPriceTextLabel('all-govt')}) mein kya antar hai?`,
     answer:
-      'Teaching Pass (₹149 / 6 months) mein teaching-category exams ke catalog me live papers (PYQ PDF + OMR + CBT) khulte hain. All Govt Exam Pass (₹299 / 6 months) mein Teaching ke saath baaki sabhi exam categories ke live papers shamil hain. Jin exams ke papers abhi live nahi hain, wo abhi shamil nahi hain — exam-wise demo/locked counts Test Pass page ki availability table me dekhein; validity ke dauran papers add hone par wo shamil ho jayenge.',
+      `Teaching Pass (${testPassPriceTextLabel('teaching')} / 6 months) mein teaching-category exams ke catalog me live papers (PYQ PDF + OMR + CBT) khulte hain. All Govt Exam Pass (${testPassPriceTextLabel('all-govt')} / 6 months) mein Teaching ke saath baaki sabhi exam categories ke live papers shamil hain. Jin exams ke papers abhi live nahi hain, wo abhi shamil nahi hain — exam-wise demo/locked counts Test Pass page ki availability table me dekhein; validity ke dauran papers add hone par wo shamil ho jayenge.`,
   },
   {
     question: 'Kya har exam mein free demo paper milega?',
@@ -678,7 +685,14 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
               {`Ek pass · saare ${availability.totalPapers} papers unlock`}
             </p>
             <p className="mb-0 mt-[4px] text-[13px] font-medium text-[#c7d7f5]">
-              ₹149 Teaching · ₹299 All Govt · 6 mahine
+              {isTestPassOfferActive() ? (
+                <>
+                  <s>₹149</s> ₹99 Teaching · <s>₹299</s> ₹199 All Govt
+                  <span className="mt-[2px] block font-extrabold text-[#ffd54d]">{TEST_PASS_OFFER_LABEL} · 6 mahine</span>
+                </>
+              ) : (
+                '₹149 Teaching · ₹299 All Govt · 6 mahine'
+              )}
             </p>
           </section>
 
@@ -750,7 +764,15 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                   <div>
                     <h2 className="text-[15.5px] font-extrabold leading-tight text-[#1a2436]">{plan.name}</h2>
                     <p className="mt-2 text-[23px] font-extrabold leading-none tracking-[-0.4px] text-[#1a2436]">
+                      {plan.isOffer && (
+                        <s className="mr-[6px] text-[15px] font-bold text-[#8a97a8]">₹{plan.regularPriceRupees}</s>
+                      )}
                       ₹{plan.priceRupees} <span className="text-[12px] font-bold text-[#5d6b82]">/ 6 mahine</span>
+                      {plan.isOffer && (
+                        <span className="ml-[6px] rounded-[6px] bg-[#c62828] px-[7px] py-[3px] align-middle text-[10px] font-extrabold uppercase tracking-[0.04em] text-white">
+                          New Year Offer
+                        </span>
+                      )}
                     </p>
                   </div>
                   {isTeaching && <span className="absolute -top-[11px] right-[18px] rounded-[6px] bg-[#f59e0b] px-[11px] py-[5px] text-[10.5px] font-extrabold uppercase tracking-[0.05em] text-white">Popular</span>}
@@ -787,8 +809,8 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
               <thead>
                 <tr className="bg-[#f4f6fa] text-[#1a2436]">
                   <th className="px-3 py-2.5 font-extrabold">Feature</th>
-                  <th className="px-3 py-2.5 font-extrabold">Teaching ₹149</th>
-                  <th className="px-3 py-2.5 font-extrabold">All Govt ₹299</th>
+                  <th className="px-3 py-2.5 font-extrabold">Teaching {testPassPriceLabel('teaching')}</th>
+                  <th className="px-3 py-2.5 font-extrabold">All Govt {testPassPriceLabel('all-govt')}</th>
                 </tr>
               </thead>
               <tbody className="font-medium text-[#43536b]">
@@ -887,6 +909,11 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
           <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
             6 months access · One-time payment · No auto-renewal
           </p>
+          {isTestPassOfferActive() && (
+            <p className="text-sm sm:text-base font-extrabold text-[#c62828]">
+              {TEST_PASS_OFFER_LABEL} — Teaching <s>₹149</s> ₹99 · All Govt <s>₹299</s> ₹199, sirf 3 din
+            </p>
+          )}
           <p className="text-xs sm:text-sm font-semibold text-slate-600">
             har exam me 1 OMR demo + 1 CBT demo free hai (free registration ke baad).
           </p>
@@ -1020,7 +1047,9 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
               Teaching ya All Govt?
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
-              Seedhi one-time pricing — koi fake discount nahi, koi auto-renewal nahi.
+              {isTestPassOfferActive()
+                ? 'New Year Offer 1–3 Jan — kata hua regular price hai, 3 Jan ke baad wahi lagega. Koi auto-renewal nahi.'
+                : 'Seedhi one-time pricing — koi fake discount nahi, koi auto-renewal nahi.'}
             </p>
           </div>
 
@@ -1058,9 +1087,17 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                         {plan.tagline}
                       </p>
                       <div className="pt-2 flex items-baseline gap-2 tabular-nums">
+                        {plan.isOffer && (
+                          <s className="text-xl font-bold text-slate-400">₹{plan.regularPriceRupees}</s>
+                        )}
                         <span className="text-4xl font-extrabold text-slate-900">
                           ₹{plan.priceRupees}
                         </span>
+                        {plan.isOffer && (
+                          <span className="rounded-md bg-[#c62828] px-2 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">
+                            New Year Offer
+                          </span>
+                        )}
                         <span className="text-xs sm:text-sm font-semibold text-slate-500">
                           for {plan.durationLabel} (one-time)
                         </span>
@@ -1143,8 +1180,14 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                 <tbody className="divide-y divide-slate-100">
                   <tr>
                     <td className="py-3 px-4 sm:px-6 font-semibold text-slate-900">Price</td>
-                    <td className="py-3 px-4 font-bold text-slate-900 tabular-nums">₹149</td>
-                    <td className="py-3 px-4 font-bold text-slate-900 tabular-nums">₹299</td>
+                    <td className="py-3 px-4 font-bold text-slate-900 tabular-nums">
+                      {getTestPassPrice('teaching').isOffer && <s className="mr-1.5 font-semibold text-slate-400">₹149</s>}
+                      {testPassPriceLabel('teaching')}
+                    </td>
+                    <td className="py-3 px-4 font-bold text-slate-900 tabular-nums">
+                      {getTestPassPrice('all-govt').isOffer && <s className="mr-1.5 font-semibold text-slate-400">₹299</s>}
+                      {testPassPriceLabel('all-govt')}
+                    </td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4 sm:px-6 font-semibold text-slate-900">Validity</td>
@@ -1242,8 +1285,8 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                         examSlug: row.slug,
                         categoryId: row.categoryId,
                       }) === 'teaching'
-                        ? 'Teaching ₹149'
-                        : 'All Govt ₹299';
+                        ? `Teaching ${testPassPriceLabel('teaching')}`
+                        : `All Govt ${testPassPriceLabel('all-govt')}`;
                     // First paint par catalog loaded nahi hota (sirf bundled
                     // demo papers) — tab zero rows ko 'jald aa rahe' mat bolo.
                     const catalogReady =

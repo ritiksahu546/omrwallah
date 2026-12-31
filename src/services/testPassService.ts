@@ -1,4 +1,5 @@
 import { auth } from '../lib/firebase';
+import { getTestPassPrice } from '../lib/testPassOffer';
 import { ensureSupabaseAccessToken, isSupabaseActive } from '../lib/supabase';
 import {
   RazorpayPaymentFailedPayload,
@@ -17,21 +18,30 @@ export interface TestPassPlanMeta {
   planId: TestPassPlanId;
   name: string;
   shortName: string;
+  /** Abhi lagne wala price — New Year Offer window (1-3 Jan) me offer price. */
   priceRupees: number;
   amountPaise: number;
+  /** Kata hua dikhane ke liye regular price (149 / 299). */
+  regularPriceRupees: number;
+  isOffer: boolean;
   durationLabel: string;
   tagline: string;
   coveredExams: string;
   highlights: string[];
 }
 
+const teachingPrice = getTestPassPrice('teaching');
+const allGovtPrice = getTestPassPrice('all-govt');
+
 export const TEST_PASS_PLAN_LIST: TestPassPlanMeta[] = [
   {
     planId: 'teaching',
     name: 'Teaching Pass',
     shortName: 'Teaching Pass',
-    priceRupees: 149,
-    amountPaise: 14900,
+    priceRupees: teachingPrice.priceRupees,
+    amountPaise: teachingPrice.amountPaise,
+    regularPriceRupees: teachingPrice.regularPriceRupees,
+    isOffer: teachingPrice.isOffer,
     durationLabel: '6 months',
     tagline: 'Teaching exams ke liye 6 mahine ka poora access',
     coveredExams: 'Teaching-category exams ke jo papers catalog me live hain (exam-wise demo/locked counts neeche availability table me dekhein; jin teaching exams ke papers abhi live nahi hain, wo abhi shamil nahi hain)',
@@ -46,8 +56,10 @@ export const TEST_PASS_PLAN_LIST: TestPassPlanMeta[] = [
     planId: 'all-govt',
     name: 'All Govt Exam Pass',
     shortName: 'All Govt Pass',
-    priceRupees: 299,
-    amountPaise: 29900,
+    priceRupees: allGovtPrice.priceRupees,
+    amountPaise: allGovtPrice.amountPaise,
+    regularPriceRupees: allGovtPrice.regularPriceRupees,
+    isOffer: allGovtPrice.isOffer,
     durationLabel: '6 months',
     tagline: 'Teaching + baaki sabhi categories ke live papers ke liye 6 mahine ka access',
     coveredExams: 'Teaching + baaki sabhi exam categories ke jo papers catalog me live hain (exam-wise demo/locked counts neeche availability table me dekhein; jin exams ke papers abhi live nahi hain, wo abhi shamil nahi hain)',

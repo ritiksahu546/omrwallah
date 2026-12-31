@@ -1515,7 +1515,7 @@ async function verifyOrderAndPaymentWithRazorpay(params: {
       ok: false,
       status: 403,
       code: 'NOT_TEST_PASS_ORDER',
-      error: 'Yeh payment Test Pass plans (₹149 / ₹299) se match nahi karta.',
+      error: 'Yeh payment Test Pass plans (₹149 / ₹299, New Year Offer me ₹99 / ₹199) se match nahi karta.',
     };
   }
 

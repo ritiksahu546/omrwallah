@@ -121,6 +121,49 @@ export const ALL_PAID_PLANS: Record<PaidPlanId, PaidPlan> = {
 };
 
 /**
+ * Test Pass New Year Offer — server-authoritative window.
+ * 1 Jan 2027 00:00 IST se 4 Jan 2027 00:00 IST tak (1-3 Jan).
+ * IST = UTC+5:30, isliye UTC me start 31 Dec 2026 18:30, end 3 Jan 2027 18:30.
+ * Client (src/lib/testPassOffer.ts) me yahi window sirf display ke liye hai;
+ * order amount hamesha yahan server date se banta hai, client amount kabhi
+ * trust nahi hota.
+ */
+export const TEST_PASS_OFFER_START_MS = Date.UTC(2026, 11, 31, 18, 30, 0, 0);
+export const TEST_PASS_OFFER_END_MS = Date.UTC(2027, 0, 3, 18, 30, 0, 0);
+
+export const TEST_PASS_OFFER_AMOUNT_PAISE: Record<TestPassPlanId, number> = {
+  teaching: 9900,
+  'all-govt': 19900,
+};
+
+export function isTestPassOfferActive(nowMs: number = Date.now()): boolean {
+  return nowMs >= TEST_PASS_OFFER_START_MS && nowMs < TEST_PASS_OFFER_END_MS;
+}
+
+/** Plan ki copy asal amount ke saath (offer ya regular) — catalog mutate nahi hota. */
+function withAmountPaise<T extends PaidPlan>(plan: T, amountPaise: number): T {
+  if (plan.amountPaise === amountPaise) return plan;
+  return { ...plan, amountPaise, amountRupees: amountPaise / 100 };
+}
+
+/**
+ * Order banate waqt ka plan: offer window me Test Pass teaching 9900 /
+ * all-govt 19900, window ke bahar regular 14900 / 29900. Baaki plans
+ * (planner, pyq-bundle) par offer ka koi asar nahi.
+ */
+export function getPaidPlanForOrderCreation(
+  rawPlanId: unknown,
+  nowMs: number = Date.now()
+): PaidPlan | null {
+  const plan = getPaidPlan(rawPlanId);
+  if (!plan) return null;
+  if (plan.productFamily === 'test-pass' && isTestPassOfferActive(nowMs)) {
+    return withAmountPaise(plan, TEST_PASS_OFFER_AMOUNT_PAISE[plan.planId as TestPassPlanId]);
+  }
+  return plan;
+}
+
+/**
  * Adds exact calendar months in UTC, clamping to the last valid day of the target month
  * (e.g. Aug 31 + 6 months -> Feb 28 / Feb 29 UTC).
  */
@@ -185,11 +228,26 @@ export function getTestPassPlan(rawPlanId: unknown): TestPassPlan | null {
   return null;
 }
 
+/**
+ * Test Pass amount -> plan. Regular (14900/29900) ke saath New Year Offer
+ * amount (teaching 9900 / all-govt 19900) bhi maanta hai, taaki offer window
+ * me bana order window ke BAAD bhi verify/recover ho jaye. Returned plan ka
+ * amountPaise asal order amount hota hai (warna amount mismatch hoga).
+ * Ye function sirf test-pass context me call hota hai (resolver me family
+ * hint ke saath, recovery me notes.product='test-pass' check ke baad) —
+ * bina hint ke 9900 ab bhi PYQ Bundle hi hai, dekho getPaidPlanByAmountPaise.
+ */
 export function getTestPassPlanByAmountPaise(amountPaise: number, currency: string): TestPassPlan | null {
   if (typeof currency !== 'string' || currency.toUpperCase() !== 'INR') return null;
   if (!Number.isInteger(amountPaise)) return null;
   if (amountPaise === TEST_PASS_PLANS.teaching.amountPaise) return TEST_PASS_PLANS.teaching;
   if (amountPaise === TEST_PASS_PLANS['all-govt'].amountPaise) return TEST_PASS_PLANS['all-govt'];
+  if (amountPaise === TEST_PASS_OFFER_AMOUNT_PAISE.teaching) {
+    return withAmountPaise(TEST_PASS_PLANS.teaching, amountPaise);
+  }
+  if (amountPaise === TEST_PASS_OFFER_AMOUNT_PAISE['all-govt']) {
+    return withAmountPaise(TEST_PASS_PLANS['all-govt'], amountPaise);
+  }
   return null;
 }
 
@@ -215,7 +273,9 @@ export function getPaidPlanByAmountPaise(amountPaise: number, currency: string):
 /**
  * Resolves the authoritative PaidPlan from amount + currency + productFamily/planId hints,
  * strictly disambiguating the ₹149 (14900 paise) collision between Exam Planner `complete`
- * and Test Pass `teaching`.
+ * and Test Pass `teaching`. New Year Offer amount (teaching 9900 / all-govt 19900) sirf
+ * test-pass family ya sahi planId hint ke saath accept hota hai; bina hint ke 9900
+ * PYQ Bundle hi rehta hai aur strict ambiguous 14900 wala rule waisa hi hai.
  */
 export function resolvePaidPlanForOrder(params: {
   amountPaise: number;
@@ -250,7 +310,18 @@ export function resolvePaidPlanForOrder(params: {
   } else if (rawFamily) {
     return null;
   } else if (planById) {
-    candidate = planById.amountPaise === amountPaise ? planById : null;
+    if (planById.amountPaise === amountPaise) {
+      candidate = planById;
+    } else if (
+      planById.productFamily === 'test-pass' &&
+      TEST_PASS_OFFER_AMOUNT_PAISE[planById.planId as TestPassPlanId] === amountPaise
+    ) {
+      // Offer order, planId hint ke saath: teaching 9900 / all-govt 19900 hi
+      // chalega, ulta combo (teaching 19900, all-govt 9900) reject.
+      candidate = withAmountPaise(planById, amountPaise);
+    } else {
+      candidate = null;
+    }
   } else if (amountPaise === 14900 && params.strictAmbiguous14900) {
     return null;
   } else {

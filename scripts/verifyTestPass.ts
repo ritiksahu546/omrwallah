@@ -15,9 +15,19 @@ import {
   sanitizePublicCatalogPayload,
 } from '../api/_lib/publicCatalogSnapshot';
 import {
+  TEST_PASS_OFFER_END_MS,
+  TEST_PASS_OFFER_START_MS,
   addCalendarMonthsUtc,
+  getPaidPlanForOrderCreation,
+  getTestPassPlanByAmountPaise,
+  isTestPassOfferActive,
   resolvePaidPlanForOrder,
 } from '../api/_lib/razorpay';
+import {
+  getTestPassPrice,
+  isTestPassOfferActive as isClientOfferActive,
+} from '../src/lib/testPassOffer';
+import { DEFAULT_HERO_BANNERS, activeHeroBanners } from '../src/data/heroBanners';
 import {
   applyTestPassAccessFlagsToSlimPaper,
   doesPlanCoverPaper,
@@ -447,6 +457,167 @@ async function runTests() {
       r3.res
     );
     assert.equal(r3.getStatus(), 400);
+  });
+
+  // (a2) New Year Offer 1-3 Jan 2027 IST: create price, resolver, baad me verify
+  await test('(a2) New Year Offer window, create-order price, resolver collision, post-window verify', async () => {
+    // Window boundaries (IST): 1 Jan 00:00 se 4 Jan 00:00 tak
+    assert.equal(isTestPassOfferActive(TEST_PASS_OFFER_START_MS - 1), false);
+    assert.equal(isTestPassOfferActive(TEST_PASS_OFFER_START_MS), true);
+    assert.equal(isTestPassOfferActive(TEST_PASS_OFFER_END_MS - 1), true);
+    assert.equal(isTestPassOfferActive(TEST_PASS_OFFER_END_MS), false);
+    assert.equal(isClientOfferActive(TEST_PASS_OFFER_START_MS), true);
+    assert.equal(isClientOfferActive(TEST_PASS_OFFER_END_MS), false);
+    assert.equal(getTestPassPrice('teaching', TEST_PASS_OFFER_START_MS).priceRupees, 99);
+    assert.equal(getTestPassPrice('all-govt', TEST_PASS_OFFER_START_MS).priceRupees, 199);
+    assert.equal(getTestPassPrice('teaching', TEST_PASS_OFFER_END_MS).priceRupees, 149);
+
+    const inOffer = Date.parse('2027-01-02T10:00:00+05:30');
+    const beforeOffer = Date.parse('2026-12-31T23:59:00+05:30');
+    const afterOffer = Date.parse('2027-01-04T00:00:00+05:30');
+    assert.equal(getPaidPlanForOrderCreation('teaching', inOffer)?.amountPaise, 9900);
+    assert.equal(getPaidPlanForOrderCreation('all-govt', inOffer)?.amountPaise, 19900);
+    assert.equal(getPaidPlanForOrderCreation('teaching', beforeOffer)?.amountPaise, 14900);
+    assert.equal(getPaidPlanForOrderCreation('all-govt', afterOffer)?.amountPaise, 29900);
+    // Planner par offer ka asar nahi
+    assert.equal(getPaidPlanForOrderCreation('complete', inOffer)?.amountPaise, 14900);
+    assert.equal(getPaidPlanForOrderCreation('basic', inOffer)?.amountPaise, 7900);
+
+    // Create-order handler: server date se offer amount, client amount ignore
+    const backend = createInMemoryBackend();
+    const createInOffer = createRazorpayOrderHandler({
+      getConfig: () => TEST_PROJECT,
+      getRazorpayConfig: () => TEST_RZP,
+      getAccessToken: async () => 'mock-access-token',
+      fetchFn: backend.fetchFn,
+      nowMs: () => inOffer,
+    });
+    const ro1 = createMockResponse();
+    await createInOffer(
+      { method: 'POST', headers: { 'x-forwarded-for': '3.3.3.1' }, body: { planId: 'teaching', amount: 14900 } },
+      ro1.res
+    );
+    assert.equal(ro1.getStatus(), 200);
+    assert.equal(ro1.getJson().amount, 9900);
+    const ro2 = createMockResponse();
+    await createInOffer(
+      { method: 'POST', headers: { 'x-forwarded-for': '3.3.3.2' }, body: { planId: 'all-govt' } },
+      ro2.res
+    );
+    assert.equal(ro2.getJson().amount, 19900);
+
+    const createAfter = createRazorpayOrderHandler({
+      getConfig: () => TEST_PROJECT,
+      getRazorpayConfig: () => TEST_RZP,
+      getAccessToken: async () => 'mock-access-token',
+      fetchFn: backend.fetchFn,
+      nowMs: () => afterOffer,
+    });
+    const ro3 = createMockResponse();
+    await createAfter(
+      { method: 'POST', headers: { 'x-forwarded-for': '3.3.3.3' }, body: { planId: 'teaching' } },
+      ro3.res
+    );
+    assert.equal(ro3.getJson().amount, 14900);
+
+    // Resolver: offer amount sirf test-pass hint ke saath, amountPaise asal amount
+    const offerTeaching = resolvePaidPlanForOrder({ amountPaise: 9900, currency: 'INR', productFamily: 'test-pass' });
+    assert.equal(offerTeaching?.planId, 'teaching');
+    assert.equal(offerTeaching?.amountPaise, 9900);
+    const offerAllGovt = resolvePaidPlanForOrder({ amountPaise: 19900, currency: 'INR', planId: 'all-govt' });
+    assert.equal(offerAllGovt?.planId, 'all-govt');
+    assert.equal(offerAllGovt?.amountPaise, 19900);
+    assert.equal(
+      resolvePaidPlanForOrder({ amountPaise: 9900, currency: 'INR', planId: 'teaching' })?.planId,
+      'teaching'
+    );
+    // Galat combo reject
+    assert.equal(resolvePaidPlanForOrder({ amountPaise: 19900, currency: 'INR', planId: 'teaching' }), null);
+    assert.equal(resolvePaidPlanForOrder({ amountPaise: 9900, currency: 'INR', planId: 'all-govt' }), null);
+    assert.equal(
+      resolvePaidPlanForOrder({ amountPaise: 9900, currency: 'INR', productFamily: 'exam-planner' }),
+      null
+    );
+    // Collision: bina hint ke 9900 = PYQ Bundle hi, 19900 kuch nahi, strict 14900 reject
+    assert.equal(resolvePaidPlanForOrder({ amountPaise: 9900, currency: 'INR' })?.planId, 'pyq-bundle');
+    assert.equal(
+      resolvePaidPlanForOrder({ amountPaise: 9900, currency: 'INR', strictAmbiguous14900: true })?.planId,
+      'pyq-bundle'
+    );
+    assert.equal(resolvePaidPlanForOrder({ amountPaise: 19900, currency: 'INR' }), null);
+    assert.equal(
+      resolvePaidPlanForOrder({ amountPaise: 14900, currency: 'INR', strictAmbiguous14900: true }),
+      null
+    );
+    assert.equal(getTestPassPlanByAmountPaise(9900, 'INR')?.planId, 'teaching');
+    assert.equal(getTestPassPlanByAmountPaise(19900, 'INR')?.amountPaise, 19900);
+
+    // Offer window me bana order window ke BAAD bhi verify ho (resume/recovery)
+    const offerOrderId = 'order_OfferTeach99';
+    const offerPayId = 'pay_OfferTeach99';
+    const verifyBackend = createInMemoryBackend({
+      initialDocs: {
+        [`plannerOrders/${offerOrderId}`]: {
+          orderId: offerOrderId,
+          planId: 'teaching',
+          productFamily: 'test-pass',
+          amountPaise: 9900,
+          currency: 'INR',
+          status: 'created',
+        },
+      },
+      rzpOrders: {
+        [offerOrderId]: {
+          id: offerOrderId,
+          amount: 9900,
+          currency: 'INR',
+          notes: { product: 'test-pass', planId: 'teaching' },
+        },
+      },
+      rzpPayments: {
+        [offerPayId]: { id: offerPayId, order_id: offerOrderId, amount: 9900, currency: 'INR', status: 'captured' },
+      },
+    });
+    const verifyAfter = createVerifyRazorpayPaymentHandler({
+      getConfig: () => TEST_PROJECT,
+      getRazorpayConfig: () => TEST_RZP,
+      getAccessToken: async () => 'mock-access-token',
+      fetchFn: verifyBackend.fetchFn,
+      nowMs: () => Date.parse('2027-01-10T10:00:00+05:30'),
+      getBlobToken: () => null,
+    });
+    const rv = createMockResponse();
+    await verifyAfter(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '3.3.3.4' },
+        body: {
+          razorpay_order_id: offerOrderId,
+          razorpay_payment_id: offerPayId,
+          razorpay_signature: signPayment(offerOrderId, offerPayId),
+          planId: 'teaching',
+        },
+      },
+      rv.res
+    );
+    assert.equal(rv.getStatus(), 200);
+    assert.equal(rv.getJson().planId, 'teaching');
+    assert.equal(rv.getJson().amount, 9900);
+
+    // Banner: window me offer pehli + kul 7, bahar offer gayab + 6;
+    // DB purane banner de tab bhi offer pehli guarantee
+    const inWindow = activeHeroBanners(DEFAULT_HERO_BANNERS, new Date(inOffer));
+    assert.equal(inWindow.length, 7);
+    assert.equal(inWindow[0].id, 'new-year-offer');
+    const outWindow = activeHeroBanners(DEFAULT_HERO_BANNERS, new Date(afterOffer));
+    assert.equal(outWindow.length, 6);
+    assert.ok(!outWindow.some((b) => b.id === 'new-year-offer'));
+    const dbOld = activeHeroBanners(
+      [{ ...DEFAULT_HERO_BANNERS[1], id: 'local-pdf', sortOrder: 1 }],
+      new Date(inOffer)
+    );
+    assert.equal(dbOld[0].id, 'new-year-offer');
+    assert.equal(dbOld.length, 2);
   });
 
   // (b) ₹149 collision disambiguation

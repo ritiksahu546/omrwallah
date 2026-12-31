@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { DEFAULT_HERO_BANNERS, HeroBanner, activeHeroBanners } from '../../data/heroBanners';
 import { loadHeroBanners } from '../../services/heroBannerService';
 import { trackOMREvent } from '../../utils/analytics';
-import { BannerArt } from '../common/RealisticArt';
+import { HeroBannerSlide } from './HeroBannerSlide';
 
 interface MobileHeroCarouselProps {
   onNavigate: (route: string) => void;
@@ -17,7 +17,9 @@ const AUTOPLAY_MS = 7000;
 
 /**
  * Mobile homepage hero banner carousel.
- * - 7 sec autoplay, infinite loop, touch swipe, dots, pause/play
+ * - 7 unique slide design (HeroBannerSlide, id ke hisaab se), New Year
+ *   Offer slide 1-3 Jan window me pehli guarantee (activeHeroBanners)
+ * - 7 sec autoplay, infinite loop, touch swipe, dots (slide ke neeche), pause/play
  * - interaction / page-hidden / reduced-motion par autoplay band
  * - sab slide ek height (min-h fixed), layout shift nahi
  * - H1 sirf pehli slide par (SEO stable), baki heading div
@@ -182,7 +184,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
       ref={rootRef}
       aria-label="Featured"
       aria-roledescription="carousel"
-      className={`relative overflow-hidden text-white ${desktop ? 'rounded-[20px] shadow-[0_10px_28px_rgba(23,72,181,0.20)]' : 'rounded-[16px] shadow-[0_8px_20px_rgba(23,72,181,0.22)]'}`}
+      className="relative"
       onTouchStart={(e) => {
         touchStartX.current = e.touches[0].clientX;
       }}
@@ -197,77 +199,56 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
       onBlur={() => setPaused(false)}
     >
       <div
-        className="flex transition-transform duration-500 ease-out"
-        style={{
-          transform: `translateX(-${index * 100}%)`,
-          transitionDuration: reducedMotion ? '0ms' : undefined,
-        }}
+        className={`relative overflow-hidden ${desktop ? 'rounded-[20px] shadow-[0_10px_28px_rgba(20,33,58,0.22)]' : 'rounded-[16px] shadow-[0_10px_26px_rgba(20,33,58,0.22)]'}`}
       >
-        {banners.map((banner, i) => {
-          const liveLine = liveLineFor?.(banner.id);
-          const HeadingTag = i === 0 ? 'h1' : 'div';
-          return (
-            <article
+        <div
+          className="flex transition-transform duration-500 ease-out"
+          style={{
+            transform: `translateX(-${index * 100}%)`,
+            transitionDuration: reducedMotion ? '0ms' : undefined,
+          }}
+        >
+          {banners.map((banner, i) => (
+            <HeroBannerSlide
               key={banner.id}
-              aria-hidden={i !== index}
-              className={desktop ? "relative flex h-[340px] w-full shrink-0 items-center overflow-hidden pl-[84px] pr-[56px] pb-[52px] pt-[44px]" : "relative flex h-[196px] w-full shrink-0 items-center overflow-hidden px-[20px] pb-[42px] pt-[16px] max-[350px]:px-[14px]"}
-              style={{ background: banner.gradient.includes('gradient') ? (banner.gradient.match(/#[0-9a-f]{6}/i)?.[0] || '#173f8f') : banner.gradient }}
+              banner={banner}
+              desktop={desktop}
+              liveLine={liveLineFor?.(banner.id)}
+              isFirst={i === 0}
+              isActive={i === index}
+              loadImage={
+                i === index ||
+                i === (index + 1) % banners.length ||
+                i === (index - 1 + banners.length) % banners.length
+              }
+              onCta={() => handleCta(banner, i + 1)}
+            />
+          ))}
+        </div>
+        {desktop && count > 1 && (
+          <>
+            <button
+              type="button"
+              aria-label="Pichhla banner"
+              onClick={() => { trackOMREvent('hero_banner_swipe', { action_type: 'arrow_prev', banner_position: ((index - 1 + count) % count) + 1 }); goTo(index - 1); pauseTemporarily(); }}
+              className="absolute left-[16px] top-1/2 z-[2] grid h-[44px] w-[44px] -translate-y-1/2 place-items-center rounded-full bg-[#14213a]/[0.28] text-white backdrop-blur-[2px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0b5ed7]"
             >
-              {banner.imageUrl &&
-                (i === index ||
-                  i === (index + 1) % banners.length ||
-                  i === (index - 1 + banners.length) % banners.length) && (
-                <div
-                  className="absolute right-0 top-0 h-full w-[36%]"
-                >
-                  <img
-                    src={banner.imageUrl}
-                    alt={banner.imageAlt || ''}
-                    aria-hidden={banner.imageAlt ? undefined : 'true'}
-                    loading={i === 0 ? 'eager' : 'lazy'}
-                    decoding="async"
-                    width={1200}
-                    height={571}
-                    className="h-full w-full object-cover"
-                  />
-                  {/* Text taraf halki neeli parat, photo saaf dikhe aur text padha jaye */}
-                  <div className="pointer-events-none absolute inset-0 shadow-[inset_36px_0_36px_-18px_rgba(23,63,143,0.65)]" />
-                </div>
-              )}
-              <div className={"relative z-[1] max-w-[60%]"}>
-                <span className="inline-block rounded-full border border-white/25 bg-white/[0.14] px-[10px] py-[5px] text-[10.5px] font-bold uppercase leading-none tracking-[0.06em] text-white">
-                  {liveLine ? liveLine.replace(/\.$/, '').toUpperCase() : banner.eyebrow}
-                </span>
-                <HeadingTag className={desktop ? "mb-0 mt-[14px] whitespace-nowrap text-[clamp(28px,3vw,36px)] font-extrabold leading-[1.15] tracking-[-0.8px]" : "mb-0 mt-[8px] text-[20px] font-extrabold leading-[1.22] tracking-[-0.4px]"}>
-                  {banner.heading}
-                </HeadingTag>
-                <p className={desktop ? "mb-0 mt-[12px] line-clamp-1 text-[16px] font-medium text-[#c7d7f5]" : "sr-only"}>
-                  {banner.description}
-                  {liveLine ? ` ${liveLine}` : ''}
-                </p>
-                <button
-                  type="button"
-                  tabIndex={i === index ? 0 : -1}
-                  onClick={() => handleCta(banner, i + 1)}
-                  className={desktop ? "mt-[22px] flex min-h-[48px] cursor-pointer items-center gap-[8px] rounded-full bg-white px-[24px] py-[14px] text-[15px] font-bold leading-none text-[#1748b5] shadow-[0_4px_14px_rgba(16,24,40,0.20)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white" : "mt-[12px] flex min-h-[40px] cursor-pointer items-center gap-[6px] rounded-[10px] bg-white px-[16px] py-[10px] text-[13.5px] font-bold leading-none text-[#1748b5] shadow-[0_2px_6px_rgba(16,24,40,0.18)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white"}
-                >
-                  {banner.ctaLabel}
-                  <ArrowRight className="h-[15px] w-[15px]" aria-hidden="true" />
-                </button>
-              </div>
-              {!banner.imageUrl && (
-              <BannerArt
-                bannerId={banner.id}
-                ctaUrl={banner.ctaUrl}
-                className={desktop ? "absolute right-[64px] top-1/2 h-[262px] w-[262px] -translate-y-1/2 rotate-[3deg] drop-shadow-[0_16px_28px_rgba(10,25,60,0.35)]" : "absolute right-[12px] top-1/2 h-[118px] w-[118px] -translate-y-1/2 rotate-[3deg] drop-shadow-[0_10px_16px_rgba(10,25,60,0.35)] max-[350px]:right-[2px] max-[350px]:h-[96px] max-[350px]:w-[96px]"}
-              />)}
-            </article>
-          );
-        })}
+              <ChevronLeft className="h-[20px] w-[20px]" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label="Agla banner"
+              onClick={() => { trackOMREvent('hero_banner_swipe', { action_type: 'arrow_next', banner_position: ((index + 1) % count) + 1 }); goTo(index + 1); pauseTemporarily(); }}
+              className="absolute right-[16px] top-1/2 z-[2] grid h-[44px] w-[44px] -translate-y-1/2 place-items-center rounded-full bg-[#14213a]/[0.28] text-white backdrop-blur-[2px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0b5ed7]"
+            >
+              <ChevronRight className="h-[20px] w-[20px]" aria-hidden="true" />
+            </button>
+          </>
+        )}
       </div>
 
-      {/* Dots + pause/play */}
-      <div className={desktop ? "absolute bottom-[20px] left-[84px] z-[2] flex items-center gap-[2px]" : "absolute bottom-[12px] left-[20px] z-[2] flex items-center gap-[3px] max-[350px]:left-[14px]"}>
+      {/* Dots + pause/play — slide ke neeche, preview jaisa, CTA se overlap nahi */}
+      <div className={`flex items-center gap-[6px] ${desktop ? 'mt-[14px] pl-[4px]' : 'mt-[10px] pl-[2px]'}`}>
         {banners.map((banner, i) => (
           <button
             key={banner.id}
@@ -288,41 +269,21 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
               pauseTemporarily();
             }}
             className={`h-[7px] rounded-full transition-all ${
-              i === index ? 'w-[20px] bg-white' : 'w-[7px] bg-white/50'
+              i === index ? 'w-[20px] bg-[#0b5ed7]' : 'w-[7px] bg-[#aebdd2]'
             }`}
           />
         ))}
+        {count > 1 && (
+          <button
+            type="button"
+            aria-label={userPaused ? 'Banner autoplay chalao' : 'Banner autoplay roko'}
+            onClick={() => setUserPaused((p) => !p)}
+            className="ml-[2px] grid h-[24px] w-[24px] place-items-center rounded-full text-[#5b6b82] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0b5ed7]"
+          >
+            {userPaused ? <Play className="h-[13px] w-[13px]" /> : <Pause className="h-[13px] w-[13px]" />}
+          </button>
+        )}
       </div>
-      {desktop && count > 1 && (
-        <>
-          <button
-            type="button"
-            aria-label="Pichhla banner"
-            onClick={() => { trackOMREvent('hero_banner_swipe', { action_type: 'arrow_prev', banner_position: ((index - 1 + count) % count) + 1 }); goTo(index - 1); pauseTemporarily(); }}
-            className="absolute left-[16px] top-1/2 z-[2] grid h-[44px] w-[44px] -translate-y-1/2 place-items-center rounded-full bg-white/[0.16] text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-          >
-            <ChevronLeft className="h-[20px] w-[20px]" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label="Agla banner"
-            onClick={() => { trackOMREvent('hero_banner_swipe', { action_type: 'arrow_next', banner_position: ((index + 1) % count) + 1 }); goTo(index + 1); pauseTemporarily(); }}
-            className="absolute right-[16px] top-1/2 z-[2] grid h-[44px] w-[44px] -translate-y-1/2 place-items-center rounded-full bg-white/[0.16] text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-          >
-            <ChevronRight className="h-[20px] w-[20px]" aria-hidden="true" />
-          </button>
-        </>
-      )}
-      {count > 1 && (
-        <button
-          type="button"
-          aria-label={userPaused ? 'Banner autoplay chalao' : 'Banner autoplay roko'}
-          onClick={() => setUserPaused((p) => !p)}
-          className="absolute bottom-[6px] right-[10px] z-[2] grid h-[28px] w-[28px] place-items-center rounded-full bg-white/20 text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-        >
-          {userPaused ? <Play className="h-[14px] w-[14px]" /> : <Pause className="h-[14px] w-[14px]" />}
-        </button>
-      )}
     </section>
   );
 };

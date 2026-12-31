@@ -1,3 +1,4 @@
+import { getTestPassPrice, testPassPriceLabel } from '../lib/testPassOffer';
 import React from 'react';
 import {
   CheckCircle2,
@@ -154,7 +155,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="ow-card p-6 space-y-3">
               <h3 className="text-base font-extrabold text-slate-900">Teaching Pass</h3>
-              <div className="text-3xl font-extrabold text-[#1E1B4B] tabular-nums">₹149 <span className="text-sm font-semibold text-slate-600">/ 6 months</span></div>
+              <div className="text-3xl font-extrabold text-[#1E1B4B] tabular-nums">{getTestPassPrice('teaching').isOffer && <s className="mr-2 text-xl font-bold text-slate-400">₹149</s>}{testPassPriceLabel('teaching')} <span className="text-sm font-semibold text-slate-600">/ 6 months{getTestPassPrice('teaching').isOffer ? ' · New Year Offer 1–3 Jan' : ''}</span></div>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                 Teaching-category exams ke catalog me live PYQ/CBT papers — PDF + OMR + CBT (exam-wise live counts Test Pass page par dekhein; jin teaching exams ke papers abhi live nahi hain, wo abhi shamil nahi hain). One-time payment via Razorpay, koi auto-renewal nahi.
               </p>
@@ -165,7 +166,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
             </div>
             <div className="ow-card p-6 space-y-3">
               <h3 className="text-base font-extrabold text-slate-900">All Govt Exam Pass</h3>
-              <div className="text-3xl font-extrabold text-[#1E1B4B] tabular-nums">₹299 <span className="text-sm font-semibold text-slate-600">/ 6 months</span></div>
+              <div className="text-3xl font-extrabold text-[#1E1B4B] tabular-nums">{getTestPassPrice('all-govt').isOffer && <s className="mr-2 text-xl font-bold text-slate-400">₹299</s>}{testPassPriceLabel('all-govt')} <span className="text-sm font-semibold text-slate-600">/ 6 months{getTestPassPrice('all-govt').isOffer ? ' · New Year Offer 1–3 Jan' : ''}</span></div>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                 Teaching ke saath baaki sabhi exam categories ke catalog me live papers (exam-wise live counts Test Pass page par dekhein; jin exams ke papers abhi live nahi hain, wo abhi shamil nahi hain). One-time payment via Razorpay, koi auto-renewal nahi.
               </p>

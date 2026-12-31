@@ -2,7 +2,17 @@
  * Homepage hero banner carousel — default slides + sanitize/validate helpers.
  * Admin banners Supabase `hero_banners` table se aate hain (heroBannerService);
  * DB na mile / khaali ho to ye default slides chalte hain.
+ * Design slide ke id se lagta hai (MobileHeroCarousel): new-year-offer,
+ * omr-practice, cbt-demo, pyq-library, free-omr-pdf, test-pass, exam-planner.
+ * Unknown id par generic blue design chalta hai, admin feature tootta nahi.
  */
+import {
+  TEST_PASS_OFFER_END_MS,
+  TEST_PASS_OFFER_START_MS,
+  isTestPassOfferActive,
+} from '../lib/testPassOffer';
+
+export const NEW_YEAR_OFFER_BANNER_ID = 'new-year-offer';
 
 export interface HeroBanner {
   id: string;
@@ -22,15 +32,31 @@ export interface HeroBanner {
   endsAt?: string | null;
 }
 
+export const NEW_YEAR_OFFER_BANNER: HeroBanner = {
+  id: NEW_YEAR_OFFER_BANNER_ID,
+  eyebrow: 'New Year Offer · 1–3 Jan',
+  heading: '2027 ka sahi jawab bharo.',
+  description: 'Test Pass — 6 mahine, saare paper khule.',
+  ctaLabel: 'Offer dekho',
+  ctaUrl: 'test-pass',
+  gradient: '#ffffff',
+  enabled: true,
+  sortOrder: 0,
+  startsAt: new Date(TEST_PASS_OFFER_START_MS).toISOString(),
+  // activeHeroBanners endsAt inclusive maanta hai, isliye window ke aakhiri ms tak.
+  endsAt: new Date(TEST_PASS_OFFER_END_MS - 1).toISOString(),
+};
+
 export const DEFAULT_HERO_BANNERS: HeroBanner[] = [
+  NEW_YEAR_OFFER_BANNER,
   {
     id: 'omr-practice',
     eyebrow: 'Papers Live',
-    heading: 'Practice karo. Confidence badhao.',
-    description: 'OMR, CBT aur PYQ — ek hi jagah.',
+    heading: 'Bubble bharo. Score turant.',
+    description: 'Asli OMR sheet jaisa practice — bina print kiye.',
     ctaLabel: 'Start Practice',
     ctaUrl: 'practice',
-    gradient: '#173f8f',
+    gradient: '#0c4a34',
     imageUrl: '/images/banner-omr.webp',
     imageAlt: 'Student OMR answer sheet par bubble bhar raha hai',
     enabled: true,
@@ -40,23 +66,21 @@ export const DEFAULT_HERO_BANNERS: HeroBanner[] = [
     id: 'cbt-demo',
     eyebrow: 'CBT Mode',
     heading: 'Asli exam jaisa feel.',
-    description: 'Timer + palette. Instant result.',
+    description: 'Timer, palette aur instant result — bilkul centre jaisa.',
     ctaLabel: 'Try CBT',
     ctaUrl: 'cbt',
-    gradient: '#173f8f',
-    imageUrl: '/images/banner-cbt.webp',
-    imageAlt: 'Student laptop par CBT exam de raha hai',
+    gradient: '#0b1226',
     enabled: true,
     sortOrder: 2,
   },
   {
     id: 'pyq-library',
-    eyebrow: 'PYQ PAPERS',
+    eyebrow: 'PYQ Papers',
     heading: 'Purane papers. Behtar taiyari.',
-    description: 'PDF + OMR + CBT practice.',
+    description: 'Har exam ke pichhle saal ke asli paper, jawab ke saath.',
     ctaLabel: 'Explore PYQ',
     ctaUrl: 'pyq',
-    gradient: '#173f8f',
+    gradient: '#f7ead2',
     imageUrl: '/images/banner-pyq.webp',
     imageAlt: 'Previous year question papers aur OMR sheets',
     enabled: true,
@@ -64,68 +88,36 @@ export const DEFAULT_HERO_BANNERS: HeroBanner[] = [
   },
   {
     id: 'free-omr-pdf',
-    eyebrow: 'FREE OMR PDF',
-    heading: 'Sheet download karo. Print karo.',
-    description: 'Har exam ki A4 sheet, free.',
+    eyebrow: 'Free OMR PDF',
+    heading: 'Sheet download. Print karo.',
+    description: 'Har exam ki A4 OMR sheet — bilkul free.',
     ctaLabel: 'Download Free',
     ctaUrl: 'omr-sheet-pdf',
-    gradient: '#173f8f',
-    imageUrl: '/images/banner-omr.webp',
-    imageAlt: 'Student OMR answer sheet par bubble bhar raha hai',
+    gradient: '#fff1f0',
     enabled: true,
     sortOrder: 4,
   },
   {
     id: 'test-pass',
-    eyebrow: 'TEST PASS',
-    heading: 'Sab papers unlock karo.',
-    description: 'Saare papers, ek pass.',
-    ctaLabel: '₹149 se shuru',
+    eyebrow: 'Test Pass',
+    heading: 'Ek pass. Sab paper khule.',
+    description: '6 mahine tak PYQ PDF + OMR + CBT, sab unlock.',
+    ctaLabel: 'Pass dekho',
     ctaUrl: 'test-pass',
-    gradient: '#173f8f',
-    imageUrl: '/images/banner-student.webp',
-    imageAlt: 'Student desk par padhai kar raha hai',
+    gradient: '#17130a',
     enabled: true,
     sortOrder: 5,
   },
   {
-    id: 'local-pdf',
-    eyebrow: 'LOCAL PDF',
-    heading: 'Apna paper upload karo.',
-    description: 'Apna PDF, timed OMR practice.',
-    ctaLabel: 'Start Free',
-    ctaUrl: 'pyq/local-practice',
-    gradient: '#173f8f',
-    imageUrl: '/images/banner-cbt.webp',
-    imageAlt: 'Student laptop par CBT exam de raha hai',
+    id: 'exam-planner',
+    eyebrow: 'Exam Planner',
+    heading: 'Roz ka plan. Sahi dohrai.',
+    description: '30/60/90 din ka padhai plan, print karne layak.',
+    ctaLabel: 'Planner dekho',
+    ctaUrl: 'exam-planner',
+    gradient: '#e6f6f4',
     enabled: true,
     sortOrder: 6,
-  },
-  {
-    id: 'exam-planner',
-    eyebrow: 'EXAM PLANNER',
-    heading: 'Roz ka plan banao.',
-    description: 'Roz ka plan, sahi dohrai.',
-    ctaLabel: 'Explore Planners',
-    ctaUrl: 'exam-planner',
-    gradient: '#173f8f',
-    imageUrl: '/images/banner-student.webp',
-    imageAlt: 'Student desk par padhai kar raha hai',
-    enabled: true,
-    sortOrder: 7,
-  },
-  {
-    id: 'mock-tests',
-    eyebrow: 'MOCK TESTS',
-    heading: 'Timer ke saath mock do.',
-    description: 'Full mock, timer ke saath.',
-    ctaLabel: 'Start Mock Test',
-    ctaUrl: 'mock-tests',
-    gradient: '#173f8f',
-    imageUrl: '/images/banner-cbt.webp',
-    imageAlt: 'Student laptop par CBT exam de raha hai',
-    enabled: true,
-    sortOrder: 8,
   },
 ];
 
@@ -169,7 +161,7 @@ export function sanitizeBannerGradient(value: unknown): string {
   const raw = String(value ?? '').trim();
   if (/^linear-gradient\([0-9a-z#%,.\s-]+\)$/i.test(raw) && raw.length <= 160) return raw;
   if (/^#[0-9a-f]{6}$/i.test(raw)) return raw;
-  return DEFAULT_HERO_BANNERS[0].gradient;
+  return '#173f8f';
 }
 
 export function sanitizeBannerImageUrl(value: unknown): string | undefined {
@@ -217,12 +209,21 @@ function hashCode(text: string): number {
   return hash;
 }
 
-/** Enabled + schedule ke andar wale banner, sortOrder ke kram me. */
+/**
+ * Enabled + schedule ke andar wale banner, sortOrder ke kram me.
+ * New Year Offer guarantee: 1–3 Jan window me offer slide hamesha pehli
+ * rahegi — DB/cache purane banner de tab bhi offer gayab nahi hoga, aur
+ * DB me offer banner ki purani copy ho to canonical copy chalegi.
+ * Window ke bahar offer slide bilkul nahi dikhegi.
+ */
 export function activeHeroBanners(banners: HeroBanner[], now: Date = new Date()): HeroBanner[] {
   const t = now.getTime();
-  return banners
+  const active = banners
     .filter((b) => b.enabled)
     .filter((b) => !b.startsAt || new Date(b.startsAt).getTime() <= t)
     .filter((b) => !b.endsAt || new Date(b.endsAt).getTime() >= t)
+    .filter((b) => b.id !== NEW_YEAR_OFFER_BANNER_ID)
     .sort((a, b) => a.sortOrder - b.sortOrder);
+  if (isTestPassOfferActive(t)) return [NEW_YEAR_OFFER_BANNER, ...active];
+  return active;
 }

@@ -1,3 +1,4 @@
+import { getTestPassPrice, testPassPriceTextLabel } from '../../lib/testPassOffer';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -235,9 +236,12 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
       const manifestRequiredPlan = getRequiredPassPlanClient({ examSlug });
       const manifestPassLabel =
         manifestRequiredPlan === 'teaching'
-          ? 'Teaching Pass ₹149 (All Govt Pass ₹299 me bhi shamil)'
-          : 'All Govt Pass ₹299';
-      const manifestPassShortLabel = manifestRequiredPlan === 'teaching' ? '₹149' : '₹299';
+          ? `Teaching Pass ${testPassPriceTextLabel('teaching')} (All Govt Pass ${testPassPriceTextLabel('all-govt')} me bhi shamil)`
+          : `All Govt Pass ${testPassPriceTextLabel('all-govt')}`;
+      const manifestPrice = getTestPassPrice(manifestRequiredPlan);
+      const manifestPassShortLabel = manifestPrice.isOffer
+        ? `₹${manifestPrice.priceRupees} · New Year Offer`
+        : `₹${manifestPrice.priceRupees}`;
       return (
         <div className="min-h-[65vh] flex items-center justify-center p-6 bg-[#F8FAFC]">
           <div className="max-w-2xl w-full ow-card p-8 text-center space-y-4">
@@ -329,8 +333,8 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
       : getRequiredPassPlanClient(paper);
   const requiredPassLabel =
     requiredPassPlan === 'teaching'
-      ? 'Teaching Pass (₹149 / 6 months)'
-      : 'All Govt Exam Pass (₹299 / 6 months)';
+      ? `Teaching Pass (${testPassPriceTextLabel('teaching')} / 6 months)`
+      : `All Govt Exam Pass (${testPassPriceTextLabel('all-govt')} / 6 months)`;
 
   return (
     <>

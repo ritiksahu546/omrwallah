@@ -1,3 +1,4 @@
+import { isTestPassOfferActive } from '../../lib/testPassOffer';
 import React from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { trackOMREvent } from '../../utils/analytics';
@@ -19,10 +20,17 @@ interface TestPassContextualCtaProps {
  */
 export const TestPassContextualCta: React.FC<TestPassContextualCtaProps> = ({
   examName,
-  planLabel,
+  planLabel: rawPlanLabel,
   source,
   onNavigate,
-}) => (
+}) => {
+  // Call site regular price likhte hain; offer window me yahi label badal jata hai.
+  const planLabel = isTestPassOfferActive()
+    ? rawPlanLabel
+        .replace('₹149', '₹99 (New Year Offer 1–3 Jan, regular ₹149)')
+        .replace('₹299', '₹199 (New Year Offer 1–3 Jan, regular ₹299)')
+    : rawPlanLabel;
+  return (
   <section
     aria-label={`${examName} Test Pass`}
     className="ow-card bg-amber-50/70 border-amber-200/80 p-6 sm:p-8 space-y-3"
@@ -53,4 +61,5 @@ export const TestPassContextualCta: React.FC<TestPassContextualCtaProps> = ({
       <ArrowRight className="w-4 h-4" aria-hidden="true" />
     </a>
   </section>
-);
+  );
+};

@@ -52,6 +52,7 @@ const HomeBelowFoldDetails = lazy(() => import('../components/home/HomeBelowFold
 import { MobileHeroCarousel } from '../components/home/MobileHeroCarousel';
 import { BubbleGridIcon } from '../components/common/RealisticArt';
 import { ALL_EXAM_STATIC_OMR_PDFS, BLANK_STATIC_OMR_PDFS } from '../data/staticPdfs';
+import { getTestPassPrice, isTestPassOfferActive, testPassPriceLabel } from '../lib/testPassOffer';
 
 interface HomePageProps {
   onNavigate: (route: string) => void;
@@ -484,7 +485,6 @@ export const HomePage: React.FC<HomePageProps> = ({
               if (bannerId === 'pyq-library') return `${pyqPapers.length} papers live.`;
               if (bannerId === 'cbt-demo') return `${cbtPapers.length} tests live.`;
               if (bannerId === 'test-pass') return `${pyqPapers.length + cbtPapers.length} papers live.`;
-              if (bannerId === 'mock-tests') return `${mockTests.length} mock${mockTests.length === 1 ? '' : 's'} live.`;
               return null;
             }}
           />
@@ -758,7 +758,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </section>
 
-        {/* Test Pass slim — dark navy, ₹149 */}
+        {/* Test Pass slim — dark navy */}
         <a
           href="/test-pass"
           onClick={(e) => {
@@ -782,8 +782,13 @@ export const HomePage: React.FC<HomePageProps> = ({
             </small>
           </span>
           <span className="shrink-0 text-right">
-            <strong className="block text-[19px] font-extrabold leading-tight">₹149</strong>
-            <small className="text-[12.5px] font-medium text-[#b9c6de]">6 mahine</small>
+            <strong className="block text-[19px] font-extrabold leading-tight">
+              {isTestPassOfferActive() && <s className="mr-[5px] text-[13px] font-bold text-[#8a97a8]">₹149</s>}
+              {testPassPriceLabel('teaching')}
+            </strong>
+            <small className="text-[12.5px] font-medium text-[#b9c6de]">
+              {isTestPassOfferActive() ? 'New Year Offer · 6 mahine' : '6 mahine'}
+            </small>
           </span>
         </a>
 
@@ -836,7 +841,6 @@ export const HomePage: React.FC<HomePageProps> = ({
               if (bannerId === 'pyq-library') return `${pyqPapers.length} papers live.`;
               if (bannerId === 'cbt-demo') return `${cbtPapers.length} tests live.`;
               if (bannerId === 'test-pass') return `${pyqPapers.length + cbtPapers.length} papers live.`;
-              if (bannerId === 'mock-tests') return `${mockTests.length} mock${mockTests.length === 1 ? '' : 's'} live.`;
               return null;
             }}
           />
@@ -1136,13 +1140,15 @@ export const HomePage: React.FC<HomePageProps> = ({
               {[
                 {
                   name: 'Teaching',
-                  price: '₹149',
+                  price: testPassPriceLabel('teaching'),
+                  regularPrice: getTestPassPrice('teaching').isOffer ? '₹149' : null,
                   popular: true,
                   points: ['CTET + MP TET ke saare papers', 'OMR + CBT dono mode', 'Turant result + analysis'],
                 },
                 {
                   name: 'All Govt Exams',
-                  price: '₹299',
+                  price: testPassPriceLabel('all-govt'),
+                  regularPrice: getTestPassPrice('all-govt').isOffer ? '₹299' : null,
                   popular: false,
                   points: [
                     `Saare ${pyqPapers.length + cbtPapers.length} papers unlock`,
@@ -1173,7 +1179,15 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <span className="flex items-center justify-between gap-4">
                     <strong className="text-[17px] font-bold">{plan.name}</strong>
                     <span className="text-[26px] font-extrabold tracking-[-0.6px]">
+                      {plan.regularPrice && (
+                        <s className="mr-[6px] text-[16px] font-bold text-[#8a97a8]">{plan.regularPrice}</s>
+                      )}
                       {plan.price} <small className="text-[13px] font-semibold text-[#5d6b82]">/ 6 mahine</small>
+                      {plan.regularPrice && (
+                        <small className="ml-[6px] rounded-[6px] bg-[#c62828] px-[7px] py-[3px] align-middle text-[10px] font-extrabold uppercase tracking-[0.04em] text-white">
+                          New Year Offer
+                        </small>
+                      )}
                     </span>
                   </span>
                   <span className="mt-4 grid gap-2.5">
@@ -1411,7 +1425,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   }}
                   className="min-h-[36px] max-w-full px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 border border-amber-500 text-amber-950 font-bold inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <span>Test Pass ₹149 se — Live Papers</span>
+                  <span>Test Pass {testPassPriceLabel('teaching')} se{isTestPassOfferActive() ? ' (New Year Offer, regular ₹149)' : ''} — Live Papers</span>
                   <ArrowRight className="w-3 h-3 shrink-0" />
                 </a>
                 <button
@@ -1975,7 +1989,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 }}
                 className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shrink-0 transition-colors shadow-xs cursor-pointer self-start sm:self-center"
               >
-                <span>Test Pass Dekhein — ₹149 se Shuru</span>
+                <span>Test Pass Dekhein — {testPassPriceLabel('teaching')} se Shuru{isTestPassOfferActive() ? ' (New Year Offer)' : ''}</span>
                 <ArrowRight className="w-4 h-4" />
               </a>
             </div>
@@ -1990,7 +2004,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                     </span>
                   </div>
                   <span className="text-base font-black text-[#0F172A] font-mono whitespace-nowrap">
-                    ₹149<span className="text-[10px] font-bold text-slate-500">/6 months</span>
+                    {isTestPassOfferActive() && <s className="mr-1 text-[12px] font-bold text-slate-400">₹149</s>}
+                    {testPassPriceLabel('teaching')}<span className="text-[10px] font-bold text-slate-500">/6 months</span>
                   </span>
                 </div>
                 <ul className="text-xs text-slate-600 space-y-1">
@@ -2007,7 +2022,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       trackOMREvent('test_pass_cta_clicked', {
                         source: 'homepage',
                         item_id: 'test_pass_teaching',
-                        value: 149,
+                        value: getTestPassPrice('teaching').priceRupees,
                         currency: 'INR',
                       });
                       onNavigate('test-pass');
@@ -2015,7 +2030,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   }}
                   className="min-h-[40px] px-3 py-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#047857] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span>Teaching Pass ₹149/6 months</span>
+                  <span>Teaching Pass {testPassPriceLabel('teaching')}/6 months{isTestPassOfferActive() ? ' · New Year Offer' : ''}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </a>
               </div>
@@ -2034,7 +2049,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                     </span>
                   </div>
                   <span className="text-base font-black text-amber-700 font-mono whitespace-nowrap">
-                    ₹299<span className="text-[10px] font-bold text-slate-500">/6 months</span>
+                    {isTestPassOfferActive() && <s className="mr-1 text-[12px] font-bold text-slate-400">₹299</s>}
+                    {testPassPriceLabel('all-govt')}<span className="text-[10px] font-bold text-slate-500">/6 months</span>
                   </span>
                 </div>
                 <ul className="text-xs text-slate-600 space-y-1">
@@ -2051,7 +2067,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       trackOMREvent('test_pass_cta_clicked', {
                         source: 'homepage',
                         item_id: 'test_pass_all-govt',
-                        value: 299,
+                        value: getTestPassPrice('all-govt').priceRupees,
                         currency: 'INR',
                       });
                       onNavigate('test-pass');
@@ -2059,7 +2075,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   }}
                   className="min-h-[40px] px-3 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 border border-amber-500 text-amber-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span>All Govt Pass ₹299/6 months</span>
+                  <span>All Govt Pass {testPassPriceLabel('all-govt')}/6 months{isTestPassOfferActive() ? ' · New Year Offer' : ''}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </a>
               </div>
@@ -2761,7 +2777,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               { label: 'Blank OMR Sheet PDF (25–200 Qs)', route: 'blank-omr-sheet-pdf', href: '/blank-omr-sheet-pdf' },
               { label: 'Free Exam Kit (5 PDFs)', route: 'free-kit', href: '/free-kit' },
               { label: 'Exam Planner PDF', route: 'exam-planner', href: '/exam-planner' },
-              { label: 'Test Pass (₹149/₹299)', route: 'test-pass', href: '/test-pass' },
+              { label: `Test Pass (${testPassPriceLabel('teaching')}/${testPassPriceLabel('all-govt')})`, route: 'test-pass', href: '/test-pass' },
               { label: 'CTET OMR Sheet', route: 'ctet-omr-sheet', href: '/ctet-omr-sheet' },
               { label: 'सीटेट ओएमआर शीट (हिंदी)', route: 'hindi/ctet-omr-sheet', href: '/hindi/ctet-omr-sheet' },
               { label: 'REET OMR Sheet', route: 'reet-omr-sheet', href: '/reet-omr-sheet' },

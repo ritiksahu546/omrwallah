@@ -22,6 +22,7 @@ import { getPublishedMockTestBySlug, listPublishedMockTests } from '../services/
 import PUBLISHED_CMS_ROUTES from '../data/publishedCmsRoutes.json';
 import { getRequiredPassPlanClient } from './testPassAccess';
 import { sanitizePublicPaperTitle } from './publicTitle';
+import { testPassPriceLabel, testPassPriceTextLabel } from '../lib/testPassOffer';
 
 interface ManifestRouteEntry {
   kind: 'pyq' | 'cbt' | 'mock';
@@ -505,7 +506,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   'pyq-bundle': {
     title: 'PYQ Bundle — Abhi Uplabdh Nahi | OMRWallah',
     description:
-      'PYQ Bundle abhi launch nahi hua hai. Full PYQ/CBT access ke liye Test Pass (Teaching ₹149 / All Govt ₹299, 6 months) dekhein; jin exams ke papers live hain, unme 1 demo paper free registration ke baad free hai.',
+      `PYQ Bundle abhi launch nahi hua hai. Full PYQ/CBT access ke liye Test Pass (Teaching ${testPassPriceTextLabel('teaching')} / All Govt ${testPassPriceTextLabel('all-govt')}, 6 months) dekhein; jin exams ke papers live hain, unme 1 demo paper free registration ke baad free hai.`,
     canonicalPath: '/test-pass',
     noindex: true,
     type: 'website',
@@ -516,9 +517,9 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   },
 
   'test-pass': {
-    title: 'OMRWallah Test Pass — Teaching (₹149) & All Govt Exam Pass (₹299)',
+    title: `OMRWallah Test Pass — Teaching (${testPassPriceLabel('teaching')}) & All Govt Exam Pass (${testPassPriceLabel('all-govt')})`,
     description:
-      '6 months ke liye Teaching Pass (₹149) ya All Govt Exam Pass (₹299). Catalog me live covered papers ka PYQ PDF + OMR mode + CBT mode. Jin exams ke papers live hain, unme 1 demo paper free registration ke baad free hai.',
+      `6 months ke liye Teaching Pass (${testPassPriceTextLabel('teaching')}) ya All Govt Exam Pass (${testPassPriceTextLabel('all-govt')}). Catalog me live covered papers ka PYQ PDF + OMR mode + CBT mode. Jin exams ke papers live hain, unme 1 demo paper free registration ke baad free hai.`,
     canonicalPath: '/test-pass',
     type: 'website',
     breadcrumbs: [
@@ -527,9 +528,9 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     ],
     faqs: [
       {
-        question: 'Teaching Pass (₹149) aur All Govt Exam Pass (₹299) mein kya antar hai?',
+        question: `Teaching Pass (${testPassPriceTextLabel('teaching')}) aur All Govt Exam Pass (${testPassPriceTextLabel('all-govt')}) mein kya antar hai?`,
         answer:
-          'Teaching Pass (₹149 / 6 months) mein teaching-category exams ke catalog me live papers (PYQ PDF + OMR + CBT) khulte hain. All Govt Exam Pass (₹299 / 6 months) mein Teaching ke saath baaki sabhi exam categories ke live papers shamil hain. Jin exams ke papers abhi live nahi hain, wo abhi shamil nahi hain — exam-wise demo/locked counts Test Pass page ki availability table me dekhein; validity ke dauran papers add hone par wo shamil ho jayenge.',
+          `Teaching Pass (${testPassPriceTextLabel('teaching')} / 6 months) mein teaching-category exams ke catalog me live papers (PYQ PDF + OMR + CBT) khulte hain. All Govt Exam Pass (${testPassPriceTextLabel('all-govt')} / 6 months) mein Teaching ke saath baaki sabhi exam categories ke live papers shamil hain. Jin exams ke papers abhi live nahi hain, wo abhi shamil nahi hain — exam-wise demo/locked counts Test Pass page ki availability table me dekhein; validity ke dauran papers add hone par wo shamil ho jayenge.`,
       },
       {
         question: 'Kya har exam mein free demo paper milega?',
@@ -1775,8 +1776,8 @@ export function getRouteSEO(route: string): SEOProps {
         const isFreeDemo = manifestEntry.isFreeDemo === true;
         const manifestPassLabel =
           getRequiredPassPlanClient({ examSlug }) === 'teaching'
-            ? 'Teaching Pass ₹149 (All Govt Pass ₹299 me bhi shamil)'
-            : 'All Govt Pass ₹299';
+            ? `Teaching Pass ${testPassPriceTextLabel('teaching')} (All Govt Pass ${testPassPriceTextLabel('all-govt')} me bhi shamil)`
+            : `All Govt Pass ${testPassPriceTextLabel('all-govt')}`;
         return {
           title: isFreeDemo
             ? `${paperTitle} — Free Demo OMR PYQ Practice | OMRWallah`
@@ -1910,8 +1911,8 @@ export function getRouteSEO(route: string): SEOProps {
         const isFreeDemo = manifestEntry.isFreeDemo === true;
         const manifestPassLabel =
           getRequiredPassPlanClient({ examSlug }) === 'teaching'
-            ? 'Teaching Pass ₹149 (All Govt Pass ₹299 me bhi shamil)'
-            : 'All Govt Pass ₹299';
+            ? `Teaching Pass ${testPassPriceTextLabel('teaching')} (All Govt Pass ${testPassPriceTextLabel('all-govt')} me bhi shamil)`
+            : `All Govt Pass ${testPassPriceTextLabel('all-govt')}`;
         return {
           title: isFreeDemo
             ? `${paperTitle} — Free Demo CBT Practice Test | OMRWallah`

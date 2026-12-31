@@ -1,3 +1,4 @@
+import { isTestPassOfferActive, testPassPriceLabel } from '../../lib/testPassOffer';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -603,7 +604,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
           <div className="ow-card p-3.5 sm:p-4 bg-gradient-to-r from-amber-50/60 via-white to-emerald-50/40 border border-amber-300/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
               <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">
-                Optional Paid Test Pass • ₹149 / ₹299 (6 Months)
+                Optional Paid Test Pass • {testPassPriceLabel('teaching')} / {testPassPriceLabel('all-govt')} (6 Months){isTestPassOfferActive() ? ' · New Year Offer 1–3 Jan (regular ₹149/₹299)' : ''}
               </div>
               <p className="text-xs sm:text-sm font-bold text-slate-900">
                 Har exam ka 1 OMR demo paper yahan aur 1 CBT demo paper CBT Library me free hai (free registration ke baad) — kul 27 demo papers. Baaki papers Test Pass se khulte hain.
@@ -623,7 +624,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
               }}
               className="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer"
             >
-              <span>Test Pass (₹149/₹299)</span>
+              <span>Test Pass ({testPassPriceLabel('teaching')}/{testPassPriceLabel('all-govt')})</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </a>
           </div>
