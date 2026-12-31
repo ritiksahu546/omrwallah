@@ -266,7 +266,7 @@ export const OMREditorBasicTab: React.FC<OMREditorBasicTabProps> = ({
         </div>
         {config.optionLabels.some((lbl) => /[\u0900-\u097F]/.test(lbl)) && (
           <p className="mt-1.5 text-[11px] font-semibold text-rose-600 bg-rose-50 border border-rose-200/80 rounded-lg p-2 leading-tight">
-            ⚠️ Devanagari option labels (अ, ब, स...) are not supported by the vector PDF engine. Please use Latin letters (A, B, C, D) or numbers (1, 2, 3, 4) before downloading.
+            Devanagari option labels (अ, ब, स...) PDF me sahi chapte hain.
           </p>
         )}
       </div>

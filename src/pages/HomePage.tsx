@@ -44,6 +44,7 @@ import { TEMPLATES_DATA } from '../data/templates';
 import { HOME_FAQS } from '../data/homeFaqs';
 import { trackOMREvent } from '../utils/analytics';
 import { ExamRecord } from '../types/admin';
+import { useOptionalAuth } from '../context/AuthContext';
 import { PracticeLaunchConfig } from '../types/omr';
 
 const HomeBelowFoldDetails = lazy(() => import('../components/home/HomeBelowFoldDetails'));
@@ -88,6 +89,8 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [cmsVersion, setCmsVersion] = useState<number>(0);
+  const auth = useOptionalAuth();
+  const targetExamText = (auth?.userProfile?.targetExam || '').trim();
   const [lastDownloadedQ, setLastDownloadedQ] = useState<number | null>(null);
   const [lastDownloadSource, setLastDownloadSource] = useState<
     'home_quick_pdf_card' | 'home_branded_preview'
@@ -258,15 +261,33 @@ export const HomePage: React.FC<HomePageProps> = ({
       .slice(0, 8);
   }, [debouncedSearchQuery, exams, categoryNameById]);
 
+  // Target exam (profile se) home par sabse pehle pin ho — personalized.
+  const targetExamRecord = useMemo(() => {
+    const q = targetExamText.toLowerCase().trim();
+    if (!q) return null;
+    const squash = (v: string) => v.toLowerCase().replace(/[\s\-_]+/g, '');
+    return (
+      exams.find((exam) =>
+        [exam.name, exam.shortName, exam.englishName, exam.hindiName, exam.slug]
+          .filter(Boolean)
+          .some((v) => {
+            const hay = String(v).toLowerCase();
+            return hay === q || squash(hay) === squash(q) || hay.includes(q) || q.includes(hay);
+          })
+      ) || null
+    );
+  }, [exams, targetExamText]);
+
   // Popular exams list (filtered by selected category when active)
   const visibleExams = useMemo(() => {
     if (selectedCategoryId !== 'all') {
       return exams.filter((e) => e.categoryId === selectedCategoryId);
     }
     const prioritized: ExamRecord[] = [];
+    if (targetExamRecord) prioritized.push(targetExamRecord);
     for (const slug of POPULAR_EXAM_PRIORITY_SLUGS) {
       const found = exams.find((e) => e.slug === slug);
-      if (found) prioritized.push(found);
+      if (found && !prioritized.some((p) => p.id === found.id)) prioritized.push(found);
     }
     for (const exam of exams) {
       if (prioritized.length >= 12) break;
@@ -275,7 +296,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       }
     }
     return prioritized;
-  }, [exams, selectedCategoryId]);
+  }, [exams, selectedCategoryId, targetExamRecord]);
 
   // Mobile Popular exams chips: CTET + MP TET pinned, baki do live
   // paper count se — kam/khali paper wale hub (SSC/NEET) par student
@@ -305,9 +326,16 @@ export const HomePage: React.FC<HomePageProps> = ({
     const withPapers = exams.filter(
       (exam) => exam.slug && (countBySlug.get(exam.slug) || 0) > 0
     );
-    const pinned = ['ctet', 'mp-tet']
-      .map((slug) => withPapers.find((exam) => exam.slug === slug))
-      .filter((exam): exam is ExamRecord => Boolean(exam));
+    const pinned = [
+      ...(targetExamRecord && withPapers.some((e) => e.slug === targetExamRecord.slug)
+        ? [targetExamRecord]
+        : []),
+      ...['ctet', 'mp-tet']
+        .map((slug) => withPapers.find((exam) => exam.slug === slug))
+        .filter((exam): exam is ExamRecord => Boolean(exam)),
+    ].filter(
+      (exam, idx, arr) => arr.findIndex((e) => e.slug === exam.slug) === idx
+    );
     const rest = withPapers
       .filter((exam) => !pinned.some((pin) => pin.slug === exam.slug))
       .sort(
@@ -332,11 +360,11 @@ export const HomePage: React.FC<HomePageProps> = ({
       const label = exam.shortName || exam.name || exam.slug;
       const words = label.split(/\s+/).filter(Boolean);
       const initials = label.replace(/\s+/g, '').slice(0, 2).toUpperCase();
-      return { label, initials, route: getPrimaryRouteForExam(exam), category: categoryNameById[exam.categoryId] || 'Exam papers', papers: countBySlug.get(exam.slug) || 0 };
+      return { label, initials, route: getPrimaryRouteForExam(exam), category: categoryNameById[exam.categoryId] || 'Exam papers', papers: countBySlug.get(exam.slug) || 0, isTarget: Boolean(targetExamRecord && exam.slug === targetExamRecord.slug) };
     });
     // getPrimaryRouteForExam pyq/cbt papers par nirbhar hai, deps me hain.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [exams, pyqPapers, cbtPapers, catalogReady, categoryNameById]);
+  }, [exams, pyqPapers, cbtPapers, catalogReady, categoryNameById, targetExamRecord]);
 
   // Sample exam badges per category for PW-style compact chip cards
   const sampleExamsByCat = useMemo(() => {
@@ -677,7 +705,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <span className="min-w-0">
                     <strong className="block truncate text-[15px] font-bold leading-tight">{exam.label}</strong>
                     <small className="block truncate text-[11.5px] font-medium text-[#5d6b82]">
-                      {exam.papers > 0 ? `${exam.papers} papers` : exam.category}
+                      {exam.isTarget ? 'Target · ' : ''}{exam.papers > 0 ? `${exam.papers} papers` : exam.category}
                     </small>
                   </span>
                 </a>
@@ -946,7 +974,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <span className="min-w-0 flex-1">
                       <strong className="block truncate text-[16px] font-bold leading-tight">{exam.label}</strong>
                       <small className="block truncate text-[13px] font-medium text-[#5d6b82]">
-                        {exam.papers > 0 ? `${exam.papers} papers · ${exam.category}` : exam.category}
+                        {exam.isTarget ? 'Target · ' : ''}{exam.papers > 0 ? `${exam.papers} papers · ${exam.category}` : exam.category}
                       </small>
                     </span>
                     <ChevronRight className="h-[18px] w-[18px] shrink-0 text-[#8a97ad]" aria-hidden="true" />

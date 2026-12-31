@@ -60,7 +60,7 @@ export const CREATOR_FAQS: CreatorFaqItem[] = [
   {
     question: 'Can I export Devanagari option labels (अ, ब, स, द) to PDF?',
     answer:
-      'No. The vector PDF engine supports Latin letters (A–F) and numerals (1–6) inside bubbles. Switch labels to A–D or 1–4 before downloading so every circle exports accurately.',
+      'Yes. Devanagari labels (अ, ब, स, द), Latin letters (A–F) and numerals (1–6) all export to PDF with correct characters.',
   },
   {
     question: 'Where are ready-made blank PDFs and online practice?',

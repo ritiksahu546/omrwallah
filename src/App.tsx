@@ -881,6 +881,10 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
     }
 
     const unified = findUnifiedResultById(targetId, ownerScope);
+    if (!unified && requestedAttempt) {
+      // Galat attempt id: purana active result saaf karo, dusra result na dikhe.
+      setActiveResult(null);
+    }
     if (unified) {
       const converted = unifiedResultToTestResult(unified);
       setActiveResult((curr) =>

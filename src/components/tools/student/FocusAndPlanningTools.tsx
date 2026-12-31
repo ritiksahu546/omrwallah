@@ -218,6 +218,11 @@ export const PomodoroTimerTool: React.FC = () => {
     );
   });
   const [nowMs, setNowMs] = useState(() => Date.now());
+  // Custom duration inputs local string me rakho: field khali karne par
+  // value turant 25/5/15 par wapas na jaye, clamp blur par lagega.
+  const [focusInput, setFocusInput] = useState(String(state.focusMin));
+  const [shortInput, setShortInput] = useState(String(state.shortMin));
+  const [longInput, setLongInput] = useState(String(state.longMin));
 
   useEffect(() => {
     savePomodoroState(state);
@@ -320,15 +325,15 @@ export const PomodoroTimerTool: React.FC = () => {
       <div className="grid grid-cols-3 gap-3 text-xs font-semibold text-slate-700">
         <label>
           Focus (min)
-          <input type="number" min="5" max="120" value={state.focusMin} onChange={(e) => { const v = Math.min(120, Math.max(5, Number(e.target.value) || 25)); setState((p) => ({ ...p, focusMin: v, ...(p.phase === 'focus' && !p.isRunning ? { remainingMs: v * 60000 } : {}) })); }} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          <input type="number" min="5" max="120" value={focusInput} onChange={(e) => setFocusInput(e.target.value)} onBlur={() => { const v = Math.min(120, Math.max(5, Number(focusInput) || 25)); setFocusInput(String(v)); setState((p) => ({ ...p, focusMin: v, ...(p.phase === 'focus' && !p.isRunning ? { remainingMs: v * 60000 } : {}) })); }} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
         </label>
         <label>
           Short Break (min)
-          <input type="number" min="1" max="30" value={state.shortMin} onChange={(e) => { const v = Math.min(30, Math.max(1, Number(e.target.value) || 5)); setState((p) => ({ ...p, shortMin: v, ...(p.phase === 'short' && !p.isRunning ? { remainingMs: v * 60000 } : {}) })); }} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          <input type="number" min="1" max="30" value={shortInput} onChange={(e) => setShortInput(e.target.value)} onBlur={() => { const v = Math.min(30, Math.max(1, Number(shortInput) || 5)); setShortInput(String(v)); setState((p) => ({ ...p, shortMin: v, ...(p.phase === 'short' && !p.isRunning ? { remainingMs: v * 60000 } : {}) })); }} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
         </label>
         <label>
           Long Break (min)
-          <input type="number" min="5" max="60" value={state.longMin} onChange={(e) => { const v = Math.min(60, Math.max(5, Number(e.target.value) || 15)); setState((p) => ({ ...p, longMin: v, ...(p.phase === 'long' && !p.isRunning ? { remainingMs: v * 60000 } : {}) })); }} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          <input type="number" min="5" max="60" value={longInput} onChange={(e) => setLongInput(e.target.value)} onBlur={() => { const v = Math.min(60, Math.max(5, Number(longInput) || 15)); setLongInput(String(v)); setState((p) => ({ ...p, longMin: v, ...(p.phase === 'long' && !p.isRunning ? { remainingMs: v * 60000 } : {}) })); }} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
         </label>
       </div>
     </div>

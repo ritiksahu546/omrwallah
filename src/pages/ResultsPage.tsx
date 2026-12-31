@@ -96,8 +96,26 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
     return merged;
   }, [testResults, ownerScope, initialResult]);
 
+  // URL me attempt id diya hai to wahi result khule; galat id par dusra
+  // (pehla history) result dikhana galat hai — not-found dikhao.
+  const requestedAttemptId =
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('attempt') || ''
+      : '';
+  const requestedFound = requestedAttemptId
+    ? allHistoryResults.find(
+        (r) => r.id === requestedAttemptId || r.attemptId === requestedAttemptId
+      ) || null
+    : null;
+  const requestedNotFound = Boolean(requestedAttemptId) && !requestedFound && !initialResult;
   const [localResult, setLocalResult] = useState<TestResult | null>(
-    initialResult || (allHistoryResults.length > 0 ? allHistoryResults[0] : null)
+    initialResult ||
+      requestedFound ||
+      (requestedAttemptId
+        ? null
+        : allHistoryResults.length > 0
+          ? allHistoryResults[0]
+          : null)
   );
   const [showKeyModal, setShowKeyModal] = useState(false);
   const [showAnswerReview, setShowAnswerReview] = useState(false);
@@ -108,12 +126,17 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
   useEffect(() => {
     if (initialResult) {
       setLocalResult(initialResult);
+    } else if (requestedAttemptId) {
+      // Galat id: purana/dusra result mat dikhao.
+      setLocalResult(requestedFound);
     } else if (allHistoryResults.length > 0) {
       setLocalResult((prev) => prev || allHistoryResults[0]);
     } else {
       setLocalResult(null);
     }
-  }, [initialResult, allHistoryResults]);
+    // requestedFound allHistoryResults se banta hai, deps me wahi kaafi hai.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialResult, allHistoryResults, requestedAttemptId]);
 
   useEffect(() => {
     setShowAnswerReview(false);
@@ -267,9 +290,13 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
         <div className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-200/80 text-[#1E1B4B] flex items-center justify-center mx-auto">
           <FileText className="w-7 h-7" />
         </div>
-        <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">No Test Results Available</h2>
+        <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+          {requestedNotFound ? 'Result nahi mila' : 'No Test Results Available'}
+        </h2>
         <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-          You have not completed a digital OMR practice test yet. Start a free timed practice session to generate your instant scorecard and subject breakdown.
+          {requestedNotFound
+            ? 'Ye result link galat hai ya is device/account par ye attempt saved nahi hai. Apni history se sahi result chuno.'
+            : 'You have not completed a digital OMR practice test yet. Start a free timed practice session to generate your instant scorecard and subject breakdown.'}
         </p>
         <div className="flex flex-wrap justify-center gap-3 pt-2">
           <button

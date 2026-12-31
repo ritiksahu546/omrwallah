@@ -38,6 +38,74 @@ function pdfText(raw: string | undefined | null): string {
     .trim();
 }
 
+
+// Devanagari (Hindi) akshar jsPDF core font (WinAnsi) me nahi hote — pehle
+// pdfText unhe space bana deta tha, isliye Hindi naam PDF me gayab ho jata tha.
+// Ab aisa text browser canvas se tasveer bana kar PDF me lagta hai, akshar
+// bilkul sahi dikhte hain. Sirf Latin text pehle jaisa vector rehta hai.
+function hasNonWinAnsi(text: string): boolean {
+  return /[^\x20-\x7E\xA0-\xFF]/.test(text);
+}
+
+function measureCanvasTextMm(pdf: jsPDF, text: string): number {
+  const fontPt = (pdf as unknown as { getFontSize?: () => number }).getFontSize?.() || 10;
+  if (typeof document !== 'undefined') {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.font = `700 100px "Noto Sans Devanagari", "Mangal", sans-serif`;
+      // 100px par naapi chaudaai ko pt->mm (1pt = 0.3528mm) me badlo.
+      return (ctx.measureText(text).width / 100) * fontPt * 0.3528;
+    }
+  }
+  return text.length * fontPt * 0.22;
+}
+
+function drawPdfText(
+  pdf: jsPDF,
+  raw: string,
+  x: number,
+  y: number,
+  options?: { align?: 'left' | 'center' | 'right'; baseline?: 'middle' | 'alphabetic' }
+): void {
+  const text = String(raw || '');
+  if (!text) return;
+  if (!hasNonWinAnsi(text) || typeof document === 'undefined') {
+    pdf.text(pdfText(text), x, y, options as never);
+    return;
+  }
+  const fontPt = (pdf as unknown as { getFontSize?: () => number }).getFontSize?.() || 10;
+  const fontInfo = (pdf as unknown as { getFont?: () => { fontStyle?: string } }).getFont?.();
+  const bold = fontInfo?.fontStyle === 'bold';
+  const colorRaw = (pdf as unknown as { getTextColor?: () => string }).getTextColor?.() || '#000000';
+  const scale = 6;
+  const fontPx = Math.max(12, Math.round(fontPt * scale));
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    pdf.text(pdfText(text), x, y, options as never);
+    return;
+  }
+  const font = `${bold ? '700' : '400'} ${fontPx}px "Noto Sans Devanagari", "Mangal", sans-serif`;
+  ctx.font = font;
+  const textWidthPx = Math.ceil(ctx.measureText(text).width);
+  const padPx = Math.ceil(fontPx * 0.25);
+  canvas.width = textWidthPx + padPx * 2;
+  canvas.height = Math.ceil(fontPx * 1.5);
+  const ctx2 = canvas.getContext('2d');
+  if (!ctx2) return;
+  ctx2.font = font;
+  ctx2.fillStyle = colorRaw.startsWith('#') ? colorRaw : '#000000';
+  ctx2.textBaseline = 'middle';
+  ctx2.fillText(text, padPx, canvas.height / 2);
+  const widthMm = (canvas.width / scale) * 0.3528;
+  const heightMm = (canvas.height / scale) * 0.3528;
+  const align = options?.align || 'left';
+  const drawX = align === 'center' ? x - widthMm / 2 : align === 'right' ? x - widthMm : x;
+  const drawY = options?.baseline === 'middle' ? y - heightMm / 2 : y - heightMm * 0.72;
+  pdf.addImage(canvas.toDataURL('image/png'), 'PNG', drawX, drawY, widthMm, heightMm, undefined, 'FAST');
+}
+
 function getPdfFontFamily(fontFamily: OMRConfig['page']['fontFamily']): 'helvetica' | 'times' | 'courier' {
   switch (fontFamily) {
     case 'serif':
@@ -67,8 +135,18 @@ function hexToRgb(hex: string | undefined, fallback: [number, number, number] = 
 }
 
 function truncateTextToWidth(pdf: jsPDF, text: string, maxWidthMm: number): string {
+  if (!text || maxWidthMm <= 2) return '';
+  if (hasNonWinAnsi(text)) {
+    const raw = String(text).trim();
+    if (measureCanvasTextMm(pdf, raw) <= maxWidthMm) return raw;
+    let cut = raw;
+    while (cut.length > 1 && measureCanvasTextMm(pdf, `${cut}...`) > maxWidthMm) {
+      cut = cut.slice(0, -1);
+    }
+    return `${cut.trimEnd()}...`;
+  }
   const safe = pdfText(text);
-  if (!safe || maxWidthMm <= 2) return '';
+  if (!safe) return '';
   if (pdf.getTextWidth(safe) <= maxWidthMm) return safe;
   let cut = safe;
   while (cut.length > 1 && pdf.getTextWidth(`${cut}...`) > maxWidthMm) {
@@ -344,13 +422,13 @@ function drawPage1Header(
   const rawSchoolName = (h.schoolName || 'OMR ANSWER SHEET').toUpperCase();
   pdf.setFont(fontFamily, 'bold');
   pdf.setFontSize(titleFontPt);
-  while (titleFontPt > 7.5 && pdf.getTextWidth(pdfText(rawSchoolName)) > textAreaW) {
+  while (titleFontPt > 7.5 && (hasNonWinAnsi(rawSchoolName) ? measureCanvasTextMm(pdf, rawSchoolName) : pdf.getTextWidth(pdfText(rawSchoolName))) > textAreaW) {
     titleFontPt = Number((titleFontPt - 0.4).toFixed(1));
     pdf.setFontSize(titleFontPt);
   }
   pdf.setTextColor(primaryRgb[0], primaryRgb[1], primaryRgb[2]);
   const schoolName = truncateTextToWidth(pdf, rawSchoolName, textAreaW);
-  pdf.text(schoolName, anchorX, yCursor + titleFontPt * 0.34, { align });
+  drawPdfText(pdf, schoolName, anchorX, yCursor + titleFontPt * 0.34, { align });
   yCursor += titleFontPt * 0.42 + 0.8;
 
   // Tagline
@@ -359,7 +437,7 @@ function drawPage1Header(
     pdf.setFontSize(7.2);
     pdf.setTextColor(60, 68, 82);
     const tag = truncateTextToWidth(pdf, h.tagline.toUpperCase(), textAreaW);
-    pdf.text(tag, anchorX, yCursor + 2.0, { align });
+    drawPdfText(pdf, tag, anchorX, yCursor + 2.0, { align });
     yCursor += 3.1;
   }
 
@@ -369,7 +447,7 @@ function drawPage1Header(
     pdf.setFontSize(6.6);
     pdf.setTextColor(80, 90, 105);
     const contact = truncateTextToWidth(pdf, h.contactInfo, textAreaW);
-    pdf.text(contact, anchorX, yCursor + 1.8, { align });
+    drawPdfText(pdf, contact, anchorX, yCursor + 1.8, { align });
     yCursor += 2.7;
   }
 
@@ -412,7 +490,7 @@ function drawPage1Header(
     pdf.setFontSize(6.9);
     pdf.setTextColor(primaryRgb[0], primaryRgb[1], primaryRgb[2]);
     const note = truncateTextToWidth(pdf, h.customNote, textAreaW);
-    pdf.text(note, anchorX, yCursor + 1.8, { align });
+    drawPdfText(pdf, note, anchorX, yCursor + 1.8, { align });
   }
 
   // Divider line at bottom of headerRect
@@ -444,7 +522,7 @@ function drawContinuationHeader(
     `${(config.header.schoolName || 'OMR ANSWER SHEET').toUpperCase()} - ${config.header.examName || 'OMR SHEET'}`,
     rect.w * 0.62
   );
-  pdf.text(leftText, rect.x + 2.5, rect.y + 4.1, { align: 'left', baseline: 'middle' });
+  drawPdfText(pdf, leftText, rect.x + 2.5, rect.y + 4.1, { align: 'left', baseline: 'middle' });
 
   const subLeft = `Continued Answer Sheet | Questions ${page.startQ} to ${page.endQ}${
     config.enableSetSeries ? ` | Set: ${pdfText(config.header.setSeries || 'A')}` : ''
@@ -452,7 +530,7 @@ function drawContinuationHeader(
   pdf.setFont(fontFamily, 'normal');
   pdf.setFontSize(6.8);
   pdf.setTextColor(71, 85, 105);
-  pdf.text(subLeft, rect.x + 2.5, rect.y + 8.0, { align: 'left', baseline: 'middle' });
+  drawPdfText(pdf, subLeft, rect.x + 2.5, rect.y + 8.0, { align: 'left', baseline: 'middle' });
 
   // Right side Roll No quick write-in & page badge
   const pageBadge = `PAGE ${page.pageNumber} OF ${page.totalPages}`;
@@ -616,7 +694,7 @@ function drawMetaFieldsBox(
       const slice = customFields.slice(i, i + perRow);
       rows.push({
         items: slice.map((cf) => ({
-          label: `${pdfText(cf.label).toUpperCase()}:`,
+          label: `${String(cf.label || '').toUpperCase()}:`,
           weight: 1,
           customBoxes: cf.type === 'boxes' || cf.type === 'bubbles' ? cf.digits || 5 : undefined,
         })),
@@ -644,8 +722,8 @@ function drawMetaFieldsBox(
       pdf.setFont(fontFamily, 'bold');
       pdf.setFontSize(labelFontPt);
       pdf.setTextColor(primaryRgb[0], primaryRgb[1], primaryRgb[2]);
-      const lbl = pdfText(item.label);
-      pdf.text(lbl, curX, baseY, { align: 'left' });
+      const lbl = String(item.label || '');
+      drawPdfText(pdf, lbl, curX, baseY, { align: 'left' });
 
       const lblW = pdf.getTextWidth(lbl) + 1.4;
       const valStartX = curX + lblW;
@@ -664,7 +742,7 @@ function drawMetaFieldsBox(
       } else {
         if (item.value && item.value.trim()) {
           const maxValW = Math.max(8, valEndX - valStartX - 0.6);
-          const cleanVal = pdfText(item.value);
+          const cleanVal = String(item.value || '');
           pdf.setFont(fontFamily, 'normal');
           let valFontPt = labelFontPt;
           pdf.setFontSize(valFontPt);
@@ -674,7 +752,7 @@ function drawMetaFieldsBox(
           }
           pdf.setTextColor(30, 41, 59);
           const fittedVal = truncateTextToWidth(pdf, cleanVal, maxValW);
-          pdf.text(fittedVal, valStartX + 0.4, baseY - 0.25, { align: 'left' });
+          drawPdfText(pdf, fittedVal, valStartX + 0.4, baseY - 0.25, { align: 'left' });
         }
         drawDottedLine(pdf, valStartX, baseY + 0.65, valEndX, primaryRgb);
       }
@@ -871,7 +949,7 @@ function drawQuestionColumn(
   // Option Header Labels aligned directly above bubble centers
   for (let o = 0; o < layout.optionsCount; o++) {
     const cx = x + page.optionCentersOffsetMm[o];
-    pdf.text(pdfText(layout.optionLabels[o]), cx, y + colHeaderH / 2 + 0.12, {
+    drawPdfText(pdf, layout.optionLabels[o], cx, y + colHeaderH / 2 + 0.12, {
       align: 'center',
       baseline: 'middle',
     });
@@ -884,7 +962,7 @@ function drawQuestionColumn(
     if (item.type === 'section') {
       pdf.setFillColor(primaryRgb[0], primaryRgb[1], primaryRgb[2]);
       pdf.rect(x, curY, w, secH, 'F');
-      const rawSecLabel = pdfText(item.label).toUpperCase();
+      const rawSecLabel = String(item.label || '').toUpperCase();
       let secFontPt = 6.2;
       const maxSecW = Math.max(8, w - 1.6);
       pdf.setFont(fontFamily, 'bold');
@@ -895,7 +973,7 @@ function drawQuestionColumn(
       }
       pdf.setTextColor(255, 255, 255);
       const secText = truncateTextToWidth(pdf, rawSecLabel, maxSecW);
-      pdf.text(secText, x + w / 2, curY + secH / 2 + 0.12, {
+      drawPdfText(pdf, secText, x + w / 2, curY + secH / 2 + 0.12, {
         align: 'center',
         baseline: 'middle',
       });
@@ -948,7 +1026,7 @@ function drawQuestionColumn(
       }
 
       pdf.setTextColor(primaryRgb[0], primaryRgb[1], primaryRgb[2]);
-      pdf.text(pdfText(layout.optionLabels[o]), cx, cy + 0.12, {
+      drawPdfText(pdf, layout.optionLabels[o], cx, cy + 0.12, {
         align: 'center',
         baseline: 'middle',
       });
@@ -1068,7 +1146,7 @@ function drawBottomBlock(
     pdf.line(rect.x + 2.2, rect.y + 3.9, rect.x + leftW - 2.2, rect.y + 3.9);
 
     const visibleIns = (config.instructions || [])
-      .map((line) => pdfText(line))
+      .map((line) => String(line || '').trim())
       .filter(Boolean)
       .slice(0, b.maxInstructions);
     const maxLineW = Math.max(20, leftW - 4.4);
@@ -1083,9 +1161,24 @@ function drawBottomBlock(
     for (let attempt = 0; attempt < 10; attempt++) {
       pdf.setFont(fontFamily, 'normal');
       pdf.setFontSize(fontPt);
-      wrappedItems = visibleIns.map((line, idx) =>
-        pdf.splitTextToSize(`${idx + 1}. ${line}`, maxLineW) as string[]
-      );
+      wrappedItems = visibleIns.map((line, idx) => {
+        const full = `${idx + 1}. ${line}`;
+        if (!hasNonWinAnsi(full)) return pdf.splitTextToSize(full, maxLineW) as string[];
+        const words = full.split(/\s+/).filter(Boolean);
+        const out: string[] = [];
+        let cur = '';
+        for (const w of words) {
+          const next = cur ? `${cur} ${w}` : w;
+          if (cur && measureCanvasTextMm(pdf, next) > maxLineW) {
+            out.push(cur);
+            cur = w;
+          } else {
+            cur = next;
+          }
+        }
+        if (cur) out.push(cur);
+        return out.length ? out : [full];
+      });
       const totalLines = wrappedItems.reduce((acc, lines) => acc + lines.length, 0);
       const requiredH = totalLines * lineH + Math.max(0, wrappedItems.length - 1) * itemGap;
       if (requiredH <= availBodyH || fontPt <= 4.5) {
@@ -1106,7 +1199,7 @@ function drawBottomBlock(
       const lines = wrappedItems[i];
       for (let l = 0; l < lines.length; l++) {
         if (insY <= maxBaselineY) {
-          pdf.text(lines[l], rect.x + 2.2, insY);
+          drawPdfText(pdf, lines[l], rect.x + 2.2, insY);
         }
         insY += lineH;
       }
@@ -1156,7 +1249,7 @@ function drawBottomBlock(
       pdf.setFont(fontFamily, 'bold');
       pdf.setFontSize(5.8);
       pdf.setTextColor(primaryRgb[0], primaryRgb[1], primaryRgb[2]);
-      pdf.text(lbl, sx + singleSigW / 2, rect.y + sigH - 1.6, {
+      drawPdfText(pdf, lbl, sx + singleSigW / 2, rect.y + sigH - 1.6, {
         align: 'center',
         baseline: 'middle',
       });
@@ -1202,10 +1295,10 @@ function drawFooter(
   pdf.setTextColor(71, 85, 105);
 
   const leftInfo = `A4 (210 x 297 mm) | Q.${page.startQ}-${page.endQ}`;
-  pdf.text(leftInfo, rect.x, midY, { align: 'left', baseline: 'middle' });
+  drawPdfText(pdf, leftInfo, rect.x, midY, { align: 'left', baseline: 'middle' });
 
   const rightInfo = `Page ${page.pageNumber} of ${page.totalPages}`;
-  pdf.text(rightInfo, rect.x + rect.w, midY, { align: 'right', baseline: 'middle' });
+  drawPdfText(pdf, rightInfo, rect.x + rect.w, midY, { align: 'right', baseline: 'middle' });
 
   const centerText = truncateTextToWidth(
     pdf,
@@ -1213,7 +1306,7 @@ function drawFooter(
     Math.max(40, rect.w - 76)
   );
   pdf.setTextColor(primaryRgb[0], primaryRgb[1], primaryRgb[2]);
-  pdf.text(centerText, rect.x + rect.w / 2, midY, { align: 'center', baseline: 'middle' });
+  drawPdfText(pdf, centerText, rect.x + rect.w / 2, midY, { align: 'center', baseline: 'middle' });
 }
 
 /**
@@ -1225,16 +1318,11 @@ export function checkUnsupportedOptionLabels(optionLabels?: string[]): { unsuppo
   if (!optionLabels || !Array.isArray(optionLabels)) return { unsupported: false };
   for (const lbl of optionLabels) {
     if (!lbl) continue;
-    if (/[\u0900-\u097F]/.test(lbl)) {
+    // Devanagari/Hindi label canvas-render se sahi chapte hain, rok nahi hai.
+    if (lbl.length > 3) {
       return {
         unsupported: true,
-        message: 'Devanagari script option labels (e.g. अ, ब, स, द) cannot be rendered by standard vector PDF fonts. Please use Latin (A, B, C, D) or numeric (1, 2, 3, 4) option labels before downloading.',
-      };
-    }
-    if (/[^\x20-\x7E\xA0-\xFF]/.test(lbl)) {
-      return {
-        unsupported: true,
-        message: `Option label "${lbl}" contains characters unsupported by standard PDF fonts. Please use Latin letters (A-Z) or numbers (1-9).`,
+        message: `Option label "${lbl}" bahut lamba hai. Chhota label rakho (A, B, 1, 2 ya अ, ब).`,
       };
     }
   }
