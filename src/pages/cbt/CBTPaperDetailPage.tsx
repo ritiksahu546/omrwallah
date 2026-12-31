@@ -594,7 +594,7 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
               <div className="text-xs text-slate-500 font-semibold">Marking Scheme</div>
               <div className="text-xl font-extrabold text-slate-900 mt-1">
                 +{paper.marksPerCorrect} /{' '}
-                {paper.negativeMarks < 0 ? `-${Math.abs(paper.negativeMarks)}` : '0'}
+                {Math.abs(paper.negativeMarks) !== 0 ? `-${Math.abs(paper.negativeMarks)}` : '0'}
               </div>
             </div>
           </div>
@@ -633,7 +633,7 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
                         <span className="text-[#15803D]">+{sec.marksPerCorrect}</span>
                         <span className="text-slate-400 mx-1">/</span>
                         <span className="text-rose-600">
-                          {sec.negativeMarks < 0 ? `-${Math.abs(sec.negativeMarks)}` : '0'}
+                          {Math.abs(sec.negativeMarks) !== 0 ? `-${Math.abs(sec.negativeMarks)}` : '0'}
                         </span>
                       </td>
                     </tr>

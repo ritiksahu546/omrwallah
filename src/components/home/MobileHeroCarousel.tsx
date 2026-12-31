@@ -31,6 +31,10 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
   const [userPaused, setUserPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const touchStartX = useRef<number | null>(null);
+  const rootRef = useRef<HTMLElement | null>(null);
+  // Homepage par mobile + desktop dono carousel mount hote hain, ek
+  // CSS se chhupa rehta hai. Chhupa wala event/autoplay nahi bhejega.
+  const [isVisible, setIsVisible] = useState(false);
   const viewedAutoplayRef = useRef<Set<string>>(new Set());
   const lastChangeRef = useRef<'initial' | 'autoplay' | 'manual'>('initial');
   const resumeTimer = useRef<number | null>(null);
@@ -58,6 +62,23 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
     return () => mq.removeEventListener?.('change', update);
   }, []);
 
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const check = () => {
+      const rect = el.getBoundingClientRect();
+      setIsVisible(rect.width > 0 && rect.height > 0 && el.offsetParent !== null);
+    };
+    check();
+    const observer = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(check) : null;
+    observer?.observe(el);
+    window.addEventListener('resize', check);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', check);
+    };
+  }, []);
+
   const count = banners.length;
   const current = banners[Math.min(index, Math.max(0, count - 1))];
 
@@ -72,14 +93,14 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
 
   // Autoplay
   useEffect(() => {
-    if (count <= 1 || paused || userPaused || reducedMotion) return;
+    if (!isVisible || count <= 1 || paused || userPaused || reducedMotion) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'hidden') return;
       lastChangeRef.current = 'autoplay';
       setIndex((i) => (i + 1) % count);
     }, AUTOPLAY_MS);
     return () => window.clearInterval(timer);
-  }, [count, paused, userPaused, reducedMotion, index]);
+  }, [isVisible, count, paused, userPaused, reducedMotion, index]);
 
   // Page hidden par pause
   useEffect(() => {
@@ -91,7 +112,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
   // Impression: autoplay aur asli (manual) view alag event me.
   // Autoplay har banner ek baar per mount (spam nahi), manual har baar.
   useEffect(() => {
-    if (!current) return;
+    if (!current || !isVisible) return;
     const source = lastChangeRef.current;
     if (source === 'autoplay') {
       if (viewedAutoplayRef.current.has(current.id)) return;
@@ -102,6 +123,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
         banner_position: index + 1,
         banner_destination: current.ctaUrl,
         action_type: 'autoplay',
+        banner_surface: desktop ? 'desktop' : 'mobile',
       });
       return;
     }
@@ -111,8 +133,9 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
       banner_position: index + 1,
       banner_destination: current.ctaUrl,
       action_type: source,
+      banner_surface: desktop ? 'desktop' : 'mobile',
     });
-  }, [current, index]);
+  }, [current, index, isVisible]);
 
   const pauseTemporarily = () => {
     setPaused(true);
@@ -156,6 +179,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
 
   return (
     <section
+      ref={rootRef}
       aria-label="Featured"
       aria-roledescription="carousel"
       className={`relative overflow-hidden text-white ${desktop ? 'rounded-[20px] shadow-[0_10px_28px_rgba(23,72,181,0.20)]' : 'rounded-[16px] shadow-[0_8px_20px_rgba(23,72,181,0.22)]'}`}

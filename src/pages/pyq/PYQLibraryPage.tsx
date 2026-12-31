@@ -31,6 +31,7 @@ import { useActiveTestPassPlanState } from '../../hooks/useActiveTestPassPlan';
 import { PaperContentTypeBadge, paperContentType } from '../../components/common/PaperContentTypeBadge';
 import { findSiblingCbtPaper } from '../../utils/siblingPaper';
 import { sortPapersForHub } from '../../utils/paperHubOrder';
+import { canonicalExamSlug, paperCountsByExamSlug, visibleExamsForPaperCounts } from '../../utils/examSlugAlias';
 import { BookmarkButton } from '../../components/common/BookmarkButton';
 import {
   MobileBadge,
@@ -88,25 +89,30 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
     setPage(1);
   }, [examSlug]);
 
-  const exams = useMemo(
-    () => listExams().filter((e) => e.status === 'published'),
-    [cmsVersion]
-  );
-  const activeExam = useMemo(
-    () => (examSlug ? exams.find((e) => e.slug === examSlug) || null : null),
-    [exams, examSlug]
-  );
-
   // Strictly read ONLY published papers resolved to immutable snapshots
   const allPublishedGlobalPYQ = useMemo(() => listPublishedPYQPapers(), [cmsVersion]);
   const allPublishedGlobalCBT = useMemo(() => listPublishedCBTPapers(), [cmsVersion]);
+  const paperCounts = useMemo(
+    () => paperCountsByExamSlug([...allPublishedGlobalPYQ, ...allPublishedGlobalCBT]),
+    [allPublishedGlobalPYQ, allPublishedGlobalCBT]
+  );
+  // MP TET Varg 3 papers 'mp-tet' par hain — khali duplicate row chhupao.
+  const exams = useMemo(
+    () => visibleExamsForPaperCounts(listExams().filter((e) => e.status === 'published'), paperCounts),
+    [cmsVersion, paperCounts]
+  );
+  const canonicalSlug = examSlug ? canonicalExamSlug(examSlug, paperCounts) : undefined;
+  const activeExam = useMemo(
+    () => (canonicalSlug ? exams.find((e) => e.slug === canonicalSlug) || null : null),
+    [exams, canonicalSlug]
+  );
   const demoIds = useMemo(
     () => selectFreeDemoPaperIdsClient([...allPublishedGlobalPYQ, ...allPublishedGlobalCBT]),
     [allPublishedGlobalPYQ, allPublishedGlobalCBT]
   );
   const allPublished = useMemo(
-    () => listPublishedPYQPapers(examSlug ? { examSlug } : undefined),
-    [examSlug, cmsVersion]
+    () => listPublishedPYQPapers(canonicalSlug ? { examSlug: canonicalSlug } : undefined),
+    [canonicalSlug, cmsVersion]
   );
 
   const availableYears = useMemo(() => {
@@ -114,7 +120,7 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
     return years;
   }, [allPublished]);
 
-  const effectiveExamFilter = examSlug || selectedExamSlug;
+  const effectiveExamFilter = canonicalSlug || canonicalExamSlug(selectedExamSlug, paperCounts);
 
   const filteredPapers = useMemo(() => {
     return sortPapersForHub(allPublished.filter((p) => {

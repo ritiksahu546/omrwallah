@@ -7,6 +7,11 @@
 type SentryModule = typeof import('@sentry/react');
 
 let sentryPromise: Promise<SentryModule | null> | null = null;
+let sentryReady = false;
+
+export function isSentryReady(): boolean {
+  return sentryReady;
+}
 
 function loadSentry(): Promise<SentryModule | null> {
   if (typeof window === 'undefined') return Promise.resolve(null);
@@ -41,6 +46,7 @@ function loadSentry(): Promise<SentryModule | null> {
             return event;
           },
         });
+        sentryReady = true;
         return Sentry;
       })
       .catch(() => null);

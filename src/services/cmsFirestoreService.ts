@@ -239,6 +239,29 @@ export function normalizeExamRecord(raw: Partial<ExamRecord> | null | undefined)
   };
 }
 
+/** Canonical sign: negativeMarks hamesha 0 ya negative, chahe source magnitude (0.25) bheje. */
+function signedNegativeMarks(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? -Math.abs(value) : 0;
+}
+
+function normalizeMarkingSections(sections: unknown): any[] {
+  if (!Array.isArray(sections)) return [];
+  return sections.map((sec) =>
+    sec && typeof sec === 'object'
+      ? { ...(sec as Record<string, any>), negativeMarks: signedNegativeMarks((sec as Record<string, any>).negativeMarks) }
+      : sec
+  );
+}
+
+function normalizeMarkingQuestions(questions: unknown): any[] {
+  if (!Array.isArray(questions)) return [];
+  return questions.map((q) =>
+    q && typeof q === 'object'
+      ? { ...(q as Record<string, any>), negativeMarks: signedNegativeMarks((q as Record<string, any>).negativeMarks) }
+      : q
+  );
+}
+
 export function normalizePYQPaperRecord(raw: Partial<PYQPaperRecord> | null | undefined): PYQPaperRecord | null {
   if (!raw || typeof raw !== 'object' || !raw.id) return null;
   const optionsCount: 4 | 5 = raw.optionsCount === 5 ? 5 : 4;
@@ -258,7 +281,7 @@ export function normalizePYQPaperRecord(raw: Partial<PYQPaperRecord> | null | un
     totalMarks: typeof raw.totalMarks === 'number' && Number.isFinite(raw.totalMarks) ? raw.totalMarks : 0,
     durationMinutes: typeof raw.durationMinutes === 'number' && Number.isFinite(raw.durationMinutes) ? raw.durationMinutes : 60,
     marksPerCorrect: typeof raw.marksPerCorrect === 'number' && Number.isFinite(raw.marksPerCorrect) ? raw.marksPerCorrect : 1,
-    negativeMarks: typeof raw.negativeMarks === 'number' && Number.isFinite(raw.negativeMarks) ? raw.negativeMarks : 0,
+    negativeMarks: signedNegativeMarks(raw.negativeMarks),
     optionsCount,
     optionLabels:
       Array.isArray(raw.optionLabels) && raw.optionLabels.length >= 2
@@ -266,7 +289,7 @@ export function normalizePYQPaperRecord(raw: Partial<PYQPaperRecord> | null | un
         : optionsCount === 5
           ? ['A', 'B', 'C', 'D', 'E']
           : ['A', 'B', 'C', 'D'],
-    sections: Array.isArray(raw.sections) ? raw.sections : [],
+    sections: normalizeMarkingSections(raw.sections),
     instructions: Array.isArray(raw.instructions) ? raw.instructions : [],
     tags: Array.isArray(raw.tags) ? raw.tags : [],
     versions: Array.isArray(raw.versions) ? raw.versions : [],
@@ -299,10 +322,10 @@ export function normalizeCBTPaperRecord(raw: Partial<CBTPaperRecord> | null | un
     totalMarks: typeof raw.totalMarks === 'number' && Number.isFinite(raw.totalMarks) ? raw.totalMarks : 0,
     durationMinutes: typeof raw.durationMinutes === 'number' && Number.isFinite(raw.durationMinutes) ? raw.durationMinutes : 60,
     marksPerCorrect: typeof raw.marksPerCorrect === 'number' && Number.isFinite(raw.marksPerCorrect) ? raw.marksPerCorrect : 1,
-    negativeMarks: typeof raw.negativeMarks === 'number' && Number.isFinite(raw.negativeMarks) ? raw.negativeMarks : 0,
-    sections: Array.isArray(raw.sections) ? raw.sections : [],
+    negativeMarks: signedNegativeMarks(raw.negativeMarks),
+    sections: normalizeMarkingSections(raw.sections),
     instructions: Array.isArray(raw.instructions) ? raw.instructions : [],
-    questions: Array.isArray(raw.questions) ? raw.questions : [],
+    questions: normalizeMarkingQuestions(raw.questions),
     tags: Array.isArray(raw.tags) ? raw.tags : [],
     versions: Array.isArray(raw.versions) ? raw.versions : [],
     sourceAttribution: typeof raw.sourceAttribution === 'string' ? raw.sourceAttribution : '',
@@ -334,10 +357,10 @@ export function normalizeMockTestRecord(raw: Partial<MockTestRecord> | null | un
     totalMarks: typeof raw.totalMarks === 'number' && Number.isFinite(raw.totalMarks) ? raw.totalMarks : 0,
     durationMinutes: typeof raw.durationMinutes === 'number' && Number.isFinite(raw.durationMinutes) ? raw.durationMinutes : 60,
     marksPerCorrect: typeof raw.marksPerCorrect === 'number' && Number.isFinite(raw.marksPerCorrect) ? raw.marksPerCorrect : 1,
-    negativeMarks: typeof raw.negativeMarks === 'number' && Number.isFinite(raw.negativeMarks) ? raw.negativeMarks : 0,
-    sections: Array.isArray(raw.sections) ? raw.sections : [],
+    negativeMarks: signedNegativeMarks(raw.negativeMarks),
+    sections: normalizeMarkingSections(raw.sections),
     instructions: Array.isArray(raw.instructions) ? raw.instructions : [],
-    questions,
+    questions: normalizeMarkingQuestions(questions),
     tags: Array.isArray(raw.tags) ? raw.tags.filter((s): s is string => typeof s === 'string') : [],
     versions: Array.isArray(raw.versions) ? raw.versions : [],
     sourceAttribution: typeof raw.sourceAttribution === 'string' ? raw.sourceAttribution : '',

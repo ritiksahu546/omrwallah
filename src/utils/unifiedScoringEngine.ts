@@ -100,10 +100,11 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
     Number.isFinite(input.marksPerCorrect) && input.marksPerCorrect > 0
       ? input.marksPerCorrect
       : 1;
-  const defaultNegative =
-    Number.isFinite(input.negativeMarks) && input.negativeMarks <= 0
-      ? input.negativeMarks
-      : 0;
+  // Magnitude (0.25) aaye to bhi penalty lage — purana cached catalog
+  // positive bhejta tha aur CBT scoring me negative 0 ho jata tha.
+  const defaultNegative = Number.isFinite(input.negativeMarks)
+    ? -Math.abs(input.negativeMarks)
+    : 0;
   const policy: DroppedQuestionPolicy = input.droppedPolicy || 'bonus_all';
 
   const effectiveSections: PaperSectionConfig[] =
@@ -147,10 +148,10 @@ export function evaluateUnifiedAttempt(input: UnifiedEvaluationInput): UnifiedAt
         ? sec.marksPerCorrect
         : defaultPositive;
     const qMarksWrong =
-      typeof entry?.negativeMarks === 'number' && entry.negativeMarks <= 0
-        ? entry.negativeMarks
-        : typeof sec?.negativeMarks === 'number' && sec.negativeMarks <= 0
-        ? sec.negativeMarks
+      typeof entry?.negativeMarks === 'number' && Number.isFinite(entry.negativeMarks)
+        ? -Math.abs(entry.negativeMarks)
+        : typeof sec?.negativeMarks === 'number' && Number.isFinite(sec.negativeMarks)
+        ? -Math.abs(sec.negativeMarks)
         : defaultNegative;
 
     const subject = entry?.subject || sec?.subject || secName;
@@ -1012,8 +1013,8 @@ export function validatePaperBeforePublish(paper: PYQPaperRecord): PYQValidation
   if (!Number.isFinite(paper.marksPerCorrect) || paper.marksPerCorrect <= 0) {
     errors.push('Marks per correct answer must be strictly greater than 0.');
   }
-  if (!Number.isFinite(paper.negativeMarks) || paper.negativeMarks > 0) {
-    errors.push('Negative marks must be 0 or a negative number (e.g., 0, -0.25, -0.5, -1).');
+  if (!Number.isFinite(paper.negativeMarks)) {
+    errors.push('Negative marks must be a number (e.g., 0, -0.25, -0.5, -1).');
   }
   if (!Number.isFinite(paper.totalMarks) || paper.totalMarks <= 0) {
     errors.push('Total marks must be greater than 0.');
@@ -1049,8 +1050,8 @@ export function validatePaperBeforePublish(paper: PYQPaperRecord): PYQValidation
       if (sec.marksPerCorrect !== undefined && (!Number.isFinite(sec.marksPerCorrect) || sec.marksPerCorrect <= 0)) {
         errors.push(`Section "${sec.name}" has invalid marks per correct (${sec.marksPerCorrect}).`);
       }
-      if (sec.negativeMarks !== undefined && (!Number.isFinite(sec.negativeMarks) || sec.negativeMarks > 0)) {
-        errors.push(`Section "${sec.name}" has invalid negative marks (${sec.negativeMarks}). Must be <= 0.`);
+      if (sec.negativeMarks !== undefined && !Number.isFinite(sec.negativeMarks)) {
+        errors.push(`Section "${sec.name}" has invalid negative marks (${sec.negativeMarks}).`);
       }
     }
   }

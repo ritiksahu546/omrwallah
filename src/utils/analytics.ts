@@ -144,6 +144,7 @@ export interface OMRAnalyticsParams {
   banner_title?: string;
   banner_position?: number;
   banner_destination?: string;
+  banner_surface?: string;
 }
 
 type GtagCommand = 'event' | 'config' | 'js' | 'consent' | 'set';
@@ -647,6 +648,10 @@ export function trackOMREvent(
   if (params.banner_destination) {
     const val = sanitizeSafeLabel(params.banner_destination, 80);
     if (val) safeParams.banner_destination = val;
+  }
+  if (params.banner_surface) {
+    const val = sanitizeSafeLabel(params.banner_surface, 20);
+    if (val) safeParams.banner_surface = val;
   }
   safeParams.device_type =
     params.device_type === 'mobile' ||

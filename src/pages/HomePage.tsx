@@ -43,6 +43,7 @@ import { hasLoadedPublicCatalog, subscribeToCMSUpdates } from '../services/cmsFi
 import { TEMPLATES_DATA } from '../data/templates';
 import { HOME_FAQS } from '../data/homeFaqs';
 import { trackOMREvent } from '../utils/analytics';
+import { paperCountsByExamSlug, visibleExamsForPaperCounts } from '../utils/examSlugAlias';
 import { ExamRecord } from '../types/admin';
 import { useOptionalAuth } from '../context/AuthContext';
 import { PracticeLaunchConfig } from '../types/omr';
@@ -118,9 +119,10 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   const exams = useMemo(
     () =>
-      (Array.isArray(listExams()) ? listExams() : [])
-        .filter((e) => e && e.status === 'published')
-        .sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999)),
+      visibleExamsForPaperCounts(
+        (Array.isArray(listExams()) ? listExams() : []).filter((e) => e && e.status === 'published'),
+        paperCountsByExamSlug([...listPublishedPYQPapers(), ...listPublishedCBTPapers()])
+      ).sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999)),
     [cmsVersion]
   );
 

@@ -24,6 +24,7 @@ import {
 import { useActiveTestPassPlanState } from '../../hooks/useActiveTestPassPlan';
 import { PaperContentTypeBadge } from '../../components/common/PaperContentTypeBadge';
 import { sortPapersForHub } from '../../utils/paperHubOrder';
+import { canonicalExamSlug, paperCountsByExamSlug, visibleExamsForPaperCounts } from '../../utils/examSlugAlias';
 import { BookmarkButton } from '../../components/common/BookmarkButton';
 import { paperContentType } from '../../components/common/PaperContentTypeBadge';
 import {
@@ -82,17 +83,24 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
     setPage(1);
   }, [examSlug]);
 
-  const activeExamSlug = examSlug || (selectedExamSlug === 'all' ? undefined : selectedExamSlug);
-
   const allPublishedPapers = useMemo(() => listPublishedCBTPapers(), [cmsVersion]);
   const allPublishedPYQ = useMemo(() => listPublishedPYQPapers(), [cmsVersion]);
+  const paperCounts = useMemo(
+    () => paperCountsByExamSlug([...allPublishedPYQ, ...allPublishedPapers]),
+    [allPublishedPYQ, allPublishedPapers]
+  );
+  const activeExamSlug = examSlug
+    ? canonicalExamSlug(examSlug, paperCounts)
+    : selectedExamSlug === 'all'
+      ? undefined
+      : canonicalExamSlug(selectedExamSlug, paperCounts);
   const demoIds = useMemo(
     () => selectFreeDemoPaperIdsClient([...allPublishedPYQ, ...allPublishedPapers]),
     [allPublishedPYQ, allPublishedPapers]
   );
   const exams = useMemo(
-    () => listExams().filter((e) => e.status === 'published'),
-    [cmsVersion]
+    () => visibleExamsForPaperCounts(listExams().filter((e) => e.status === 'published'), paperCounts),
+    [cmsVersion, paperCounts]
   );
   const currentExam = useMemo(
     () => (activeExamSlug ? exams.find((e) => e.slug === activeExamSlug) || null : null),
@@ -581,7 +589,7 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
                       )}
                       <span className="inline-flex items-center gap-1 ow-tabular">
                         <CheckCircle2 size={13} className="text-[#15803D]" />
-                        <span>{`+${paper.marksPerCorrect} / ${paper.negativeMarks < 0 ? `-${Math.abs(paper.negativeMarks)}` : '0'}`}</span>
+                        <span>{`+${paper.marksPerCorrect} / ${Math.abs(paper.negativeMarks) !== 0 ? `-${Math.abs(paper.negativeMarks)}` : '0'}`}</span>
                       </span>
                     </div>
                   </div>

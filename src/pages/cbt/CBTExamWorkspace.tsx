@@ -1124,7 +1124,7 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
                 <strong>{paper.totalMarks}</strong> • Default Marking:{' '}
                 <strong>
                   +{paper.marksPerCorrect} /{' '}
-                  {paper.negativeMarks < 0 ? `-${Math.abs(paper.negativeMarks)}` : '0'}
+                  {Math.abs(paper.negativeMarks) !== 0 ? `-${Math.abs(paper.negativeMarks)}` : '0'}
                 </strong>
               </p>
             </div>
@@ -1150,7 +1150,7 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
                       </td>
                       <td className="py-2.5 px-4 text-right font-semibold">
                         +{sec.marksPerCorrect} /{' '}
-                        {sec.negativeMarks < 0 ? `-${Math.abs(sec.negativeMarks)}` : '0'}
+                        {Math.abs(sec.negativeMarks) !== 0 ? `-${Math.abs(sec.negativeMarks)}` : '0'}
                       </td>
                     </tr>
                     );
@@ -1655,7 +1655,7 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
                 Marks:{' '}
                 <strong className="text-emerald-700">+{currentQuestion.marks}</strong> /{' '}
                 <strong className="text-rose-600">
-                  {currentQuestion.negativeMarks < 0
+                  {Math.abs(currentQuestion.negativeMarks) !== 0
                     ? `-${Math.abs(currentQuestion.negativeMarks)}`
                     : '0'}
                 </strong>

@@ -362,7 +362,9 @@ function toSlimPaperSummary(doc: Record<string, any>): Record<string, any> | nul
     totalMarks: source.totalMarks,
     durationMinutes: source.durationMinutes,
     marksPerCorrect: source.marksPerCorrect,
-    negativeMarks: source.negativeMarks,
+    // Canonical sign: negativeMarks hamesha 0 ya negative (CBT display/scoring yahi samajhta hai).
+    negativeMarks:
+      typeof source.negativeMarks === 'number' ? -Math.abs(source.negativeMarks) : source.negativeMarks,
     optionsCount: source.optionsCount === 5 ? 5 : 4,
     optionLabels: Array.isArray(source.optionLabels)
       ? source.optionLabels
@@ -470,7 +472,7 @@ function toSlimMockSummary(doc: Record<string, any>): Record<string, any> | null
     totalMarks: typeof source.totalMarks === 'number' ? source.totalMarks : 0,
     durationMinutes: typeof source.durationMinutes === 'number' ? source.durationMinutes : 0,
     marksPerCorrect: typeof source.marksPerCorrect === 'number' ? source.marksPerCorrect : 1,
-    negativeMarks: typeof source.negativeMarks === 'number' ? source.negativeMarks : 0,
+    negativeMarks: typeof source.negativeMarks === 'number' ? -Math.abs(source.negativeMarks) : 0,
     droppedPolicy: source.droppedPolicy,
     sections: deriveCtetSections({
       examSlug: String(doc.examSlug || ''),
@@ -835,8 +837,11 @@ function deriveSupabaseCatalogVersion(latestUpdatedAt: string | null, paperCount
   // purana catalog cache (galat demo, 200-truncated list, stale counts)
   // invalidate ho. +1_000_000 aur (2026-12-30) contentType derivation
   // pagination fix — galat 'key-only' label wala cached catalog invalidate
-  // ho. Constant permanent hai, version hamesha monotonic rehta hai.
-  return Math.floor(latestMs / 1000) * 1000 + countPart + 3_000_000;
+  // ho. +1_000_000 aur (2026-12-31) negativeMarks canonical sign +
+  // MP TET Varg 3 duplicate exam row hatao — purana cached catalog
+  // (CBT me negative 0, khali Varg 3 category) invalidate ho.
+  // Constant permanent hai, version hamesha monotonic rehta hai.
+  return Math.floor(latestMs / 1000) * 1000 + countPart + 4_000_000;
 }
 
 /**
@@ -853,9 +858,22 @@ function mapSupabaseCatalogRows(
 ): PublicCatalogPayload | null {
   if (!rows.papers.length) return null;
   const examById = new Map(rows.exams.map((e) => [String(e.id), e]));
-  const exams = rows.exams.map((e) => ({
+  // MP TET Varg 3 papers canonical 'mp-tet' slug par hain; alag
+  // 'mptet-varg-3' exam row khali hai to use student list se hatao
+  // (SEO paper URL /pyq/mp-tet/... bilkul waisa hi rahega).
+  const paperCountByExamSlug = new Map<string, number>();
+  for (const paper of rows.papers) {
+    const slug = examById.get(String(paper.exam_id))?.slug;
+    if (slug) paperCountByExamSlug.set(slug, (paperCountByExamSlug.get(slug) || 0) + 1);
+  }
+  const mpTetVarg3AliasActive =
+    (paperCountByExamSlug.get('mp-tet') || 0) > 0 &&
+    (paperCountByExamSlug.get('mptet-varg-3') || 0) === 0;
+  const exams = rows.exams
+    .filter((e) => !(mpTetVarg3AliasActive && e.slug === 'mptet-varg-3'))
+    .map((e) => ({
     id: `exam-${e.slug}`,
-    name: e.name_en,
+    name: mpTetVarg3AliasActive && e.slug === 'mp-tet' ? 'MP TET Varg 3' : e.name_en,
     englishName: e.name_en,
     hindiName: e.name_hi || undefined,
     slug: e.slug,
@@ -863,7 +881,7 @@ function mapSupabaseCatalogRows(
     status: 'published',
     order: typeof e.sort_order === 'number' ? e.sort_order : 0,
     displayOrder: typeof e.sort_order === 'number' ? e.sort_order : 0,
-  }));
+    }));
   const categories = [
     { id: 'cat-teaching', name: 'Teaching Exams', slug: 'teaching', status: 'published', order: 1 },
     { id: 'cat-other', name: 'Government Exams', slug: 'government', status: 'published', order: 2 },
@@ -898,7 +916,7 @@ function mapSupabaseCatalogRows(
         slug: paper.slug,
         examId: `exam-${exam.slug}`,
         examSlug: exam.slug,
-        examName: exam.name_en,
+        examName: mpTetVarg3AliasActive && exam.slug === 'mp-tet' ? 'MP TET Varg 3' : exam.name_en,
         categoryId: exam.category === 'teaching' ? 'cat-teaching' : 'cat-other',
         paperType: 'pyq',
         examMode: mode,
@@ -911,7 +929,7 @@ function mapSupabaseCatalogRows(
         totalMarks: (Number(paper.question_count) || 0) * marksPerCorrect,
         durationMinutes: paper.duration_minutes ?? undefined,
         marksPerCorrect,
-        negativeMarks,
+        negativeMarks: negativeMarks ? -negativeMarks : 0,
         sections: deriveCtetSections({
           examSlug: String(exam.slug || ''),
           examName: String(exam.name_en || ''),
