@@ -2,7 +2,7 @@ import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import AppErrorBoundary from './components/common/AppErrorBoundary.tsx';
-import { captureError, initSentry, isSentryReady } from './lib/sentry.ts';
+import { captureError, initSentry, isEmptyRejectionValue, isSentryReady } from './lib/sentry.ts';
 import { installChunkLoadRecovery, isChunkLoadError } from './lib/chunkLoadRecovery.ts';
 import './index.css';
 
@@ -57,13 +57,17 @@ if (typeof window !== 'undefined') {
       error: e.error,
     });
   });
-  window.addEventListener('unhandledrejection', (e) =>
+  window.addEventListener('unhandledrejection', (e) => {
+    // Khaali rejection (reason undefined/null) aam taur par third-party
+    // script/extension ka noise hai — GA4 app_error 'unknown' se ginati
+    // kharab hoti thi. Message wala asal error pehle ki tarah report hoga.
+    if (isEmptyRejectionValue(e.reason)) return;
     reportError(
       'unhandled_rejection',
       e.reason instanceof Error ? e.reason.message : String(e.reason || 'unknown'),
       { name: e.reason instanceof Error ? e.reason.name : '', error: e.reason }
-    )
-  );
+    );
+  });
 }
 
 createRoot(document.getElementById('root')!).render(
