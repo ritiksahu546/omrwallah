@@ -5,6 +5,7 @@
 // + beforeSend me user/headers/cookies saaf.
 
 import { isChunkLoadError } from './chunkLoadRecovery';
+import { isServiceWorkerRegistrationError } from './serviceWorker';
 
 type SentryModule = typeof import('@sentry/react');
 
@@ -52,6 +53,18 @@ export function isEmptyRejectionEvent(event: {
   return EMPTY_REJECTION_PATTERNS.some((p) => p.test(event.message || ''));
 }
 
+/** Sentry event SW registration fetch-fail noise hai ya nahi (beforeSend ke liye). */
+export function isServiceWorkerNoiseEvent(event: {
+  message?: string;
+  exception?: { values?: Array<{ type?: string; value?: string }> };
+}): boolean {
+  const values = event.exception?.values || [];
+  return (
+    values.some((v) => isServiceWorkerRegistrationError(v.value || '')) ||
+    isServiceWorkerRegistrationError(event.message || '')
+  );
+}
+
 function loadSentry(): Promise<SentryModule | null> {
   if (typeof window === 'undefined') return Promise.resolve(null);
   if (!import.meta.env.PROD) return Promise.resolve(null);
@@ -72,6 +85,8 @@ function loadSentry(): Promise<SentryModule | null> {
             /Loading chunk [\w-]+ failed/i,
             /ChunkLoadError/i,
             /Non-Error promise rejection captured with value:\s*(undefined|null)\b/i,
+            /Failed to register a ServiceWorker/i,
+            /unknown error occurred when fetching the script/i,
           ],
           environment: 'production',
           tracesSampleRate: 0.1,
@@ -87,6 +102,9 @@ function loadSentry(): Promise<SentryModule | null> {
             // Khaali rejection noise Sentry me mat bhejo (ignoreErrors ke
             // upar dusri parat, taaki koi variant bhi fisal na jaye).
             if (isEmptyRejectionEvent(event)) return null;
+            // SW registration fetch-fail noise Sentry me mat bhejo
+            // (registration ab catch ke saath hai, ye dusri parat hai).
+            if (isServiceWorkerNoiseEvent(event)) return null;
             // Chunk-load noise Sentry me mat bhejo (ignoreErrors ke upar
             // dusri parat, taaki koi variant bhi fisal na jaye).
             const exceptionValues = event.exception?.values || [];
@@ -136,6 +154,8 @@ export function captureError(error: unknown, componentStack?: string): void {
   if (isEmptyRejectionValue(error)) return;
   // Chunk-load fail auto-reload se theek hota hai, report mat karo.
   if (isChunkLoadError(error)) return;
+  // SW registration fetch-fail agle visit par khud theek hota hai, report mat karo.
+  if (isServiceWorkerRegistrationError(error)) return;
   void loadSentry().then((Sentry) => {
     if (!Sentry) return;
     Sentry.captureException(error, {

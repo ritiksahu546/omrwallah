@@ -17,6 +17,11 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
+        // Auto registerSW.js me .catch nahi hota: sw.js fetch ek pal ke
+        // liye fail ho (network/deploy window) to unhandled rejection
+        // Sentry me chala jata tha (31 Dec 20:42, /neet-omr-sheet).
+        // Registration ab src/lib/serviceWorker.ts se catch ke saath hoti hai.
+        injectRegister: false,
         includeAssets: [
           'favicon.ico',
           'favicon-32x32.png',

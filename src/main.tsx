@@ -3,11 +3,16 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import AppErrorBoundary from './components/common/AppErrorBoundary.tsx';
 import { captureError, initSentry, isEmptyRejectionValue, isSentryReady } from './lib/sentry.ts';
+import { isServiceWorkerRegistrationError, registerServiceWorker } from './lib/serviceWorker.ts';
 import { installChunkLoadRecovery, isChunkLoadError } from './lib/chunkLoadRecovery.ts';
 import './index.css';
 
 // Sentry error tracking: sirf production + DSN ho tab, idle time me lazy load.
 initSentry();
+
+// PWA service worker: catch ke saath register (auto registerSW.js bina
+// catch ke tha, ek pal ka sw.js fetch fail Sentry me jata tha).
+registerServiceWorker();
 
 // Deploy ke baad purana cached index.html purana chunk maange to ek baar
 // auto-reload (sessionStorage timestamp guard, 10 min me dusra nahi).
@@ -21,6 +26,7 @@ if (typeof window !== 'undefined') {
   const isBenignError = (message: string, name = '') =>
     name === 'AbortError' ||
     isChunkLoadError(message) ||
+    isServiceWorkerRegistrationError(message) ||
     name === 'ChunkLoadError' ||
     /ResizeObserver loop|Script error\.?$|vite:preloadError/i.test(message);
   const reportError = (
