@@ -21,6 +21,7 @@
     "test:security": "npm run test:security:api && npm run test:security:emulators"
   },
   "dependencies": {
+    "@sentry/react": "^11.30.0",
     "@vercel/blob": "^3.0.1",
     "dotenv": "^17.2.3",
     "fflate": "0.8.4",

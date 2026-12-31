@@ -489,6 +489,11 @@ export const AdminPaperEditorPage: React.FC<AdminPaperEditorPageProps> = ({
   const handleCsvOrJsonFile = (e: React.ChangeEvent<HTMLInputElement>, format: 'csv' | 'json') => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('File 5 MB safety limit se badi hai. Chhoti CSV/JSON file chunein.', 'error');
+      e.target.value = '';
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const content = typeof reader.result === 'string' ? reader.result : '';

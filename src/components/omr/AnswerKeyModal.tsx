@@ -245,6 +245,11 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      if (showToast) showToast('File bahut badi hai. Answer key file 2 MB se chhoti rakhein.', 'error');
+      e.target.value = '';
+      return;
+    }
 
     const reader = new FileReader();
     reader.onload = (event) => {

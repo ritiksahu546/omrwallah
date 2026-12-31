@@ -56,6 +56,7 @@ async function fetchSupabaseAnswerKey(paperId: string): Promise<BrandedPdfAnswer
   try {
     const res = await fetch('/api/test-pass/paper-key', {
       method: 'POST',
+      signal: AbortSignal.timeout(30000),
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${session.accessToken}`,

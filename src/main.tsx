@@ -1,7 +1,12 @@
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
+import AppErrorBoundary from './components/common/AppErrorBoundary.tsx';
+import { initSentry } from './lib/sentry.ts';
 import './index.css';
+
+// Sentry error tracking: sirf production + DSN ho tab, idle time me lazy load.
+initSentry();
 
 // Recover cleanly if a client has an older cached HTML shell referencing a retired lazy chunk hash
 if (typeof window !== 'undefined') {
@@ -37,6 +42,8 @@ if (typeof window !== 'undefined') {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <AppErrorBoundary>
+      <App />
+    </AppErrorBoundary>
   </StrictMode>,
 );

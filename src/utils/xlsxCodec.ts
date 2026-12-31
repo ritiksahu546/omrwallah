@@ -3,6 +3,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 const MAX_ARCHIVE_BYTES = 20 * 1024 * 1024; // 20 MB input limit
 const MAX_XML_BYTES = 25 * 1024 * 1024; // 25 MB per XML entry guard against zip bombs
 const MAX_ROWS = 25_000;
+const MAX_TOTAL_XML_BYTES = 50 * 1024 * 1024; // kul decompressed XML cap (zip bomb rok)
 
 function decodeXmlEntities(input: string): string {
   return input
@@ -168,13 +169,30 @@ export function readXlsxFirstSheetMatrix(buffer: ArrayBuffer | Uint8Array): stri
     throw new Error('Invalid .xlsx archive (expected OpenXML ZIP format).');
   }
 
+  // Decompress karne se PEHLE har entry ka asal size (originalSize) jaancho:
+  // zip bomb wali entry khulegi hi nahi, kul size par bhi cap hai.
+  let oversizedEntry = false;
+  let totalXmlBytes = 0;
   const files = unzipSync(bytes, {
-    filter: (file) =>
-      file.name === 'xl/workbook.xml' ||
-      file.name === 'xl/_rels/workbook.xml.rels' ||
-      file.name === 'xl/sharedStrings.xml' ||
-      /^xl\/worksheets\/sheet\d+\.xml$/i.test(file.name),
+    filter: (file) => {
+      const allowed =
+        file.name === 'xl/workbook.xml' ||
+        file.name === 'xl/_rels/workbook.xml.rels' ||
+        file.name === 'xl/sharedStrings.xml' ||
+        /^xl\/worksheets\/sheet\d+\.xml$/i.test(file.name);
+      if (!allowed) return false;
+      const originalSize = Number((file as { originalSize?: number }).originalSize || 0);
+      if (originalSize > MAX_XML_BYTES || totalXmlBytes + originalSize > MAX_TOTAL_XML_BYTES) {
+        oversizedEntry = true;
+        return false;
+      }
+      totalXmlBytes += originalSize;
+      return true;
+    },
   });
+  if (oversizedEntry) {
+    throw new Error('Excel (.xlsx) file ke andar ka data safety size limit se bada hai.');
+  }
 
   const sheetKey = resolveFirstSheetEntry(files);
   if (!sheetKey || !files[sheetKey]) return [];

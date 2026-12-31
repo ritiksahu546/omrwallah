@@ -115,6 +115,10 @@ export const AdminImportPage: React.FC<AdminImportPageProps> = ({ admin, onNavig
 
   const handleFileUpload = async (file: File | null) => {
     if (!file) return;
+    if (file.size > 20 * 1024 * 1024) {
+      setBanner({ type: 'error', text: 'File 20 MB safety limit se badi hai. Chhoti file upload karein.' });
+      return;
+    }
     setBanner(null);
     resetPreview();
     setFileName(file.name);

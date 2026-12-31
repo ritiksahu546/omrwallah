@@ -40,6 +40,15 @@ export interface SupabaseSession {
 
 const SESSION_KEY = 'omr_supabase_session';
 
+// Request deadline: Supabase/server atke to browser latka na rahe (15s).
+const SUPABASE_FETCH_TIMEOUT_MS = 15_000;
+function fetchWithDeadline(url: string, init: RequestInit = {}): Promise<Response> {
+  return fetch(url, {
+    ...init,
+    signal: init.signal || AbortSignal.timeout(SUPABASE_FETCH_TIMEOUT_MS),
+  });
+}
+
 function toUser(raw: any): SupabaseUser {
   const meta = raw?.user_metadata || {};
   return {
@@ -72,7 +81,7 @@ function storeSession(session: SupabaseSession | null) {
 }
 
 async function authFetch(path: string, init: RequestInit, accessToken?: string): Promise<any> {
-  const res = await fetch(`${SUPABASE_URL}/auth/v1${path}`, {
+  const res = await fetchWithDeadline(`${SUPABASE_URL}/auth/v1${path}`, {
     ...init,
     headers: {
       apikey: SUPABASE_ANON_KEY,
@@ -184,7 +193,7 @@ export async function supabaseSelect<T = any>(
   query: string,
 ): Promise<T[]> {
   const session = await getValidSupabaseSession();
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`, {
+  const res = await fetchWithDeadline(`${SUPABASE_URL}/rest/v1/${table}?${query}`, {
     headers: {
       apikey: SUPABASE_ANON_KEY,
       Authorization: `Bearer ${session?.accessToken || SUPABASE_ANON_KEY}`,
@@ -202,7 +211,7 @@ export async function supabaseScoreAttempt(params: {
   timeTakenSeconds?: number;
 }): Promise<any> {
   const session = await getValidSupabaseSession();
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/score_paper`, {
+  const res = await fetchWithDeadline(`${SUPABASE_URL}/rest/v1/rpc/score_paper`, {
     method: 'POST',
     headers: {
       apikey: SUPABASE_ANON_KEY,
@@ -232,7 +241,7 @@ export async function supabaseResetPassword(email: string): Promise<void> {
 export async function supabaseUpdateDisplayName(userId: string, displayName: string): Promise<void> {
   const session = await getValidSupabaseSession();
   if (!session) throw new Error('Not signed in.');
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}`, {
+  const res = await fetchWithDeadline(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}`, {
     method: 'PATCH',
     headers: {
       apikey: SUPABASE_ANON_KEY,
@@ -266,7 +275,7 @@ export class SupabaseRpcError extends Error {
 /** Generic RPC call (user session ho to usi token se, warna anon/demo). */
 export async function supabaseRpc<T = any>(fn: string, args: Record<string, unknown>): Promise<T> {
   const session = await getValidSupabaseSession();
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+  const res = await fetchWithDeadline(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: 'POST',
     headers: {
       apikey: SUPABASE_ANON_KEY,
@@ -435,7 +444,7 @@ export async function bridgeFirebaseSessionToSupabase(
   firebaseIdToken: string,
 ): Promise<SupabaseSession> {
   if (!isSupabaseActive()) throw new Error('Supabase mode active nahi hai.');
-  const res = await fetch('/api/auth/bridge', {
+  const res = await fetchWithDeadline('/api/auth/bridge', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -554,7 +563,7 @@ export async function supabaseTableRequest(
   if (!isSupabaseActive()) throw new Error('Supabase active nahi hai.');
   const session = await getValidSupabaseSession();
   if (!session) throw new Error('Sign in zaroori hai.');
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}${query ? `?${query}` : ''}`, {
+  const res = await fetchWithDeadline(`${SUPABASE_URL}/rest/v1/${table}${query ? `?${query}` : ''}`, {
     method,
     headers: {
       apikey: SUPABASE_ANON_KEY,

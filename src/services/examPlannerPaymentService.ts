@@ -261,7 +261,7 @@ async function authFetch(
     method: init.method || 'POST',
     headers,
     body: init.makeBody ? init.makeBody(headers) : undefined,
-    ...(init.signal ? { signal: init.signal } : {}),
+    signal: init.signal || AbortSignal.timeout(30000),
   });
   if (res.status !== 401 || !isSupabaseActive()) return res;
   const retryHeaders = await buildAuthHeaders(true);
@@ -272,7 +272,7 @@ async function authFetch(
     method: init.method || 'POST',
     headers: retryHeaders,
     body: init.makeBody ? init.makeBody(retryHeaders) : undefined,
-    ...(init.signal ? { signal: init.signal } : {}),
+    signal: init.signal || AbortSignal.timeout(30000),
   });
 }
 

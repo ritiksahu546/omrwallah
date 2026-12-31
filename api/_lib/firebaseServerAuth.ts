@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fetchWithDeadline } from './fetchDeadline.js';
 
 export interface DecodedFirebaseIdToken {
   uid: string;
@@ -276,7 +277,8 @@ async function getFirebasePublicCerts(fetchFn: FetchLike = fetch): Promise<Recor
     return cachedCerts.certs;
   }
 
-  const res = await fetchFn(
+  const res = await fetchWithDeadline(
+    fetchFn,
     'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com'
   );
   if (!res.ok) {
@@ -298,7 +300,7 @@ async function getFirebaseAppCheckJwks(fetchFn: FetchLike = fetch): Promise<Cach
     return cachedAppCheckJwks.keys;
   }
 
-  const res = await fetchFn('https://firebaseappcheck.googleapis.com/v1/jwks');
+  const res = await fetchWithDeadline(fetchFn, 'https://firebaseappcheck.googleapis.com/v1/jwks');
   if (!res.ok) {
     throw new Error(`Unable to fetch Firebase App Check JWKS (HTTP ${res.status}).`);
   }
@@ -417,7 +419,8 @@ export async function verifyFirebaseTokenNotRevoked(params: {
 }): Promise<RevocationCheckResult> {
   const fetchFn = params.fetchFn || fetch;
   try {
-    const res = await fetchFn(
+    const res = await fetchWithDeadline(
+      fetchFn,
       `https://identitytoolkit.googleapis.com/v1/projects/${encodeURIComponent(
         params.projectId
       )}/accounts:lookup`,
@@ -789,7 +792,7 @@ export async function getServerAccessToken(fetchFn: FetchLike = fetch): Promise<
   const signature = base64UrlEncode(signer.sign(sa.private_key));
   const assertion = `${header}.${claimSet}.${signature}`;
 
-  const res = await fetchFn(tokenUri, {
+  const res = await fetchWithDeadline(fetchFn, tokenUri, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -904,7 +907,7 @@ export async function firestoreRequest(
   fetchFn: FetchLike = fetch
 ): Promise<Response> {
   const url = `${firestoreBaseUrl(config)}/${relativePath.replace(/^\/+/, '')}`;
-  return fetchFn(url, {
+  return fetchWithDeadline(fetchFn, url, {
     ...init,
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -1155,7 +1158,7 @@ export async function checkDistributedRateLimit(
   if (upstashUrl && upstashToken) {
     try {
       const redisKey = `omrwallah:rl:${buildRateLimitDocId(options.key, windowBucket)}`;
-      const res = await fetchFn(`${upstashUrl}/pipeline`, {
+      const res = await fetchWithDeadline(fetchFn, `${upstashUrl}/pipeline`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${upstashToken}`,

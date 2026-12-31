@@ -1464,7 +1464,13 @@ export const AdminCBTPaperEditorPage: React.FC<AdminCBTPaperEditorPageProps> = (
                     accept=".xlsx,.xls"
                     onChange={async (e) => {
                       const f = e.target.files?.[0];
-                      if (f) setImportXlsx(new Uint8Array(await f.arrayBuffer()));
+                      if (!f) return;
+                      if (f.size > 20 * 1024 * 1024) {
+                        showToast('Excel file 20 MB safety limit se badi hai.', 'error');
+                        e.target.value = '';
+                        return;
+                      }
+                      setImportXlsx(new Uint8Array(await f.arrayBuffer()));
                     }}
                     className="text-xs"
                   />

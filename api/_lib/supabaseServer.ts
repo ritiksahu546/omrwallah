@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { fetchWithDeadline } from './fetchDeadline.js';
 
 // Supabase server helper — OMRWallah shift, Phase 1.
 // Sirf Vercel API (server) me chalega. Service-role key env se aayegi,
@@ -27,7 +28,7 @@ async function serviceFetch(
   init: RequestInit,
   fetchFn: typeof fetch = fetch,
 ): Promise<Response> {
-  return fetchFn(`${config.url}${path}`, {
+  return fetchWithDeadline(fetchFn, `${config.url}${path}`, {
     ...init,
     headers: {
       apikey: config.serviceRoleKey,
@@ -46,7 +47,7 @@ export async function verifySupabaseAccessToken(
   const config = getSupabaseServerConfig();
   if (!config || !accessToken) return null;
   try {
-    const res = await fetchFn(`${config.url}/auth/v1/user`, {
+    const res = await fetchWithDeadline(fetchFn, `${config.url}/auth/v1/user`, {
       headers: {
         apikey: config.serviceRoleKey,
         Authorization: `Bearer ${accessToken}`,

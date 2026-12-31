@@ -31,6 +31,7 @@ import {
   isSupabaseBackendEnabled,
   type SupabaseServerConfig,
 } from './supabaseServer.js';
+import { fetchWithDeadline } from './fetchDeadline.js';
 
 export interface AuthBridgeRequest {
   method?: string;
@@ -60,7 +61,7 @@ async function adminFetch(
   init: RequestInit,
   fetchFn: FetchLike,
 ): Promise<Response> {
-  return fetchFn(`${config.url}${path}`, {
+  return fetchWithDeadline(fetchFn, `${config.url}${path}`, {
     ...init,
     headers: {
       apikey: config.serviceRoleKey,

@@ -757,6 +757,7 @@ export const requestServerAccountDeletion = async (
 
     const res = await fetch('/api/account/delete', {
       method: 'POST',
+      signal: AbortSignal.timeout(30000),
       headers,
       body: JSON.stringify({ confirm: 'DELETE' }),
     });
@@ -1290,6 +1291,7 @@ export const requestServerSideScoring = async (
 
     const res = await fetch('/api/scoring/evaluate', {
       method: 'POST',
+      signal: AbortSignal.timeout(30000),
       headers,
       body: JSON.stringify(payload),
     });
@@ -1387,6 +1389,7 @@ export const requestStartServerAttempt = async (
 
     const res = await fetch('/api/attempts/start', {
       method: 'POST',
+      signal: AbortSignal.timeout(30000),
       headers,
       body: JSON.stringify(payload),
     });

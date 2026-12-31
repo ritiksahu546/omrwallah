@@ -158,6 +158,7 @@ export const MyPurchasesPage: React.FC<MyPurchasesPageProps> = ({ onNavigate }) 
       const doFetch = (bearer: string) =>
         fetch(url, {
           ...init,
+          signal: init?.signal || AbortSignal.timeout(30000),
           headers: { ...(init?.headers || {}), Authorization: `Bearer ${bearer}` },
         });
       const res = await doFetch(token);
