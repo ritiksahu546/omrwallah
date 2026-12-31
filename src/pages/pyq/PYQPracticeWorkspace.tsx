@@ -821,11 +821,9 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
     const MAX_LOCAL_PDF_BYTES = 50 * 1024 * 1024; // 50 MB hard cap for browser stability
     const WARN_LOCAL_PDF_BYTES = 25 * 1024 * 1024; // 25 MB warning threshold
 
-    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-      showToast('Please select a valid .pdf file.', 'error');
-      inputEl.value = '';
-      return;
-    }
+    // Extension/MIME par bharosa mat karo: kuch browser/download manager
+    // PDF ko bina extension ya application/octet-stream ke dete hain.
+    // Asli jaanch neeche %PDF- header se hoti hai, wahi final hai.
     if (file.size === 0) {
       showToast('This PDF file is empty (0 bytes). Please select a valid PDF.', 'error');
       inputEl.value = '';
@@ -847,7 +845,7 @@ export const PYQPracticeWorkspace: React.FC<PYQPracticeWorkspaceProps> = ({
         headerStr += String.fromCharCode(bytes[i]);
       }
       if (!headerStr.includes('%PDF-')) {
-        showToast('Invalid or corrupted PDF file (missing %PDF- signature).', 'error');
+        showToast('Please select a valid .pdf file.', 'error');
         return;
       }
 

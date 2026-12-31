@@ -1189,7 +1189,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </div>
 
-      <div className="space-y-10 pb-10">
+      <div className="hidden space-y-10 pb-10 md:block">
         {/* 2. QUICK OMR PDF DOWNLOAD CARDS (50/100/150/200 Qs - 1 row desktop, 2x2 mobile) */}
         {/* ================================================================== */}
         <section className="ow-container">

@@ -1106,12 +1106,17 @@ export async function authorizeTestPassRequest(
   const hasPaymentIdField = body.paymentId !== undefined && body.paymentId !== null && String(body.paymentId).trim() !== '';
 
   if (hasPaymentIdField || (hasOrderIdField && !verifiedUid)) {
-    if (!isValidRazorpayOrderId(body.orderId) || !isValidRazorpayPaymentId(body.paymentId)) {
+    // Ek ID kaafi hai: Payment ID se Order ID aur Order ID se captured
+    // Payment ID Razorpay se server par nikal aata hai. Dono diye hon to
+    // dono sahi format me hone chahiye.
+    const orderIdOk = !hasOrderIdField || isValidRazorpayOrderId(body.orderId);
+    const paymentIdOk = !hasPaymentIdField || isValidRazorpayPaymentId(body.paymentId);
+    if (!orderIdOk || !paymentIdOk || (!hasOrderIdField && !hasPaymentIdField)) {
       return {
         ok: false,
         status: 400,
         code: 'INVALID_RECOVERY_IDS',
-        error: 'Kripya sahi Order ID (order_...) aur Payment ID (pay_...) dono dalein.',
+        error: 'Kripya sahi Order ID (order_...) ya Payment ID (pay_...) me se koi ek dalein.',
       };
     }
 
@@ -1129,8 +1134,8 @@ export async function authorizeTestPassRequest(
     }
 
     const recovered = await verifyOrderAndPaymentWithRazorpay({
-      orderId: body.orderId.trim(),
-      paymentId: body.paymentId.trim(),
+      orderId: hasOrderIdField ? String(body.orderId).trim() : '',
+      paymentId: hasPaymentIdField ? String(body.paymentId).trim() : '',
       keyId: rzpConfig.keyId,
       keySecret: rzpConfig.keySecret,
       projectConfig: params.projectConfig,
@@ -1341,18 +1346,58 @@ async function verifyOrderAndPaymentWithRazorpay(params: {
   | { ok: false; status: number; code: string; error: string; expiredPass?: ExpiredTestPassInfo }
 > {
   const authHeader = buildRazorpayBasicAuthHeader(params.keyId, params.keySecret);
+  let resolvedOrderId = params.orderId;
+  let resolvedPaymentId = params.paymentId;
+  try {
+    if (!resolvedOrderId && resolvedPaymentId) {
+      const payRes = await fetchRazorpayJson(
+        `https://api.razorpay.com/v1/payments/${encodeURIComponent(resolvedPaymentId)}`,
+        authHeader,
+        params.fetchFn
+      );
+      if (payRes.ok) resolvedOrderId = String(payRes.data.order_id || '').trim();
+    } else if (resolvedOrderId && !resolvedPaymentId) {
+      const listRes = await fetchRazorpayJson(
+        `https://api.razorpay.com/v1/orders/${encodeURIComponent(resolvedOrderId)}/payments`,
+        authHeader,
+        params.fetchFn
+      );
+      if (listRes.ok) {
+        const items = Array.isArray(listRes.data.items) ? listRes.data.items : [];
+        const captured = items.find(
+          (it: Record<string, any>) => String(it.status || '').trim().toLowerCase() === 'captured'
+        );
+        if (captured) resolvedPaymentId = String(captured.id || '').trim();
+      }
+    }
+  } catch {
+    return {
+      ok: false,
+      status: 502,
+      code: 'GATEWAY_UNAVAILABLE',
+      error: 'Razorpay se order verify nahi ho saka. Kripya thodi der baad dobara try karein.',
+    };
+  }
+  if (!resolvedOrderId || !resolvedPaymentId) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'PAYMENT_RECOVERY_NOT_FOUND',
+      error: 'Diya gaya ID verify nahi hua. Kripya ID sahi check karein.',
+    };
+  }
 
   let orderRes: { ok: true; data: Record<string, any> } | { ok: false; status: number };
   let paymentRes: { ok: true; data: Record<string, any> } | { ok: false; status: number };
   try {
     [orderRes, paymentRes] = await Promise.all([
       fetchRazorpayJson(
-        `https://api.razorpay.com/v1/orders/${encodeURIComponent(params.orderId)}`,
+        `https://api.razorpay.com/v1/orders/${encodeURIComponent(resolvedOrderId)}`,
         authHeader,
         params.fetchFn
       ),
       fetchRazorpayJson(
-        `https://api.razorpay.com/v1/payments/${encodeURIComponent(params.paymentId)}`,
+        `https://api.razorpay.com/v1/payments/${encodeURIComponent(resolvedPaymentId)}`,
         authHeader,
         params.fetchFn
       ),
@@ -1391,7 +1436,7 @@ async function verifyOrderAndPaymentWithRazorpay(params: {
   const order = orderRes.data;
   const payment = paymentRes.data;
 
-  if (String(order.id || '').trim() !== params.orderId || String(payment.id || '').trim() !== params.paymentId) {
+  if (String(order.id || '').trim() !== resolvedOrderId || String(payment.id || '').trim() !== resolvedPaymentId) {
     return {
       ok: false,
       status: 403,
@@ -1400,7 +1445,7 @@ async function verifyOrderAndPaymentWithRazorpay(params: {
     };
   }
 
-  if (String(payment.order_id || '').trim() !== params.orderId) {
+  if (String(payment.order_id || '').trim() !== resolvedOrderId) {
     return {
       ok: false,
       status: 403,
@@ -1518,8 +1563,8 @@ async function verifyOrderAndPaymentWithRazorpay(params: {
     const crossCheck = await crossCheckFirestoreTestPassRecord({
       config: params.projectConfig,
       accessToken: params.accessToken,
-      orderId: params.orderId,
-      paymentId: params.paymentId,
+      orderId: resolvedOrderId,
+      paymentId: resolvedPaymentId,
       planId: plan.planId,
       amountPaise: paymentAmount,
       verifiedUid: params.verifiedUid,
@@ -1547,8 +1592,8 @@ async function verifyOrderAndPaymentWithRazorpay(params: {
       code: 'TEST_PASS_EXPIRED',
       error: 'Aapka Test Pass expire ho chuka hai. Dobara access ke liye naya pass lein.',
       expiredPass: {
-        orderId: params.orderId,
-        paymentId: params.paymentId,
+        orderId: resolvedOrderId,
+        paymentId: resolvedPaymentId,
         planId: plan.planId,
         planName: TEST_PASS_PLANS[plan.planId].name,
         grantedAt,
@@ -1560,8 +1605,8 @@ async function verifyOrderAndPaymentWithRazorpay(params: {
   return {
     ok: true,
     entitlement: {
-      orderId: params.orderId,
-      paymentId: params.paymentId,
+      orderId: resolvedOrderId,
+      paymentId: resolvedPaymentId,
       planId: plan.planId,
       planName: plan.name,
       userId: effectiveUserId || null,

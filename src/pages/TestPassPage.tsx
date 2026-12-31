@@ -518,8 +518,8 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
 
     const trimmedOrder = recoveryOrderId.trim();
     const trimmedPayment = recoveryPaymentId.trim();
-    if (!isValidTestPassOrderId(trimmedOrder) || !isValidTestPassPaymentId(trimmedPayment)) {
-      setRecoveryError('Kripya sahi Razorpay Order ID (order_...) aur Payment ID (pay_...) dalein.');
+    if ((!trimmedOrder && !trimmedPayment) || (trimmedOrder && !isValidTestPassOrderId(trimmedOrder)) || (trimmedPayment && !isValidTestPassPaymentId(trimmedPayment))) {
+      setRecoveryError('Kripya sahi Order ID (order_...) ya Payment ID (pay_...) me se koi ek dalein.');
       return;
     }
 
@@ -779,7 +779,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
           <MobileSectionTitle className="pt-3">Already bought?</MobileSectionTitle>
           <section className="rounded-[14px] border border-[#e3e8f1] bg-white p-4">
             <p className="text-[14px] font-medium leading-relaxed text-[#5d6b82]">
-              Guest buyers Order ID aur Payment ID se pass recover karein. Signed-in buyers account se check karein.
+              Guest buyers Order ID ya Payment ID, koi ek daal kar pass recover karein. Signed-in buyers account se check karein.
             </p>
             <button type="button" disabled={isCheckingAccount} onClick={() => void handleCheckSignedInPass()} className={`${mobileSecondaryButtonClass} mt-4 w-full`}>
               {isCheckingAccount ? 'Account check ho raha hai…' : 'Check account pass'}

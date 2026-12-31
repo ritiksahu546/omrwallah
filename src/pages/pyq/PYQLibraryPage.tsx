@@ -368,8 +368,8 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
               )}
               {catalogReady && mobilePaginatedPapers.length === 0 && (
                 <div className="rounded-[14px] border border-[#e3e8f1] bg-white p-5 text-center">
-                  <p className="text-[15px] font-bold text-[#1a2436]">No matching papers</p>
-                  <p className="mt-1 text-[13px] font-medium text-[#5d6b82]">Search ya filter badalkar dekho, ya apna PDF upload karke practice karo.</p>
+                  <p className="text-[15px] font-bold text-[#1a2436]">{activeExam && allPublishedGlobalPYQ.every((paper) => paper.examSlug !== activeExam.slug) ? `${activeExam.name} papers jald aa rahe hain` : 'No matching papers'}</p>
+                  <p className="mt-1 text-[13px] font-medium text-[#5d6b82]">{activeExam && allPublishedGlobalPYQ.every((paper) => paper.examSlug !== activeExam.slug) ? 'Is exam ke verified papers abhi live nahi hain. Tab tak apna PDF upload karke practice karo.' : 'Search ya filter badalkar dekho, ya apna PDF upload karke practice karo.'}</p>
                   <button type="button" onClick={() => onNavigate('pyq/local-practice')} className={`${mobilePrimaryButtonClass} mt-4 w-full`}>Upload Your PDF</button>
                 </div>
               )}
@@ -497,11 +497,14 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
                 className="w-full sm:w-auto px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold bg-white border border-slate-300 rounded-xl text-slate-700"
               >
                 <option value="all">All Exams</option>
-                {exams.map((ex) => (
-                  <option key={ex.id} value={ex.slug}>
-                    {ex.name}
-                  </option>
-                ))}
+                {exams.map((ex) => {
+                  const n = allPublishedGlobalPYQ.filter((paper) => paper.examSlug === ex.slug).length;
+                  return (
+                    <option key={ex.id} value={ex.slug}>
+                      {ex.name} {n === 0 ? '(Papers jald)' : `(${n})`}
+                    </option>
+                  );
+                })}
               </select>
             )}
 
@@ -602,7 +605,9 @@ export const PYQLibraryPage: React.FC<PYQLibraryPageProps> = ({
               {search.trim()
                 ? `No Published Papers Matched "${search.trim()}"`
                 : activeExam
-                ? `No Verified ${activeExam.name} Official PYQ Published Yet`
+                ? `${activeExam.name} papers jald aa rahe hain`
+                : selectedExamSlug !== 'all'
+                ? `${exams.find((ex) => ex.slug === selectedExamSlug)?.name || 'Is exam'} papers jald aa rahe hain`
                 : 'No Matching Published Papers Found'}
             </h2>
             <p className="text-sm text-slate-600 mt-2 leading-relaxed">

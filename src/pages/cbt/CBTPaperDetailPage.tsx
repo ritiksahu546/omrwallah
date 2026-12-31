@@ -554,7 +554,7 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
                 className="w-full"
               />
               <p className="text-[11px] text-slate-500 text-center">
-                No login required • Auto-saves progress
+                {isFreeDemoAccess ? 'Free demo - free registration ke baad, bina payment' : 'Unlocked paper'} - Auto-saves progress
               </p>
             </div>
           </div>

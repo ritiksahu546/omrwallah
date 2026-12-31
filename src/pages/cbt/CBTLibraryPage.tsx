@@ -94,8 +94,8 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
     [cmsVersion]
   );
   const currentExam = useMemo(
-    () => (examSlug ? exams.find((e) => e.slug === examSlug) || null : null),
-    [examSlug, exams]
+    () => (activeExamSlug ? exams.find((e) => e.slug === activeExamSlug) || null : null),
+    [activeExamSlug, exams]
   );
 
   const availableYears = useMemo(() => {
@@ -268,8 +268,8 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
               )}
               {catalogReady && mobilePaginatedPapers.length === 0 && (
                 <div className="rounded-[14px] border border-[#e3e8f1] bg-white p-5 text-center">
-                  <p className="text-[15px] font-bold text-[#1a2436]">No matching papers</p>
-                  <p className="mt-1 text-[13px] font-medium text-[#5d6b82]">Search ya filter badalkar dekho.</p>
+                  <p className="text-[15px] font-bold text-[#1a2436]">{currentExam && allPublishedPapers.every((paper) => paper.examSlug !== currentExam.slug) ? `${currentExam.name} CBT papers jald aa rahe hain` : 'No matching papers'}</p>
+                  <p className="mt-1 text-[13px] font-medium text-[#5d6b82]">{currentExam && allPublishedPapers.every((paper) => paper.examSlug !== currentExam.slug) ? 'Is exam ke verified CBT papers abhi live nahi hain.' : 'Search ya filter badalkar dekho.'}</p>
                   <button type="button" onClick={() => onNavigate('pyq')} className={`${mobilePrimaryButtonClass} mt-4 w-full`}>PYQ Library</button>
                 </div>
               )}
@@ -376,11 +376,14 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
                 className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-[#1E1B4B]"
               >
                 <option value="all">All Exams</option>
-                {exams.map((ex) => (
-                  <option key={ex.id} value={ex.slug}>
-                    {ex.name}
-                  </option>
-                ))}
+                {exams.map((ex) => {
+                  const n = allPublishedPapers.filter((paper) => paper.examSlug === ex.slug).length;
+                  return (
+                    <option key={ex.id} value={ex.slug}>
+                      {ex.name} {n === 0 ? '(Papers jald)' : `(${n})`}
+                    </option>
+                  );
+                })}
               </select>
             )}
             <select
@@ -428,7 +431,7 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
             <Monitor className="w-10 h-10 text-slate-300 mx-auto mb-3" />
             <h2 className="text-lg font-extrabold text-slate-900">
               {currentExam
-                ? `No published CBT papers for ${currentExam.name} yet`
+                ? `${currentExam.name} CBT papers jald aa rahe hain`
                 : 'No matching CBT papers found'}
             </h2>
             <p className="text-sm text-slate-600 mt-1.5">
