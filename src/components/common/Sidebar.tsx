@@ -60,7 +60,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="h-16 flex items-center justify-between px-3.5 sm:px-4 border-b border-slate-200/80">
           {!collapsed ? (
             <div className="flex items-center gap-2.5 overflow-hidden">
-              <div className="w-8 h-8 rounded-xl bg-[#047857] text-white flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-[#235ee8] text-white flex items-center justify-center shrink-0">
                 <GraduationCap className="w-4 h-4" />
               </div>
               <div className="min-w-0">
@@ -75,7 +75,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           ) : (
             <div className="w-full flex justify-center">
               <div
-                className="w-8 h-8 rounded-xl bg-[#047857] text-white flex items-center justify-center"
+                className="w-8 h-8 rounded-xl bg-[#235ee8] text-white flex items-center justify-center"
                 title="Student Workspace"
               >
                 <GraduationCap className="w-4 h-4" />
@@ -87,7 +87,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={onToggleCollapse}
-              className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-[#047857] transition-colors cursor-pointer shrink-0"
+              className="grid min-h-[44px] min-w-[44px] place-items-center rounded-lg hover:bg-slate-100 text-slate-400 hover:text-[#235ee8] transition-colors cursor-pointer shrink-0"
               title={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
               aria-label={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
             >
@@ -124,10 +124,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }
                 }}
                 title={collapsed ? item.label : undefined}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm transition-all cursor-pointer ${
+                className={`w-full flex min-h-[44px] items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm transition-all cursor-pointer ${
                   isActive
-                    ? 'bg-[#047857] text-white font-bold shadow-xs'
-                    : 'text-slate-600 hover:text-[#047857] hover:bg-emerald-50/70'
+                    ? 'bg-[#235ee8] text-white font-bold shadow-xs'
+                    : 'text-slate-600 hover:text-[#235ee8] hover:bg-[#eef3fd]'
                 }`}
               >
                 <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
@@ -141,9 +141,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Bottom Free Student Platform Notice (Monetization Disabled) */}
       <div className="p-3 border-t border-slate-200/80">
         {!collapsed ? (
-          <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3.5 space-y-1.5">
-            <div className="flex items-center gap-2 text-[#047857] font-bold text-xs">
-              <ShieldCheck className="w-4 h-4 shrink-0 text-[#047857]" />
+          <div className="bg-[#eef3fd] border border-[#c7d7f5] rounded-xl p-3.5 space-y-1.5">
+            <div className="flex items-center gap-2 text-[#235ee8] font-bold text-xs">
+              <ShieldCheck className="w-4 h-4 shrink-0 text-[#235ee8]" />
               <span>Free Tools &amp; Free Demos</span>
             </div>
             <p className="text-[11px] text-slate-600 leading-relaxed">
@@ -152,7 +152,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         ) : (
           <div
-            className="w-full p-2.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-[#047857] flex items-center justify-center"
+            className="w-full p-2.5 rounded-xl bg-[#eef3fd] border border-[#c7d7f5] text-[#235ee8] flex items-center justify-center"
             title="Free OMR Tools & Free Demos Per Exam"
           >
             <ShieldCheck className="w-5 h-5" />

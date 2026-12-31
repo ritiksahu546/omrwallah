@@ -46,7 +46,7 @@ export const MobilePrototypePage: React.FC<MobilePrototypePageProps> = ({
       {title}
     </h1>
     {description && (
-      <p className="mt-1.5 line-clamp-2 text-[13px] font-medium leading-[1.45] text-[#5d6b82]">{description}</p>
+      <p className="mt-1.5 text-[13px] font-medium leading-[1.45] text-[#5d6b82]">{description}</p>
     )}
     <div className="mt-4">{children}</div>
   </div>

@@ -22,9 +22,10 @@ if (!desktop.includes('hidden bg-[#f3f6fb]') || !desktop.includes('md:block')) {
 // File wala text
 for (const text of [
   'हाथ की लिखाई वाले Notes',
-  'Practice today.',
-  'Print. Practice.',
-  'Real exam practice.',
+  'OMR, PYQ aur CBT — ek jagah practice',
+  'OMR Practice',
+  'PYQ Papers',
+  'CBT Tests',
   'Start your preparation',
   'Handwritten Notes',
   'Free OMR PDFs',
@@ -40,6 +41,8 @@ for (const text of [
 ]) {
   if (!desktop.includes(text)) fail(`desktop redesign me "${text}" gayab hai`);
 }
+
+if (desktop.includes('setSlide') || home.includes('<MobileHeroCarousel')) fail('home carousel wapas aa gaya');
 
 // Column file jaise: practice 5, exams 6, stats 4, pdf 2
 for (const cls of ['min-[1001px]:grid-cols-5', 'min-[1201px]:grid-cols-6', 'grid-cols-4', 'grid-cols-2']) {
@@ -78,7 +81,7 @@ for (const [name, src, texts] of [
   ['pdf', pdfPage, ['Free OMR Sheet PDFs', 'Search CTET, NEET, MP TET, 100 questions…', 'All categories', 'All question counts', 'All sizes', 'Download PDF', 'Practice online', 'grid-cols-[138px_1fr]', 'grid-cols-2 gap-[14px]']],
   ['cbt', cbtPage, ['CBT Practice Tests', 'Practice computer-based exams with a timer, question palette and results.', 'Search by exam, title or year', 'All exams', 'All years', 'All access', 'All paper types', 'Try before buying.', 'grid-cols-3 gap-[14px]', 'Unlock with Pass', 'Try demo']],
   ['pyq', pyqPage, ['Previous Year Papers', 'Browse exam-wise previous papers and OMR practice. Filter by exam, year or paper type.', 'Search by exam, title or year', 'All exams', 'All years', 'All access', 'All paper types', 'Try before buying.', 'grid-cols-3 gap-[14px]', 'Unlock with Pass', 'Try demo']],
-  ['test-pass', passPage, ['Choose your Test Pass', 'Choose six-month access with a single payment. No auto-renewal.', 'Browse free demos', 'TEACHING EXAMS', 'ALL EXAM CATEGORIES', 'Compare access', 'Already purchased?', 'Frequently asked questions', '₹99', '₹199']],
+  ['test-pass', passPage, ['Choose your Test Pass', '6 months · ek payment · auto-renewal nahi.', 'Browse free demos', 'TEACHING EXAMS', 'ALL EXAM CATEGORIES', 'Compare access', 'Already purchased?', 'Frequently asked questions', '₹99', '₹199']],
 ] as const) {
   if (!src.includes('MobilePrototypePage')) fail(`${name} mobile page gayab`);
   if (!src.includes('hidden min-h-screen bg-[#f3f6fb]')) fail(`${name} desktop redesign wrapper gayab`);
@@ -93,7 +96,7 @@ console.log('PASS: desktop homepage redesign same-to-same, navbar flat bina extr
 
 // Tools bade card + OMR Practice desktop setup (practice screen purani)
 const toolsPage = readFileSync('src/pages/tools/StudentToolsHub.tsx', 'utf8');
-for (const text of ['All supporting tools in one place. Advanced utilities open on the live website.', 'Upload PDF Practice', 'Exam Planner', 'PDF Tools', 'Image Tools', 'Teacher Tools', 'Brain Games', 'Saved Sheets', 'Open tool', 'grid-cols-3 gap-[13px]']) {
+for (const text of ['All supporting tools in one place. Advanced utilities open on the live website.', 'Upload PDF Practice', 'Exam Planner', 'PDF Tools', 'Image Tools', 'Teacher Tools', 'Brain Games', 'Saved Sheets', 'Apna PDF upload karen', 'Calculators dekhen', 'grid-cols-3 gap-[13px]']) {
   if (!toolsPage.includes(text)) fail(`tools redesign me "${text}" gayab hai`);
 }
 if (!toolsPage.includes('STUDENT_TOOL_GROUPS')) fail('tools ke asli 14 calculator selector gayab');
@@ -107,7 +110,7 @@ console.log('PASS: tools bade card, omr practice desktop setup, purani practice 
 
 // Homepage 100% same fixes
 const homeDesktop = readFileSync('src/components/home/DesktopHomeRedesign.tsx', 'utf8');
-for (const text of ['hover:border-[#1647bf] hover:bg-[#1647bf]', 'w-[102px]', 'h-[20px] w-[20px]', "testPassPriceLabel('teaching')"]) {
+for (const text of ['hover:border-[#1647bf] hover:bg-[#1647bf]', 'w-[102px]', 'min-h-[48px]', "testPassPriceLabel('teaching')"]) {
   if (!homeDesktop.includes(text)) fail(`homepage fix "${text}" gayab hai`);
 }
 if (homeDesktop.includes('hover:bg-[#235ee8]\'')) fail('primary button hover bug wapas aa gaya');

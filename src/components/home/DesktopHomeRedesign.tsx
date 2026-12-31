@@ -1,11 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
   Bookmark,
   Calendar,
   CheckCircle2,
-  ChevronLeft,
   ChevronRight,
   Clock,
   Crown,
@@ -16,10 +15,8 @@ import {
   History,
   ListChecks,
   MonitorCheck,
-  Pause,
   PenLine,
   PenTool,
-  Play,
   Upload,
   X,
 } from 'lucide-react';
@@ -45,8 +42,9 @@ const CARD =
   'rounded-[15px] border border-[#dfe6ef] bg-white shadow-[0_2px_8px_rgba(25,45,80,0.045)]';
 const BTN =
   'inline-flex min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#dfe6ef] bg-white px-[15px] py-[10px] font-[650] text-[#15233e] transition-[border-color,background-color] duration-150 hover:border-[#9eb8f4] hover:bg-[#f9fbff] focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2';
+/* Primary alag poora class hai: BTN ke bg-white se takraav nahi, warna button safed dikhta tha */
 const BTN_PRIMARY =
-  'border-[#235ee8] bg-[#235ee8] text-white hover:border-[#1647bf] hover:bg-[#1647bf]';
+  'inline-flex min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#235ee8] bg-[#235ee8] px-[15px] py-[10px] font-[650] text-white transition-[border-color,background-color] duration-150 hover:border-[#1647bf] hover:bg-[#1647bf] focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2';
 const ICO =
   'grid h-[44px] w-[44px] shrink-0 place-items-center rounded-[12px] bg-[#eaf0ff] text-[#235ee8]';
 const ICON_CLS = 'h-5 w-5 stroke-[1.8]';
@@ -78,65 +76,8 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
   onNavigate,
   onStartPractice,
 }) => {
-  const [slide, setSlide] = useState(0);
-  const [auto, setAuto] = useState(true);
-  const [hovering, setHovering] = useState(false);
   const [showAllExams, setShowAllExams] = useState(false);
   const [previewQ, setPreviewQ] = useState<number | null>(null);
-
-  const slides = [
-    {
-      cls: 'notes',
-      eyebrow: 'नया · HANDWRITTEN NOTES',
-      title: 'हाथ की लिखाई वाले Notes',
-      desc: 'CTET · MP TET — शुद्ध हिंदी + शुद्ध English अलग PDF, Basic to Advance, हर अध्याय के बाद MCQ + हल।',
-      cta: 'मुफ़्त Sample देखें',
-      route: 'notes',
-      score: '₹149',
-      scoreLabel: 'CTET / MP TET Notes',
-    },
-    {
-      cls: '',
-      eyebrow: 'EXAM PRACTICE',
-      title: 'Practice today.\nPerform better.',
-      desc: 'Realistic OMR and CBT practice with previous year papers and instant results.',
-      cta: 'Start free practice',
-      route: 'practice',
-      score: '82%',
-      scoreLabel: 'Sample scorecard',
-    },
-    {
-      cls: '',
-      eyebrow: 'FREE PRINTABLE SHEETS',
-      title: 'Print. Practice.\nImprove.',
-      desc: 'Choose a ready-to-print A4 answer sheet or create your own.',
-      cta: 'Browse free PDFs',
-      route: 'omr-sheet-pdf',
-      score: 'A4',
-      scoreLabel: 'Print-ready format',
-    },
-    {
-      cls: '',
-      eyebrow: 'PREVIOUS YEAR PAPERS',
-      title: 'Real exam practice.\nMore confidence.',
-      desc: 'Explore sample papers, OMR and CBT study modes by exam.',
-      cta: 'Browse PYQ papers',
-      route: 'pyq',
-      score: String(pyqCount > 0 ? pyqCount : 205),
-      scoreLabel: 'OMR PYQs on live site',
-    },
-  ];
-  const s = slides[slide];
-  const isNotes = s.cls === 'notes';
-
-  useEffect(() => {
-    if (!auto || hovering) return;
-    const timer = window.setInterval(() => {
-      if (!document.hidden) setSlide((v) => (v + 1) % slides.length);
-    }, 8500);
-    return () => window.clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auto, hovering]);
 
   const go = (route: string, section: string) => (e: React.MouseEvent) => {
     if (!e.ctrlKey && !e.metaKey && e.button === 0) {
@@ -174,7 +115,7 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
       route: 'cbt',
       icon: <MonitorCheck className="h-6 w-6 stroke-[1.8]" aria-hidden="true" />,
       title: 'CBT Practice',
-      desc: `${cbtCount > 0 ? cbtCount : 224} tests on live site`,
+      desc: cbtCount > 0 ? `${cbtCount} tests on live site` : 'Tests load ho rahe hain…',
       cta: 'Try free demo',
       color: 'bg-[#e5f6f0] text-[#087e69]',
     },
@@ -182,17 +123,17 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
       route: 'pyq',
       icon: <BookOpen className="h-6 w-6 stroke-[1.8]" aria-hidden="true" />,
       title: 'Previous Year Papers',
-      desc: `${pyqCount > 0 ? pyqCount : 205} OMR PYQs on live site`,
+      desc: pyqCount > 0 ? `${pyqCount} OMR PYQs on live site` : 'Papers load ho rahe hain…',
       cta: 'Browse papers',
       color: 'bg-[#fff2dd] text-[#a66618]',
     },
   ];
 
-  const stats: Array<[string, string]> = [
-    [String(pyqCount + cbtCount > 0 ? pyqCount + cbtCount : 429), 'Total OMR + CBT'],
-    [String(pyqCount > 0 ? pyqCount : 205), 'OMR PYQs'],
-    [String(cbtCount > 0 ? cbtCount : 224), 'CBT tests'],
-    [String(pdfCount > 0 ? pdfCount : 37), 'OMR sheet PDFs'],
+  const stats: Array<[number | null, string]> = [
+    [pyqCount + cbtCount > 0 ? pyqCount + cbtCount : null, 'Total OMR + CBT'],
+    [pyqCount > 0 ? pyqCount : null, 'OMR PYQs'],
+    [cbtCount > 0 ? cbtCount : null, 'CBT tests'],
+    [pdfCount > 0 ? pdfCount : null, 'OMR sheet PDFs'],
   ];
 
   const utils = [
@@ -270,7 +211,7 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
                 action_type: 'static_pdf',
               })
             }
-            className={`${BTN} ${BTN_PRIMARY} flex-1 max-[1000px]:text-[12px]`}
+            className={`${BTN_PRIMARY} flex-1 max-[1000px]:text-[12px]`}
           >
             <Download className={ICON_SM} aria-hidden="true" />
             Download PDF
@@ -321,130 +262,38 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
         {/* Hero slider + Test Pass */}
         <div className="grid grid-cols-[1.75fr_1fr] gap-4 min-[1001px]:grid-cols-[2.2fr_1fr]">
           <section
-            aria-label="Featured"
-            onMouseEnter={() => setHovering(true)}
-            onMouseLeave={() => setHovering(false)}
-            className={`relative grid min-h-[276px] grid-cols-[1.25fr_0.85fr] items-center gap-[18px] overflow-hidden rounded-[18px] px-[34px] py-[30px] max-[1200px]:px-6 max-[1200px]:py-[27px] max-[1000px]:gap-1 ${
-              isNotes
-                ? 'border border-[#eadfbe] bg-[#fffdf3] text-[#15233e]'
-                : 'bg-[linear-gradient(114deg,#112b58_0%,#194991_100%)] text-white'
-            }`}
+            aria-label="OMR, PYQ aur CBT practice"
+            className="relative overflow-hidden rounded-[18px] bg-[#112b58] px-[34px] py-[30px] text-white max-[1200px]:px-6 max-[1200px]:py-[27px]"
           >
-            <div className="relative z-[2]">
-              <div
-                className={`text-[12px] font-[650] tracking-[1px] ${isNotes ? 'text-[#b3541e]' : 'text-[#c4d8ff]'}`}
-              >
-                {s.eyebrow}
-              </div>
-              <h1
-                className={`m-0 my-3 max-w-[480px] whitespace-pre-line font-bold leading-[1.15] tracking-[-1.15px] ${
-                  isNotes
-                    ? 'text-[32px] text-[#15233e] [font-family:\'Segoe_Print\',\'Comic_Sans_MS\',cursive]'
-                    : 'text-[36px] text-white max-[1200px]:text-[32px] max-[1000px]:text-[30px]'
-                }`}
-              >
-                {s.title}
-              </h1>
-              <p className={`m-0 max-w-[440px] text-[15px] ${isNotes ? 'text-[#5b5340]' : 'text-[#d7e5ff]'}`}>
-                {s.desc}
-              </p>
-              <a
-                href={`/${s.route}`}
-                onClick={go(s.route, 'desktop_home_hero')}
-                className={`${BTN} mt-[21px] min-h-[44px] border-0 shadow-[0_3px_8px_rgba(16,40,77,0.19)] ${
-                  isNotes
-                    ? 'bg-[#e84393] text-white shadow-[0_3px_8px_rgba(232,67,147,0.25)] hover:border-0 hover:bg-[#e84393]'
-                    : 'bg-white text-[#1745a5] hover:border-0 hover:bg-[#f9fbff]'
-                }`}
-              >
-                {s.cta}
-                <ArrowRight className={ICON_SM} aria-hidden="true" />
+            <div className="text-[12px] font-[650] tracking-[1px] text-[#c4d8ff]">EXAM PRACTICE</div>
+            <h1 className="m-0 my-3 max-w-[520px] text-[36px] font-bold leading-[1.15] tracking-[-1.15px] text-white max-[1200px]:text-[32px] max-[1000px]:text-[30px]">
+              OMR, PYQ aur CBT — ek jagah practice
+            </h1>
+            <p className="m-0 max-w-[480px] text-[15px] text-[#d7e5ff]">
+              Bubble bharo, purane paper lagao ya exam jaisa CBT do — result turant.
+            </p>
+            <div className="mt-[22px] flex flex-wrap gap-[10px]">
+              <a href="/practice" onClick={go('practice', 'desktop_home_hero_omr')} className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[10px] bg-white px-5 text-[15px] font-bold text-[#1745a5] shadow-[0_3px_8px_rgba(16,40,77,0.25)] transition hover:bg-[#eef3fd] focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2">
+                <ListChecks className="h-5 w-5" aria-hidden="true" /> OMR Practice
+              </a>
+              <a href="/pyq" onClick={go('pyq', 'desktop_home_hero_pyq')} className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[10px] border border-white/50 bg-white/10 px-5 text-[15px] font-bold text-white transition hover:bg-white/20 focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2">
+                <BookOpen className="h-5 w-5" aria-hidden="true" /> PYQ Papers
+              </a>
+              <a href="/cbt" onClick={go('cbt', 'desktop_home_hero_cbt')} className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[10px] border border-white/50 bg-white/10 px-5 text-[15px] font-bold text-white transition hover:bg-white/20 focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2">
+                <MonitorCheck className="h-5 w-5" aria-hidden="true" /> CBT Tests
               </a>
             </div>
-            <div aria-hidden="true" className="relative grid min-h-[220px] place-items-center max-[1000px]:origin-center max-[1000px]:scale-[0.84]">
-              <div
-                className={`relative -left-4 h-[204px] w-[151px] -rotate-[7deg] rounded-[8px] px-3 py-[13px] text-[#15233e] shadow-[0_10px_35px_rgba(9,37,76,0.33)] ${
-                  isNotes
-                    ? 'w-[175px] border-l-[3px] border-l-[#f2a7a7] bg-[repeating-linear-gradient(#fffdf3,#fffdf3_19px,#dbe7f5_20px)]'
-                    : 'bg-white'
-                }`}
-              >
-                <div
-                  className={`border-b border-[#b5c2d6] pb-[7px] text-center font-extrabold ${
-                    isNotes
-                      ? 'text-[11px] text-[#c2185b] [font-family:\'Segoe_Print\',\'Comic_Sans_MS\',cursive]'
-                      : 'text-[8px]'
-                  }`}
-                >
-                  {isNotes ? 'CTET CDP Notes ✍' : 'OMR ANSWER SHEET'}
-                </div>
-                <div className="mt-[10px] h-1 w-[85%] rounded-[4px] bg-[#dce3ec]" />
-                <div className="mt-[10px] h-1 w-[65%] rounded-[4px] bg-[#dce3ec]" />
-                <div className="mt-[10px] grid grid-cols-4 gap-[6px]">
-                  {Array.from({ length: 28 }, (_, i) => (
-                    <i
-                      key={i}
-                      className={`block h-[10px] w-[10px] rounded-full border ${
-                        [1, 6, 8, 15, 18, 23, 25].includes(i)
-                          ? 'border-[#245de5] bg-[#245de5]'
-                          : 'border-[#a3b7d5]'
-                      }`}
-                    />
-                  ))}
-                </div>
-              </div>
-              <div className="absolute bottom-4 right-0 rotate-[3deg] rounded-[12px] bg-white px-[15px] py-3 text-[11px] font-semibold text-[#15233e] shadow-[0_8px_20px_rgba(8,35,71,0.33)]">
-                {s.scoreLabel}
-                <strong className="block text-[22px] font-bold text-[#087e69]">{s.score}</strong>
-              </div>
-            </div>
-            <div className="absolute bottom-[14px] left-[34px] flex items-center gap-[5px] max-[1200px]:left-6">
-              {slides.map((_, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  aria-label={`Slide ${i + 1}`}
-                  onClick={() => setSlide(i)}
-                  className={`h-[7px] rounded-[20px] border-0 p-0 ${
-                    slide === i
-                      ? `w-[21px] ${isNotes ? 'bg-[#e84393]' : 'bg-white'}`
-                      : `w-[7px] ${isNotes ? 'bg-[#d8cfae]' : 'bg-[#a7c2ef]/50'}`
-                  }`}
-                />
-              ))}
-              <button
-                type="button"
-                aria-label={auto ? 'Pause slides' : 'Play slides'}
-                onClick={() => setAuto((v) => !v)}
-                className={`ml-[6px] grid h-[20px] w-[20px] place-items-center rounded-[7px] border-0 text-[10px] ${
-                  isNotes ? 'bg-[#f3ecd7] text-[#7a6a3f]' : 'bg-white/10 text-white'
-                }`}
-              >
-                {auto ? <Pause className="h-2.5 w-2.5" aria-hidden="true" /> : <Play className="h-2.5 w-2.5" aria-hidden="true" />}
-              </button>
-            </div>
-            <div className="absolute bottom-3 right-[14px] flex gap-[6px]">
-              <button
-                type="button"
-                aria-label="Previous slide"
-                onClick={() => setSlide((v) => (v - 1 + slides.length) % slides.length)}
-                className={`grid h-[25px] w-[25px] place-items-center rounded-[7px] border-0 ${
-                  isNotes ? 'bg-[#f3ecd7] text-[#7a6a3f]' : 'bg-white/10 text-white'
-                }`}
-              >
-                <ChevronLeft className={ICON_SM} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label="Next slide"
-                onClick={() => setSlide((v) => (v + 1) % slides.length)}
-                className={`grid h-[25px] w-[25px] place-items-center rounded-[7px] border-0 ${
-                  isNotes ? 'bg-[#f3ecd7] text-[#7a6a3f]' : 'bg-white/10 text-white'
-                }`}
-              >
-                <ChevronRight className={ICON_SM} aria-hidden="true" />
-              </button>
-            </div>
+            <p className="mb-0 mt-[18px] text-[13px] text-[#c4d8ff]" aria-live="polite">
+              {pyqCount + cbtCount > 0 ? (
+                <>{pyqCount + cbtCount} papers live · har exam me 1 OMR + 1 CBT demo free</>
+              ) : (
+                <span className="inline-block h-[14px] w-[220px] animate-pulse rounded bg-white/25 align-middle" aria-label="Paper count load ho raha hai" />
+              )}
+            </p>
+            <a href="/notes" onClick={go('notes', 'desktop_home_hero_notes')} className="mt-[10px] inline-flex min-h-[44px] items-center gap-2 text-[13px] font-bold text-[#ffd9ec] hover:underline">
+              <PenLine className="h-4 w-4" aria-hidden="true" /> हाथ की लिखाई वाले Notes — मुफ़्त Sample देखें
+              <ArrowRight className={ICON_SM} aria-hidden="true" />
+            </a>
           </section>
 
           <section
@@ -484,7 +333,7 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
                   onNavigate('test-pass', 'desktop_home_pass_promo');
                 }
               }}
-              className={`${BTN} ${BTN_PRIMARY} w-full`}
+              className={`${BTN_PRIMARY} w-full`}
             >
               <ArrowRight className={ICON_SM} aria-hidden="true" />
               Compare plans
@@ -533,7 +382,11 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
               key={label}
               className={`text-center leading-[1.4] ${i < stats.length - 1 ? 'border-r border-[#dfe6ef]' : ''}`}
             >
-              <strong className="text-[24px] font-extrabold tracking-[-0.6px]">{value}</strong>
+              {value === null ? (
+                <span className="mx-auto block h-[24px] w-[52px] animate-pulse rounded-[6px] bg-[#e3eaf4]" aria-label="Count load ho raha hai" />
+              ) : (
+                <strong className="text-[24px] font-extrabold tracking-[-0.6px] tabular-nums">{value}</strong>
+              )}
               <span className="block text-[12px] text-[#66758c]">{label}</span>
             </div>
           ))}
@@ -699,7 +552,7 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
                     action_type: 'static_pdf',
                   })
                 }
-                className={`${BTN} ${BTN_PRIMARY} flex-1`}
+                className={`${BTN_PRIMARY} flex-1`}
               >
                 <Download className={ICON_SM} aria-hidden="true" />
                 Open live download

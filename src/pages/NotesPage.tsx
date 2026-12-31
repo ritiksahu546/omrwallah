@@ -12,17 +12,37 @@ const BTN =
 const PRIMARY_BTN =
   'inline-flex min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#235ee8] bg-[#235ee8] px-[15px] py-[10px] font-[650] text-white transition-[border-color,background-color] duration-150 hover:border-[#1647bf] hover:bg-[#1647bf] focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2';
 
-const CARDS: Array<[string, string, string]> = [
-  ['CTET Paper 1 Notes', 'CDP + Pedagogy + Content', '₹149'],
-  ['CTET Paper 2 Notes', 'CDP + Subject Pedagogy', '₹149'],
-  ['MP TET Notes', 'Varg 2 + Varg 3', '₹149'],
+const CARDS = [
+  {
+    title: 'CTET Paper 1 Notes',
+    desc: 'CDP + Pedagogy + Content',
+    price: '₹149',
+    syllabus: 'CDP, Bhasha, Maths, EVS + Pedagogy',
+    chapters: 'Chapter-wise · har chapter ke baad MCQ + hal',
+  },
+  {
+    title: 'CTET Paper 2 Notes',
+    desc: 'CDP + Subject Pedagogy',
+    price: '₹149',
+    syllabus: 'CDP + chuna hua subject (Maths/Science ya Social Science)',
+    chapters: 'Chapter-wise · har chapter ke baad MCQ + hal',
+  },
+  {
+    title: 'MP TET Notes',
+    desc: 'Varg 2 + Varg 3',
+    price: '₹149',
+    syllabus: 'Varg 2 + Varg 3 ke mukhya vishay',
+    chapters: 'Chapter-wise · har chapter ke baad MCQ + hal',
+  },
 ];
 
 export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
   const [modal, setModal] = useState<'sample' | 'buy' | null>(null);
+  const [sampleTitle, setSampleTitle] = useState('');
 
-  const openSample = () => {
-    trackOMREvent('sample_viewed', { item_id: 'handwritten_notes', source: 'notes_page' });
+  const openSample = (title: string) => {
+    trackOMREvent('sample_viewed', { item_id: 'handwritten_notes', item_name: title, source: 'notes_page' });
+    setSampleTitle(title);
     setModal('sample');
   };
   const openBuy = (title: string) => {
@@ -67,11 +87,19 @@ export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
         </div>
 
         <div className="grid grid-cols-1 gap-[14px] min-[721px]:grid-cols-2 min-[1001px]:grid-cols-3">
-          {CARDS.map(([title, desc, price]) => (
+          {CARDS.map(({ title, desc, price, syllabus, chapters }) => (
             <article
               key={title}
               className="flex min-h-[294px] flex-col gap-3 rounded-[15px] border border-[#dfe6ef] bg-white p-[19px] shadow-[0_2px_8px_rgba(25,45,80,0.045)]"
             >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex min-h-[26px] items-center rounded-[6px] bg-[#fff2dd] px-2.5 py-1 text-[11px] font-bold text-[#935c17]">Coming Soon</span>
+                <span className="inline-flex min-h-[26px] items-center rounded-[6px] bg-[#f1f4f8] px-2.5 py-1 text-[11px] font-bold text-[#53647c]">हिंदी + English</span>
+              </div>
+              <button type="button" onClick={() => openSample(title)} aria-label={`${title} sample preview dekhen`} className="block overflow-hidden rounded-[10px] border border-[#e3d9b8] focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff]">
+                <img src="/images/notes/notes-page.webp" alt={`${title} sample page preview`} className="block h-[150px] w-full object-cover object-top" loading="lazy" decoding="async" />
+                <span className="block bg-[#fffdf3] px-3 py-2 text-left text-[12px] font-bold text-[#1647bf]">Sample preview — tap karke bada dekhen</span>
+              </button>
               <div className="mx-auto min-h-[215px] w-[200px] -rotate-[3deg] rounded-[6px] border border-[#e3d9b8] border-l-[3px] border-l-[#f2a7a7] bg-[repeating-linear-gradient(#fffdf3,#fffdf3_21px,#dbe7f5_22px)] py-4 pl-[22px] pr-[14px] text-[#1d3a8f] shadow-[0_10px_30px_rgba(138,122,58,0.2)] [font-family:'Segoe_Print','Comic_Sans_MS',cursive]">
                 <b className="text-[15px] text-[#c2185b]">{title}</b>
                 <div className="text-[12px] leading-[22px]">Basic → Advance ✓</div>
@@ -81,11 +109,16 @@ export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
               </div>
               <h3 className="m-0 text-[18px] font-bold leading-[1.35]">{title}</h3>
               <p className="m-0 text-[#66758c]">{desc}</p>
+              <dl className="m-0 grid gap-[6px] rounded-[9px] bg-[#f6f8fc] p-[11px] text-[12.5px] leading-[1.45]">
+                <div className="flex gap-2"><dt className="w-[74px] shrink-0 font-bold text-[#15233e]">Bhasha</dt><dd className="m-0 text-[#516078]">शुद्ध हिंदी + शुद्ध English, alag PDF</dd></div>
+                <div className="flex gap-2"><dt className="w-[74px] shrink-0 font-bold text-[#15233e]">Syllabus</dt><dd className="m-0 text-[#516078]">{syllabus}</dd></div>
+                <div className="flex gap-2"><dt className="w-[74px] shrink-0 font-bold text-[#15233e]">Chapters</dt><dd className="m-0 text-[#516078]">{chapters}. Kul gintee launch se pehle yahi final likhenge.</dd></div>
+              </dl>
               <div className="text-[26px] font-extrabold">{price}</div>
               <div className="mt-auto flex gap-2 pt-[5px]">
                 <button
                   type="button"
-                  onClick={openSample}
+                  onClick={() => openSample(title)}
                   className={`${PRIMARY_BTN} flex-1`}
                 >
                   <Eye className="h-4 w-4 stroke-[1.8]" aria-hidden="true" />
@@ -119,7 +152,7 @@ export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
           >
             <div className="mb-4 flex items-start justify-between gap-3">
               <h3 className="m-0 text-[17px] font-bold leading-[1.35]">
-                {modal === 'sample' ? 'मुफ़्त Sample' : 'Notes जल्द आ रहे हैं'}
+                {modal === 'sample' ? `${sampleTitle} — मुफ़्त Sample` : 'Notes जल्द आ रहे हैं'}
               </h3>
               <button
                 type="button"
@@ -134,13 +167,13 @@ export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
               <>
                 <img
                   src="/images/notes/notes-page.webp"
-                  alt="CTET Handwritten Notes ka asal sample page"
+                  alt={`${sampleTitle} ka sample page preview`}
                   className="mx-auto block max-h-[52vh] w-auto rounded-[8px] border border-[#e3d9b8]"
                   loading="lazy"
                   decoding="async"
                 />
                 <p className="mb-0 mt-3 text-[#66758c]">
-                  असली notes का एक page ऐसा दिखेगा — शुद्ध हिंदी + शुद्ध English।
+                  {sampleTitle} का sample ऐसा दिखेगा — शुद्ध हिंदी + शुद्ध English अलग PDF। Coming Soon, तैयार होते ही यहीं मिलेगा।
                 </p>
               </>
             ) : (

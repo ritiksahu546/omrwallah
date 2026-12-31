@@ -35,14 +35,14 @@ interface StudentToolsHubProps {
 
 // Redesign file ke bade tool card (desktop hub grid)
 const TOOL_HUB_CARDS = [
-  { icon: Upload, title: 'Upload PDF Practice', desc: 'Use your own question paper in the live practice portal', route: 'pyq/local-practice' },
-  { icon: CalendarDays, title: 'Exam Planner', desc: 'See study planner and revision tools', route: 'exam-planner' },
-  { icon: FileText, title: 'PDF Tools', desc: 'Process and organize PDFs', route: 'pdf-tools' },
-  { icon: ImageIcon, title: 'Image Tools', desc: 'Image preparation tools', route: 'image-tools' },
-  { icon: BookOpen, title: 'Teacher Tools', desc: 'Resources for educators', route: 'teacher-tools' },
-  { icon: Brain, title: 'Brain Games', desc: 'Practice concentration and mental skills', route: 'brain-games' },
-  { icon: Bookmark, title: 'Saved Sheets', desc: 'Access your stored OMR sheets', route: 'saved' },
-  { icon: LayoutGrid, title: 'Student Tools', desc: 'Explore the full student tool library', route: 'student-tools' },
+  { icon: Upload, title: 'Upload PDF Practice', action: 'Apna PDF upload karen', desc: 'Use your own question paper in the live practice portal', route: 'pyq/local-practice' },
+  { icon: CalendarDays, title: 'Exam Planner', action: 'Planner kholen', desc: 'See study planner and revision tools', route: 'exam-planner' },
+  { icon: FileText, title: 'PDF Tools', action: 'PDF tools kholen', desc: 'Process and organize PDFs', route: 'pdf-tools' },
+  { icon: ImageIcon, title: 'Image Tools', action: 'Image tools kholen', desc: 'Image preparation tools', route: 'image-tools' },
+  { icon: BookOpen, title: 'Teacher Tools', action: 'Teacher tools kholen', desc: 'Resources for educators', route: 'teacher-tools' },
+  { icon: Brain, title: 'Brain Games', action: 'Games khelen', desc: 'Practice concentration and mental skills', route: 'brain-games' },
+  { icon: Bookmark, title: 'Saved Sheets', action: 'Saved sheets dekhen', desc: 'Access your stored OMR sheets', route: 'saved' },
+  { icon: LayoutGrid, title: 'Student Tools', action: 'Calculators dekhen', desc: 'Explore the full student tool library', route: 'student-tools' },
 ] as const;
 
 const STUDENT_TOOL_GROUPS = [
@@ -178,7 +178,7 @@ export const StudentToolsHub: React.FC<StudentToolsHubProps> = ({ onNavigate, ro
             const Icon = tool.icon;
             const isCurrent = tool.route === 'student-tools';
             return (
-              <article key={tool.route} className="flex flex-col rounded-[14px] border border-[#e2e8f1] bg-white p-5">
+              <article key={tool.route} className="flex h-full flex-col rounded-[15px] border border-[#dfe6ef] bg-white p-[19px] shadow-[0_2px_8px_rgba(25,45,80,0.045)]">
                 <span className="grid h-[44px] w-[44px] place-items-center rounded-[12px] bg-[#e9f0ff] text-[#235ee8]">
                   <Icon className="h-[22px] w-[22px]" />
                 </span>
@@ -188,9 +188,9 @@ export const StudentToolsHub: React.FC<StudentToolsHubProps> = ({ onNavigate, ro
                   <button
                     type="button"
                     onClick={() => workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                    className="mt-auto inline-flex min-h-[40px] items-center justify-center rounded-[10px] border border-[#cfd9e8] bg-white px-4 text-[13px] font-bold text-[#17243e] transition hover:border-[#9eb8f4] hover:bg-[#f4f8ff] cursor-pointer"
+                    className="mt-auto inline-flex min-h-[44px] items-center justify-center rounded-[9px] border border-[#dfe6ef] bg-white px-4 text-[13px] font-bold text-[#17243e] transition hover:border-[#9eb8f4] hover:bg-[#f4f8ff] cursor-pointer"
                   >
-                    Open tool
+                    {tool.action}
                   </button>
                 ) : (
                   <a
@@ -201,9 +201,9 @@ export const StudentToolsHub: React.FC<StudentToolsHubProps> = ({ onNavigate, ro
                         onNavigate(tool.route);
                       }
                     }}
-                    className="mt-auto inline-flex min-h-[40px] items-center justify-center rounded-[10px] border border-[#cfd9e8] bg-white px-4 text-[13px] font-bold text-[#17243e] transition hover:border-[#9eb8f4] hover:bg-[#f4f8ff]"
+                    className="mt-auto inline-flex min-h-[44px] items-center justify-center rounded-[9px] border border-[#dfe6ef] bg-white px-4 text-[13px] font-bold text-[#17243e] transition hover:border-[#9eb8f4] hover:bg-[#f4f8ff]"
                   >
-                    Open tool
+                    {tool.action}
                   </a>
                 )}
               </article>
@@ -237,13 +237,13 @@ export const StudentToolsHub: React.FC<StudentToolsHubProps> = ({ onNavigate, ro
                         onClick={() => selectTool(tool.id)}
                         className={`min-h-[44px] p-2.5 sm:p-3 rounded-xl border text-left transition cursor-pointer ${
                           active
-                            ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
-                            : 'bg-white text-slate-800 border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50'
+                            ? 'bg-[#235ee8] text-white border-[#235ee8] shadow-xs'
+                            : 'bg-white text-[#15233e] border-[#dfe6ef] hover:border-[#9eb8f4] hover:bg-[#f9fbff]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-1">
-                          <Calculator className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-emerald-200' : 'text-emerald-700'}`} />
-                          <span className={`text-[10px] font-bold ${active ? 'text-emerald-100' : 'text-slate-500'}`}>
+                          <Calculator className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-[#c4d8ff]' : 'text-[#235ee8]'}`} />
+                          <span className={`text-[10px] font-bold ${active ? 'text-[#d7e5ff]' : 'text-[#66758c]'}`}>
                             {tool.tag}
                           </span>
                         </div>
@@ -260,7 +260,7 @@ export const StudentToolsHub: React.FC<StudentToolsHubProps> = ({ onNavigate, ro
         </div>
 
         {/* Active Tool Panel */}
-        <div ref={workspaceRef} className="ow-card p-5 sm:p-7 min-w-0 scroll-mt-20">
+        <div ref={workspaceRef} className="rounded-[15px] border border-[#dfe6ef] bg-white p-[19px] shadow-[0_2px_8px_rgba(25,45,80,0.045)] min-w-0 scroll-mt-20">
           {renderTool()}
         </div>
         </div>

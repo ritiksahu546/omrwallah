@@ -804,11 +804,11 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
             );
           })}
 
-          <MobileSectionTitle className="pt-3">Dono plan ki tulna</MobileSectionTitle>
-          <section className="overflow-hidden rounded-[14px] border border-[#e3e8f1] bg-white">
-            <table className="w-full text-left text-[12px]">
+          <MobileSectionTitle className="pt-3">Coverage — dono plan ki tulna</MobileSectionTitle>
+          <section className="overflow-hidden rounded-[14px] border-2 border-[#1f5fe0] bg-white">
+            <table className="w-full text-left text-[12.5px]">
               <thead>
-                <tr className="bg-[#f4f6fa] text-[#1a2436]">
+                <tr className="bg-[#1f5fe0] text-white">
                   <th className="px-3 py-2.5 font-extrabold">Feature</th>
                   <th className="px-3 py-2.5 font-extrabold">Teaching {testPassPriceLabel('teaching')}</th>
                   <th className="px-3 py-2.5 font-extrabold">All Govt {testPassPriceLabel('all-govt')}</th>
@@ -858,7 +858,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
             <form onSubmit={(event) => void handleRecoverByIds(event)} className="mt-4 space-y-3">
               <label className="block">
                 <span className="mb-2 block text-[14px] font-bold text-[#1a2436]">Order ID (optional)</span>
-                <input id="mobile-tp-recovery-order" type="text" value={recoveryOrderId} onChange={(event) => setRecoveryOrderId(event.target.value)} placeholder="order_..." autoComplete="off" className={`${mobileInputClass} font-mono`} />
+                <input id="mobile-tp-recovery-order" type="text" value={recoveryOrderId} onChange={(event) => setRecoveryOrderId(event.target.value)} placeholder="order_... (optional)" autoComplete="off" className={`${mobileInputClass} font-mono`} />
               </label>
               <label className="block">
                 <span className="mb-2 block text-[14px] font-bold text-[#1a2436]">Payment ID</span>
@@ -901,7 +901,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
         <header className="mb-5 flex items-end justify-between gap-4">
           <div>
             <h1 className="mb-[7px] text-[31px] font-bold leading-[1.15] tracking-[-1.1px] text-[#15233e]">Choose your Test Pass</h1>
-            <p className="max-w-[780px] text-[14px] leading-[1.5] text-[#66758c]">Choose six-month access with a single payment. No auto-renewal.</p>
+            <p className="max-w-[780px] text-[14px] leading-[1.5] text-[#66758c]">6 months · ek payment · auto-renewal nahi.</p>
           </div>
           <button type="button" onClick={() => onNavigate('pyq')} className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#dfe6ef] bg-white px-[15px] py-[10px] text-[14px] font-[650] text-[#15233e] transition hover:border-[#9eb8f4] hover:bg-[#f9fbff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#87b0ff]"><BookOpen className="h-4 w-4" aria-hidden="true" />Browse free demos</button>
         </header>
@@ -1047,7 +1047,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                         </span>
                       </div>
                       <p className="text-[14px] leading-[1.5] text-[#66758c]">
-                        {plan.tagline}
+                        {isAllGovt ? 'Sabhi live exam categories.' : 'Sirf teaching exams.'}
                       </p>
                       <div className="flex items-baseline gap-2 tabular-nums">
                         {plan.isOffer && (
@@ -1128,12 +1128,12 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
           </div>
 
           <section className="mt-7" aria-labelledby="compare-access-heading">
-            <h2 id="compare-access-heading" className="mb-[14px] text-[22px] font-bold leading-[1.25] tracking-[-0.55px] text-[#15233e]">Compare access</h2>
-          <div className="overflow-hidden rounded-[15px] border border-[#dfe6ef] bg-white shadow-[0_2px_8px_rgba(25,45,80,0.045)]">
+            <h2 id="compare-access-heading" className="mb-[14px] text-[24px] font-extrabold leading-[1.25] tracking-[-0.55px] text-[#15233e]">Coverage — Compare access</h2>
+          <div className="overflow-hidden rounded-[15px] border-2 border-[#235ee8] bg-white shadow-[0_4px_16px_rgba(35,94,232,0.12)]">
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-[13px]">
+              <table className="w-full border-collapse text-left text-[14px]">
                 <thead>
-                  <tr className="border-b border-[#dfe6ef] bg-[#f7f9fc] font-bold text-[#15233e]">
+                  <tr className="border-b border-[#1647bf] bg-[#235ee8] font-bold text-white">
                     <th className="py-3 px-4 sm:px-6">Feature</th>
                     <th className="py-3 px-4">Teaching Pass</th>
                     <th className="py-3 px-4">All Govt Exam Pass</th>
@@ -1340,7 +1340,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                 type="text"
                 value={recoveryOrderId}
                 onChange={(e) => setRecoveryOrderId(e.target.value)}
-                placeholder="order_..."
+                placeholder="order_... (optional)"
                 autoComplete="off"
                 className="w-full px-3.5 py-2.5 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#047857]/30 focus:border-[#047857]"
               />

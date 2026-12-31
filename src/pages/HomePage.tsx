@@ -50,7 +50,6 @@ import { useOptionalAuth } from '../context/AuthContext';
 import { PracticeLaunchConfig } from '../types/omr';
 
 const HomeBelowFoldDetails = lazy(() => import('../components/home/HomeBelowFoldDetails'));
-import { MobileHeroCarousel } from '../components/home/MobileHeroCarousel';
 import { DesktopHomeRedesign } from '../components/home/DesktopHomeRedesign';
 import { BubbleGridIcon } from '../components/common/RealisticArt';
 import { ALL_EXAM_STATIC_OMR_PDFS, BLANK_STATIC_OMR_PDFS } from '../data/staticPdfs';
@@ -477,20 +476,36 @@ export const HomePage: React.FC<HomePageProps> = ({
           )}
         </form>
 
-        {/* Banner carousel — realistic OMR sheet / CBT window / Test Pass card */}
-        <div className="mt-[16px]">
-          <MobileHeroCarousel
-            onNavigate={(route) => navigateWithTracking(route, 'mobile_hero_banner')}
-            liveLineFor={(bannerId) => {
-              if (pyqPapers.length + cbtPapers.length === 0) return null;
-              if (bannerId === 'omr-practice') return `${pyqPapers.length + cbtPapers.length} papers live.`;
-              if (bannerId === 'pyq-library') return `${pyqPapers.length} papers live.`;
-              if (bannerId === 'cbt-demo') return `${cbtPapers.length} tests live.`;
-              if (bannerId === 'test-pass') return `${pyqPapers.length + cbtPapers.length} papers live.`;
-              return null;
-            }}
-          />
-        </div>
+        {/* OMR / PYQ / CBT bade CTA — carousel ki jagah */}
+        <nav aria-label="OMR, PYQ aur CBT practice" className="mt-[16px] grid grid-cols-3 gap-[10px]">
+          {[
+            { route: 'practice', label: 'OMR Practice', sub: 'Bubble bharo', icon: <ListChecks className="h-[22px] w-[22px]" aria-hidden="true" />, source: 'mobile_home_hero_omr', primary: true },
+            { route: 'pyq', label: 'PYQ Papers', sub: pyqPapers.length > 0 ? `${pyqPapers.length} papers` : 'Purane paper', icon: <BookOpen className="h-[22px] w-[22px]" aria-hidden="true" />, source: 'mobile_home_hero_pyq', primary: false },
+            { route: 'cbt', label: 'CBT Tests', sub: cbtPapers.length > 0 ? `${cbtPapers.length} tests` : 'Exam jaisa', icon: <Monitor className="h-[22px] w-[22px]" aria-hidden="true" />, source: 'mobile_home_hero_cbt', primary: false },
+          ].map((card) => (
+            <a
+              key={card.route}
+              href={`/${card.route}`}
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey && e.button === 0) {
+                  e.preventDefault();
+                  navigateWithTracking(card.route, card.source);
+                }
+              }}
+              className={`flex min-h-[96px] flex-col items-start justify-between gap-2 rounded-[14px] p-[14px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5fe0] ${
+                card.primary
+                  ? 'bg-[#1f5fe0] text-white shadow-[0_8px_20px_rgba(23,72,181,0.25)]'
+                  : 'border border-[#e3e8f1] bg-white text-[#1a2436] shadow-[0_1px_2px_rgba(16,24,40,0.05)]'
+              }`}
+            >
+              <span className={card.primary ? 'text-white' : 'text-[#1f5fe0]'}>{card.icon}</span>
+              <span>
+                <strong className="block text-[14px] font-bold leading-tight">{card.label}</strong>
+                <small className={`text-[11.5px] font-medium ${card.primary ? 'text-[#c7d7f5]' : 'text-[#5d6b82]'}`}>{card.sub}</small>
+              </span>
+            </a>
+          ))}
+        </nav>
 
         {/* Count strip — asal catalog count */}
         <div
@@ -504,8 +519,14 @@ export const HomePage: React.FC<HomePageProps> = ({
           ].map((stat, i) => (
             <div key={stat.label} className={`text-center ${i > 0 ? 'border-l border-[#e3e8f1]' : ''}`}>
               <strong className="block text-[19px] font-extrabold leading-tight tracking-[-0.4px] tabular-nums">
-                {stat.value === null ? '—' : stat.value}
-                {stat.suffix && <span className="text-[#1f5fe0]">{stat.suffix}</span>}
+                {stat.value === null ? (
+                  <span className="mx-auto block h-[19px] w-[44px] animate-pulse rounded-[5px] bg-[#e3eaf4]" aria-label="Count load ho raha hai" />
+                ) : (
+                  <>
+                    {stat.value}
+                    {stat.suffix && <span className="text-[#1f5fe0]">{stat.suffix}</span>}
+                  </>
+                )}
               </strong>
               <small className="text-[11px] font-semibold uppercase tracking-[0.03em] text-[#5d6b82]">
                 {stat.label}

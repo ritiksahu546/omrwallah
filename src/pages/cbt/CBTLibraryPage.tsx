@@ -270,7 +270,7 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
                 const access = resolvePaperAccessBadge(paper as unknown as Record<string, any>, demoIds, activePassPlan);
                 const contentLabel = paperContentType(paper) === 'key-only' ? 'Answer key + CBT practice' : 'Question paper + answer key';
                 return (
-                  <article key={paper.id} className="rounded-[14px] border border-[#e3e8f1] bg-white p-4">
+                  <article key={paper.id} className="rounded-[15px] border border-[#dfe6ef] bg-white p-[17px] shadow-[0_2px_8px_rgba(25,45,80,0.045)]">
                     <div className="flex items-start justify-between gap-3">
                       <h2 className="min-w-0 text-[15px] font-bold leading-snug text-[#1a2436]">{paper.title}</h2>
                       {access.locked && passChecking ? <MobileBadge>Checking</MobileBadge> : access.isFreeDemo ? <MobileBadge tone="free">Free demo</MobileBadge> : access.locked ? <MobileBadge tone="pass">Pass</MobileBadge> : <MobileBadge tone="free">Unlocked</MobileBadge>}
@@ -439,14 +439,14 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
                 const access = resolvePaperAccessBadge(paper as unknown as Record<string, any>, demoIds, activePassPlan);
                 const typeLabel = isDemo ? 'Practice Sample' : paper.paperType === 'mock' ? (paper.totalQuestions < 50 ? 'Mini Mock Test — Not an Official PYQ' : 'Original Practice Mock — Not an Official PYQ') : paperContentType(paper) === 'key-only' ? 'Key-Only Paper' : 'Question Paper + Answer Key';
                 return (
-                  <article key={paper.id} className="flex min-h-[294px] flex-col gap-3 rounded-[15px] border border-[#dfe6ef] bg-white p-[19px] shadow-[0_2px_8px_rgba(25,45,80,0.045)]">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center rounded-[6px] bg-[#f1f4f8] px-2 py-1 text-[11px] font-bold text-[#53647c]">{paper.examName} · {paper.year}</span>
-                      {access.locked && passChecking ? <span className="inline-flex items-center rounded-[6px] bg-[#f1f4f8] px-2 py-1 text-[11px] font-bold text-[#53647c]">CHECKING</span> : access.locked ? <span className="inline-flex items-center rounded-[6px] bg-[#fff2dd] px-2 py-1 text-[11px] font-bold text-[#935c17]">TEST PASS</span> : <span className="inline-flex items-center rounded-[6px] bg-[#e6f5ed] px-2 py-1 text-[11px] font-bold text-[#187448]">{access.isFreeDemo ? 'FREE DEMO' : 'UNLOCKED'}</span>}
+                  <article key={paper.id} className="flex h-full min-h-[294px] flex-col gap-3 rounded-[15px] border border-[#dfe6ef] bg-white p-[19px] shadow-[0_2px_8px_rgba(25,45,80,0.045)]">
+                    <div className="flex min-h-[26px] flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex min-h-[26px] items-center rounded-[6px] bg-[#f1f4f8] px-2 py-1 text-[11px] font-bold text-[#53647c]">{paper.examName} · {paper.year}</span>
+                      {access.locked && passChecking ? <span className="inline-flex min-h-[26px] items-center rounded-[6px] bg-[#f1f4f8] px-2.5 py-1 text-[11px] font-bold text-[#53647c]">CHECKING</span> : access.locked ? <span className="inline-flex min-h-[26px] items-center rounded-[6px] bg-[#fff2dd] px-2.5 py-1 text-[11px] font-bold text-[#935c17]">TEST PASS</span> : <span className="inline-flex min-h-[26px] items-center rounded-[6px] bg-[#e6f5ed] px-2.5 py-1 text-[11px] font-bold text-[#187448]">{access.isFreeDemo ? 'FREE DEMO' : 'UNLOCKED'}</span>}
                     </div>
                     <div>
-                      <h2 className="text-[18px] font-bold leading-[1.35] text-[#15233e]">{paper.title}</h2>
-                      {paper.hindiTitle && <p className="mt-1 text-[12px] text-[#66758c]">{paper.hindiTitle}</p>}
+                      <h2 className="line-clamp-2 min-h-[48px] text-[18px] font-bold leading-[1.35] text-[#15233e]">{paper.title}</h2>
+                      <p className="mt-1 line-clamp-1 min-h-[18px] text-[12px] text-[#66758c]">{paper.hindiTitle || '\u00a0'}</p>
                     </div>
                     <div className="flex items-center gap-[6px] text-[11px] font-[650] text-[#516789]"><FileText className="h-4 w-4" aria-hidden="true" />{typeLabel}</div>
                     <div className="grid grid-cols-3 gap-[5px] text-center">

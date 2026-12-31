@@ -122,7 +122,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <header className="omr-mobile-design-font sticky top-0 z-40 border-b border-[#e3e8f1] bg-white text-[#17243e] shadow-none md:border-[#dfe6ef] md:text-[#15233e]">
       <div className="ow-container max-md:px-[18px] max-[350px]:px-[12px] md:mx-auto md:w-[calc(100%-36px)] md:max-w-none md:px-0 min-[1001px]:w-[min(1320px,calc(100%-56px))]">
-        <div className="flex h-[68px] items-center justify-between gap-2 sm:gap-5 md:h-[72px] md:gap-3 min-[1201px]:gap-[22px]">
+        <div className="flex h-[68px] items-center justify-between gap-2 sm:gap-5 md:h-[72px] md:gap-3 min-[1401px]:gap-[22px]">
           {/* Brand Logo */}
           <a
             href="/"
@@ -156,7 +156,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <p className="text-[11px] text-[#5d6b82] font-medium leading-none mt-[2px] md:hidden whitespace-nowrap">
                 Practice today. Perform better.
               </p>
-              <p className="mt-[3px] hidden whitespace-nowrap text-[10px] font-normal leading-none tracking-[0.1px] text-[#718095] min-[1201px]:block">
+              <p className="mt-[3px] hidden whitespace-nowrap text-[10px] font-normal leading-none tracking-[0.1px] text-[#718095] min-[1401px]:block">
                 Practice today. Perform better.
               </p>
             </div>
@@ -179,7 +179,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       onNavigate(link.route);
                     }
                   }}
-                  className={`whitespace-nowrap rounded-[7px] px-[9px] py-[9px] text-[13px] font-[650] transition-colors focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2 max-[1200px]:px-[6px] max-[1200px]:py-2 max-[1200px]:text-[12px] ${
+                  className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-[7px] px-[9px] py-[9px] text-[13px] font-[650] transition-colors focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2 max-[1400px]:px-[5px] max-[1400px]:py-2 max-[1400px]:text-[12px] ${
                     active
                       ? 'bg-[#eef3ff] text-[#1647bf]'
                       : link.route === 'test-pass'
@@ -201,7 +201,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Action Buttons — search (bina button), Create OMR, profile icon */}
           <div className="flex shrink-0 items-center gap-2">
             <form
-              className="hidden h-10 min-h-[40px] w-[200px] shrink-0 items-center gap-[9px] rounded-[10px] border border-[#dfe6ef] bg-[#f8fafd] px-3 transition-[border-color,box-shadow] duration-150 focus-within:border-[#90b0fa] focus-within:shadow-[0_0_0_2px_#e6efff] max-[1200px]:w-[155px] min-[1001px]:flex"
+              className="hidden h-11 min-h-[44px] w-[200px] shrink-0 items-center gap-[9px] max-[1400px]:w-[132px] rounded-[10px] border border-[#dfe6ef] bg-[#f8fafd] px-3 transition-[border-color,box-shadow] duration-150 focus-within:border-[#90b0fa] focus-within:shadow-[0_0_0_2px_#e6efff] min-[1001px]:flex"
               onSubmit={(e) => {
                 e.preventDefault();
                 const q = String(new FormData(e.currentTarget).get('q') || '').trim();
@@ -221,7 +221,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="search"
                 placeholder="Search exams, PDFs…"
                 aria-label="Search exams"
-                className="h-10 w-full min-w-[70px] bg-transparent text-[14px] text-[#15233e] outline-none placeholder:text-[#7b8aa1] focus-visible:outline-none"
+                className="h-11 w-full min-w-[70px] bg-transparent text-[14px] text-[#15233e] outline-none placeholder:text-[#7b8aa1] focus-visible:outline-none"
               />
             </form>
 
@@ -233,7 +233,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onNavigate('creator');
                 }
               }}
-              className="hidden min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#235ee8] bg-[#235ee8] px-[15px] py-[10px] font-[650] text-white transition-colors focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2 min-[721px]:inline-flex"
+              className="hidden min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#235ee8] bg-[#235ee8] px-[15px] py-[10px] font-[650] text-white transition-colors focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2 min-[721px]:inline-flex"
             >
               <Plus className="h-5 w-5 stroke-[1.8]" aria-hidden="true" />
               Create OMR
@@ -248,7 +248,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 if (user) onNavigate('profile');
                 else onOpenAuth('login');
               }}
-              className="hidden h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-[10px] border border-[#dbe5fb] bg-[#eaf0ff] text-[#235ee8] focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2 disabled:cursor-wait min-[721px]:grid"
+              className="hidden h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-[10px] border border-[#dbe5fb] bg-[#eaf0ff] text-[#235ee8] focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2 disabled:cursor-wait min-[721px]:grid"
             >
               <UserRound className="h-5 w-5 stroke-[1.8]" aria-hidden="true" />
             </button>
@@ -263,7 +263,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 if (user) onNavigate('profile');
                 else onOpenAuth('login');
               }}
-              className="grid h-[40px] w-[40px] shrink-0 cursor-pointer place-items-center rounded-full bg-[#eef3fd] text-[15px] font-bold text-[#1f5fe0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5fe0] disabled:cursor-wait md:hidden"
+              className="grid h-[44px] w-[44px] shrink-0 cursor-pointer place-items-center rounded-full bg-[#eef3fd] text-[15px] font-bold text-[#1f5fe0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5fe0] disabled:cursor-wait md:hidden"
             >
               {user ? (
                 (userProfile?.name || user.displayName || user.email || 'U').trim().charAt(0).toUpperCase()
@@ -278,7 +278,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="grid h-[40px] w-[40px] place-items-center rounded-[10px] border border-[#e3e8f1] bg-white text-[#1a2436] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5fe0] cursor-pointer transition-colors md:min-h-[44px] md:min-w-[44px] md:rounded-xl md:border-0 md:p-2.5"
+                className="grid h-[44px] w-[44px] place-items-center rounded-[10px] border border-[#e3e8f1] bg-white text-[#1a2436] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5fe0] cursor-pointer transition-colors md:min-h-[44px] md:min-w-[44px] md:rounded-xl md:border-0 md:p-2.5"
                 aria-label="Toggle menu"
                 aria-expanded={mobileMenuOpen}
                 title="All facilities"
@@ -302,7 +302,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               onNavigate('dashboard');
               setMobileMenuOpen(false);
             }}
-            className="w-full py-3 px-4 text-left text-xs font-bold bg-[#047857] hover:bg-[#065F46] text-white rounded-xl flex items-center justify-between cursor-pointer transition-colors"
+            className="w-full py-3 px-4 text-left text-xs font-bold bg-[#235ee8] hover:bg-[#1647bf] text-white rounded-xl flex items-center justify-between cursor-pointer transition-colors"
           >
             <span>Student Dashboard &amp; Results</span>
             <ArrowRight className="w-4 h-4 text-emerald-200" />

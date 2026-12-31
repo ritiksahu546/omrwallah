@@ -464,26 +464,9 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
   const [markedForReview, setMarkedForReview] = useState<Record<number, boolean>>(
     () => initialSavedSession?.markedForReview || {}
   );
-  const [hasCustomSavedKey, setHasCustomSavedKey] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('omrwallah_custom_answer_key') !== null;
-    } catch {
-      return false;
-    }
-  });
-  const [customAnswerKey, setCustomAnswerKey] = useState<Record<number, string>>(() => {
-    try {
-      const cached = localStorage.getItem('omrwallah_custom_answer_key');
-      if (cached !== null) {
-        return JSON.parse(cached);
-      }
-    } catch {
-      // fall through to varied default practice key
-    }
-    // Default key khali rakho — pehle se bhari nakli key asal lagti thi.
-    // Student apni official key dale, ya modal me sample key khud chune.
-    return {};
-  });
+  // Blank practice me auto key band: purani cached key apne aap nahi lagegi.
+  // Key hamesha 0/N se shuru; student apni official key khud dale.
+  const [customAnswerKey, setCustomAnswerKey] = useState<Record<number, string>>({});
 
   const [attemptId, setAttemptId] = useState<string>(
     () => initialSavedSession?.attemptId || createAttemptId()
@@ -1562,7 +1545,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
               <ChevronDown className="w-3 h-3 text-[#1E1B4B]/70" />
             </button>
 
-            <h1 className="hidden lg:block text-xs font-extrabold text-slate-700 truncate">
+            <h1 className="hidden lg:block text-xs font-extrabold text-slate-700 dark:text-slate-100 truncate">
               Online OMR Practice Simulator
             </h1>
           </div>

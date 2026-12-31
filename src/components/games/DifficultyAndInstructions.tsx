@@ -98,9 +98,9 @@ export const GameInstructions: React.FC<GameInstructionsProps> = ({
         aria-hidden="true"
       />
       <div className="min-w-0 space-y-0.5 text-[11px] sm:text-sm leading-snug sm:leading-relaxed">
-        {showEn && <p className="font-medium text-slate-900 line-clamp-1 sm:line-clamp-none">{en}</p>}
+        {showEn && <p className="font-medium text-slate-900 ">{en}</p>}
         {showHi && (
-          <p className={`text-slate-700 ${showEn ? 'hidden sm:block' : 'line-clamp-1 sm:line-clamp-none'}`} lang="hi">
+          <p className={`text-slate-700 ${showEn ? 'hidden sm:block' : ''}`} lang="hi">
             {hi}
           </p>
         )}

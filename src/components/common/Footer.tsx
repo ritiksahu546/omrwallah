@@ -8,7 +8,7 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   return (
-    <footer className="ow-cv-footer w-full min-w-0 max-w-full overflow-hidden border-t border-emerald-800/90 bg-[#064E3B] text-sm text-emerald-100 md:border-[#dfe6ef] md:bg-white md:text-[12px] md:text-[#69798e] md:[font-family:Inter,'Segoe_UI',Arial,sans-serif]">
+    <footer className="ow-cv-footer w-full min-w-0 max-w-full overflow-hidden border-t border-emerald-800/90 bg-[#064E3B] text-sm text-emerald-100 md:border-[#1d3a6e] md:bg-[#112b58] md:text-[12px] md:text-[#d7e5ff] md:[font-family:Inter,'Segoe_UI',Arial,sans-serif]">
       {/* Desktop footer — redesign file jaisa; mobile footer neeche wala hi hai */}
       <div className="mx-auto hidden w-[calc(100%-36px)] py-[26px] min-[1001px]:w-[min(1320px,calc(100%-56px))] md:block">
         <div className="grid grid-cols-[1.5fr_1fr_1fr_1fr] gap-[25px]">
@@ -35,11 +35,11 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   />
                 ))}
               </span>
-              <span className="text-[20px] font-extrabold leading-[1.1] tracking-[-0.7px]">
-                OMR<span className="text-[#235ee8]">Wallah</span>
+              <span className="text-[20px] font-extrabold leading-[1.1] tracking-[-0.7px] text-white">
+                OMR<span className="text-[#87b0ff]">Wallah</span>
               </span>
             </a>
-            <p className="mb-0 mt-[10px] max-w-[310px] text-[#69798e]">
+            <p className="mb-0 mt-[10px] max-w-[310px] text-[#c4d8ff]">
               Free OMR sheets, digital practice and previous year exam preparation tools.
             </p>
           </div>
@@ -74,7 +74,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             },
           ].map((col) => (
             <div key={col.heading}>
-              <h3 className="mb-2 mt-0 text-[13px] font-bold text-[#15233e]">{col.heading}</h3>
+              <h3 className="mb-2 mt-0 text-[13px] font-bold text-white">{col.heading}</h3>
               {col.links.map(([label, route]) => (
                 <a
                   key={route}
@@ -88,7 +88,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                       onNavigate(route);
                     }
                   }}
-                  className="my-[7px] block text-[#69798e] hover:text-[#235ee8] hover:underline focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2"
+                  className="my-[3px] flex min-h-[32px] items-center text-[#d7e5ff] hover:text-white hover:underline focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#87b0ff] focus-visible:outline-offset-2"
                 >
                   {label}
                 </a>
@@ -96,9 +96,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </div>
           ))}
         </div>
-        <div className="mt-5 flex flex-wrap justify-between gap-3 border-t border-[#dfe6ef] pt-[13px]">
+        <div className="mt-5 flex flex-wrap justify-between gap-3 border-t border-white/15 pt-[13px]">
           <span>© 2026 OMRWallah</span>
-          <a href="mailto:omrwallah@gmail.com" className="text-[#69798e] hover:text-[#235ee8] hover:underline">
+          <a href="mailto:omrwallah@gmail.com" className="text-[#d7e5ff] hover:text-white hover:underline">
             omrwallah@gmail.com
           </a>
         </div>

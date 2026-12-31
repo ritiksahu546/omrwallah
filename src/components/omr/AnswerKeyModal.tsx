@@ -134,20 +134,6 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
     }
   };
 
-  const handleQuickFillVaried = () => {
-    const varied = generateVariedAnswerKey(qCount, currentOptionsList);
-    const newAnswers = { ...answers };
-    for (let i = 1; i <= qCount; i++) {
-      if (!newAnswers[i]) {
-        newAnswers[i] = varied[i];
-      }
-    }
-    setAnswers(newAnswers);
-    if (showToast) {
-      showToast('Remaining empty questions filled with a varied, balanced answer mix.', 'info');
-    }
-  };
-
   const handleParsePasteText = () => {
     if (!pasteText.trim()) {
       if (showToast) showToast('Kripya answers paste karein', 'error');
@@ -568,13 +554,6 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
                 </span>
                 <div className="flex items-center gap-1 mt-1 sm:mt-0">
                   <span className="font-semibold">Fill Empty with:</span>
-                  <button
-                    type="button"
-                    onClick={handleQuickFillVaried}
-                    className="px-2 py-0.5 bg-indigo-50 hover:bg-indigo-100 text-[#1E1B4B] font-bold rounded border border-indigo-200/80 cursor-pointer text-[10px]"
-                  >
-                    Varied
-                  </button>
                   {currentOptionsList.map((opt) => (
                     <button
                       key={opt}

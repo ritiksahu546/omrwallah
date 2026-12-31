@@ -280,7 +280,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('dashboard')}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer shrink-0"
+            className="flex items-center gap-1.5 px-2.5 min-h-[44px] py-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer shrink-0"
             title="Return to Dashboard"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -308,7 +308,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
           <button
             type="button"
             onClick={() => setMobilePreviewOpen(!mobilePreviewOpen)}
-            className="lg:hidden min-h-[40px] px-3 py-1.5 text-xs font-extrabold bg-indigo-50 hover:bg-indigo-100 text-[#1E1B4B] border border-indigo-200 rounded-lg flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
+            className="lg:hidden min-h-[40px] px-3 min-h-[44px] py-1.5 text-xs font-extrabold bg-indigo-50 hover:bg-indigo-100 text-[#1E1B4B] border border-indigo-200 rounded-lg flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
           >
             <Eye className="w-3.5 h-3.5 text-[#1E1B4B]" />
             <span>{mobilePreviewOpen ? 'Customize' : 'Preview'}</span>
@@ -324,7 +324,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
               }
             }}
             title="Browse Ready OMR Templates"
-            className="px-2.5 sm:px-3 py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors flex items-center gap-1 shrink-0 cursor-pointer whitespace-nowrap"
+            className="px-2.5 sm:px-3 min-h-[44px] py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors flex items-center gap-1 shrink-0 cursor-pointer whitespace-nowrap"
           >
             <Layout className="w-3.5 h-3.5 text-[#1E1B4B]" />
             <span className="hidden sm:inline">Templates</span>
@@ -335,7 +335,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
             type="button"
             onClick={handleReset}
             title="Reset to default"
-            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors shrink-0 cursor-pointer"
+            className="grid min-h-[44px] min-w-[44px] place-items-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors shrink-0 cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
@@ -345,7 +345,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
             type="button"
             onClick={handleSave}
             title="Save Sheet"
-            className="px-2.5 sm:px-3 py-1.5 text-xs font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg shadow-xs transition-colors flex items-center gap-1 shrink-0 cursor-pointer whitespace-nowrap"
+            className="px-2.5 sm:px-3 min-h-[44px] py-1.5 text-xs font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg shadow-xs transition-colors flex items-center gap-1 shrink-0 cursor-pointer whitespace-nowrap"
           >
             <Save className="w-3.5 h-3.5 text-slate-600" />
             <span>Save</span>
@@ -356,7 +356,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
             type="button"
             disabled={isDownloadingPdf}
             onClick={handleDownloadPdf}
-            className="px-3 sm:px-4 py-1.5 text-xs font-extrabold bg-[#C2410C] hover:bg-[#9A3412] text-white rounded-lg shadow-xs transition-all flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap disabled:opacity-50"
+            className="px-3 sm:px-4 min-h-[44px] py-1.5 text-xs font-extrabold bg-[#C2410C] hover:bg-[#9A3412] text-white rounded-lg shadow-xs transition-all flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5 shrink-0" />
             <span>{isDownloadingPdf ? 'Generating...' : 'Download PDF'}</span>
@@ -367,7 +367,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
             type="button"
             onClick={handlePrint}
             title="Print OMR"
-            className="px-2.5 sm:px-3.5 py-1.5 text-xs font-bold bg-[#1E1B4B] hover:bg-[#312E81] text-white rounded-lg shadow-xs transition-colors flex items-center gap-1 shrink-0 cursor-pointer whitespace-nowrap"
+            className="px-2.5 sm:px-3.5 min-h-[44px] py-1.5 text-xs font-bold bg-[#1E1B4B] hover:bg-[#312E81] text-white rounded-lg shadow-xs transition-colors flex items-center gap-1 shrink-0 cursor-pointer whitespace-nowrap"
           >
             <Printer className="w-3.5 h-3.5 shrink-0" />
             <span>Print</span>
@@ -487,7 +487,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
                 type="button"
                 aria-label="Zoom out preview"
                 onClick={() => setZoomLevel((prev) => Math.max(0.2, Number((prev - 0.05).toFixed(2))))}
-                className="min-w-[40px] min-h-[40px] flex items-center justify-center hover:bg-white rounded text-slate-700 cursor-pointer"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-white rounded text-slate-700 cursor-pointer"
                 title="Zoom Out"
               >
                 <ZoomOut className="w-4 h-4" />
@@ -501,7 +501,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
                 type="button"
                 aria-label="Zoom in preview"
                 onClick={() => setZoomLevel((prev) => Math.min(1.5, Number((prev + 0.05).toFixed(2))))}
-                className="min-w-[40px] min-h-[40px] flex items-center justify-center hover:bg-white rounded text-slate-700 cursor-pointer"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-white rounded text-slate-700 cursor-pointer"
                 title="Zoom In"
               >
                 <ZoomIn className="w-4 h-4" />
@@ -510,7 +510,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
               <button
                 type="button"
                 onClick={() => setZoomLevel(calculateFitScale('width'))}
-                className="px-2 py-0.5 text-[10px] font-bold text-[#1E1B4B] bg-white hover:bg-indigo-50 border border-slate-200 rounded cursor-pointer shadow-2xs whitespace-nowrap"
+                className="min-h-[44px] px-2 py-0.5 text-[10px] font-bold text-[#1E1B4B] bg-white hover:bg-indigo-50 border border-slate-200 rounded cursor-pointer shadow-2xs whitespace-nowrap"
                 title="Fit sheet width horizontally to screen without scrolling"
               >
                 Fit Width
@@ -519,7 +519,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
               <button
                 type="button"
                 onClick={() => setZoomLevel(calculateFitScale('page'))}
-                className="px-1.5 sm:px-2 py-0.5 text-[10px] font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded cursor-pointer shadow-2xs whitespace-nowrap hidden xs:inline"
+                className="min-h-[44px] px-1.5 sm:px-2 py-0.5 text-[10px] font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded cursor-pointer shadow-2xs whitespace-nowrap hidden xs:inline"
                 title="Fit whole A4 sheet on screen"
               >
                 Full Page
@@ -533,7 +533,7 @@ export const OMRCreatorPage: React.FC<OMRCreatorPageProps> = ({
             className="flex-1 overflow-auto p-2 sm:p-8 flex flex-col items-center justify-start gap-8"
           >
             <div
-              className="origin-top transition-transform duration-150 bg-white shadow-[0_2px_18px_rgba(15,23,42,0.18)]"
+              className="origin-top transition-transform duration-150 bg-white shadow-[0_2px_18px_rgba(15,23,42,0.18)] [filter:grayscale(1)]"
               style={{ colorScheme: 'light' }}
             >
               <OMRSheetRenderer config={config} scale={zoomLevel} />

@@ -1253,16 +1253,10 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
       sections?: { name: string; startQ: number; endQ: number }[];
     }
   ): Promise<boolean> => {
-    let activeKey: Record<number, string> =
+    // Auto key band: purani cached key blank practice par apne aap nahi lagegi.
+    // Key na ho to result Not Evaluated (0/N keyed) rahega, nakli score nahi.
+    const activeKey: Record<number, string> =
       customKey && Object.keys(customKey).length > 0 ? { ...customKey } : {};
-    if (Object.keys(activeKey).length === 0 && !testMeta?.allowEvaluateLater) {
-      try {
-        const cached = localStorage.getItem('omrwallah_custom_answer_key');
-        if (cached) activeKey = JSON.parse(cached);
-      } catch (e) {
-        console.warn(e);
-      }
-    }
 
     const totalQuestions = testMeta?.totalQuestions || 50;
     const effectiveValidOptions =
