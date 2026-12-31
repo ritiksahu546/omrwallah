@@ -13,6 +13,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { RelatedToolsSection } from '../../components/common/RelatedToolsSection';
+import { TestPassContextualCta } from '../../components/common/TestPassContextualCta';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { MPTET_VARG2_FAQS } from '../../data/examGuideFaqs';
 import { BLANK_STATIC_OMR_PDFS } from '../../data/staticPdfs';
@@ -411,6 +412,13 @@ export const MptetVarg2OMRGuidePage: React.FC<MptetVarg2OMRGuidePageProps> = ({
         </section>
 
         {/* Related Links */}
+        <TestPassContextualCta
+          examName="MP TET Varg 2"
+          planLabel="Teaching Pass ₹149"
+          source="mptet_varg2_guide"
+          onNavigate={onNavigate}
+        />
+
         <RelatedToolsSection
           title="Related Exam Guides &amp; OMR Tools"
           subtitle="MPTET Varg 3, MPPSC, CTET, REET, UPTET aur blank printable PDF hubs."

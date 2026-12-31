@@ -14,6 +14,7 @@ import {
   Printer,
 } from 'lucide-react';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
+import { TestPassContextualCta } from '../../components/common/TestPassContextualCta';
 import { TemplatePreviewModal } from '../../components/omr/TemplatePreviewModal';
 import { useInstantOMRPdfDownload } from '../../hooks/useInstantOMRPdfDownload';
 import { TEMPLATES_DATA } from '../../data/templates';
@@ -525,6 +526,15 @@ export const HindiCtetOMRPage: React.FC<HindiCtetOMRPageProps> = ({
             ))}
           </div>
         </section>
+      </div>
+
+      <div className="max-w-6xl mx-auto mt-10">
+        <TestPassContextualCta
+          examName="CTET"
+          planLabel="Teaching Pass ₹149"
+          source="hindi_ctet_guide"
+          onNavigate={onNavigate}
+        />
       </div>
 
       <TemplatePreviewModal

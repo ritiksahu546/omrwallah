@@ -6,6 +6,7 @@ import {
 } from '../../utils/postDownloadBanner';
 import { PracticeLaunchConfig } from '../../types/omr';
 import { trackOMREvent } from '../../utils/analytics';
+import { testPassPriceLabel } from '../../lib/testPassOffer';
 
 interface PostDownloadPracticeBarProps {
   currentRoute: string;
@@ -156,7 +157,7 @@ export const PostDownloadPracticeBar: React.FC<PostDownloadPracticeBarProps> = (
           }}
           className="flex-1 min-w-[160px] max-w-full min-h-[40px] px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 border border-amber-500 text-amber-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
         >
-          <span>Test Pass ₹149 se — Live PYQ Papers</span>
+          <span>Test Pass {testPassPriceLabel('teaching')} se — Live PYQ Papers</span>
           <ArrowRight className="w-3.5 h-3.5 shrink-0" />
         </a>
       </div>

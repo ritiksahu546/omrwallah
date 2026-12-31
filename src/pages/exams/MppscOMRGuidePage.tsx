@@ -14,6 +14,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { RelatedToolsSection } from '../../components/common/RelatedToolsSection';
+import { TestPassContextualCta } from '../../components/common/TestPassContextualCta';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { MPPSC_OMR_FAQS } from '../../data/examGuideFaqs';
 import { BLANK_STATIC_OMR_PDFS } from '../../data/staticPdfs';
@@ -362,6 +363,13 @@ export const MppscOMRGuidePage: React.FC<MppscOMRGuidePageProps> = ({
             ))}
           </div>
         </section>
+
+        <TestPassContextualCta
+          examName="MPPSC"
+          planLabel="All Govt Pass ₹299"
+          source="mppsc_guide"
+          onNavigate={onNavigate}
+        />
 
         <RelatedToolsSection
           title="Related State PSC &amp; MP Exam Guides"

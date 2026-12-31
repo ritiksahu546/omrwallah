@@ -28,7 +28,12 @@ if (typeof window !== 'undefined') {
     isChunkLoadError(message) ||
     isServiceWorkerRegistrationError(message) ||
     name === 'ChunkLoadError' ||
-    /ResizeObserver loop|Script error\.?$|vite:preloadError/i.test(message);
+    /ResizeObserver loop|Script error\.?$|vite:preloadError/i.test(message) ||
+    // Deploy-window me purana chunk undefined resolve hone par aane wala
+    // named-export TypeError (OMRWALLAH-3/5) — asal wajah chunk 404 thi,
+    // fix ca67726 se band hai; purane cached page se aaye to ginati na bigde.
+    /Cannot read properties of undefined \(reading '[A-Za-z]+Page'\)/.test(message) ||
+    /undefined is not an object \(evaluating '[^']*\.[A-Za-z]+Page'\)/.test(message);
   const reportError = (
     kind: string,
     message: string,
@@ -54,6 +59,14 @@ if (typeof window !== 'undefined') {
   window.addEventListener('error', (e) => {
     const filename = String(e.filename || '');
     if (/^(chrome|moz|safari-web)-extension:/i.test(filename)) return;
+    // Dusri site ki script (gtag/ads/extension injector) ka error hamara
+    // app_error nahi hai — 31 Dec ke 14 events me yahi shor ghula tha.
+    if (filename) {
+      try {
+        const host = new URL(filename).hostname;
+        if (!/(^|\.)omrwallah\.in$/i.test(host) && host !== 'localhost') return;
+      } catch { /* relative filename = apni script, aage badho */ }
+    }
     const source = filename
       ? `${filename.split('/').pop()?.split('?')[0] || ''}:${e.lineno || 0}`
       : '';

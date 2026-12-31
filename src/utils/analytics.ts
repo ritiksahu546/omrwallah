@@ -692,6 +692,23 @@ export function trackOMREvent(
     completedAttemptEventIds.add(purchaseKey);
   }
 
+  // GA4 ecommerce: purchase/begin_checkout/view_item me items array
+  // bina item-level revenue report khaali rehti thi (value akela tha).
+  const ecommerceParams: Record<string, unknown> = { ...safeParams };
+  if (
+    (eventName === 'purchase' || eventName === 'begin_checkout' || eventName === 'view_item') &&
+    safeParams.item_id
+  ) {
+    ecommerceParams.items = [
+      {
+        item_id: safeParams.item_id,
+        ...(safeParams.item_name ? { item_name: safeParams.item_name } : {}),
+        ...(typeof safeParams.value === 'number' ? { price: safeParams.value } : {}),
+        quantity: 1,
+      },
+    ];
+  }
+
   const dedupeKey = `${eventName}:${JSON.stringify(safeParams)}`;
   const now = Date.now();
   const lastFired = recentEvents.get(dedupeKey);
@@ -703,8 +720,8 @@ export function trackOMREvent(
   try {
     window.gtag('event', eventName, {
       send_to: GA_MEASUREMENT_ID,
-      ...safeParams,
-    });
+      ...ecommerceParams,
+    } as Record<string, string | number | boolean>);
   } catch {
     // Never interrupt user actions if analytics fails
   }

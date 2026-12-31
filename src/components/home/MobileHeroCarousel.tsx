@@ -37,7 +37,10 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
   // Homepage par mobile + desktop dono carousel mount hote hain, ek
   // CSS se chhupa rehta hai. Chhupa wala event/autoplay nahi bhejega.
   const [isVisible, setIsVisible] = useState(false);
-  const viewedAutoplayRef = useRef<Set<string>>(new Set());
+  // Ek banner ka view ek mount me sirf ek baar — initial, autoplay ya
+  // manual, jo pehle ho. Pehle manual dobara-dobara aur banners reload
+  // (naya object) par initial fir se gin jata tha: 625 view / 24 user.
+  const viewedRef = useRef<Set<string>>(new Set());
   const lastChangeRef = useRef<'initial' | 'autoplay' | 'manual'>('initial');
   const resumeTimer = useRef<number | null>(null);
 
@@ -69,7 +72,10 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
     if (!el) return;
     const check = () => {
       const rect = el.getBoundingClientRect();
-      setIsVisible(rect.width > 0 && rect.height > 0 && el.offsetParent !== null);
+      // Sirf DOM me hona kaafi nahi: screen par dikhna chahiye, warna
+      // neeche scroll karne par bhi autoplay + view chalte rehte the.
+      const inViewport = rect.bottom > 0 && rect.top < window.innerHeight;
+      setIsVisible(rect.width > 0 && rect.height > 0 && el.offsetParent !== null && inViewport);
     };
     check();
     const observer = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(check) : null;
@@ -111,14 +117,16 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
-  // Impression: autoplay aur asli (manual) view alag event me.
-  // Autoplay har banner ek baar per mount (spam nahi), manual har baar.
+  // Impression: autoplay aur asli (manual) view alag event me, lekin
+  // har banner per mount sirf ek baar — dobara usi slide par aane ya
+  // banners list reload hone se view dobara nahi gina jayega.
+  const currentId = current?.id;
   useEffect(() => {
-    if (!current || !isVisible) return;
+    if (!current || !currentId || !isVisible) return;
+    if (viewedRef.current.has(currentId)) return;
+    viewedRef.current.add(currentId);
     const source = lastChangeRef.current;
     if (source === 'autoplay') {
-      if (viewedAutoplayRef.current.has(current.id)) return;
-      viewedAutoplayRef.current.add(current.id);
       trackOMREvent('hero_banner_autoplay_view', {
         banner_id: current.id,
         banner_title: current.heading,
@@ -137,7 +145,10 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
       action_type: source,
       banner_surface: desktop ? 'desktop' : 'mobile',
     });
-  }, [current, index, isVisible]);
+    // current object nahi, currentId: banners reload par naya object
+    // aane se wahi banner dobara view nahi gina jayega.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentId, index, isVisible]);
 
   const pauseTemporarily = () => {
     setPaused(true);

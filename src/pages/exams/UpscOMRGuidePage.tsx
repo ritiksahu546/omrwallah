@@ -14,6 +14,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { RelatedToolsSection } from '../../components/common/RelatedToolsSection';
+import { TestPassContextualCta } from '../../components/common/TestPassContextualCta';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { UPSC_OMR_FAQS } from '../../data/examGuideFaqs';
 import { BLANK_STATIC_OMR_PDFS } from '../../data/staticPdfs';
@@ -381,6 +382,13 @@ export const UpscOMRGuidePage: React.FC<UpscOMRGuidePageProps> = ({
             ))}
           </div>
         </section>
+
+        <TestPassContextualCta
+          examName="UPSC"
+          planLabel="All Govt Pass ₹299"
+          source="upsc_guide"
+          onNavigate={onNavigate}
+        />
 
         <RelatedToolsSection
           title="Related Civil Services Guides &amp; OMR Tools"

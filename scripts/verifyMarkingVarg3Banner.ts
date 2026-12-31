@@ -62,7 +62,7 @@ const catalog = readFileSync('api/public/catalog.ts', 'utf8');
 assert(catalog.includes('-Math.abs(source.negativeMarks)'), 'catalog negativeMarks signed');
 assert(catalog.includes("e.slug === 'mptet-varg-3'"), 'catalog duplicate Varg 3 row hatata hai');
 const banner = readFileSync('src/components/home/MobileHeroCarousel.tsx', 'utf8');
-assert(banner.includes('if (!current || !isVisible) return;'), 'chhupa banner impression nahi bhejta');
+assert(banner.includes('if (!current || !currentId || !isVisible) return;'), 'chhupa banner impression nahi bhejta');
 assert(banner.includes('if (!isVisible || count <= 1'), 'chhupa banner autoplay nahi chalata');
 const main = readFileSync('src/main.tsx', 'utf8');
 assert(main.includes('isBenignError') && main.includes('error_source'), 'app_error benign filter + source diagnostics');
