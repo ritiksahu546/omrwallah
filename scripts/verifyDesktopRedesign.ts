@@ -22,10 +22,9 @@ if (!desktop.includes('hidden bg-[#f3f6fb]') || !desktop.includes('md:block')) {
 // File wala text
 for (const text of [
   'हाथ की लिखाई वाले Notes',
-  'OMR, PYQ aur CBT — ek jagah practice',
-  'OMR Practice',
-  'PYQ Papers',
-  'CBT Tests',
+  'Offer Test Pass.',
+  'Print. Practice.',
+  'PYQ + CBT practice.',
   'Start your preparation',
   'Handwritten Notes',
   'Free OMR PDFs',
@@ -42,7 +41,7 @@ for (const text of [
   if (!desktop.includes(text)) fail(`desktop redesign me "${text}" gayab hai`);
 }
 
-if (desktop.includes('setSlide') || home.includes('<MobileHeroCarousel')) fail('home carousel wapas aa gaya');
+if (!desktop.includes('setSlide') || !home.includes('<MobileHeroCarousel')) fail('home slider gayab hai');
 
 // Column file jaise: practice 5, exams 6, stats 4, pdf 2
 for (const cls of ['min-[1001px]:grid-cols-5', 'min-[1201px]:grid-cols-6', 'grid-cols-4', 'grid-cols-2']) {
@@ -64,7 +63,7 @@ for (const text of ['Desktop footer', 'Handwritten Notes', 'Free OMR sheets, dig
 if (!footer.includes('md:hidden')) fail('mobile footer gayab');
 
 // Notes page + route, nakli checkout nahi
-for (const text of ['CTET Paper 1 Notes', 'CTET Paper 2 Notes', 'MP TET Notes', 'मुफ़्त Sample', 'खरीदें', 'Notes जल्द आ रहे हैं']) {
+for (const text of ['CTET Paper 1 Notes', 'CTET Paper 2 Notes', 'MP TET Notes', 'मुफ़्त Sample', 'Coming Soon', 'disabled']) {
   if (!notes.includes(text)) fail(`notes page me "${text}" gayab hai`);
 }
 if (notes.includes('Razorpay') || notes.includes('openCheckout')) fail('notes par nakli checkout jud gaya');
@@ -106,11 +105,14 @@ for (const text of ['Online OMR Practice', 'Set up your own answer sheet and pra
 }
 if (!practicePage.includes("mobileSetupOpen ? 'hidden' : 'flex'")) fail('setup khula ho to practice screen chhupni chahiye');
 if (!practicePage.includes('Online OMR Practice Simulator')) fail('purani practice screen gayab');
+if (practicePage.includes('setHasCustomSavedKey')) fail('answer key save par undefined setter wapas aa gaya');
+if (!practicePage.includes('setCustomAnswerKey(newKey)')) fail('answer key state save gayab');
+if (!practicePage.includes("localStorage.setItem('omrwallah_custom_answer_key'")) fail('answer key localStorage save gayab');
 console.log('PASS: tools bade card, omr practice desktop setup, purani practice screen barkarar');
 
 // Homepage 100% same fixes
 const homeDesktop = readFileSync('src/components/home/DesktopHomeRedesign.tsx', 'utf8');
-for (const text of ['hover:border-[#1647bf] hover:bg-[#1647bf]', 'w-[102px]', 'min-h-[48px]', "testPassPriceLabel('teaching')"]) {
+for (const text of ['hover:border-[#1647bf] hover:bg-[#1647bf]', 'w-[102px]', 'h-[20px] w-[20px]', "testPassPriceLabel('teaching')"]) {
   if (!homeDesktop.includes(text)) fail(`homepage fix "${text}" gayab hai`);
 }
 if (homeDesktop.includes('hover:bg-[#235ee8]\'')) fail('primary button hover bug wapas aa gaya');

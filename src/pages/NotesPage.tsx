@@ -37,21 +37,13 @@ const CARDS = [
 ];
 
 export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
-  const [modal, setModal] = useState<'sample' | 'buy' | null>(null);
+  const [modal, setModal] = useState<'sample' | null>(null);
   const [sampleTitle, setSampleTitle] = useState('');
 
   const openSample = (title: string) => {
     trackOMREvent('sample_viewed', { item_id: 'handwritten_notes', item_name: title, source: 'notes_page' });
     setSampleTitle(title);
     setModal('sample');
-  };
-  const openBuy = (title: string) => {
-    trackOMREvent('product_cta_clicked', {
-      item_id: 'handwritten_notes',
-      item_name: title,
-      source: 'notes_page',
-    });
-    setModal('buy');
   };
 
   return (
@@ -124,8 +116,8 @@ export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
                   <Eye className="h-4 w-4 stroke-[1.8]" aria-hidden="true" />
                   मुफ़्त Sample
                 </button>
-                <button type="button" onClick={() => openBuy(title)} className={`${BTN} flex-1`}>
-                  खरीदें
+                <button type="button" disabled aria-disabled="true" className={`${BTN} flex-1 cursor-not-allowed opacity-60`}>
+                  Coming Soon
                 </button>
               </div>
             </article>
@@ -143,7 +135,7 @@ export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
           className="fixed inset-0 z-50 grid place-items-center bg-[#0f1e3d]/50 p-6"
           role="dialog"
           aria-modal="true"
-          aria-label={modal === 'sample' ? 'Notes sample' : 'Notes जल्द आ रहे हैं'}
+          aria-label="Notes sample"
           onClick={() => setModal(null)}
         >
           <div
@@ -152,7 +144,7 @@ export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
           >
             <div className="mb-4 flex items-start justify-between gap-3">
               <h3 className="m-0 text-[17px] font-bold leading-[1.35]">
-                {modal === 'sample' ? `${sampleTitle} — मुफ़्त Sample` : 'Notes जल्द आ रहे हैं'}
+                {`${sampleTitle} — मुफ़्त Sample`}
               </h3>
               <button
                 type="button"
@@ -163,8 +155,7 @@ export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
                 <X className="h-4 w-4 stroke-[1.8]" aria-hidden="true" />
               </button>
             </div>
-            {modal === 'sample' ? (
-              <>
+            <>
                 <img
                   src="/images/notes/notes-page.webp"
                   alt={`${sampleTitle} ka sample page preview`}
@@ -175,18 +166,13 @@ export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
                 <p className="mb-0 mt-3 text-[#66758c]">
                   {sampleTitle} का sample ऐसा दिखेगा — शुद्ध हिंदी + शुद्ध English अलग PDF। Coming Soon, तैयार होते ही यहीं मिलेगा।
                 </p>
-              </>
-            ) : (
-              <p className="m-0 text-[#66758c]">
-                ये Notes अभी तैयार हो रहे हैं। तैयार होते ही यहीं से खरीद सकेंगे।
-              </p>
-            )}
+            </>
             <button
               type="button"
               onClick={() => setModal(null)}
               className={`${PRIMARY_BTN} mt-4 w-full`}
             >
-              {modal === 'sample' ? 'Close' : 'ठीक है'}
+              Close
             </button>
           </div>
         </div>

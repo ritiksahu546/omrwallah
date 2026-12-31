@@ -229,11 +229,10 @@ function hashCode(text: string): number {
 
 /**
  * Enabled + schedule ke andar wale banner, sortOrder ke kram me.
- * Handwritten Notes guarantee: notes slide hamesha pehli rahegi —
- * DB/cache purane banner de tab bhi notes gayab nahi hoga, aur DB me
- * notes/offer ki purani copy ho to canonical copy chalegi.
- * New Year Offer 1–3 Jan window me dusri slide rahegi; window ke
- * bahar offer slide bilkul nahi dikhegi.
+ * Slider me sirf 4 slide, order fix hai (Ritik, 1 Jan 2027):
+ * 1 Handwritten Notes, 2 Offer Test Pass (window ke bahar normal
+ * Test Pass), 3 OMR PDF, 4 PYQ/CBT. DB/cache kuch bhi de, yahi
+ * 4 slide isi order me dikhengi; koi id DB me na mile to default copy.
  */
 export function activeHeroBanners(banners: HeroBanner[], now: Date = new Date()): HeroBanner[] {
   const t = now.getTime();
@@ -243,6 +242,21 @@ export function activeHeroBanners(banners: HeroBanner[], now: Date = new Date())
     .filter((b) => !b.endsAt || new Date(b.endsAt).getTime() >= t)
     .filter((b) => b.id !== HANDWRITTEN_NOTES_BANNER_ID && b.id !== NEW_YEAR_OFFER_BANNER_ID)
     .sort((a, b) => a.sortOrder - b.sortOrder);
-  if (isTestPassOfferActive(t)) return [HANDWRITTEN_NOTES_BANNER, NEW_YEAR_OFFER_BANNER, ...active];
-  return [HANDWRITTEN_NOTES_BANNER, ...active];
+  const pick = (id: string): HeroBanner =>
+    active.find((b) => b.id === id) ??
+    DEFAULT_HERO_BANNERS.find((b) => b.id === id) ??
+    HANDWRITTEN_NOTES_BANNER;
+  return [
+    HANDWRITTEN_NOTES_BANNER,
+    isTestPassOfferActive(t) ? NEW_YEAR_OFFER_BANNER : pick('test-pass'),
+    pick('free-omr-pdf'),
+    {
+      ...pick('pyq-library'),
+      eyebrow: 'PYQ + CBT',
+      heading: 'PYQ + CBT practice.',
+      description: 'Purane paper OMR aur CBT, dono mode me lagao.',
+      ctaLabel: 'Explore PYQ',
+      ctaUrl: 'pyq',
+    },
+  ];
 }

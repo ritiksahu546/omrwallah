@@ -25,11 +25,15 @@ const inWindow = activeHeroBanners(
   [{ ...DEFAULT_HERO_BANNERS[2], id: 'local-pdf', sortOrder: 1 }],
   new Date('2027-01-02T12:00:00+05:30')
 );
-if (inWindow[0]?.id !== 'handwritten-notes') fail('offer window me notes pehla nahi');
-if (inWindow[1]?.id !== 'new-year-offer') fail('offer window me offer dusra nahi');
+const inIds = inWindow.map((b) => b.id).join(',');
+if (inIds !== 'handwritten-notes,new-year-offer,free-omr-pdf,pyq-library') {
+  fail(`slider order/count galat hai (offer window): ${inIds}`);
+}
 const outWindow = activeHeroBanners([], new Date('2027-01-05T12:00:00+05:30'));
-if (outWindow[0]?.id !== 'handwritten-notes') fail('offer ke baad notes pehla nahi');
-if (outWindow.some((b) => b.id === 'new-year-offer')) fail('offer window ke bahar offer dikh raha hai');
+const outIds = outWindow.map((b) => b.id).join(',');
+if (outIds !== 'handwritten-notes,test-pass,free-omr-pdf,pyq-library') {
+  fail(`slider order/count galat hai (offer ke baad): ${outIds}`);
+}
 
 for (const text of [
   'हाथ की लिखाई वाले',

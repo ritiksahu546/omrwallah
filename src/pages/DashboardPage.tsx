@@ -485,7 +485,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           <h2 className="text-base font-extrabold text-slate-900">My Purchases</h2>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
             Test Pass aur Exam Planner orders, validity aur PDF access ek jagah.
-            Guest purchase Order ID + Payment ID se claim bhi yahin hoga.
+            Guest purchase sirf Payment ID se claim hoga, Order ID optional hai.
           </p>
         </div>
         <button

@@ -30,7 +30,6 @@ import {
   FastForward,
   BookOpen,
   ListChecks,
-  ChevronRight,
 } from 'lucide-react';
 import { OMRSheetRenderer } from '../components/omr/OMRSheetRenderer';
 import { DEFAULT_OMR_CONFIG } from '../data/templates';
@@ -807,7 +806,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
       header: {
         ...DEFAULT_OMR_CONFIG.header,
         schoolName: 'OMRWALLAH SPEED MOCK PORTAL',
-        examName: `${examName.toUpperCase()} (${questionsCount} Qs)`,
+        examName: `${examName.replace(/\s*\(\d+\s*Qs\)\s*$/i, '').toUpperCase()} (${questionsCount} Qs)`,
         // Default header ka subjectName (Physics, Chemistry & Biology)
         // har exam par leak ho raha tha (CTET par bhi). Asal section
         // naam dikhao; section na ho to exam naam, galat subject kabhi nahi.
@@ -1282,7 +1281,11 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
       showToast('Correct marks positive aur wrong deduction zero ya negative rakho.', 'error');
       return;
     }
-    const nextName = mobileDraft.testName.trim() || 'Practice test';
+    const draftName = mobileDraft.testName.trim();
+    const nextName =
+      !draftName || /^Custom Mock Test \(\d+ Qs\)$/i.test(draftName)
+        ? `Custom Mock Test (${nextQuestions} Qs)`
+        : draftName;
     const preset = EXAM_PRESETS.find((item) => item.id === mobileDraft.presetId);
     const changed =
       nextQuestions !== questionsCount ||
@@ -2961,7 +2964,6 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
         onSaveKey={(newKey, totalQ, newOptionsCount) => {
           const nextOptionsCount = normalizeOptionsCount(newOptionsCount ?? optionsCount);
           const nextOptionLabels = getOptionLabelsForCount(nextOptionsCount);
-          setHasCustomSavedKey(true);
           setCustomAnswerKey(newKey);
           setOptionsCount(nextOptionsCount);
           setMarkedAnswers((prev) => {
@@ -2982,6 +2984,8 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
             Math.round(totalQ) !== questionsCount
           ) {
             setQuestionsCount(Math.round(totalQ));
+            setActivePresetId('custom');
+            setExamName(`Custom Mock Test (${Math.round(totalQ)} Qs)`);
           }
           try {
             localStorage.setItem('omrwallah_custom_answer_key', JSON.stringify(newKey));

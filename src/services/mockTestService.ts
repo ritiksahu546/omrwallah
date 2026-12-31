@@ -1030,8 +1030,8 @@ export function getDailyPracticeMock(dateOverride?: Date): DailyPracticeMockMeta
     mockType: 'daily_practice',
     categoryId: picked[0].categoryId,
     examId: picked[0].examId,
-    examSlug: 'ssc-cgl',
-    examName: picked[0].examName || 'Competitive Exam',
+    examSlug: 'daily-practice',
+    examName: 'Daily Practice',
     subjects,
     chapters: Array.from(new Set(questions.map((q) => q.chapter).filter(Boolean))),
     topics: Array.from(new Set(questions.map((q) => q.topic).filter(Boolean))),
@@ -1054,7 +1054,7 @@ export function getDailyPracticeMock(dateOverride?: Date): DailyPracticeMockMeta
     ],
     visibilityMode: 'always',
     isDemonstration: hasDemo,
-    officialSourceUrl: hasDemo ? 'https://ssc.gov.in/' : '',
+    officialSourceUrl: '',
     sourceAttribution: hasDemo
       ? 'Demonstration / Sample — Daily Practice generated from original published Question Bank items (Not an Official PYQ).'
       : 'Generated daily from published OMRWallah Question Bank items.',

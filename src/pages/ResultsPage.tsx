@@ -178,13 +178,8 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
       }
     }
 
-    if (configuredCount === 0) {
-      showToast?.(
-        'Please enter at least one answer in the Answer Key to evaluate your responses.',
-        'error'
-      );
-      return;
-    }
+    // Key poori clear karna bhi valid hai: result Not Evaluated ho jayega,
+    // purana score chipka nahi rahega.
 
     const markingCorrect = localResult.markingCorrect ?? 4;
     const markingWrong = localResult.markingWrong ?? -1;
@@ -231,9 +226,11 @@ export const ResultsPage: React.FC<ResultsPageProps> = ({
 
     if (showToast) {
       showToast(
-        isStillPending
-          ? `Partial evaluation saved (${configuredCount}/${localResult.totalQuestions} keyed). Add remaining answers anytime for full score.`
-          : 'Scorecard and section breakdown recalculated with complete Answer Key!',
+        configuredCount === 0
+          ? 'Answer key clear ho gayi — result ab Not Evaluated hai.'
+          : isStillPending
+            ? `Partial evaluation saved (${configuredCount}/${localResult.totalQuestions} keyed). Add remaining answers anytime for full score.`
+            : 'Scorecard and section breakdown recalculated with complete Answer Key!',
         'success'
       );
     }
