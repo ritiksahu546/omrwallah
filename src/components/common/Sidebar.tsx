@@ -147,7 +147,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <span>Free Tools &amp; Free Demos</span>
             </div>
             <p className="text-[11px] text-slate-600 leading-relaxed">
-              OMR Sheet Creator, A4 PDFs, and Local PDF Practice are free. Every live-paper exam includes 1 OMR demo + 1 CBT demo; full PYQ/CBT access uses Test Pass.
+              OMR Sheet Creator, A4 PDFs, and Local PDF Practice are free. Exams with both PYQ and CBT live include 1 OMR demo + 1 CBT demo; exams with only one live mode include that mode’s demo; full PYQ/CBT access uses Test Pass.
             </p>
           </div>
         ) : (

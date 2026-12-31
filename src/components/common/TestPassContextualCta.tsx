@@ -46,8 +46,8 @@ export const TestPassContextualCta: React.FC<TestPassContextualCtaProps> = ({
   }, [source]);
   const planLabel = isTestPassOfferActive()
     ? rawPlanLabel
-        .replace('₹149', '₹99 (New Year Offer 1–3 Jan, regular ₹149)')
-        .replace('₹299', '₹199 (New Year Offer 1–3 Jan, regular ₹299)')
+        .replace('₹149', '₹99, offer 1–3 Jan (regular ₹149)')
+        .replace('₹299', '₹199, offer 1–3 Jan (regular ₹299)')
     : rawPlanLabel;
   return (
   <section

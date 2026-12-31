@@ -224,7 +224,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
   cbt: {
     title: 'Online CBT Exam Practice & Test Simulator | OMRWallah',
     description:
-      'SSC, Banking, Railway, Police aur Teaching exams ke Computer-Based Tests (CBT) 5-state palette, bilingual English/Hindi view aur timer ke saath attempt karein. Jin exams ke papers live hain, unme 1 demo paper free registration ke baad free hai.',
+      'SSC, Banking, Railway, Police aur Teaching exams ke Computer-Based Tests (CBT) 5-state palette, bilingual English/Hindi view aur timer ke saath attempt karein. Jahan PYQ aur CBT dono live hain, wahan dono mode ka 1-1 demo free registration ke baad free hai; jahan sirf ek mode live hai, wahan usi ka demo free hai.',
     canonicalPath: '/cbt',
     type: 'website',
     breadcrumbs: [
@@ -547,7 +547,7 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
       {
         question: 'Kya har exam mein free demo paper milega?',
         answer:
-          'Jin exams ke papers live hain, unme 1 demo paper free registration ke baad bina payment ke milta hai (OMR mode, CBT mode aur PDF). Jin exams ke papers abhi live nahi hain, unme abhi demo paper bhi uplabdh nahi hai.',
+          'Jahan PYQ aur CBT dono live hain, wahan 1 OMR demo + 1 CBT demo free registration ke baad bina payment ke milta hai. Jahan sirf ek mode live hai, wahan sirf usi mode ka demo milta hai. Jin exams ke papers abhi live nahi hain, unme abhi demo paper bhi uplabdh nahi hai.',
       },
       {
         question: 'Pass ki validity ke dauran naye papers add honge to kya extra pay karna hoga?',

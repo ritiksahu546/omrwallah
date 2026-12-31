@@ -75,7 +75,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
           </h1>
 
           <p className="text-sm sm:text-base text-slate-600 max-w-3xl leading-relaxed">
-            <strong className="text-slate-900">{PLATFORM_CONFIG.tagline}</strong> All OMR tools, blank PDFs, templates and local PDF practice are free, and exams whose papers are live include 1 free demo paper (free registration ke baad). Full access to the remaining live PYQ/CBT papers is available with the optional Test Pass. No watermarks on your A4 OMR PDFs.
+            <strong className="text-slate-900">{PLATFORM_CONFIG.tagline}</strong> All OMR tools, blank PDFs, templates and local PDF practice are free, and exams with both PYQ and CBT live include one free demo in each mode, and exams with only one live mode include that mode’s demo (free registration ke baad). Full access to the remaining live PYQ/CBT papers is available with the optional Test Pass. No watermarks on your A4 OMR PDFs.
           </p>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 pt-4 border-t border-slate-200">
@@ -92,8 +92,8 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
               <div className="text-xs font-semibold text-slate-600 mt-0.5">Zero Watermarks</div>
             </div>
             <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/90">
-              <div className="text-2xl font-extrabold text-slate-900">No Ads</div>
-              <div className="text-xs font-semibold text-slate-600 mt-0.5">Distraction-Free</div>
+              <div className="text-2xl font-extrabold text-slate-900">One-time</div>
+              <div className="text-xs font-semibold text-slate-600 mt-0.5">No Auto-Renewal</div>
             </div>
           </div>
 

@@ -71,6 +71,6 @@ export function testPassPriceTextLabel(
 ): string {
   const price = getTestPassPrice(planId, nowMs);
   return price.isOffer
-    ? `₹${price.priceRupees} (New Year Offer 1–3 Jan, regular ₹${price.regularPriceRupees})`
+    ? `₹${price.priceRupees}, offer 1–3 Jan (regular ₹${price.regularPriceRupees})`
     : `₹${price.priceRupees}`;
 }

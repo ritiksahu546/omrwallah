@@ -1,6 +1,7 @@
 import React from 'react';
 import { Sparkles } from 'lucide-react';
 import { trackOMREvent } from '../../utils/analytics';
+import { getTestPassPrice } from '../../lib/testPassOffer';
 
 interface FooterProps {
   onNavigate: (route: string) => void;
@@ -322,7 +323,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   }}
                   className="text-amber-300 font-semibold hover:text-white transition-colors cursor-pointer text-left block"
                 >
-                  Test Pass (₹149/₹299)
+                  {`Test Pass (₹${getTestPassPrice('teaching').priceRupees}/₹${getTestPassPrice('all-govt').priceRupees})`}
                 </a>
               </li>
               <li>

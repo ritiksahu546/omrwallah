@@ -88,7 +88,7 @@ export const TEST_PASS_FAQS = [
   {
     question: 'Kya har exam mein free demo paper milega?',
     answer:
-      'Jin exams ke papers live hain, unme har mode ka 1 demo paper free registration ke baad bina payment ke milta hai — 1 OMR demo (PYQ Library) + 1 CBT demo (CBT Library), kul 27 demo papers. Jin exams ke papers abhi live nahi hain, unme abhi demo paper bhi uplabdh nahi hai.',
+      'Jahan PYQ aur CBT dono live hain, wahan free registration ke baad 1 OMR demo (PYQ Library) + 1 CBT demo (CBT Library) milta hai. Jahan sirf ek mode live hai, wahan sirf usi mode ka demo milta hai. Jin exams ke papers abhi live nahi hain, unme abhi demo paper bhi uplabdh nahi hai.',
   },
   {
     question: 'Pass ki validity ke dauran naye papers add honge to kya extra pay karna hoga?',
@@ -670,6 +670,73 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
   const teachingPaperCount = teachingRows.reduce((sum, row) => sum + row.total, 0);
   const teachingExamNames = teachingRows.map((row) => row.name).join(', ');
 
+  // Demo count live catalog se — FAQ me hardcoded purana count nahi.
+  const liveFaqs = TEST_PASS_FAQS.map((faq) =>
+    faq.question.startsWith('Kya har exam')
+      ? {
+          ...faq,
+          answer: `Jahan PYQ aur CBT dono live hain, wahan free registration ke baad 1 OMR demo (PYQ Library) + 1 CBT demo (CBT Library) milta hai. Jahan sirf ek mode live hai, wahan sirf usi mode ka demo milta hai${availability.demoTotal > 0 ? ` \u2014 kul ${availability.demoTotal} demo papers` : ''}. Jin exams ke papers abhi live nahi hain, unme abhi demo paper bhi uplabdh nahi hai.`,
+        }
+      : faq
+  );
+
+  // New Year Offer banner — sirf offer window (1\u20133 Jan) me, mobile + desktop dono.
+  const offerBanner = isTestPassOfferActive() ? (
+    <section
+      aria-label="New Year Offer"
+      className="overflow-hidden rounded-[16px] bg-[#15233e] text-white shadow-[0_10px_24px_rgba(21,35,62,0.22)]"
+    >
+      <div className="flex items-center gap-4 p-5 sm:p-6">
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#ffd54d]">
+            New Year Offer \u00b7 1\u20133 Jan
+          </p>
+          <h2 className="mt-1.5 text-[22px] font-extrabold leading-tight sm:text-[28px]">
+            Test Pass sasta, sirf 3 din
+          </h2>
+          <p className="mt-2 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-[14px] font-semibold">
+            <span>
+              Teaching <s className="text-[#93a5c4]">\u20b9149</s>{' '}
+              <strong className="text-[22px] font-extrabold text-[#ffd54d]">\u20b999</strong>
+            </span>
+            <span>
+              All Govt <s className="text-[#93a5c4]">\u20b9299</s>{' '}
+              <strong className="text-[22px] font-extrabold text-[#ffd54d]">\u20b9199</strong>
+            </span>
+          </p>
+          <p className="mt-1.5 text-[12.5px] font-medium text-[#c7d7f5]">
+            6 mahine \u00b7 ek payment \u00b7 auto-renewal nahi \u00b7 3 Jan ke baad regular price
+          </p>
+        </div>
+        <div
+          aria-hidden="true"
+          className="hidden w-[96px] shrink-0 rotate-2 rounded-[8px] bg-white p-2.5 min-[420px]:block"
+        >
+          <p className="mb-1.5 text-center text-[8px] font-extrabold tracking-[0.12em] text-[#15233e]">
+            OMR ANSWER SHEET
+          </p>
+          {[1, 2, 3, 4].map((row) => (
+            <div key={row} className="mb-1 flex items-center justify-between last:mb-0">
+              <span className="text-[8px] font-bold text-[#66758c]">{row}</span>
+              {['A', 'B', 'C', 'D'].map((letter, i) => (
+                <span
+                  key={letter}
+                  className={`grid h-[15px] w-[15px] place-items-center rounded-full border text-[8px] font-bold ${
+                    i === row - 1
+                      ? 'border-[#15233e] bg-[#15233e] text-white'
+                      : 'border-[#b9c6de] text-[#66758c]'
+                  }`}
+                >
+                  {letter}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  ) : null;
+
   return (
     <>
       <MobilePrototypePage
@@ -678,6 +745,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
         onBack={() => onNavigate('home')}
       >
         <div className="space-y-4">
+          {offerBanner}
           <section className="rounded-[16px] bg-[#1f5fe0] px-[22px] py-[26px] text-center text-white shadow-[0_8px_20px_rgba(23,72,181,0.25)]">
             <span className="mx-auto mb-[12px] grid h-[56px] w-[56px] place-items-center rounded-[14px] border border-[#fbbf24]/35 bg-[#f59e0b]/[0.16] text-[#fbbf24]">
               <Crown className="h-[27px] w-[27px]" aria-hidden="true" />
@@ -751,7 +819,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                     : 'Teaching papers catalog me live hote hi shamil honge',
                   'PYQ PDF + Digital OMR + CBT, jahan available hai',
                   'Validity ke dauran naye teaching papers automatic shamil',
-                  'Har exam me 1 OMR + 1 CBT demo free, jahan papers live hain',
+                  'Jahan PYQ + CBT dono live, wahan 1 OMR + 1 CBT demo free',
                 ]
               : [
                   `${availability.totalPapers} live papers • ${availability.liveExamCount} exams`,
@@ -882,7 +950,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
 
           <MobileSectionTitle className="pt-3">Questions</MobileSectionTitle>
           <div className="space-y-3">
-            {TEST_PASS_FAQS.map((faq) => (
+            {liveFaqs.map((faq) => (
               <details key={faq.question} className="rounded-[14px] border border-[#e3e8f1] bg-white p-4">
                 <summary className="cursor-pointer text-[15px] font-bold leading-snug text-[#1a2436]">{faq.question}</summary>
                 <p className="mt-2 text-[14px] font-medium leading-relaxed text-[#5d6b82]">{faq.answer}</p>
@@ -905,12 +973,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
           </div>
           <button type="button" onClick={() => onNavigate('pyq')} className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#dfe6ef] bg-white px-[15px] py-[10px] text-[14px] font-[650] text-[#15233e] transition hover:border-[#9eb8f4] hover:bg-[#f9fbff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#87b0ff]"><BookOpen className="h-4 w-4" aria-hidden="true" />Browse free demos</button>
         </header>
-        {isTestPassOfferActive() && (
-          <div className="mb-[15px] flex items-center gap-[10px] rounded-[11px] border border-[#efdfaf] bg-[#fff9ed] px-[15px] py-[13px] text-[13px] text-[#7d5623]" role="status">
-            <Info className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <p className="text-[#7d5623]"><strong className="text-[#6d451b]">{TEST_PASS_OFFER_LABEL}:</strong> Teaching <s>₹149</s> <strong>₹99</strong> · All Govt <s>₹299</s> <strong>₹199</strong> — sirf 1–3 Jan, regular price kata hua dikhaya hai.</p>
-          </div>
-        )}
+        {offerBanner && <div className="mb-[15px]">{offerBanner}</div>}
         {/* Active / Expired Pass Status */}
         {activePass && (
           <section
@@ -967,8 +1030,8 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
             <div>
               <p className="font-bold">Aapka {expiredPass.planName} expire ho chuka hai</p>
               <p className="mt-0.5">
-                Validity {formatPassExpiryDate(expiredPass.expiresAt)} ko khatam hui thi. Jin
-                exams ke papers live hain, unme 1 OMR demo + 1 CBT demo free hai; baaki live papers unlock
+                Validity {formatPassExpiryDate(expiredPass.expiresAt)} ko khatam hui thi. Jahan PYQ
+                aur CBT dono live hain, wahan 1 OMR demo + 1 CBT demo free hai; jahan sirf ek mode live hai, wahan usi ka demo free hai; baaki live papers unlock
                 karne ke liye neeche se naya pass chunein.
               </p>
             </div>
@@ -1195,10 +1258,10 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                       Free Demo Paper (live-paper exams me)
                     </td>
                     <td className="py-3 px-4 text-slate-700">
-                      Jin exams ke papers live hain, unme 1 OMR + 1 CBT demo free (everyone)
+                      Jahan PYQ + CBT dono live, wahan 1 OMR + 1 CBT demo free; sirf ek mode live ho to usi ka demo (everyone)
                     </td>
                     <td className="py-3 px-4 text-slate-700">
-                      Jin exams ke papers live hain, unme 1 OMR + 1 CBT demo free (everyone)
+                      Jahan PYQ + CBT dono live, wahan 1 OMR + 1 CBT demo free; sirf ek mode live ho to usi ka demo (everyone)
                     </td>
                   </tr>
                 </tbody>
@@ -1385,7 +1448,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
         <div>
             <h2 className="mb-[14px] text-[22px] font-bold leading-[1.25] tracking-[-0.55px] text-[#15233e]">Frequently asked questions</h2>
           <div className="overflow-hidden rounded-[15px] border border-[#dfe6ef] bg-white shadow-[0_2px_8px_rgba(25,45,80,0.045)]">
-            {TEST_PASS_FAQS.map((faq) => (
+            {liveFaqs.map((faq) => (
               <details key={faq.question} className="border-b border-[#dfe6ef] px-4 py-[14px] last:border-b-0">
                 <summary className="cursor-pointer text-[14px] font-[650] text-[#15233e]">{faq.question}</summary>
                 <p className="mt-2 text-[13px] leading-[1.5] text-[#66758c]">{faq.answer}</p>

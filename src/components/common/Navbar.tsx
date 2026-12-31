@@ -5,6 +5,7 @@ import { PWAInstallButton } from './PWAInstallButton';
 import { isSupabaseActive } from '../../lib/supabase';
 import { trackOMREvent } from '../../utils/analytics';
 import { BubbleGridIcon } from './RealisticArt';
+import { getTestPassPrice } from '../../lib/testPassOffer';
 
 interface NavbarProps {
   currentRoute: string;
@@ -82,7 +83,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { label: 'Upload PDF & Start Practice', route: 'pyq/local-practice', href: '/pyq/local-practice' },
     { label: 'Free Exam Kit (5 PDFs)', route: 'free-kit', href: '/free-kit' },
     { label: 'Exam Planner PDF', route: 'exam-planner', href: '/exam-planner' },
-    { label: 'Test Pass (₹149/₹299)', route: 'test-pass', href: '/test-pass' },
+    { label: `Test Pass (₹${getTestPassPrice('teaching').priceRupees}/₹${getTestPassPrice('all-govt').priceRupees})`, route: 'test-pass', href: '/test-pass' },
     { label: 'PYQ Library', route: 'pyq', href: '/pyq' },
     { label: 'CBT Practice', route: 'cbt', href: '/cbt' },
     { label: 'Mock Tests', route: 'mock-tests', href: '/mock-tests' },

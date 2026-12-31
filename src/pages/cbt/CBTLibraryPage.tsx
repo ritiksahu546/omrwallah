@@ -336,7 +336,7 @@ export const CBTLibraryPage: React.FC<CBTLibraryPageProps> = ({
         </nav>
         <header className="mb-5 flex items-end justify-between gap-4">
           <div>
-            <span className="mb-[7px] block text-[12px] font-[650] uppercase tracking-[0.04em] text-[#3570d8]">One free demo per exam on live site</span>
+            <span className="mb-[7px] block text-[12px] font-[650] uppercase tracking-[0.04em] text-[#3570d8]">Free CBT demo available</span>
             <h1 className="mb-[7px] text-[31px] font-bold leading-[1.15] tracking-[-1.1px] text-[#15233e]">{currentExam ? `${currentExam.name} CBT Practice Tests` : 'CBT Practice Tests'}</h1>
             <p className="max-w-[780px] text-[14px] leading-[1.5] text-[#66758c]">{currentExam ? (catalogReady && !allPublishedPapers.some((paper) => paper.examSlug === currentExam.slug) ? `${currentExam.name} ke CBT papers jald aa rahe hain. Tab tak dusre exams ke free demo CBT paper se practice karein.` : `Practice ${currentExam.name} computer-based exams with a timer, question palette and results.`) : 'Practice computer-based exams with a timer, question palette and results.'}</p>
           </div>

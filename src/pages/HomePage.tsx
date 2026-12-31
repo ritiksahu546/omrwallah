@@ -498,7 +498,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           aria-label="Live papers count"
         >
           {[
-            { value: pyqPapers.length + cbtPapers.length > 0 ? pyqPapers.length + cbtPapers.length : null, suffix: '+', label: 'Papers' },
+            { value: pyqPapers.length + cbtPapers.length > 0 ? pyqPapers.length + cbtPapers.length : null, suffix: '', label: 'Papers' },
             { value: pyqPapers.length > 0 ? pyqPapers.length : null, suffix: '', label: 'PYQ · OMR' },
             { value: cbtPapers.length > 0 ? cbtPapers.length : null, suffix: '', label: 'CBT Tests' },
           ].map((stat, i) => (
