@@ -13,6 +13,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
+import { loadPdfJs } from '../../utils/pdfJsLoader';
 
 export interface LazyPdfViewerProps {
   /** Relative path (e.g. /pyq-pdfs/demo.pdf), blob/data URL, or authorized external PDF URL */
@@ -150,13 +151,7 @@ export const LazyPdfViewer: React.FC<LazyPdfViewerProps> = ({
       }
 
       try {
-        const pdfjs = await import('pdfjs-dist');
-        if (!pdfjs.GlobalWorkerOptions.workerSrc) {
-          pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-            'pdfjs-dist/build/pdf.worker.min.mjs',
-            import.meta.url
-          ).toString();
-        }
+        const pdfjs = await loadPdfJs();
 
         if (data) {
           // Copy buffer so PDF.js worker transfer never detaches caller's retained Uint8Array

@@ -3,6 +3,8 @@
  * Files never leave the user's device. Zero Firebase or server uploads.
  */
 
+import { loadPdfJs } from './pdfJsLoader';
+
 export const MAX_PDF_BYTES = 25 * 1024 * 1024; // 25 MB per file
 export const MAX_MERGE_TOTAL_BYTES = 60 * 1024 * 1024; // 60 MB aggregate merge limit
 export const MAX_IMAGES_TOTAL_BYTES = 40 * 1024 * 1024; // 40 MB aggregate images-to-PDF limit
@@ -113,16 +115,6 @@ async function loadPdfLib() {
   return import('pdf-lib');
 }
 
-async function loadPdfJs() {
-  const pdfjs = await import('pdfjs-dist');
-  if (!pdfjs.GlobalWorkerOptions.workerSrc) {
-    pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-      'pdfjs-dist/build/pdf.worker.min.mjs',
-      import.meta.url
-    ).toString();
-  }
-  return pdfjs;
-}
 
 export async function inspectPdf(file: File): Promise<PdfInspectResult> {
   validatePdfFile(file);
