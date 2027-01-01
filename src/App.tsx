@@ -1632,13 +1632,14 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
             {currentRoute === 'saved' && (
               <SavedSheetsPage
                 savedSheets={savedSheets}
-                onLoadSheet={(s) => {
+                onSelectSheet={(s) => {
                   setActiveEditorConfig(s);
                   handleNavigate('creator');
                 }}
                 onDeleteSheet={handleDeleteSheet}
                 onDuplicateSheet={handleDuplicateSheet}
                 onNavigate={handleNavigate}
+                showToast={showToast}
               />
             )}
 
