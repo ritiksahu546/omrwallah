@@ -9,6 +9,7 @@ coverage/
 *.zip
 .env*
 !.env.example
+!.env.production
 
 .vercel
 
