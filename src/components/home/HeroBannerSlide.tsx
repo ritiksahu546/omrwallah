@@ -22,6 +22,8 @@ interface HeroBannerSlideProps {
   isActive?: boolean;
   /** Photo sirf active + padosi slide par load ho. */
   loadImage?: boolean;
+  /** Desktop redesign slider (276px) ke liye chhota roop — sirf offer slide. */
+  compact?: boolean;
   onCta: () => void;
 }
 
@@ -37,17 +39,18 @@ function headingLines(heading: string): string[] {
 const CtaButton: React.FC<{
   label: string;
   desktop: boolean;
+  compact?: boolean;
   isActive: boolean;
   onCta: () => void;
   className: string;
   download?: boolean;
-}> = ({ label, desktop, isActive, onCta, className, download }) => (
+}> = ({ label, desktop, compact, isActive, onCta, className, download }) => (
   <button
     type="button"
     tabIndex={isActive ? 0 : -1}
     onClick={(e) => { e.stopPropagation(); onCta(); }}
     className={`inline-flex cursor-pointer items-center gap-[6px] whitespace-nowrap rounded-full font-extrabold leading-none focus:outline-none focus-visible:ring-2 focus-visible:ring-current ${
-      desktop ? 'px-[24px] py-[14px] text-[15px]' : 'px-[15px] py-[8px] text-[12.5px]'
+      compact ? 'px-[20px] py-[11px] text-[14px]' : desktop ? 'px-[24px] py-[14px] text-[15px]' : 'px-[15px] py-[8px] text-[12.5px]'
     } ${className}`}
   >
     {label}
@@ -126,7 +129,7 @@ const SlideContent: React.FC<ContentProps> = ({
           </span>
         ))}
       </HeadingTag>
-      {desktop && banner.description ? (
+      {desktop && !compact && banner.description ? (
         <p className={`mb-0 mt-[12px] text-[17px] font-semibold ${descClassName}`}>
           {banner.description}
         </p>
@@ -263,7 +266,7 @@ const NotesSlide: React.FC<HeroBannerSlideProps> = ({ banner, desktop, isFirst, 
 
 /* ---------------- 2 · New Year Offer (OMR sheet) ---------------- */
 
-const OfferSlide: React.FC<HeroBannerSlideProps> = ({ banner, desktop, isFirst, isActive, onCta }) => {
+const OfferSlide: React.FC<HeroBannerSlideProps> = ({ banner, desktop, compact, isFirst, isActive, onCta }) => {
   const HeadingTag = isFirst ? 'h1' : 'div';
   const teaching = getTestPassPrice('teaching');
   const allGovt = getTestPassPrice('all-govt');
@@ -286,23 +289,23 @@ const OfferSlide: React.FC<HeroBannerSlideProps> = ({ banner, desktop, isFirst, 
           backgroundPosition: desktop ? '6px 10px' : '3px 5px',
         }}
       />
-      <div className={`relative min-w-0 flex-1 ${desktop ? 'py-[18px] pl-[50px] pr-[44px]' : 'py-[10px] pl-[14px] pr-[12px] max-[350px]:pl-[10px] max-[350px]:pr-[8px]'}`}>
+      <div className={`relative min-w-0 flex-1 ${compact ? 'pb-[38px] pl-[34px] pr-[30px] pt-[12px] max-[1100px]:pl-[20px] max-[1100px]:pr-[16px]' : desktop ? 'py-[18px] pl-[50px] pr-[44px]' : 'py-[10px] pl-[14px] pr-[12px] max-[350px]:pl-[10px] max-[350px]:pr-[8px]'}`}>
         {/* Muda hua kona, kata 2026 */}
         <div
           aria-hidden="true"
           className="absolute right-0 top-0"
           style={{
-            borderTop: `${desktop ? 64 : 30}px solid #dfe6ef`,
-            borderLeft: `${desktop ? 64 : 30}px solid #f3f6fb`,
+            borderTop: `${compact ? 44 : desktop ? 64 : 30}px solid #dfe6ef`,
+            borderLeft: `${compact ? 44 : desktop ? 64 : 30}px solid #f3f6fb`,
             filter: 'drop-shadow(-3px 3px 4px rgba(20,33,58,.18))',
           }}
         >
           <b
             className="absolute font-bold text-[#8a97a8] line-through"
             style={{
-              top: desktop ? -58 : -27,
+              top: compact ? -40 : desktop ? -58 : -27,
               right: desktop ? 5 : 2,
-              fontSize: desktop ? 11 : 8,
+              fontSize: compact ? 9 : desktop ? 11 : 8,
               transform: 'rotate(45deg)',
             }}
           >
@@ -313,14 +316,14 @@ const OfferSlide: React.FC<HeroBannerSlideProps> = ({ banner, desktop, isFirst, 
           <div>
             <div
               className={`whitespace-nowrap font-black uppercase text-[#c62828] ${
-                desktop ? 'text-[12px] tracking-[2.2px]' : 'text-[8.5px] tracking-[1.5px]'
+                compact ? 'text-[11px] tracking-[2px]' : desktop ? 'text-[12px] tracking-[2.2px]' : 'text-[8.5px] tracking-[1.5px]'
               }`}
             >
               {banner.eyebrow}
             </div>
             <HeadingTag
               className={`mb-0 whitespace-nowrap font-black leading-[1.08] ${
-                desktop ? 'mt-[6px] text-[40px] tracking-[-1px]' : 'mt-[4px] text-[25px] tracking-[-0.5px] max-[350px]:text-[21px]'
+                compact ? 'mt-[4px] text-[30px] tracking-[-0.8px] max-[1100px]:text-[24px]' : desktop ? 'mt-[6px] text-[40px] tracking-[-1px]' : 'mt-[4px] text-[25px] tracking-[-0.5px] max-[350px]:text-[21px]'
               }`}
             >
               <span className="relative inline-block px-[3px]">
@@ -346,7 +349,7 @@ const OfferSlide: React.FC<HeroBannerSlideProps> = ({ banner, desktop, isFirst, 
               <div className="mt-[7px] text-[15px] font-semibold text-[#4c5d76]">{banner.description}</div>
             ) : null}
           </div>
-          <div className={`ml-auto text-center ${desktop ? 'pr-[56px]' : 'pr-[24px]'}`} aria-hidden="true">
+          <div className={`ml-auto text-center ${compact ? 'pr-[40px] max-[1100px]:pr-[34px]' : desktop ? 'pr-[56px]' : 'pr-[24px]'}`} aria-hidden="true">
             <small
               className={`block font-black tracking-[1.1px] text-[#8a97a8] ${
                 desktop ? 'mb-[5px] text-[9px]' : 'mb-[3px] text-[7px]'
@@ -359,9 +362,11 @@ const OfferSlide: React.FC<HeroBannerSlideProps> = ({ banner, desktop, isFirst, 
                 <i
                   key={digit + i}
                   className={`grid place-items-center rounded-[3px] border-[#14213a] font-black not-italic ${
-                    desktop
-                      ? 'h-[36px] w-[30px] border-2 text-[19px]'
-                      : 'h-[22px] w-[18px] border-[1.6px] text-[12.5px]'
+                    compact
+                      ? 'h-[28px] w-[24px] border-2 text-[15px] max-[1100px]:h-[24px] max-[1100px]:w-[20px] max-[1100px]:text-[13px]'
+                      : desktop
+                        ? 'h-[36px] w-[30px] border-2 text-[19px]'
+                        : 'h-[22px] w-[18px] border-[1.6px] text-[12.5px]'
                   } ${i === 3 ? 'bg-[#14213a] text-white' : 'bg-white'}`}
                 >
                   {digit}
@@ -370,31 +375,31 @@ const OfferSlide: React.FC<HeroBannerSlideProps> = ({ banner, desktop, isFirst, 
             </div>
           </div>
         </div>
-        <div className={`grid grid-cols-2 ${desktop ? 'mt-[16px] max-w-[880px] gap-[16px]' : 'mt-[7px] gap-[8px]'}`}>
+        <div className={`grid grid-cols-2 ${compact ? 'mt-[10px] gap-[12px] max-[1100px]:gap-[8px]' : desktop ? 'mt-[16px] max-w-[880px] gap-[16px]' : 'mt-[7px] gap-[8px]'}`}>
           {rows.map((row) => (
             <div
               key={row.opt}
               className={`flex min-w-0 items-center rounded-[12px] border-[1.8px] bg-white ${
-                desktop ? 'gap-[14px] rounded-[14px] px-[18px] py-[10px]' : 'gap-[6px] px-[8px] py-[7px] max-[350px]:gap-[4px] max-[350px]:px-[6px]'
+                compact ? 'gap-[10px] rounded-[14px] px-[14px] py-[7px] max-[1100px]:gap-[5px] max-[1100px]:px-[8px]' : desktop ? 'gap-[14px] rounded-[14px] px-[18px] py-[10px]' : 'gap-[6px] px-[8px] py-[7px] max-[350px]:gap-[4px] max-[350px]:px-[6px]'
               } ${row.hot ? 'border-[#c62828] shadow-[3px_3px_0_#14213a]' : 'border-[#14213a]'}`}
             >
               <div
                 aria-hidden="true"
                 className={`grid shrink-0 place-items-center rounded-full border-2 font-black ${
-                  desktop ? 'h-[34px] w-[34px] text-[16px]' : 'h-[21px] w-[21px] text-[11px]'
+                  compact ? 'h-[30px] w-[30px] text-[14px] max-[1100px]:h-[22px] max-[1100px]:w-[22px] max-[1100px]:text-[11px]' : desktop ? 'h-[34px] w-[34px] text-[16px]' : 'h-[21px] w-[21px] text-[11px]'
                 } ${row.hot ? 'border-[#c62828] bg-[#c62828] text-white' : 'border-[#14213a]'}`}
               >
                 {row.opt}
               </div>
               <div className="min-w-0">
-                <div className={`font-black leading-[1.08] ${desktop ? 'text-[18px]' : 'text-[12.5px] max-[350px]:text-[11px]'}`}>
+                <div className={`font-black leading-[1.08] ${compact ? 'text-[16px] max-[1100px]:text-[13px]' : desktop ? 'text-[18px]' : 'text-[12.5px] max-[350px]:text-[11px]'}`}>
                   {row.name}
                 </div>
-                {desktop ? <div className="text-[12px] font-semibold text-[#5b6b82]">{row.meta}</div> : null}
+                {desktop ? <div className={`font-semibold text-[#5b6b82] ${compact ? 'text-[11px] max-[1100px]:hidden' : 'text-[12px]'}`}>{row.meta}</div> : null}
               </div>
               <div
                 className={`ml-auto flex shrink-0 -rotate-[4deg] flex-col items-center justify-center rounded-full text-white ${
-                  desktop ? 'h-[80px] w-[80px]' : 'h-[52px] w-[52px] max-[350px]:h-[44px] max-[350px]:w-[44px]'
+                  compact ? 'h-[62px] w-[62px] max-[1100px]:h-[46px] max-[1100px]:w-[46px]' : desktop ? 'h-[80px] w-[80px]' : 'h-[52px] w-[52px] max-[350px]:h-[44px] max-[350px]:w-[44px]'
                 } ${row.hot ? 'bg-[#c62828]' : 'bg-[#14213a]'}`}
                 style={{
                   boxShadow: row.hot
@@ -402,25 +407,26 @@ const OfferSlide: React.FC<HeroBannerSlideProps> = ({ banner, desktop, isFirst, 
                     : 'inset 0 0 0 3px #fff,inset 0 0 0 5px #14213a',
                 }}
               >
-                <s className={`font-bold text-[#ffb3ab] ${desktop ? 'text-[14px]' : 'text-[9.5px]'}`}>
+                <s className={`font-bold text-[#ffb3ab] ${compact ? 'text-[12px] max-[1100px]:text-[9px]' : desktop ? 'text-[14px]' : 'text-[9.5px]'}`}>
                   ₹{row.price.regularPriceRupees}
                 </s>
-                <b className={`font-black leading-none ${desktop ? 'text-[28px]' : 'text-[18px]'}`}>
+                <b className={`font-black leading-none ${compact ? 'text-[24px] max-[1100px]:text-[17px]' : desktop ? 'text-[28px]' : 'text-[18px]'}`}>
                   ₹{row.price.priceRupees}
                 </b>
               </div>
             </div>
           ))}
         </div>
-        <div className={`flex items-center ${desktop ? 'mt-[14px] gap-[16px]' : 'mt-[7px] gap-[9px]'}`}>
+        <div className={`flex items-center ${compact ? 'mt-[10px] gap-[12px]' : desktop ? 'mt-[14px] gap-[16px]' : 'mt-[7px] gap-[9px]'}`}>
           <CtaButton
             label={banner.ctaLabel}
             desktop={desktop}
+            compact={compact}
             isActive={!!isActive}
             onCta={onCta}
             className="bg-[#0b5ed7] text-white"
           />
-          <div className={`font-bold leading-[1.3] text-[#4c5d76] ${desktop ? 'text-[14px]' : 'text-[10px]'}`}>
+          <div className={`font-bold leading-[1.3] text-[#4c5d76] ${compact ? 'text-[13px]' : desktop ? 'text-[14px]' : 'text-[10px]'}`}>
             Sirf <b className="text-[#c62828]">3 din</b> — 3 Jan ke baad price wapas ₹149 / ₹299
           </div>
         </div>
@@ -817,7 +823,7 @@ export const HeroBannerSlide: React.FC<HeroBannerSlideProps> = (props) => {
       onClick={() => {
         if (props.isActive) props.onCta();
       }}
-      className={`relative w-full shrink-0 cursor-pointer overflow-hidden ${desktop ? 'h-[340px]' : 'h-[196px]'}`}
+      className={`relative w-full shrink-0 cursor-pointer overflow-hidden ${props.compact ? 'h-full min-h-[276px]' : desktop ? 'h-[340px]' : 'h-[196px]'}`}
     >
       {body}
     </article>

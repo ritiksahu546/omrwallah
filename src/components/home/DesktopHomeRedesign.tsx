@@ -24,7 +24,9 @@ import {
   X,
 } from 'lucide-react';
 import { trackOMREvent } from '../../utils/analytics';
-import { testPassPriceLabel } from '../../lib/testPassOffer';
+import { isTestPassOfferActive, testPassPriceLabel } from '../../lib/testPassOffer';
+import { NEW_YEAR_OFFER_BANNER } from '../../data/heroBanners';
+import { HeroBannerSlide } from './HeroBannerSlide';
 import type { PracticeLaunchConfig } from '../../types/omr';
 
 /**
@@ -98,13 +100,13 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
     },
     {
       cls: '',
-      eyebrow: 'NEW YEAR OFFER · TEST PASS',
-      title: 'Offer Test Pass.\nSab paper khule.',
+      eyebrow: isTestPassOfferActive() ? 'NEW YEAR OFFER · TEST PASS' : 'TEST PASS',
+      title: isTestPassOfferActive() ? 'Offer Test Pass.\nSab paper khule.' : 'Test Pass.\nSab paper khule.',
       desc: `Teaching ${testPassPriceLabel('teaching')} · All Govt ${testPassPriceLabel('all-govt')} — 6 mahine, ek payment, auto-renewal nahi.`,
-      cta: 'Offer dekho',
+      cta: isTestPassOfferActive() ? 'Offer dekho' : 'Pass dekho',
       route: 'test-pass',
       score: testPassPriceLabel('teaching'),
-      scoreLabel: 'Teaching Pass · All Govt bhi offer me',
+      scoreLabel: isTestPassOfferActive() ? 'Teaching Pass · All Govt bhi offer me' : 'Teaching Pass · 6 mahine',
     },
     {
       cls: '',
@@ -129,6 +131,8 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
   ];
   const s = slides[slide];
   const isNotes = s.cls === 'notes';
+  // Mobile wala New Year banner design laptop par bhi (slide 2, offer window me).
+  const isOffer = slide === 1 && isTestPassOfferActive();
 
   useEffect(() => {
     if (!auto || hovering) return;
@@ -325,12 +329,26 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
             aria-label="Featured"
             onMouseEnter={() => setHovering(true)}
             onMouseLeave={() => setHovering(false)}
-            className={`relative grid min-h-[276px] grid-cols-[1.25fr_0.85fr] items-center gap-[18px] overflow-hidden rounded-[18px] px-[34px] py-[30px] max-[1200px]:px-6 max-[1200px]:py-[27px] max-[1000px]:gap-1 ${
-              isNotes
-                ? 'border border-[#eadfbe] bg-[#fffdf3] text-[#15233e]'
-                : 'bg-[linear-gradient(114deg,#112b58_0%,#194991_100%)] text-white'
+            className={`relative min-h-[276px] overflow-hidden rounded-[18px] ${
+              isOffer
+                ? 'border border-[#dfe6ef] bg-white text-[#15233e]'
+                : `grid grid-cols-[1.25fr_0.85fr] items-center gap-[18px] px-[34px] py-[30px] max-[1200px]:px-6 max-[1200px]:py-[27px] max-[1000px]:gap-1 ${
+                    isNotes
+                      ? 'border border-[#eadfbe] bg-[#fffdf3] text-[#15233e]'
+                      : 'bg-[linear-gradient(114deg,#112b58_0%,#194991_100%)] text-white'
+                  }`
             }`}
           >
+            {isOffer ? (
+              <HeroBannerSlide
+                banner={NEW_YEAR_OFFER_BANNER}
+                desktop
+                compact
+                isActive
+                onCta={() => onNavigate('test-pass', 'desktop_home_hero_offer')}
+              />
+            ) : (
+              <>
             <div className="relative z-[2]">
               <div
                 className={`text-[12px] font-[650] tracking-[1px] ${isNotes ? 'text-[#b3541e]' : 'text-[#c4d8ff]'}`}
@@ -399,7 +417,9 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
                 <strong className="block text-[22px] font-bold text-[#087e69]">{s.score}</strong>
               </div>
             </div>
-            <div className="absolute bottom-[14px] left-[34px] flex items-center gap-[5px] max-[1200px]:left-6">
+              </>
+            )}
+            <div className={`absolute bottom-[14px] flex items-center gap-[5px] ${isOffer ? 'left-[60px]' : 'left-[34px] max-[1200px]:left-6'}`}>
               {slides.map((_, i) => (
                 <button
                   key={i}
@@ -408,8 +428,8 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
                   onClick={() => setSlide(i)}
                   className={`h-[7px] rounded-[20px] border-0 p-0 ${
                     slide === i
-                      ? `w-[21px] ${isNotes ? 'bg-[#e84393]' : 'bg-white'}`
-                      : `w-[7px] ${isNotes ? 'bg-[#d8cfae]' : 'bg-[#a7c2ef]/50'}`
+                      ? `w-[21px] ${isOffer ? 'bg-[#c62828]' : isNotes ? 'bg-[#e84393]' : 'bg-white'}`
+                      : `w-[7px] ${isOffer ? 'bg-[#c9d4e4]' : isNotes ? 'bg-[#d8cfae]' : 'bg-[#a7c2ef]/50'}`
                   }`}
                 />
               ))}
@@ -418,7 +438,7 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
                 aria-label={auto ? 'Pause slides' : 'Play slides'}
                 onClick={() => setAuto((v) => !v)}
                 className={`ml-[6px] grid h-[20px] w-[20px] place-items-center rounded-[7px] border-0 text-[10px] ${
-                  isNotes ? 'bg-[#f3ecd7] text-[#7a6a3f]' : 'bg-white/10 text-white'
+                  isOffer ? 'bg-[#eef2f8] text-[#14213a]' : isNotes ? 'bg-[#f3ecd7] text-[#7a6a3f]' : 'bg-white/10 text-white'
                 }`}
               >
                 {auto ? <Pause className="h-2.5 w-2.5" aria-hidden="true" /> : <Play className="h-2.5 w-2.5" aria-hidden="true" />}
@@ -430,7 +450,7 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
                 aria-label="Previous slide"
                 onClick={() => setSlide((v) => (v - 1 + slides.length) % slides.length)}
                 className={`grid h-[25px] w-[25px] place-items-center rounded-[7px] border-0 ${
-                  isNotes ? 'bg-[#f3ecd7] text-[#7a6a3f]' : 'bg-white/10 text-white'
+                  isOffer ? 'bg-[#eef2f8] text-[#14213a]' : isNotes ? 'bg-[#f3ecd7] text-[#7a6a3f]' : 'bg-white/10 text-white'
                 }`}
               >
                 <ChevronLeft className={ICON_SM} aria-hidden="true" />
@@ -440,7 +460,7 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
                 aria-label="Next slide"
                 onClick={() => setSlide((v) => (v + 1) % slides.length)}
                 className={`grid h-[25px] w-[25px] place-items-center rounded-[7px] border-0 ${
-                  isNotes ? 'bg-[#f3ecd7] text-[#7a6a3f]' : 'bg-white/10 text-white'
+                  isOffer ? 'bg-[#eef2f8] text-[#14213a]' : isNotes ? 'bg-[#f3ecd7] text-[#7a6a3f]' : 'bg-white/10 text-white'
                 }`}
               >
                 <ChevronRight className={ICON_SM} aria-hidden="true" />
