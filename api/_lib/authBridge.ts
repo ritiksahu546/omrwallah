@@ -194,8 +194,10 @@ export function createAuthBridgeHandler(deps: AuthBridgeDeps = {}) {
       decoded = deps.verifyIdToken
         ? await deps.verifyIdToken(rawToken, projectId)
         : await verifyFirebaseIdToken(rawToken, projectId, { fetchFn });
-    } catch {
-      // Token value kabhi log/response me nahi.
+    } catch (err) {
+      // Token value kabhi log/response me nahi; sirf wajah ka naam log me
+      // taaki Cloudflare/Vercel logs me asal fail point dikhe.
+      console.error('auth bridge token verify fail:', err instanceof Error ? err.message : 'unknown');
       res.status(401).json({ ok: false, code: 'INVALID_AUTH_TOKEN', error: 'Login session verify nahi ho saka. Dobara sign in karein.' });
       return;
     }
@@ -225,10 +227,15 @@ export function createAuthBridgeHandler(deps: AuthBridgeDeps = {}) {
       }
       const tokenHash = await generateMagicLinkTokenHash(config, email, fetchFn);
       res.status(200).json({ ok: true, tokenHash, type: 'magiclink', email });
-    } catch {
+    } catch (err) {
+      // Stage code (admin_list_401, generate_link_500 jaisa) log + response
+      // detail me — isme koi secret/token nahi hota, diagnosis aasan hota hai.
+      const detail = err instanceof Error && /^[a-z_]+_\d+$/.test(err.message) ? err.message : 'bridge_unknown';
+      console.error('auth bridge supabase stage fail:', detail);
       res.status(502).json({
         ok: false,
         code: 'BRIDGE_FAILED',
+        detail,
         error: 'Session bridge nahi ho saka. Pass unlock ke liye email / forgot-password se sign in karein.',
       });
     }

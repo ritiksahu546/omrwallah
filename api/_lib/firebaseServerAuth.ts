@@ -75,6 +75,7 @@ interface CachedAccessToken {
 }
 
 let cachedCerts: CachedCerts | null = null;
+let cachedSecureTokenJwks: CachedJwks | null = null;
 let cachedAppCheckJwks: CachedJwks | null = null;
 let cachedAccessToken: CachedAccessToken | null = null;
 let cachedConfig: ServerProjectConfig | null = null;
@@ -85,6 +86,7 @@ const MAX_RATE_LIMIT_KEYS = 5000;
 
 export function resetServerAuthCachesForTests(): void {
   cachedCerts = null;
+  cachedSecureTokenJwks = null;
   cachedAppCheckJwks = null;
   cachedAccessToken = null;
   cachedConfig = null;
@@ -315,6 +317,68 @@ async function getFirebaseAppCheckJwks(fetchFn: FetchLike = fetch): Promise<Cach
   return keys;
 }
 
+
+// Cloudflare Workers (nodejs_compat) me node:crypto createVerify ko x509
+// certificate PEM dena bharosemand nahi hai — live Vercel (Node) par chalta
+// hai, preview par valid Firebase token bhi verify fail ho raha tha.
+// Isliye default path Google ke JWKS + WebCrypto subtle.verify hai, jo
+// Node aur Workers dono par ek jaisa chalta hai. x509 PEM path sirf
+// certsLoader (tests) aur JWKS na mile tab fallback ke liye rakha hai.
+async function getSecureTokenJwks(
+  fetchFn: FetchLike = fetch,
+  forceRefresh = false,
+): Promise<CachedJwks['keys']> {
+  const now = Date.now();
+  if (!forceRefresh && cachedSecureTokenJwks && cachedSecureTokenJwks.expiresAt > now) {
+    return cachedSecureTokenJwks.keys;
+  }
+  const res = await fetchWithDeadline(
+    fetchFn,
+    'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com',
+  );
+  if (!res.ok) {
+    throw new Error(`Unable to fetch Firebase securetoken JWKS (HTTP ${res.status}).`);
+  }
+  const data = (await res.json()) as { keys?: CachedJwks['keys'] };
+  const keys = Array.isArray(data.keys) ? data.keys : [];
+  const cacheControl = res.headers.get('cache-control') || '';
+  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
+  const ttlMs = maxAgeMatch ? Math.max(60, Number(maxAgeMatch[1])) * 1000 : 3600 * 1000;
+  cachedSecureTokenJwks = { keys, expiresAt: now + ttlMs };
+  return keys;
+}
+
+async function verifyRs256WithJwks(
+  kid: string,
+  signingInput: string,
+  signature: Buffer,
+  fetchFn: FetchLike,
+): Promise<boolean> {
+  let keys = await getSecureTokenJwks(fetchFn);
+  let jwk = keys.find((k) => k.kid === kid && k.kty === 'RSA' && k.n && k.e);
+  if (!jwk) {
+    // Key rotation: cache purana ho sakta hai, ek baar fresh leke dekho.
+    keys = await getSecureTokenJwks(fetchFn, true);
+    jwk = keys.find((k) => k.kid === kid && k.kty === 'RSA' && k.n && k.e);
+  }
+  if (!jwk) throw new Error('Unknown Firebase signing key ID.');
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) throw new Error('WebCrypto subtle uplabdh nahi hai.');
+  const key = await subtle.importKey(
+    'jwk',
+    { kty: 'RSA', n: jwk.n, e: jwk.e, alg: 'RS256', use: 'sig' },
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['verify'],
+  );
+  return subtle.verify(
+    'RSASSA-PKCS1-v1_5',
+    key,
+    new Uint8Array(signature),
+    new TextEncoder().encode(signingInput),
+  );
+}
+
 /**
  * Cryptographically verifies a Firebase Auth ID Token (RS256) against Google's official
  * securetoken x509 public keys and validates aud, iss, exp, iat, and sub.
@@ -351,20 +415,43 @@ export async function verifyFirebaseIdToken(
     throw new Error('Unsupported Firebase ID token algorithm or missing key ID.');
   }
 
-  const certs = options?.certsLoader
-    ? await options.certsLoader()
-    : await getFirebasePublicCerts(options?.fetchFn || fetch);
-  const certPem = certs[header.kid];
-  if (!certPem) {
-    throw new Error('Unknown Firebase signing key ID.');
-  }
-
-  const verifier = crypto.createVerify('RSA-SHA256');
-  verifier.update(`${headerB64}.${payloadB64}`);
-  verifier.end();
-
   const signature = base64UrlDecode(sigB64);
-  if (!verifier.verify(certPem, signature)) {
+  let signatureOk = false;
+  if (options?.certsLoader) {
+    const certs = await options.certsLoader();
+    const certPem = certs[header.kid];
+    if (!certPem) {
+      throw new Error('Unknown Firebase signing key ID.');
+    }
+    const verifier = crypto.createVerify('RSA-SHA256');
+    verifier.update(`${headerB64}.${payloadB64}`);
+    verifier.end();
+    signatureOk = verifier.verify(certPem, signature);
+  } else {
+    try {
+      signatureOk = await verifyRs256WithJwks(
+        header.kid,
+        `${headerB64}.${payloadB64}`,
+        signature,
+        options?.fetchFn || fetch,
+      );
+    } catch (jwksErr) {
+      // JWKS path hi fail ho (network/key na mile) to purana x509 PEM
+      // path fallback; signature galat hone par verify false deta hai,
+      // throw nahi karta, isliye galat token yahan se pass nahi hoga.
+      console.warn('Firebase JWKS verify path fail, x509 fallback:', jwksErr instanceof Error ? jwksErr.message : 'unknown');
+      const certs = await getFirebasePublicCerts(options?.fetchFn || fetch);
+      const certPem = certs[header.kid];
+      if (!certPem) {
+        throw new Error('Unknown Firebase signing key ID.');
+      }
+      const verifier = crypto.createVerify('RSA-SHA256');
+      verifier.update(`${headerB64}.${payloadB64}`);
+      verifier.end();
+      signatureOk = verifier.verify(certPem, signature);
+    }
+  }
+  if (!signatureOk) {
     throw new Error('Invalid Firebase ID token signature.');
   }
 
