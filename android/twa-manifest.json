@@ -1,0 +1,42 @@
+{
+  "additionalTrustedOrigins": [],
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "appVersionCode": 1,
+  "appVersionName": "1.0.0",
+  "backgroundColor": "#FFFFFF",
+  "display": "standalone",
+  "displayOverride": [],
+  "enableNotifications": false,
+  "enableSiteSettingsShortcut": true,
+  "fallbackType": "customtabs",
+  "features": {},
+  "fingerprints": [],
+  "generatorApp": "bubblewrap-cli",
+  "host": "omrwallah.in",
+  "iconUrl": "https://omrwallah.in/pwa-512x512.png",
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "launcherName": "OMRWallah",
+  "maskableIconUrl": "https://omrwallah.in/pwa-maskable-512x512.png",
+  "minSdkVersion": 24,
+  "name": "OMRWallah",
+  "navigationColor": "#FFFFFF",
+  "navigationColorDark": "#0F172A",
+  "navigationDividerColor": "#FFFFFF",
+  "navigationDividerColorDark": "#0F172A",
+  "orientation": "portrait",
+  "packageId": "in.omrwallah.app",
+  "retainedBundles": [],
+  "shortcuts": [],
+  "signingKey": {
+    "alias": "omrwallah",
+    "path": "./android.keystore"
+  },
+  "splashScreenFadeOutDuration": 300,
+  "startUrl": "/",
+  "themeColor": "#2563EB",
+  "themeColorDark": "#0F172A",
+  "webManifestUrl": "https://omrwallah.in/manifest.webmanifest"
+}

@@ -33,7 +33,7 @@ export default defineConfig(() => {
           name: 'OMRWallah — Free OMR Sheet Maker, PYQ & CBT Exam Practice',
           short_name: 'OMRWallah',
           description: 'Create printable A4 OMR sheets, practice NEET/CTET/SSC/JEE PYQs and CBT mock tests online for free.',
-          theme_color: '#047857',
+          theme_color: '#2563EB',
           background_color: '#ffffff',
           display: 'standalone',
           orientation: 'portrait',
