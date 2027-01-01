@@ -24,6 +24,7 @@ import {
 import {
   FetchSupabaseTestPassEntitlementsResult,
   SupabaseTestPassEntitlementRow,
+  ensurePlayTesterEntitlement,
   fetchSupabaseTestPassEntitlements,
   isSupabaseBackendEnabled,
   isSupabaseServerConfigured,
@@ -818,6 +819,13 @@ export interface AuthorizeTestPassRequestParams {
     userId: string;
     fetchFn?: typeof fetch;
   }) => Promise<FetchSupabaseTestPassEntitlementsResult>;
+  /** Test override; default asal DB grant (ensurePlayTesterEntitlement). */
+  ensureTesterEntitlement?: (p: {
+    userId: string;
+    email: string | null;
+    fetchFn?: typeof fetch;
+    nowMs?: number;
+  }) => Promise<{ ok: boolean; granted?: boolean; reason?: string }>;
 }
 
 /**
@@ -893,11 +901,30 @@ export async function authorizeTestPassRequest(
   }
 
   // Play closed-test tester: server-verified login email allowlist me ho to
-  // All Govt Pass entitlement seedha yahin se milta hai — koi fake
-  // payment/order record nahi banta, aur paid content/PDF API bhi isi
-  // authorize path se guzarte hain isliye server par hi unlock hota hai.
+  // All Govt Pass milta hai — koi fake payment/order record nahi banta.
+  // Supabase mode me asal DB entitlement bhi ensure karo, kyunki paper
+  // questions/can_access/scoring RPC sirf entitlements table dekhte hain;
+  // bina DB row ke pass ACTIVE dikhta tha par paid paper lock rehta tha
+  // (1 Jan 2027 bug). Grant fail ho to fail-closed 503, jhootha ACTIVE nahi.
   // Non-tester / signed-out par iska zero asar hai.
   if (verifiedUid && isPlayTesterEmail(verifiedEmail)) {
+    if (supabaseMode) {
+      const ensure = params.ensureTesterEntitlement || ensurePlayTesterEntitlement;
+      const ensured = await ensure({
+        userId: verifiedUid,
+        email: verifiedEmail,
+        fetchFn: params.fetchFn as typeof fetch,
+        nowMs,
+      }).catch(() => ({ ok: false, reason: 'network_error' }));
+      if (!ensured.ok) {
+        return {
+          ok: false,
+          status: 503,
+          code: 'ENTITLEMENT_STORE_UNAVAILABLE',
+          error: 'Pass record abhi check nahi ho paa raha. Kripya thodi der baad dobara try karein.',
+        };
+      }
+    }
     return {
       ok: true,
       hasActivePass: true,

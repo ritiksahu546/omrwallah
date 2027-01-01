@@ -16,6 +16,7 @@ import {
   normalizeTesterEmail,
 } from '../api/_lib/testerAccess';
 import { authorizeTestPassRequest } from '../api/_lib/testPass';
+import { ensurePlayTesterEntitlement } from '../api/_lib/supabaseServer';
 import {
   authorizePlannerDownloadRequest,
   normalizeRequestedProductKeys,
@@ -60,8 +61,10 @@ assert.equal(isAndroidAppReferrer(''), false);
 assert.equal(isAndroidAppReferrer(undefined), false);
 console.log('ok - TWA referrer pehchan, website referrer app nahi');
 
-// 3) Tester ko All Govt Pass (server authorize, bina DB/payment ke)
+// 3) Tester ko All Govt Pass + DB entitlement ensure (RPC gate regression:
+//    sirf API-layer active se paper lock rehta tha, 1 Jan 2027 bug)
 {
+  let ensureCalls: Array<{ userId: string; email: string | null }> = [];
   const result = await authorizeTestPassRequest({
     headers: { authorization: 'Bearer test-token' },
     body: {},
@@ -71,7 +74,11 @@ console.log('ok - TWA referrer pehchan, website referrer app nahi');
     backendMode: 'supabase',
     verifySupabaseToken: async () => ({ id: 'tester-uid', email: TESTER_EMAIL }),
     fetchSupabaseEntitlements: async () => {
-      throw new Error('tester ke liye DB lookup nahi hona chahiye');
+      throw new Error('tester ke liye entitlement lookup nahi hona chahiye');
+    },
+    ensureTesterEntitlement: async (p) => {
+      ensureCalls.push({ userId: p.userId, email: p.email });
+      return { ok: true, granted: true };
     },
   });
   assert.equal(result.ok, true, 'tester test-pass authorize');
@@ -81,7 +88,95 @@ console.log('ok - TWA referrer pehchan, website referrer app nahi');
     assert.equal(result.entitlement.paymentId, '', 'fake payment nahi bana');
     assert.ok(Date.parse(result.entitlement.expiresAt) > Date.now(), 'expiry aage hai');
   }
-  console.log('ok - tester ko All Govt Pass, fake order/payment nahi');
+  assert.deepEqual(
+    ensureCalls,
+    [{ userId: 'tester-uid', email: TESTER_EMAIL }],
+    'tester DB entitlement ensure ek baar, sahi uid/email se',
+  );
+  console.log('ok - tester ko All Govt Pass + DB grant ensure, fake order/payment nahi');
+}
+
+// 3b) ensurePlayTesterEntitlement: manual grant insert, idempotent, non-tester no-op
+{
+  const fakeConfig = { url: 'https://example.supabase.co', serviceRoleKey: 'test-service-key' };
+  const testerUuid = '11111111-2222-3333-4444-555555555555';
+  const nowMs = Date.parse('2027-01-01T00:00:00.000Z');
+
+  // Pehli baar: koi row nahi -> all_govt manual grant insert (order_id null)
+  const calls: Array<{ url: string; method: string; body: any }> = [];
+  const fakeFetch = (async (url: string, init: any) => {
+    calls.push({ url: String(url), method: init?.method || 'GET', body: init?.body ? JSON.parse(init.body) : null });
+    if ((init?.method || 'GET') === 'GET') {
+      return { ok: true, status: 200, json: async () => [] };
+    }
+    return { ok: true, status: 201, json: async () => null };
+  }) as unknown as typeof fetch;
+  const granted = await ensurePlayTesterEntitlement({
+    userId: testerUuid,
+    email: TESTER_EMAIL,
+    fetchFn: fakeFetch,
+    nowMs,
+    config: fakeConfig,
+  });
+  assert.deepEqual(granted, { ok: true, granted: true });
+  assert.equal(calls.length, 2, 'pehle check, fir insert');
+  assert.match(calls[0].url, /entitlements\?user_id=eq\./);
+  assert.equal(calls[1].method, 'POST');
+  assert.equal(calls[1].body.user_id, testerUuid);
+  assert.equal(calls[1].body.pass_type, 'all_govt', 'RPC gate all_govt row dekhta hai');
+  assert.equal(calls[1].body.order_id, null, 'manual grant, fake order nahi');
+  assert.ok(Date.parse(calls[1].body.expires_at) > nowMs, 'expiry aage');
+
+  // Dobara: active row hai -> insert nahi (idempotent)
+  let postCount = 0;
+  const existingFetch = (async (_url: string, init: any) => {
+    if ((init?.method || 'GET') === 'POST') postCount += 1;
+    return {
+      ok: true,
+      status: 200,
+      json: async () => [
+        { id: 'row-1', starts_at: '2027-01-01T00:00:00.000Z', expires_at: '2027-07-01T00:00:00.000Z' },
+      ],
+    };
+  }) as unknown as typeof fetch;
+  const again = await ensurePlayTesterEntitlement({
+    userId: testerUuid,
+    email: TESTER_EMAIL,
+    fetchFn: existingFetch,
+    nowMs,
+    config: fakeConfig,
+  });
+  assert.deepEqual(again, { ok: true, granted: false });
+  assert.equal(postCount, 0, 'active row par dobara insert nahi');
+
+  // Non-tester: fetch hi nahi hona chahiye
+  const denied = await ensurePlayTesterEntitlement({
+    userId: testerUuid,
+    email: OTHER_EMAIL,
+    fetchFn: noFetch,
+    nowMs,
+    config: fakeConfig,
+  });
+  assert.equal(denied.ok, false);
+  assert.equal(denied.reason, 'not_tester');
+  console.log('ok - DB grant insert/idempotent, non-tester no-op');
+}
+
+// 3c) DB grant fail ho to jhootha ACTIVE nahi, fail-closed 503
+{
+  const result = await authorizeTestPassRequest({
+    headers: { authorization: 'Bearer test-token' },
+    body: {},
+    projectConfig,
+    getAccessToken: async () => null,
+    fetchFn: noFetch as never,
+    backendMode: 'supabase',
+    verifySupabaseToken: async () => ({ id: 'tester-uid', email: TESTER_EMAIL }),
+    ensureTesterEntitlement: async () => ({ ok: false, reason: 'entitlement_insert_500' }),
+  });
+  assert.equal(result.ok, false, 'grant fail par active nahi');
+  if (!result.ok) assert.equal(result.status, 503);
+  console.log('ok - grant fail par fail-closed 503');
 }
 
 // 4) Non-tester signed-in: pass nahi milega

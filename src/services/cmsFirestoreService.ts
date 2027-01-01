@@ -42,7 +42,7 @@ import {
   DEMO_SSC_QUESTION_BANK_SEED,
 } from '../data/demoCbtPaper';
 import { DEMO_FULL_LENGTH_MOCK_RECORD } from '../data/demoMockTest';
-import { fetchAuthorizedTestPassPaper } from './testPassService';
+import { checkTestPassStatus, fetchAuthorizedTestPassPaper } from './testPassService';
 import { sanitizePublicPaperTitle } from '../utils/publicTitle';
 import {
   getRequiredPassPlanClient,
@@ -1141,7 +1141,22 @@ async function hydrateSupabasePaperQuestions(
 
   let rows: SupabasePaperQuestion[];
   try {
-    rows = await supabaseGetPaperQuestions(String(paper.id));
+    try {
+      rows = await supabaseGetPaperQuestions(String(paper.id));
+    } catch (firstErr) {
+      const firstRpcErr = firstErr instanceof SupabaseRpcError ? firstErr : null;
+      const passRequired =
+        firstRpcErr && (firstRpcErr.code === '42501' || /pass_required/i.test(firstRpcErr.message));
+      if (!passRequired) throw firstErr;
+      // Play tester ka pass API-layer par active hota hai, DB entitlement
+      // status API pehli baar me banata hai (RPC sirf DB dekhta hai).
+      // Status check karke ek baar RPC dobara try karo — asli paid buyer
+      // aur non-tester par ye sirf ek extra status call hai, access
+      // faisla phir bhi RPC hi karega (fail-closed).
+      const status = await checkTestPassStatus().catch(() => null);
+      if (!status || !status.ok || !status.hasActivePass) throw firstErr;
+      rows = await supabaseGetPaperQuestions(String(paper.id));
+    }
   } catch (err) {
     const rpcErr = err instanceof SupabaseRpcError ? err : null;
     if (rpcErr && (rpcErr.code === '42501' || /pass_required/i.test(rpcErr.message))) {

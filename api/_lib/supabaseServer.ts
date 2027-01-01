@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { fetchWithDeadline } from './fetchDeadline.js';
+import { isPlayTesterEmail } from './testerAccess.js';
 
 // Supabase server helper — OMRWallah shift, Phase 1.
 // Sirf Vercel API (server) me chalega. Service-role key env se aayegi,
@@ -155,6 +156,78 @@ export async function grantTestPassEntitlement(params: {
     );
     if (!entRes.ok) return { ok: false, reason: `entitlement_insert_${entRes.status}` };
     return { ok: true };
+  } catch {
+    return { ok: false, reason: 'network_error' };
+  }
+}
+
+
+/**
+ * Play closed-test tester ko asal DB entitlement (manual grant, order_id
+ * NULL, koi fake payment/order nahi). Zaroori isliye hai kyunki paper
+ * questions / can_access / scoring Supabase RPC se jaate hain aur RPC
+ * sirf entitlements table dekhta hai — sirf API-layer allowlist se pass
+ * ACTIVE dikhta tha par paid paper lock rehta tha (1 Jan 2027 bug).
+ * Idempotent: active all_govt row pehle se ho to dobara insert nahi.
+ * Non-tester email par kuch nahi hota (fetch bhi nahi).
+ */
+export async function ensurePlayTesterEntitlement(params: {
+  userId: string;
+  email: string | null | undefined;
+  fetchFn?: typeof fetch;
+  nowMs?: number;
+  months?: number;
+  /** Test override; undefined = env config. */
+  config?: SupabaseServerConfig | null;
+}): Promise<{ ok: boolean; granted?: boolean; reason?: string }> {
+  if (!isPlayTesterEmail(params.email)) return { ok: false, reason: 'not_tester' };
+  const config = params.config === undefined ? getSupabaseServerConfig() : params.config;
+  if (!config) return { ok: false, reason: 'supabase_not_configured' };
+  const userId = String(params.userId || '').trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
+    return { ok: false, reason: 'invalid_user_id' };
+  }
+  const fetchFn = params.fetchFn || fetch;
+  const nowMs = params.nowMs ?? Date.now();
+  try {
+    const existingRes = await serviceFetch(
+      config,
+      `/rest/v1/entitlements?user_id=eq.${encodeURIComponent(userId)}` +
+        '&pass_type=eq.all_govt&select=id,starts_at,expires_at&order=expires_at.desc&limit=5',
+      { method: 'GET' },
+      fetchFn,
+    );
+    if (!existingRes.ok) return { ok: false, reason: `entitlements_read_${existingRes.status}` };
+    const rows = await existingRes.json().catch(() => null);
+    if (!Array.isArray(rows)) return { ok: false, reason: 'entitlements_bad_shape' };
+    const hasActive = rows.some((r: any) => {
+      const starts = Date.parse(String(r?.starts_at || ''));
+      const expires = Date.parse(String(r?.expires_at || ''));
+      return Number.isFinite(starts) && Number.isFinite(expires) && starts <= nowMs && nowMs < expires;
+    });
+    if (hasActive) return { ok: true, granted: false };
+
+    const starts = new Date(nowMs);
+    const expires = new Date(nowMs);
+    expires.setMonth(expires.getMonth() + (params.months ?? 6));
+    const insertRes = await serviceFetch(
+      config,
+      '/rest/v1/entitlements',
+      {
+        method: 'POST',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({
+          user_id: userId,
+          pass_type: 'all_govt',
+          order_id: null,
+          starts_at: starts.toISOString(),
+          expires_at: expires.toISOString(),
+        }),
+      },
+      fetchFn,
+    );
+    if (!insertRes.ok) return { ok: false, reason: `entitlement_insert_${insertRes.status}` };
+    return { ok: true, granted: true };
   } catch {
     return { ok: false, reason: 'network_error' };
   }

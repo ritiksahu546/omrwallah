@@ -24,7 +24,7 @@ import {
   isSupabaseActive,
   supabaseGetPaperQuestions,
 } from '../lib/supabase';
-import { fetchAuthorizedTestPassPaper } from './testPassService';
+import { checkTestPassStatus, fetchAuthorizedTestPassPaper } from './testPassService';
 
 export type BrandedPdfErrorCode =
   | 'REGISTER_REQUIRED'
@@ -73,6 +73,23 @@ async function fetchSupabaseAnswerKey(paperId: string): Promise<BrandedPdfAnswer
   }
 }
 
+/**
+ * Questions RPC pass_required de to ek baar status check (Play tester ka
+ * DB entitlement wahi banata hai) karke retry — access faisla RPC hi
+ * karega, non-tester fail-closed rahega.
+ */
+async function getPaperQuestionsWithGrantRetry(paperId: string) {
+  try {
+    return await supabaseGetPaperQuestions(String(paperId));
+  } catch (err) {
+    const rpcErr = err instanceof SupabaseRpcError ? err : null;
+    if (!rpcErr || (rpcErr.code !== '42501' && !/pass_required/i.test(rpcErr.message))) throw err;
+    const status = await checkTestPassStatus().catch(() => null);
+    if (!status || !status.ok || !status.hasActivePass) throw err;
+    return supabaseGetPaperQuestions(String(paperId));
+  }
+}
+
 export interface BrandedPdfPreviewResult {
   bytes: Uint8Array;
   fileName: string;
@@ -98,7 +115,7 @@ export interface BrandedPdfPreviewResult {
 export async function loadQuestionTextForPaper(
   paperId: string
 ): Promise<BrandedPdfQuestion[]> {
-  const rows = await supabaseGetPaperQuestions(String(paperId));
+  const rows = await getPaperQuestionsWithGrantRetry(String(paperId));
   const mapped = extractBrandedPdfData({
     questions: rows.map((row) => ({
       questionNo: row.q_no,
@@ -200,7 +217,7 @@ export async function downloadBrandedPdfForPaper(
     textQuestionCount = local.textQuestionCount;
     if (questions.length === 0) {
       try {
-        const rows = await supabaseGetPaperQuestions(String(paper.id));
+        const rows = await getPaperQuestionsWithGrantRetry(String(paper.id));
         const mapped = extractBrandedPdfData({
           questions: rows.map((row) => ({
             questionNo: row.q_no,

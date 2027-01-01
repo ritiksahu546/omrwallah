@@ -6,6 +6,7 @@ import {
 } from './firebaseServerAuth.js';
 import {
   canAccessSupabasePaperAsUser,
+  ensurePlayTesterEntitlement,
   fetchSupabasePaperAnswerKey,
   fetchSupabasePaperMeta,
   isSupabaseServerConfigured,
@@ -44,6 +45,7 @@ export interface TestPassPaperKeyHandlerDeps {
     paperId: string;
   }) => Promise<boolean | null>;
   fetchAnswerKey?: (paperId: string) => Promise<SupabasePaperAnswerKeyEntry[] | null>;
+  ensureTesterEntitlement?: typeof ensurePlayTesterEntitlement;
 }
 
 /**
@@ -142,6 +144,13 @@ export function createTestPassPaperKeyHandler(deps: TestPassPaperKeyHandlerDeps 
       res.status(404).json({ ok: false, code: 'PAPER_NOT_FOUND', error: 'Paper not found.' });
       return;
     }
+
+    // Play tester DB entitlement ensure (branded PDF seedha download ho to
+    // bhi); non-tester par no-op, can_access RPC hi asal faisla karega.
+    const ensureTester = deps.ensureTesterEntitlement || ensurePlayTesterEntitlement;
+    await ensureTester({ userId: user.id, email: user.email, fetchFn, nowMs }).catch(() => ({
+      ok: false,
+    }));
 
     const canAccess = deps.canAccessPaper
       ? await deps.canAccessPaper({ accessToken, paperId })

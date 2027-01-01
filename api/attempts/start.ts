@@ -23,6 +23,7 @@ import {
 import { buildScoringQuotaId } from '../scoring/evaluate.js';
 import {
   canAccessSupabasePaperAsUser,
+  ensurePlayTesterEntitlement,
   countSupabaseResultsForPaper,
   fetchSupabasePaperMeta,
   isSupabaseBackendEnabled,
@@ -86,6 +87,7 @@ export interface StartAttemptHandlerDeps {
     paperId: string;
   }) => Promise<number | null>;
   signSupabaseAttempt?: typeof signSupabaseAttemptToken;
+  ensureTesterEntitlement?: typeof ensurePlayTesterEntitlement;
 }
 
 const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
@@ -556,6 +558,16 @@ async function handleSupabaseStartAttempt(params: {
     });
     return;
   }
+
+  // Play tester ka DB entitlement yahin bhi ensure karo (seedha attempt
+  // start ho to status API pehle call nahi hua hoga); non-tester par no-op.
+  const ensureTester = deps.ensureTesterEntitlement || ensurePlayTesterEntitlement;
+  await ensureTester({
+    userId: user.id,
+    email: user.email,
+    fetchFn: params.fetchFn,
+    nowMs,
+  }).catch(() => ({ ok: false }));
 
   const canAccess = deps.canAccessSupabasePaper
     ? await deps.canAccessSupabasePaper({ accessToken, paperId })
