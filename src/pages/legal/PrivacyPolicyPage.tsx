@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   Shield,
-  ShieldAlert,
   Cookie,
   Database,
   UserCheck,
@@ -55,7 +54,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate
             Privacy Policy
           </h1>
           <p className="text-slate-600 text-xs sm:text-sm max-w-2xl leading-relaxed">
-            Effective Date: October 1, 2025 &bull; Last Updated: December 2026 &bull; Website:{' '}
+            Effective Date: October 1, 2025 &bull; Last Updated: January 2027 &bull; Website:{' '}
             <strong className="text-slate-900">https://omrwallah.in/</strong>
           </p>
         </div>
@@ -63,20 +62,6 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate
 
       {/* Policy Document */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-8">
-        {/* Draft Legal Notice */}
-        <div className="p-4 sm:p-5 bg-amber-50 border border-amber-200 rounded-2xl text-xs sm:text-sm text-amber-950 leading-relaxed flex items-start gap-3">
-          <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-          <div>
-            <strong className="block font-extrabold text-amber-950">
-              Draft Policy Text — Pending Owner &amp; Qualified Legal Review
-            </strong>
-            This Privacy Policy is provided as a transparent operational draft describing the
-            platform&apos;s current data handling for review by the platform owner and qualified
-            legal counsel. It does not claim complete statutory certification or registered
-            trademark status.
-          </div>
-        </div>
-
         {/* 1. Overview, Scope & Non-Affiliation */}
         <section className="ow-card p-6 sm:p-8 space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
           <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
@@ -116,13 +101,19 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate
             <strong>never uploaded</strong> to our servers or third-party storage.
           </p>
           <p>
-            <strong>Payments via Razorpay:</strong> Paid products (Exam Planner PDF and Test
-            Pass) are paid through <strong>Razorpay</strong>, our payment gateway. Card, UPI and
+            <strong>Payments via Razorpay:</strong> Paid products (Test Pass, Handwritten Notes PDFs and Exam Planner PDF) are paid through <strong>Razorpay</strong>, our payment gateway. Card, UPI and
             net-banking details are entered on Razorpay&apos;s secure checkout and are{' '}
             <strong>not stored on OMRWallah servers</strong>. We store only the order/payment
             references (such as Order ID and Payment ID), plan, amount and the email/phone you
             provide, so we can verify payment, activate your purchase and help with recovery or
             refund requests.
+          </p>
+          <p>
+            <strong>Handwritten Notes:</strong> The Handwritten Notes product (for example CTET
+            Paper 1 Hindi and English PDFs) is a paid digital download. A free sample is
+            available before purchase. After successful payment, the purchased PDFs are linked
+            to your signed-in account for download; we store the purchase entitlement and
+            payment references described above so you can re-download and recover access.
           </p>
         </section>
 
@@ -169,6 +160,22 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate
                 request.auth.uid == userId
               </code>
               ) restrict private user documents to the signed-in account owner.
+            </li>
+            <li>
+              <strong>Supabase (Database &amp; Account Data):</strong> Our production database
+              runs on Supabase. It stores the published PYQ/CBT paper catalog and questions,
+              your account profile and role, Test Pass and Handwritten Notes purchase
+              entitlements, payment order/payment references used for verification and recovery,
+              and homepage banner configuration. Access is restricted with row-level security
+              and server-side checks so private purchase records are visible only to the
+              signed-in account owner (or to someone who provides the matching Payment ID for
+              recovery).
+            </li>
+            <li>
+              <strong>Vercel Blob (Private Paid-Product Storage):</strong> Paid Handwritten
+              Notes PDFs and other paid downloads are stored in private Vercel Blob storage and
+              are delivered only after server-side payment/entitlement verification. There is no
+              public download link for paid files.
             </li>
             <li>
               <strong>Google Analytics 4 (GA4):</strong> Configured with Measurement ID{' '}

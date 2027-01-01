@@ -45,7 +45,7 @@ const CtaButton: React.FC<{
   <button
     type="button"
     tabIndex={isActive ? 0 : -1}
-    onClick={onCta}
+    onClick={(e) => { e.stopPropagation(); onCta(); }}
     className={`inline-flex cursor-pointer items-center gap-[6px] whitespace-nowrap rounded-full font-extrabold leading-none focus:outline-none focus-visible:ring-2 focus-visible:ring-current ${
       desktop ? 'px-[24px] py-[14px] text-[15px]' : 'px-[15px] py-[8px] text-[12.5px]'
     } ${className}`}
@@ -243,7 +243,7 @@ const NotesSlide: React.FC<HeroBannerSlideProps> = ({ banner, desktop, isFirst, 
           <button
             type="button"
             tabIndex={isActive ? 0 : -1}
-            onClick={onCta}
+            onClick={(e) => { e.stopPropagation(); onCta(); }}
             className={`inline-flex cursor-pointer items-center gap-[6px] whitespace-nowrap rounded-full bg-[#e11d63] font-extrabold leading-none text-white transition-transform active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e11d63] ${
               desktop ? 'px-[24px] py-[14px] text-[15px]' : 'px-[13px] py-[8px] text-[11.5px]'
             }`}
@@ -814,7 +814,10 @@ export const HeroBannerSlide: React.FC<HeroBannerSlideProps> = (props) => {
   return (
     <article
       aria-hidden={!props.isActive}
-      className={`relative w-full shrink-0 overflow-hidden ${desktop ? 'h-[340px]' : 'h-[196px]'}`}
+      onClick={() => {
+        if (props.isActive) props.onCta();
+      }}
+      className={`relative w-full shrink-0 cursor-pointer overflow-hidden ${desktop ? 'h-[340px]' : 'h-[196px]'}`}
     >
       {body}
     </article>

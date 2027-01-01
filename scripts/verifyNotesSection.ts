@@ -1,7 +1,6 @@
 // Handwritten Notes sirf homepage banner slider ki pehli slide hai.
 // Neeche wala notes section hata diya gaya hai — wapas aaye to fail.
-// Notes checkout abhi live nahi: Sample asal notes page kholta hai,
-// nakli payment/route nahi.
+// Notes live hain: slide/CTA seedha /notes kholta hai (sample + buy wahi).
 import { existsSync, readFileSync } from 'node:fs';
 import { DEFAULT_HERO_BANNERS, activeHeroBanners } from '../src/data/heroBanners';
 
@@ -47,8 +46,9 @@ for (const text of [
   if (!slide.includes(text)) fail(`notes banner slide me "${text}" gayab hai`);
 }
 if (!slide.includes("case 'handwritten-notes':")) fail('notes slide design id se nahi juda');
-if (!carousel.includes('HANDWRITTEN_NOTES_BANNER_ID')) fail('carousel me notes sample intercept nahi');
-if (!carousel.includes("trackOMREvent('sample_viewed'")) fail('sample_viewed event nahi');
+if (!carousel.includes('HANDWRITTEN_NOTES_BANNER_ID')) fail('carousel me notes intercept nahi');
+if (!carousel.includes("onNavigate('notes')")) fail('notes slide /notes par nahi jata');
+if (carousel.includes('notesSampleOpen')) fail('purana sample modal wapas aa gaya');
 if (!carousel.includes("trackOMREvent('product_cta_clicked'")) fail('product_cta_clicked event nahi');
 if (carousel.includes('Razorpay') || carousel.includes('openCheckout')) fail('notes par nakli checkout jud gaya');
 for (const asset of [
@@ -60,7 +60,7 @@ for (const asset of [
   if (!existsSync(asset)) fail(`asset gayab hai: ${asset}`);
 }
 
-console.log('PASS: handwritten notes sirf banner slider pehli slide, neeche section nahi, sample asal page');
+console.log('PASS: handwritten notes banner slider pehli slide, click seedha /notes, neeche section nahi');
 
 // CTET Paper 1 Notes live: checkout + free sample PDF + fail-closed gate.
 const notesPage = readFileSync('src/pages/NotesPage.tsx', 'utf8');

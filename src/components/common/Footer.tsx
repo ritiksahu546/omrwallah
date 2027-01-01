@@ -62,14 +62,18 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 ['Student tools', 'student-tools'],
                 ['Handwritten Notes', 'notes'],
                 ['Test Pass', 'test-pass'],
+                ['Knowledge Hub / Blog', 'blog'],
               ],
             },
             {
               heading: 'Support',
               links: [
+                ['About Us', 'about'],
+                ['Help Center', 'faq'],
                 ['Contact', 'contact'],
                 ['Privacy Policy', 'privacy-policy'],
                 ['Terms', 'terms'],
+                ['Copyright Policy', 'copyright-policy'],
                 ['Refund policy', 'refund'],
               ],
             },

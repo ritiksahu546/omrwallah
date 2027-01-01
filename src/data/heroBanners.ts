@@ -40,8 +40,8 @@ export const HANDWRITTEN_NOTES_BANNER: HeroBanner = {
   heading: 'हाथ की लिखाई वाले Notes',
   description: 'CTET · MP TET — हिंदी + English अलग PDF, अध्याय MCQ + हल।',
   ctaLabel: 'मुफ़्त Sample देखें',
-  // Asli route nahi: carousel is id par sample modal kholta hai.
-  ctaUrl: 'notes-sample',
+  // Notes live hain: slide/CTA seedha /notes page kholta hai (sample + buy wahi).
+  ctaUrl: 'notes',
   gradient: '#fffdf4',
   imageUrl: '/images/notes/notes-page.webp',
   imageAlt: 'CTET Handwritten Notes ka asal sample page',

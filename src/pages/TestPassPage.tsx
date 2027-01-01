@@ -680,7 +680,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
       : faq
   );
 
-  // New Year Offer banner — sirf offer window (1\u20133 Jan) me, mobile + desktop dono.
+  // New Year Offer banner — sirf offer window (1–3 Jan) me, mobile + desktop dono.
   const offerBanner = isTestPassOfferActive() ? (
     <section
       aria-label="New Year Offer"
@@ -689,23 +689,23 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
       <div className="flex items-center gap-4 p-5 sm:p-6">
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#ffd54d]">
-            New Year Offer \u00b7 1\u20133 Jan
+            New Year Offer · 1–3 Jan
           </p>
           <h2 className="mt-1.5 text-[22px] font-extrabold leading-tight sm:text-[28px]">
             Test Pass sasta, sirf 3 din
           </h2>
           <p className="mt-2 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-[14px] font-semibold">
             <span>
-              Teaching <s className="text-[#93a5c4]">\u20b9149</s>{' '}
-              <strong className="text-[22px] font-extrabold text-[#ffd54d]">\u20b999</strong>
+              Teaching <s className="text-[#93a5c4]">₹149</s>{' '}
+              <strong className="text-[22px] font-extrabold text-[#ffd54d]">₹99</strong>
             </span>
             <span>
-              All Govt <s className="text-[#93a5c4]">\u20b9299</s>{' '}
-              <strong className="text-[22px] font-extrabold text-[#ffd54d]">\u20b9199</strong>
+              All Govt <s className="text-[#93a5c4]">₹299</s>{' '}
+              <strong className="text-[22px] font-extrabold text-[#ffd54d]">₹199</strong>
             </span>
           </p>
           <p className="mt-1.5 text-[12.5px] font-medium text-[#c7d7f5]">
-            6 mahine \u00b7 ek payment \u00b7 auto-renewal nahi \u00b7 3 Jan ke baad regular price
+            6 mahine · ek payment · auto-renewal nahi · 3 Jan ke baad regular price
           </p>
         </div>
         <div
