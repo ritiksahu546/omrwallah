@@ -248,6 +248,7 @@ interface PersistedPracticeSession {
   currentActiveQ: number;
   markedAnswers: Record<number, string>;
   markedForReview: Record<number, boolean>;
+  customAnswerKey?: Record<number, string>;
   customSections?: OMRSectionConfig[];
   updatedAt: number;
 }
@@ -337,6 +338,16 @@ function loadPersistedPracticeSession(): PersistedPracticeSession | null {
       }
     }
 
+    const customAnswerKey: Record<number, string> = {};
+    if (parsed.customAnswerKey && typeof parsed.customAnswerKey === 'object') {
+      for (const [k, v] of Object.entries(parsed.customAnswerKey)) {
+        const q = Number(k);
+        if (Number.isInteger(q) && q >= 1 && q <= questionsCount && typeof v === 'string' && v.trim()) {
+          customAnswerKey[q] = v.trim().toUpperCase();
+        }
+      }
+    }
+
     const appDefaults = loadAppSettings();
     const activePresetId =
       typeof parsed.activePresetId === 'string' && parsed.activePresetId ? parsed.activePresetId : 'quick-25';
@@ -369,6 +380,7 @@ function loadPersistedPracticeSession(): PersistedPracticeSession | null {
       currentActiveQ,
       markedAnswers,
       markedForReview,
+      customAnswerKey,
       customSections: Array.isArray(parsed.customSections) ? parsed.customSections : undefined,
       updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : nowMs,
     };
@@ -463,9 +475,11 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
   const [markedForReview, setMarkedForReview] = useState<Record<number, boolean>>(
     () => initialSavedSession?.markedForReview || {}
   );
-  // Blank practice me auto key band: purani cached key apne aap nahi lagegi.
-  // Key hamesha 0/N se shuru; student apni official key khud dale.
-  const [customAnswerKey, setCustomAnswerKey] = useState<Record<number, string>>({});
+  // Blank practice me auto key band: purani standalone cached key apne aap nahi lagegi.
+  // Sirf isi in-progress session me student ne jo key save ki thi, wahi refresh par wapas aati hai.
+  const [customAnswerKey, setCustomAnswerKey] = useState<Record<number, string>>(
+    () => initialSavedSession?.customAnswerKey || {}
+  );
 
   const [attemptId, setAttemptId] = useState<string>(
     () => initialSavedSession?.attemptId || createAttemptId()
@@ -618,6 +632,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
       currentActiveQ,
       markedAnswers,
       markedForReview,
+      customAnswerKey,
       customSections,
       updatedAt: Date.now(),
     };
@@ -643,6 +658,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     currentActiveQ,
     markedAnswers,
     markedForReview,
+    customAnswerKey,
     customSections,
     pendingExpiredSession,
   ]);
@@ -733,6 +749,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     );
     setMarkedAnswers({});
     setMarkedForReview({});
+    setCustomAnswerKey({});
     setCurrentActiveQ(1);
     setTimerRunning(false);
     sessionTrackedRef.current = false;
@@ -844,6 +861,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     setTimerRunning(false);
     setMarkedAnswers({});
     setMarkedForReview({});
+    setCustomAnswerKey({});
     setCurrentActiveQ(1);
     setShowExamSelectorModal(false);
     sessionTrackedRef.current = false;
@@ -888,6 +906,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     setTimerRunning(false);
     setMarkedAnswers({});
     setMarkedForReview({});
+    setCustomAnswerKey({});
     setCurrentActiveQ(1);
     setShowExamSelectorModal(false);
     sessionTrackedRef.current = false;
@@ -942,6 +961,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     setMarkingWrong(defaultPreset.markingWrong ?? defaults.defaultMarkingWrong);
     setMarkedAnswers({});
     setMarkedForReview({});
+    setCustomAnswerKey({});
     setCurrentActiveQ(1);
     setTimerRunning(false);
     sessionTrackedRef.current = false;
@@ -1312,6 +1332,17 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
       setMarkingWrong(nextWrong);
       setMarkedAnswers({});
       setMarkedForReview({});
+      setCustomAnswerKey((prev) => {
+        const labels = getOptionLabelsForCount(nextOptions);
+        const pruned: Record<number, string> = {};
+        for (const [qStr, ans] of Object.entries(prev)) {
+          const q = Number(qStr);
+          if (q >= 1 && q <= nextQuestions && labels.includes(String(ans).trim().toUpperCase())) {
+            pruned[q] = String(ans).trim().toUpperCase();
+          }
+        }
+        return pruned;
+      });
       setCurrentActiveQ(1);
       sessionTrackedRef.current = false;
       try {
@@ -2987,15 +3018,38 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
             setActivePresetId('custom');
             setExamName(`Custom Mock Test (${Math.round(totalQ)} Qs)`);
           }
+          // Setup screen par draft hi sach hai: key save ke baad draft sync karo,
+          // warna Start dabane par purana draft count key ko peeche chhod deta tha.
+          if (mobileSetupOpen && typeof totalQ === 'number' && Number.isFinite(totalQ) && totalQ > 0) {
+            const savedTotal = Math.round(totalQ);
+            setMobileDraft((draft) => ({
+              ...draft,
+              presetId: savedTotal === questionsCount ? draft.presetId : 'custom',
+              testName:
+                !draft.testName.trim() || /^Custom Mock Test \(\d+ Qs\)$/i.test(draft.testName.trim())
+                  ? `Custom Mock Test (${savedTotal} Qs)`
+                  : draft.testName,
+              questions: String(savedTotal),
+              options: String(nextOptionsCount),
+            }));
+          }
           try {
             localStorage.setItem('omrwallah_custom_answer_key', JSON.stringify(newKey));
           } catch (e) {
             console.warn(e);
           }
         }}
-        totalQuestions={questionsCount}
-        optionsList={activeOptionLabels}
-        title={`Exam Answer Key (${questionsCount} Questions)`}
+        totalQuestions={
+          mobileSetupOpen ? Number(mobileDraft.questions) || questionsCount : questionsCount
+        }
+        optionsList={
+          mobileSetupOpen
+            ? getOptionLabelsForCount(normalizeOptionsCount(Number(mobileDraft.options)))
+            : activeOptionLabels
+        }
+        title={`Exam Answer Key (${
+          mobileSetupOpen ? Number(mobileDraft.questions) || questionsCount : questionsCount
+        } Questions)`}
         showToast={showToast}
       />
     </>
