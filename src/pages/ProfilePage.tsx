@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { User, Mail, School, Award, Shield, Save, CheckCircle2, AlertCircle, BarChart3, Bookmark, FileText, LayoutDashboard, ListChecks } from 'lucide-react';
+import { User, Mail, School, Award, Shield, Save, CheckCircle2, AlertCircle, BarChart3, Bookmark, FileText, LayoutDashboard, ListChecks, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { checkTestPassStatus } from '../services/testPassService';
 import { AccountDataDeletionSection } from '../components/common/AccountDataDeletionSection';
@@ -24,7 +24,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   onClearLocalData,
   onNavigate,
 }) => {
-  const { user, userProfile, updateProfileData } = useAuth();
+  const { user, userProfile, updateProfileData, logOut } = useAuth();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -32,6 +32,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [institute, setInstitute] = useState('');
   const [rollNumber, setRollNumber] = useState('');
   const [saving, setSaving] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   // Asal plan Test Pass status se — profile.plan 'free' reh jata hai jab
   // pass grant/purchase se active ho, isliye FREE PLAN galat dikhta tha.
   const [passLabel, setPassLabel] = useState<string | null>(null);
@@ -145,6 +146,21 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     }
   };
 
+  const handleLogOut = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      // Firebase + Supabase dono session sign out (AuthContext.logOut)
+      await logOut();
+      showToast('Logout ho gaya. Phir milenge!', 'success');
+      onNavigate?.('home');
+    } catch (err) {
+      console.error(err);
+      showToast('Logout nahi ho paya, dobara try karo.', 'error');
+      setLoggingOut(false);
+    }
+  };
+
   const initials = (name || 'U')
     .split(' ')
     .map((n) => n[0])
@@ -177,6 +193,17 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             {!user && onOpenAuth && (
               <button type="button" onClick={() => onOpenAuth('login')} className={`${mobilePrimaryButtonClass} mt-4 w-full`}>
                 Sign in / register
+              </button>
+            )}
+            {user && (
+              <button
+                type="button"
+                onClick={handleLogOut}
+                disabled={loggingOut}
+                className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[14px] border border-rose-200 bg-rose-50 px-4 py-3 text-[14px] font-bold text-rose-600 transition-colors hover:bg-rose-100 active:scale-[0.99] disabled:opacity-50"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>{loggingOut ? 'Logout ho raha hai…' : 'Logout'}</span>
               </button>
             )}
           </section>
@@ -238,6 +265,17 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             </p>
           )}
         </div>
+        {user && (
+          <button
+            type="button"
+            onClick={handleLogOut}
+            disabled={loggingOut}
+            className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-5 py-2.5 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-100 active:scale-[0.99] disabled:opacity-50 cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>{loggingOut ? 'Logout ho raha hai…' : 'Logout'}</span>
+          </button>
+        )}
       </div>
 
       {/* Form Details */}

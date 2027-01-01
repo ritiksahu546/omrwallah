@@ -852,13 +852,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logOut = async () => {
-    if (isSupabaseActive()) {
-      // Dono session saaf karo (jo bhi active ho); ek fail ho to dusra phir bhi
-      await supabaseSignOut().catch(() => undefined);
-      await signOut(auth).catch(() => undefined);
-    } else {
-      await signOut(auth);
-    }
+    // Dono session hamesha saaf karo (Firebase + Supabase, jo bhi active ho);
+    // ek fail ho to dusra phir bhi sign out ho.
+    await supabaseSignOut().catch(() => undefined);
+    await signOut(auth).catch(() => undefined);
     authBackendRef.current = null;
     fetchedUidRef.current = null;
     bridgeAttemptedRef.current.clear();
