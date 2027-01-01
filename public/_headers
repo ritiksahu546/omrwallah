@@ -1,0 +1,160 @@
+# Cloudflare Pages headers — converted 1:1 from vercel.json (2027-01-01).
+# Inert on Vercel (served as a plain file); active on Cloudflare Pages.
+# Note: _headers does not apply to Pages Functions responses; the API
+# adapter (functions/_adapter.ts) adds the global security headers there.
+
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com https://www.google.com https://www.gstatic.com https://www.recaptcha.net https://pagead2.googlesyndication.com https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.google-analytics.com https://analytics.google.com https://www.googletagmanager.com https://www.google.com https://www.recaptcha.net https://firebasestorage.googleapis.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://*.adtrafficquality.google https://api.razorpay.com https://lumberjack.razorpay.com https://*.supabase.co https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self' blob:; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://www.google.com https://www.recaptcha.net https://googleads.g.doubleclick.net https://*.adtrafficquality.google https://tpc.googlesyndication.com https://api.razorpay.com https://checkout.razorpay.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+
+/ads.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600, s-maxage=3600
+  X-Content-Type-Options: nosniff
+
+/sw.js
+  Cache-Control: no-cache, no-store, must-revalidate
+  Service-Worker-Allowed: /
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/sitemap.xml
+  Content-Type: application/xml; charset=utf-8
+  Cache-Control: public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400
+  X-Content-Type-Options: nosniff
+
+/robots.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400
+
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400
+
+/pdfs/*
+  Content-Type: application/pdf
+  Cache-Control: public, max-age=604800, s-maxage=2592000, stale-while-revalidate=86400
+  X-Content-Type-Options: nosniff
+
+/free-kit/*
+  Content-Type: application/pdf
+  Cache-Control: public, max-age=604800, s-maxage=2592000, stale-while-revalidate=86400
+  X-Content-Type-Options: nosniff
+
+/pyq-pdfs/*
+  Content-Type: application/pdf
+  Cache-Control: public, max-age=604800, s-maxage=2592000, stale-while-revalidate=86400
+  X-Content-Type-Options: nosniff
+
+/exam-planner-free-sample.pdf
+  Content-Type: application/pdf
+  Cache-Control: public, max-age=604800, s-maxage=2592000, stale-while-revalidate=86400
+  X-Content-Type-Options: nosniff
+
+/images/*
+  Cache-Control: public, max-age=2592000, s-maxage=2592000, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
+/admin
+  X-Robots-Tag: noindex, nofollow
+
+/admin/*
+  X-Robots-Tag: noindex, nofollow
+
+/dashboard
+  X-Robots-Tag: noindex, nofollow
+
+/saved
+  X-Robots-Tag: noindex, nofollow
+
+/tests
+  X-Robots-Tag: noindex, nofollow
+
+/analytics
+  X-Robots-Tag: noindex, nofollow
+
+/profile
+  X-Robots-Tag: noindex, nofollow
+
+/settings
+  X-Robots-Tag: noindex, nofollow
+
+/results
+  X-Robots-Tag: noindex, nofollow
+
+/login
+  X-Robots-Tag: noindex, nofollow
+
+/signin
+  X-Robots-Tag: noindex, nofollow
+
+/signup
+  X-Robots-Tag: noindex, nofollow
+
+/register
+  X-Robots-Tag: noindex, nofollow
+
+/auth
+  X-Robots-Tag: noindex, nofollow
+
+/account
+  X-Robots-Tag: noindex, nofollow
+
+/forgot-password
+  X-Robots-Tag: noindex, nofollow
+
+/reset-password
+  X-Robots-Tag: noindex, nofollow
+
+/mock-tests/custom
+  X-Robots-Tag: noindex, nofollow
+
+/mock-tests/daily
+  X-Robots-Tag: noindex, nofollow
+
+/pyq/local-practice
+  X-Robots-Tag: noindex, nofollow
+
+/my-purchases
+  X-Robots-Tag: noindex, nofollow
+
+/favicon.ico
+  Cache-Control: public, max-age=2592000, s-maxage=2592000, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
+/favicon-32x32.png
+  Cache-Control: public, max-age=2592000, s-maxage=2592000, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
+/apple-touch-icon.png
+  Cache-Control: public, max-age=2592000, s-maxage=2592000, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
+/pwa-192x192.png
+  Cache-Control: public, max-age=2592000, s-maxage=2592000, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
+/pwa-512x512.png
+  Cache-Control: public, max-age=2592000, s-maxage=2592000, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
+/pwa-maskable-512x512.png
+  Cache-Control: public, max-age=2592000, s-maxage=2592000, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
+/icon.svg
+  Cache-Control: public, max-age=2592000, s-maxage=2592000, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
+/og-image.png
+  Cache-Control: public, max-age=2592000, s-maxage=2592000, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
+/exam-planner-preview-*
+  Cache-Control: public, max-age=2592000, s-maxage=2592000, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff

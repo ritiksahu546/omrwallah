@@ -1,0 +1,16 @@
+# Cloudflare Pages redirects/rewrites — converted from vercel.json (2027-01-01).
+# Inert on Vercel; active on Cloudflare Pages.
+#
+# NOT here (handled elsewhere):
+# - www.omrwallah.in -> omrwallah.in 301: _redirects cannot match host.
+#   Use a Cloudflare Redirect Rule on the zone (see cloudflare/MIGRATION.md).
+# - /api/health, /api/auth/bridge, /api/test-pass/* aliases: implemented as
+#   Pages Functions route files under functions/api/.
+# - /scan, /scan/* -> 410: functions/scan.ts + functions/scan/[[path]].ts.
+# - Clean URLs / trailing-slash: Pages does this automatically for
+#   prerendered .html shells, matching vercel.json cleanUrls/trailingSlash.
+# - No blanket SPA fallback on purpose: unknown URLs must stay 404
+#   (same as Vercel today), avoiding soft-404s for SEO/AdSense.
+
+/admin/*  /admin/index.html  200
+/mock-tests/custom/:id/attempt  /mock-tests/custom/index.html  200

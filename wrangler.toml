@@ -1,0 +1,16 @@
+# Cloudflare Pages configuration for OMRWallah (migration preparation).
+# Live site still runs on Vercel; this file is inert there. See
+# cloudflare/MIGRATION.md for the full cutover checklist.
+#
+# Pages project settings (dashboard / Git integration):
+#   Build command:        npm run build
+#   Build output dir:     dist
+#   Root directory:       /
+#   Environment variable: NODE_VERSION=22
+
+name = "omrwallah"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+# Required: API handlers use Buffer, node:crypto, node:stream and
+# process.env (see functions/_adapter.ts).
+compatibility_flags = ["nodejs_compat"]
