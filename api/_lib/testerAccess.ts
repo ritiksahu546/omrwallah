@@ -26,6 +26,8 @@ const PLAY_TESTER_EMAIL_HASHES = new Set<string>([
   '0c7ac80d5069ce626f91f882cbdbbe43837d2c478f4e67da0638c3ef796c9c2a',
   'c9fecad4e05867e5f427b732d6d645bad651de29bf3977fd77932719ba9b03ad',
   'fe0691f1439ecae23eaa294f88d9f397d80d3f8622d3dc45caf1c16387792d4a',
+  'ec3c72029c005f1250f12e4751d2b09a8d75886b46304b98559a1dbd4a4b128d',
+  '0b7d338e1455eb2017d2f76927e1cfbca28def5074a7c6e9affafd80a867105f',
 ]);
 
 export function normalizeTesterEmail(email: unknown): string {
