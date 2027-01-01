@@ -40,8 +40,8 @@ const noFetch = (async () => {
   throw new Error('network call nahi honi chahiye thi');
 }) as unknown as typeof fetch;
 
-// 1) Allowlist: 17 tester, normalize + hash, non-tester bahar
-assert.equal(PLAY_TESTER_COUNT, 17, '17 tester allowlist me hain');
+// 1) Allowlist: 18 tester, normalize + hash, non-tester bahar
+assert.equal(PLAY_TESTER_COUNT, 18, '18 tester allowlist me hain');
 assert.equal(normalizeTesterEmail('  Foo@Gmail.COM '), 'foo@gmail.com');
 assert.equal(hashTesterEmail(' Foo@Gmail.com '), hashTesterEmail('foo@gmail.com'));
 assert.equal(isPlayTesterEmail(TESTER_EMAIL), true, 'tester email allow');
