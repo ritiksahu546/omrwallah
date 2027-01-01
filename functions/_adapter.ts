@@ -44,7 +44,7 @@ export function adapt(handler: Handler, options: AdaptOptions = {}) {
       const proc = (globalThis as any).process;
       if (proc?.env && env) {
         for (const [key, value] of Object.entries(env)) {
-          if (typeof value === 'string' && proc.env[key] === undefined) {
+          if (typeof value === 'string') {
             proc.env[key] = value;
           }
         }

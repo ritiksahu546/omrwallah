@@ -40,6 +40,8 @@ export function createHealthHandler(deps: HealthDeps) {
     }
     const now = deps.now ? deps.now() : Date.now();
     const version = (process.env.VERCEL_GIT_COMMIT_SHA || '').slice(0, 7) || null;
+    const rzpKey = (process.env.RAZORPAY_KEY_ID || '').trim();
+    const razorpay = rzpKey.startsWith('rzp_live_') ? 'live' : rzpKey.startsWith('rzp_test_') ? 'test' : 'missing';
     let deep = false;
     try {
       const url = new URL(req.url || '/', 'https://omrwallah.in');
@@ -53,6 +55,7 @@ export function createHealthHandler(deps: HealthDeps) {
         service: 'omrwallah-api',
         time: new Date(now).toISOString(),
         version,
+        razorpay,
       });
     }
     if (deps.checkRateLimit && deps.getClientIp) {
@@ -74,6 +77,7 @@ export function createHealthHandler(deps: HealthDeps) {
       service: 'omrwallah-api',
       time: new Date(now).toISOString(),
       version,
+      razorpay,
       db,
     });
   };
