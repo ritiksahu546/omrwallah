@@ -1,4 +1,5 @@
 import React from 'react';
+import { testPassPriceLabel } from '../../lib/testPassOffer';
 import {
   RotateCcw,
   CheckCircle2,
@@ -38,9 +39,9 @@ export const RefundPolicyPage: React.FC<RefundPolicyPageProps> = ({ onNavigate }
             Refund &amp; Cancellation Policy
           </h1>
           <p className="text-slate-600 text-xs sm:text-sm max-w-2xl leading-relaxed">
-            Last Updated: December 2026 &bull; Website:{' '}
+            Last Updated: January 2027 &bull; Website:{' '}
             <strong className="text-slate-900">https://omrwallah.in/</strong> &bull; Digital
-            Products: Exam Planner PDF (Basic ₹79 / Complete ₹149) &bull; Test Pass (Teaching ₹149 / All Govt ₹299, 6 months)
+            Products: Exam Planner PDF (Basic ₹79 / Complete ₹149) &bull; Test Pass (Teaching {testPassPriceLabel('teaching')} / All Govt {testPassPriceLabel('all-govt')}, 6 months) &bull; Handwritten Notes (CTET Paper 1 ₹149)
           </p>
         </div>
       </section>
@@ -61,7 +62,7 @@ export const RefundPolicyPage: React.FC<RefundPolicyPageProps> = ({ onNavigate }
             OMRWallah ke core online OMR practice tools, blank templates aur har exam ka 1 demo
             paper (free registration ke baad) muft hain. Paid digital products me{' '}
             <strong>Exam Planner digital PDF</strong> aur full PYQ/CBT access ke liye{' '}
-            <strong>Test Pass</strong> (Teaching ₹149 / All Govt ₹299, 6 months, one-time payment,
+            <strong>Test Pass</strong> (Teaching {testPassPriceLabel('teaching')} / All Govt {testPassPriceLabel('all-govt')}, 6 months, one-time payment,
             koi auto-renewal nahi) uplabdh hain. Exam Planner plans:
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -118,7 +119,7 @@ export const RefundPolicyPage: React.FC<RefundPolicyPageProps> = ({ onNavigate }
             </li>
             <li>
               <strong>Test Pass payment kat gaya, pass active nahi hua:</strong> Agar Test Pass
-              (₹149/₹299) ka payment successful hai lekin pass activate nahi hua aur hamari team{' '}
+              ka payment successful hai lekin pass activate nahi hua aur hamari team{' '}
               <strong>48 ghante</strong> ke andar access theek nahi kar paati, to{' '}
               <strong>poora refund (100%)</strong> diya jayega. Duplicate Test Pass payment par
               extra amount bhi refund hoga.
@@ -144,6 +145,13 @@ export const RefundPolicyPage: React.FC<RefundPolicyPageProps> = ({ onNavigate }
             <li>
               <strong>Exam date nikal gayi hai:</strong> Exam date nikal jaane ya study plan use na
               karne ke kaaran refund manzoor nahi hoga.
+            </li>
+            <li>
+              <strong>Handwritten Notes payment kat gaya, PDF nahi mili:</strong> CTET Paper 1
+              Handwritten Notes (₹149, Hindi + English PDF) ka payment successful hai lekin
+              download nahi mil raha aur hamari team <strong>48 ghante</strong> ke andar access
+              theek nahi kar paati, to <strong>poora refund (100%)</strong> diya jayega.
+              Duplicate payment par extra amount bhi refund hoga.
             </li>
             <li>
               <strong>Test Pass use ho chuka hai:</strong> Ek baar Test Pass activate hokar paid
@@ -232,8 +240,11 @@ export const RefundPolicyPage: React.FC<RefundPolicyPageProps> = ({ onNavigate }
           <p>
             OMRWallah&apos;s paid products are the <strong>Exam Planner digital PDF</strong> (Basic:{' '}
             <strong>₹79</strong>, Complete: <strong>₹149</strong>) and the{' '}
-            <strong>Test Pass</strong> for full PYQ/CBT access (Teaching: <strong>₹149</strong>,
-            All Govt: <strong>₹299</strong>, 6 months, one-time payment, no auto-renewal),
+            <strong>Test Pass</strong> for full PYQ/CBT access (Teaching:{' '}
+            <strong>{testPassPriceLabel('teaching')}</strong>, All Govt:{' '}
+            <strong>{testPassPriceLabel('all-govt')}</strong>, 6 months, one-time payment, no
+            auto-renewal), and <strong>Handwritten Notes</strong> (CTET Paper 1,{' '}
+            <strong>₹149</strong>, Hindi + English PDF),
             delivered <strong>instantly</strong> after successful payment. Because these are
             instant digital products, <strong>orders cannot be cancelled</strong> once completed.
           </p>

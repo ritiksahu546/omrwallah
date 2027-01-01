@@ -46,6 +46,21 @@
       ]
     },
     {
+      "source": "/ads.txt",
+      "headers": [
+        { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=3600, s-maxage=3600" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" },
+        { "key": "Service-Worker-Allowed", "value": "/" }
+      ]
+    },
+    {
       "source": "/assets/:path*",
       "headers": [
         {
@@ -368,7 +383,7 @@
       ]
     },
     {
-      "source": "/(favicon.ico|favicon-32x32.png|apple-touch-icon.png|pwa-192x192.png|pwa-512x512.png|pwa-maskable-512x512.png|icon.svg|og-image.png|ads.txt)",
+      "source": "/(favicon.ico|favicon-32x32.png|apple-touch-icon.png|pwa-192x192.png|pwa-512x512.png|pwa-maskable-512x512.png|icon.svg|og-image.png)",
       "headers": [
         {
           "key": "Cache-Control",

@@ -71,10 +71,10 @@ export default defineConfig(() => {
           skipWaiting: true,
           clientsClaim: true,
           maximumFileSizeToCacheInBytes: 1024 * 1024,
+          // index.html / index chunk precache NAHI: deploy ke baad purana
+          // precached shell purane chunk hash maangta tha (1 Jan 2027,
+          // 10 pages dynamic-import error). Shell hamesha network se.
           globPatterns: [
-            'index.html',
-            'assets/index-*.js',
-            'assets/index-*.css',
             'assets/vendor-react-*.js',
             'favicon.ico',
             'favicon-32x32.png',
@@ -113,11 +113,11 @@ export default defineConfig(() => {
               },
               handler: 'NetworkFirst',
               options: {
-                cacheName: 'omrwallah-pages-v27',
+                cacheName: 'omrwallah-pages-v28',
                 networkTimeoutSeconds: 4,
                 expiration: {
                   maxEntries: 60,
-                  maxAgeSeconds: 60 * 60 * 24 * 7,
+                  maxAgeSeconds: 60 * 60 * 24,
                 },
                 cacheableResponse: {
                   statuses: [200],

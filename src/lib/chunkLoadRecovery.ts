@@ -11,8 +11,12 @@ import { lazy, type ComponentType } from 'react';
  * 10 minute baad naya deploy aaye to phir ek reload mil sakta hai.
  */
 
-export const CHUNK_RELOAD_GUARD_KEY = 'omrwallah_chunk_reload_v27';
-export const CHUNK_RELOAD_GUARD_WINDOW_MS = 10 * 60 * 1000;
+export const CHUNK_RELOAD_GUARD_KEY = 'omrwallah_chunk_reload_v28';
+// 1 Jan 2027: ek hi session me kai deploy hue, 10-minute guard dusre
+// deploy ke stale chunk par reload rok raha tha aur 10 pages error dikha
+// rahe the. 60s guard loop bhi rokta hai (reload ke baad wahi chunk fir
+// fail ho to error boundary) aur naya deploy jaldi recover bhi ho jata hai.
+export const CHUNK_RELOAD_GUARD_WINDOW_MS = 60 * 1000;
 
 // Is page-load me reload shuru ho chuka hai ya nahi. Reload par reset ho
 // jata hai, isliye loop/boundary wala purana vyavhaar nahi badalta.
@@ -118,7 +122,25 @@ export function recoverFromChunkLoadError(error: unknown, deps: ChunkRecoveryDep
   const reload =
     deps.reload ??
     (() => {
-      if (typeof window !== 'undefined') window.location.reload();
+      if (typeof window === 'undefined') return;
+      // Sirf reload kaafi nahi: service worker purani cached HTML de sakta
+      // hai jo fir purana chunk maangegi. Pehle apni page/asset caches
+      // saaf karo aur SW update check karo, fir reload. Kuch atke to
+      // 1.5s me reload har haal me hoga.
+      let done = false;
+      const go = () => { if (!done) { done = true; window.location.reload(); } };
+      setTimeout(go, 1500);
+      (async () => {
+        try {
+          if ('caches' in window) {
+            const keys = await window.caches.keys();
+            await Promise.all(keys.filter((k) => k.startsWith('omrwallah-')).map((k) => window.caches.delete(k)));
+          }
+          const reg = await navigator.serviceWorker?.getRegistration('/');
+          await reg?.update().catch(() => {});
+        } catch { /* cache saaf na ho to bhi reload karo */ }
+        go();
+      })();
     });
   reloadStartedThisLoad = true;
   reload();
