@@ -236,7 +236,7 @@ export const AdminSettingsModulePage: React.FC<{
               <div className="font-bold text-slate-900">Public Policy Draft Status</div>
               <p className="leading-relaxed">
                 Privacy Policy, Terms &amp; Conditions, and Copyright &amp; Content Removal Policy
-                are clearly labeled as <em>Draft Policy Text — Pending Owner &amp; Qualified Legal Review</em>.
+                are published as final policy pages (Privacy, Terms, Copyright, Refund).
               </p>
             </div>
             <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">

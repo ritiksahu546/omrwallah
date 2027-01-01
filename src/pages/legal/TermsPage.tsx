@@ -38,7 +38,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate }) => {
             Terms &amp; Conditions
           </h1>
           <p className="text-slate-600 text-xs sm:text-sm max-w-2xl leading-relaxed">
-            Effective Date: October 1, 2025 &bull; Last Updated: December 2026 &bull; Website:{' '}
+            Effective Date: October 1, 2025 &bull; Last Updated: January 2027 &bull; Website:{' '}
             <strong className="text-slate-900">https://omrwallah.in/</strong>
           </p>
         </div>
@@ -46,18 +46,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate }) => {
 
       {/* Main Document */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-8">
-        {/* Draft Legal Notice */}
-        <div className="p-4 sm:p-5 bg-amber-50 border border-amber-200 rounded-2xl text-xs sm:text-sm text-amber-950 leading-relaxed flex items-start gap-3">
-          <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-          <div>
-            <strong className="block font-extrabold text-amber-950">
-              Draft Policy Text — Pending Owner &amp; Qualified Legal Review
-            </strong>
-            These Terms &amp; Conditions are provided as a working platform draft pending final
-            review by the platform owner and qualified legal counsel. Nothing on this website claims
-            registered trademark status or certified statutory legal compliance.
-          </div>
-        </div>
+
 
         {/* 1. Permitted Use & Platform Scope */}
         <section className="ow-card p-6 sm:p-8 space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">

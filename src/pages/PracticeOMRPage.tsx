@@ -570,8 +570,8 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
   const [showMoreMenu, setShowMoreMenu] = useState<boolean>(false);
   const [paperTheme] = useState<'paper' | 'dark'>('paper');
   const [paletteFilter, setPaletteFilter] = useState<'all' | 'answered' | 'flagged' | 'unanswered'>('all');
-  const [customQInput, setCustomQInput] = useState<string>('25');
-  const [customMinInput, setCustomMinInput] = useState<string>('25');
+  const [customQInput, setCustomQInput] = useState<string>(() => String(questionsCount));
+  const [customMinInput, setCustomMinInput] = useState<string>(() => String(Math.max(1, Math.round(totalDurationSeconds / 60))));
   const customMinTouchedRef = useRef<boolean>(false);
   const sessionSubmittedRef = useRef<boolean>(false);
   const isSubmittingRef = useRef<boolean>(false);
@@ -1259,7 +1259,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
     markedAnswersRef.current = {};
     setMarkedAnswers({});
     setMarkedForReview({});
-    setCurrentActiveQ(1);
+    // Current question par hi raho — Clear All se Q#1 par reset nahi hona chahiye.
     setShowClearConfirm(false);
     showToast('All marked bubbles and review flags cleared. Answer key and settings preserved.', 'info');
   };
@@ -1567,7 +1567,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
                 if (timerRunning) {
                   setTimerRunning(false);
                 }
-                setShowExamSelectorModal(true);
+                setCustomQInput(String(questionsCount)); setCustomMinInput(String(Math.max(1, Math.round(totalDurationSeconds / 60)))); customMinTouchedRef.current = false; setShowExamSelectorModal(true);
               }}
               className="flex items-center gap-1 text-xs font-black px-2 sm:px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-[#1E1B4B] border border-indigo-200/80 transition-colors cursor-pointer shrink-0"
               title="Change Exam Pattern & Question Count"
@@ -1850,7 +1850,7 @@ export const PracticeOMRPage: React.FC<PracticeOMRPageProps> = ({
                     onClick={() => {
                       setShowMoreMenu(false);
                       if (timerRunning) setTimerRunning(false);
-                      setShowExamSelectorModal(true);
+                      setCustomQInput(String(questionsCount)); setCustomMinInput(String(Math.max(1, Math.round(totalDurationSeconds / 60)))); customMinTouchedRef.current = false; setShowExamSelectorModal(true);
                     }}
                     className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 flex items-center gap-2 cursor-pointer"
                   >

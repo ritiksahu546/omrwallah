@@ -1141,6 +1141,18 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
+                  {(!Array.isArray(paper.sections) || paper.sections.length === 0) && (
+                    <tr>
+                      <td className="py-2.5 px-4 font-semibold text-slate-900">All Questions</td>
+                      <td className="py-2.5 px-3 text-slate-700">
+                        Q1–Q{paper.totalQuestions} ({paper.totalQuestions} Qs)
+                      </td>
+                      <td className="py-2.5 px-4 text-right font-semibold">
+                        +{paper.marksPerCorrect} /{' '}
+                        {Math.abs(paper.negativeMarks) !== 0 ? `-${Math.abs(paper.negativeMarks)}` : '0'}
+                      </td>
+                    </tr>
+                  )}
                   {(Array.isArray(paper.sections) ? paper.sections : []).map((sec) => {
                     const secCount = Math.max(0, sec.endQ - sec.startQ + 1);
                     return (

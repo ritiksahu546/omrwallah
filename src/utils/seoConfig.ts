@@ -257,9 +257,9 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     ],
     faqs: [
       {
-        question: 'Do I need a paid subscription to create 180 or 200 question NEET OMR PDFs?',
+        question: 'Do I need a paid subscription to create a 180-question NEET or 200-question OMR PDF?',
         answer:
-          'No! High-density 180Q and 200Q A4 OMR sheet creation, custom institute branding, and high-resolution PDF exports are 100% free and unlocked right now in our OMR Sheet Creator.',
+          'No! High-density 180Q (NEET pattern) and 200Q A4 OMR sheet creation, custom institute branding, and high-resolution PDF exports are 100% free and unlocked right now in our OMR Sheet Creator.',
       },
       {
         question: 'Can I print OMR sheets on regular A4 printer paper?',

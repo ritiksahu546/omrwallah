@@ -100,11 +100,11 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
       cls: '',
       eyebrow: 'NEW YEAR OFFER · TEST PASS',
       title: 'Offer Test Pass.\nSab paper khule.',
-      desc: 'Teaching aur All Govt pass offer price par — 6 mahine, ek payment, auto-renewal nahi.',
+      desc: `Teaching ${testPassPriceLabel('teaching')} · All Govt ${testPassPriceLabel('all-govt')} — 6 mahine, ek payment, auto-renewal nahi.`,
       cta: 'Offer dekho',
       route: 'test-pass',
       score: testPassPriceLabel('teaching'),
-      scoreLabel: 'Teaching Pass onwards',
+      scoreLabel: 'Teaching Pass · All Govt bhi offer me',
     },
     {
       cls: '',

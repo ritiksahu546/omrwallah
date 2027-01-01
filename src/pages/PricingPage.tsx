@@ -190,10 +190,10 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
             <div className="space-y-1.5">
               <h3 className="font-bold text-slate-900 flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-[#1E1B4B] shrink-0" />
-                <span>Do I need a paid subscription to create 180 or 200 question NEET OMR PDFs?</span>
+                <span>Do I need a paid subscription to create a 180-question NEET or 200-question OMR PDF?</span>
               </h3>
               <p className="text-slate-600 leading-relaxed text-xs sm:text-sm">
-                No. High-density 180Q and 200Q A4 OMR sheet creation, custom institute headers, and high-resolution vector PDF exports are 100% free and unlocked right now.
+                No. High-density 180Q (NEET pattern) and 200Q A4 OMR sheet creation, custom institute headers, and high-resolution vector PDF exports are 100% free and unlocked right now.
               </p>
             </div>
             <div className="space-y-1.5">

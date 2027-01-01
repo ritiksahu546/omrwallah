@@ -102,7 +102,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           ))}
         </div>
         <div className="mt-5 flex flex-wrap justify-between gap-3 border-t border-white/15 pt-[13px]">
-          <span>© 2026 OMRWallah</span>
+          <span>{`© ${new Date().getFullYear()} OMRWallah`}</span>
           <a href="mailto:omrwallah@gmail.com" className="text-white/90 hover:text-white hover:underline">
             omrwallah@gmail.com
           </a>

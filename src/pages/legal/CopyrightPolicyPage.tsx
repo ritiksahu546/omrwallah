@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   FileWarning,
-  ShieldAlert,
   BookOpenCheck,
   Mail,
   Clock,
@@ -52,7 +51,7 @@ export const CopyrightPolicyPage: React.FC<CopyrightPolicyPageProps> = ({ onNavi
             Copyright &amp; Content Removal Policy
           </h1>
           <p className="text-slate-600 text-xs sm:text-sm max-w-2xl leading-relaxed">
-            Effective Date: December 2026 &bull; Website:{' '}
+            Effective Date: December 2026 &bull; Last Updated: January 2027 &bull; Website:{' '}
             <strong className="text-slate-900">https://omrwallah.in/</strong> &bull; Grievance &amp;
             Removal Contact: <strong className="text-slate-900">{OFFICIAL_EMAIL}</strong>
           </p>
@@ -60,19 +59,7 @@ export const CopyrightPolicyPage: React.FC<CopyrightPolicyPageProps> = ({ onNavi
       </section>
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-8">
-        {/* Draft Legal Notice */}
-        <div className="p-4 sm:p-5 bg-amber-50 border border-amber-200 rounded-2xl text-xs sm:text-sm text-amber-950 leading-relaxed flex items-start gap-3">
-          <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-          <div>
-            <strong className="block font-extrabold text-amber-950">
-              Draft Policy Text — Pending Owner &amp; Qualified Legal Review
-            </strong>
-            This Copyright &amp; Content Removal Policy is published as a structured operational
-            draft for review by the platform owner and qualified legal counsel. It does not
-            constitute legal advice or a claim of complete regulatory certification, nor does
-            OMRWallah claim any registered trademark status.
-          </div>
-        </div>
+
 
         {/* 1. Independent Platform Disclaimer */}
         <section className="ow-card p-6 sm:p-8 space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
