@@ -22,6 +22,7 @@ import {
 import { getPublishedPYQPaperBySlug, listPublishedPYQPapers } from '../../services/pyqDataService';
 import { listPublishedCBTPapers } from '../../services/cbtDataService';
 import { findSiblingCbtPaper } from '../../utils/siblingPaper';
+import { isAndroidApp } from '../../utils/appContext';
 import {
   fetchPublishedPaperDetailFromCacheOrServer,
   hydratePaperWithTestPassAuth,
@@ -787,10 +788,11 @@ export const PYQPaperDetailPage: React.FC<PYQPaperDetailPageProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigate('test-pass')}
-                    className="px-5 py-3 ow-btn-primary text-sm"
+                    disabled={isAndroidApp()}
+                    className="px-5 py-3 ow-btn-primary text-sm disabled:cursor-not-allowed disabled:opacity-70"
                   >
                     <Lock className="w-4 h-4" />
-                    Unlock with Test Pass
+                    {isAndroidApp() ? 'App me uplabdh nahi hai' : 'Unlock with Test Pass'}
                   </button>
                   <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 leading-relaxed">
                     {paperContentType(paper) === 'key-only' && !hasSiblingText ? (

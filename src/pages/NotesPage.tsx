@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Download, Eye, Info, Loader2, X } from 'lucide-react';
 import { trackOMREvent, trackPurchaseEvent } from '../utils/analytics';
+import { APP_CHECKOUT_UNAVAILABLE_MESSAGE, isAndroidApp } from '../utils/appContext';
 import { AuthModal } from '../components/common/AuthModal';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -61,6 +62,7 @@ const CARDS = [
 
 export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
   const { user, loading: authLoading } = useAuth();
+  const inApp = isAndroidApp();
   const [modal, setModal] = useState<'sample' | null>(null);
   const [sampleTitle, setSampleTitle] = useState('');
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -94,6 +96,19 @@ export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
     });
   }, []);
 
+  // Login par server se entitlement check: Play tester email ho to Notes
+  // download button bina order/payment ke dikhega (server hi verify karta hai).
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    void requestPlannerDownloadLinks({}).then((links) => {
+      if (alive && links.ok && links.planId === NOTES_PLAN_ID) {
+        setDownloads(links.downloads);
+      }
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [user]);
+
   useEffect(() => {
     if (downloads.length > 0) {
       downloadRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -122,6 +137,10 @@ export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
   }, [user]);
 
   const handleBuy = async (options?: { skipAuthGate?: boolean }) => {
+    if (inApp) {
+      setFeedback({ type: 'info', message: APP_CHECKOUT_UNAVAILABLE_MESSAGE });
+      return;
+    }
     if (checkoutInFlightRef.current) return;
     if (!options?.skipAuthGate) {
       trackOMREvent('checkout_started', {
@@ -281,14 +300,14 @@ export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
   };
 
   const handleDownload = async (item: PlannerDownloadItem) => {
-    if (downloadingKey || !orderRef) return;
+    if (downloadingKey) return;
     setDownloadingKey(item.productKey);
     try {
       const result = await downloadPlannerProductPdf({
         productKey: item.productKey,
         fileName: item.fileName,
-        orderId: orderRef.orderId,
-        paymentId: orderRef.paymentId,
+        orderId: orderRef?.orderId,
+        paymentId: orderRef?.paymentId,
       });
       if (result.ok) {
         trackOMREvent('paid_pdf_downloaded', {
@@ -355,7 +374,7 @@ export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
             </h1>
             <p className="m-0 max-w-[780px] text-[14px] text-[#66758c]">
               शुद्ध हिंदी और शुद्ध English अलग-अलग PDF · Basic to Advance · उदाहरण · हर अध्याय के बाद MCQ और हल।
-              CTET Paper 1 तैयार है — ₹149 me Hindi + English dono PDF.
+              {inApp ? 'CTET Paper 1 तैयार है — Hindi + English dono PDF.' : 'CTET Paper 1 तैयार है — ₹149 me Hindi + English dono PDF.'}
             </p>
           </div>
         </div>
@@ -425,13 +444,17 @@ export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
                 <div className="flex gap-2"><dt className="w-[74px] shrink-0 font-bold text-[#15233e]">Syllabus</dt><dd className="m-0 text-[#516078]">{syllabus}</dd></div>
                 <div className="flex gap-2"><dt className="w-[74px] shrink-0 font-bold text-[#15233e]">Chapters</dt><dd className="m-0 text-[#516078]">{chapters}</dd></div>
               </dl>
-              <div className="text-[26px] font-extrabold">{price}</div>
+              {!inApp && <div className="text-[26px] font-extrabold">{price}</div>}
               <div className="mt-auto flex gap-2 pt-[5px]">
                 <button type="button" onClick={() => openSample(title)} className={`${BTN} flex-1`}>
                   <Eye className="h-4 w-4 stroke-[1.8]" aria-hidden="true" />
                   मुफ़्त Sample
                 </button>
-                {live ? (
+                {live && inApp ? (
+                  <span className="flex flex-1 items-center justify-center rounded-[9px] bg-[#f1f4f8] px-[15px] py-[10px] text-center text-[12.5px] font-semibold text-[#53647c]">
+                    {downloads.length > 0 ? 'Upar se download karein' : 'App me uplabdh nahi'}
+                  </span>
+                ) : live ? (
                   <button
                     type="button"
                     disabled={checkoutStage !== 'idle'}
@@ -455,6 +478,7 @@ export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
           ))}
         </div>
 
+        {!inApp && (
         <div className="mt-7 rounded-[15px] border border-[#dfe6ef] bg-white p-[19px]">
           <h2 className="m-0 mb-2 text-[17px] font-bold">Pehle kharid chuke hain? Dobara download karein</h2>
           <p className="m-0 mb-4 text-[#66758c]">
@@ -485,6 +509,7 @@ export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
             </button>
           </div>
         </div>
+        )}
 
         <div className="mt-7 flex items-center gap-[10px] rounded-[11px] border border-[#efdfaf] bg-[#fff9ed] px-[15px] py-[13px] text-[13px] text-[#7d5623]">
           <Info className="h-5 w-5 shrink-0 stroke-[1.8]" aria-hidden="true" />

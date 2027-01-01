@@ -7,6 +7,7 @@ import {
 import { PracticeLaunchConfig } from '../../types/omr';
 import { trackOMREvent } from '../../utils/analytics';
 import { testPassPriceLabel } from '../../lib/testPassOffer';
+import { isAndroidApp } from '../../utils/appContext';
 
 interface PostDownloadPracticeBarProps {
   currentRoute: string;
@@ -64,7 +65,7 @@ export const PostDownloadPracticeBar: React.FC<PostDownloadPracticeBarProps> = (
     }
   }, [currentRoute]);
 
-  if (!rec || SUPPRESSED_ROUTES.has(currentRoute)) {
+  if (isAndroidApp() || !rec || SUPPRESSED_ROUTES.has(currentRoute)) {
     return null;
   }
 

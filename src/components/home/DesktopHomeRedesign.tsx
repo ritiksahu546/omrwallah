@@ -24,6 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { trackOMREvent } from '../../utils/analytics';
+import { isAndroidApp } from '../../utils/appContext';
 import { isTestPassOfferActive, testPassPriceLabel } from '../../lib/testPassOffer';
 import { NEW_YEAR_OFFER_BANNER } from '../../data/heroBanners';
 import { HeroBannerSlide } from './HeroBannerSlide';
@@ -86,6 +87,7 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
   const [hovering, setHovering] = useState(false);
   const [showAllExams, setShowAllExams] = useState(false);
   const [previewQ, setPreviewQ] = useState<number | null>(null);
+  const inApp = isAndroidApp();
 
   const slides = [
     {
@@ -95,18 +97,18 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
       desc: 'CTET · MP TET — शुद्ध हिंदी + शुद्ध English अलग PDF, Basic to Advance, हर अध्याय के बाद MCQ + हल।',
       cta: 'मुफ़्त Sample देखें',
       route: 'notes',
-      score: '₹149',
+      score: inApp ? 'Sample' : '₹149',
       scoreLabel: 'CTET / MP TET Notes',
     },
     {
       cls: '',
-      eyebrow: isTestPassOfferActive() ? 'NEW YEAR OFFER · TEST PASS' : 'TEST PASS',
-      title: isTestPassOfferActive() ? 'Offer Test Pass.\nSab paper khule.' : 'Test Pass.\nSab paper khule.',
-      desc: `Teaching ${testPassPriceLabel('teaching')} · All Govt ${testPassPriceLabel('all-govt')} — 6 mahine, ek payment, auto-renewal nahi.`,
-      cta: isTestPassOfferActive() ? 'Offer dekho' : 'Pass dekho',
-      route: 'test-pass',
-      score: testPassPriceLabel('teaching'),
-      scoreLabel: isTestPassOfferActive() ? 'Teaching Pass · All Govt bhi offer me' : 'Teaching Pass · 6 mahine',
+      eyebrow: inApp ? 'PYQ + CBT' : isTestPassOfferActive() ? 'NEW YEAR OFFER · TEST PASS' : 'TEST PASS',
+      title: inApp ? 'Free demo paper.\nPractice shuru karo.' : isTestPassOfferActive() ? 'Offer Test Pass.\nSab paper khule.' : 'Test Pass.\nSab paper khule.',
+      desc: inApp ? 'Har live exam ka demo paper app me hi try karo — OMR aur CBT dono mode.' : `Teaching ${testPassPriceLabel('teaching')} · All Govt ${testPassPriceLabel('all-govt')} — 6 mahine, ek payment, auto-renewal nahi.`,
+      cta: inApp ? 'Demo dekho' : isTestPassOfferActive() ? 'Offer dekho' : 'Pass dekho',
+      route: inApp ? 'pyq' : 'test-pass',
+      score: inApp ? 'Free' : testPassPriceLabel('teaching'),
+      scoreLabel: inApp ? 'Demo papers' : isTestPassOfferActive() ? 'Teaching Pass · All Govt bhi offer me' : 'Teaching Pass · 6 mahine',
     },
     {
       cls: '',
@@ -132,7 +134,7 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
   const s = slides[slide];
   const isNotes = s.cls === 'notes';
   // Mobile wala New Year banner design laptop par bhi (slide 2, offer window me).
-  const isOffer = slide === 1 && isTestPassOfferActive();
+  const isOffer = !inApp && slide === 1 && isTestPassOfferActive();
 
   useEffect(() => {
     if (!auto || hovering) return;
@@ -155,7 +157,7 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
       route: 'notes',
       icon: <PenLine className="h-6 w-6 stroke-[1.8]" aria-hidden="true" />,
       title: 'Handwritten Notes',
-      desc: 'CTET · MP TET · ₹149',
+      desc: inApp ? 'CTET · MP TET' : 'CTET · MP TET · ₹149',
       cta: 'Free sample',
       color: 'bg-[#fff2dd] text-[#a66618]',
     },
@@ -478,12 +480,14 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
               </span>
               <div>
                 <h2 className="m-0 text-[22px] font-bold leading-[1.25] tracking-[-0.55px]">Test Pass</h2>
-                <p className="m-0 text-[#66758c]">6 months · one-time payment</p>
+                <p className="m-0 text-[#66758c]">{inApp ? 'Apna access status dekhein' : '6 months · one-time payment'}</p>
               </div>
             </div>
+            {!inApp && (
             <div className="text-[32px] font-extrabold tracking-[-1px]">
               {testPassPriceLabel('teaching')} <small className="text-[12px] font-semibold tracking-normal text-[#66758c]">onwards / 6 months</small>
             </div>
+            )}
             <div className="grid gap-[5px] text-[13px] text-[#546477]">
               {[
                 'Teaching or All Govt Exam access',
@@ -508,7 +512,7 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
               className={`${BTN_PRIMARY} w-full`}
             >
               <ArrowRight className={ICON_SM} aria-hidden="true" />
-              Compare plans
+              {inApp ? 'Status dekhein' : 'Compare plans'}
             </a>
           </section>
         </div>

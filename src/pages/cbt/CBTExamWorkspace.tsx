@@ -49,6 +49,7 @@ import {
   subscribeToCMSUpdates,
 } from '../../services/cmsFirestoreService';
 import { getRequiredPassPlanClient, isPaperDetailUnlocked } from '../../utils/testPassAccess';
+import { isAndroidApp } from '../../utils/appContext';
 import {
   evaluateCBTAttempt,
   formatDurationSeconds,
@@ -938,10 +939,11 @@ export const CBTExamWorkspace: React.FC<CBTExamWorkspaceProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('test-pass')}
-              className="ow-btn-primary px-5 py-2.5 text-sm"
+              disabled={isAndroidApp()}
+              className="ow-btn-primary px-5 py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-70"
             >
               <Lock className="w-4 h-4" />
-              Unlock with Test Pass
+              {isAndroidApp() ? 'App me uplabdh nahi hai' : 'Unlock with Test Pass'}
             </button>
             <button
               type="button"

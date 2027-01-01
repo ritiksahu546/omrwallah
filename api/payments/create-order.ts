@@ -53,6 +53,18 @@ interface CreateOrderBody {
   // Client-sent amount/currency/price/userId fields are deliberately ignored.
 }
 
+/** Android TWA app se aaya checkout request pehchano (client header).
+ * Play policy: app ke andar Razorpay se digital goods nahi bech sakte,
+ * isliye app context me order banta hi nahi. Website/PWA par header
+ * nahi aata, wahan checkout bilkul pehle jaisa chalta hai. */
+export function isAndroidAppCheckoutRequest(
+  headers: Record<string, string | string[] | undefined> | undefined,
+): boolean {
+  const raw = headers?.['x-omr-app'] ?? headers?.['X-OMR-App'];
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return typeof value === 'string' && value.trim().toLowerCase() === 'android-twa';
+}
+
 export interface CreateOrderHandlerDeps {
   getConfig?: () => ServerProjectConfig;
   getRazorpayConfig?: () => RazorpayConfigResult;
@@ -84,6 +96,15 @@ export function createRazorpayOrderHandler(deps: CreateOrderHandlerDeps = {}) {
     if (req.method !== 'POST') {
       res.setHeader('Allow', 'POST');
       res.status(405).json({ ok: false, code: 'METHOD_NOT_ALLOWED', error: 'Method not allowed. Use POST.' });
+      return;
+    }
+
+    if (isAndroidAppCheckoutRequest(req.headers)) {
+      res.status(403).json({
+        ok: false,
+        code: 'APP_CHECKOUT_UNAVAILABLE',
+        error: 'App me kharidari uplabdh nahi hai.',
+      });
       return;
     }
 

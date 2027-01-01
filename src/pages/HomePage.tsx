@@ -44,6 +44,7 @@ import { hasLoadedPublicCatalog, subscribeToCMSUpdates } from '../services/cmsFi
 import { TEMPLATES_DATA } from '../data/templates';
 import { HOME_FAQS } from '../data/homeFaqs';
 import { trackOMREvent } from '../utils/analytics';
+import { isAndroidApp } from '../utils/appContext';
 import { paperCountsByExamSlug, visibleExamsForPaperCounts } from '../utils/examSlugAlias';
 import { ExamRecord } from '../types/admin';
 import { useOptionalAuth } from '../context/AuthContext';
@@ -790,13 +791,19 @@ export const HomePage: React.FC<HomePageProps> = ({
             </small>
           </span>
           <span className="shrink-0 text-right">
-            <strong className="block text-[19px] font-extrabold leading-tight">
-              {isTestPassOfferActive() && <s className="mr-[5px] text-[13px] font-bold text-[#8a97a8]">₹149</s>}
-              {testPassPriceLabel('teaching')}
-            </strong>
-            <small className="text-[12.5px] font-medium text-[#b9c6de]">
-              {isTestPassOfferActive() ? 'New Year Offer · 6 mahine' : '6 mahine'}
-            </small>
+            {isAndroidApp() ? (
+              <small className="text-[12.5px] font-medium text-[#b9c6de]">Status dekhein</small>
+            ) : (
+              <>
+                <strong className="block text-[19px] font-extrabold leading-tight">
+                  {isTestPassOfferActive() && <s className="mr-[5px] text-[13px] font-bold text-[#8a97a8]">₹149</s>}
+                  {testPassPriceLabel('teaching')}
+                </strong>
+                <small className="text-[12.5px] font-medium text-[#b9c6de]">
+                  {isTestPassOfferActive() ? 'New Year Offer · 6 mahine' : '6 mahine'}
+                </small>
+              </>
+            )}
           </span>
         </a>
 

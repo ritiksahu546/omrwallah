@@ -20,6 +20,7 @@ import { listPublishedCBTPapers } from '../../services/cbtDataService';
 import { hasLoadedPublicCatalog, subscribeToCMSUpdates } from '../../services/cmsFirestoreService';
 import { PYQPaperRecord } from '../../types/pyq';
 import { trackOMREvent } from '../../utils/analytics';
+import { isAndroidApp } from '../../utils/appContext';
 import {
   ClientPaperAccessResult,
   resolvePaperAccessBadge,
@@ -799,7 +800,7 @@ const PaperCard: React.FC<{
         {accessPending ? (
           <button type="button" disabled className="inline-flex min-h-[42px] flex-1 cursor-wait items-center justify-center whitespace-nowrap rounded-[9px] border border-[#dfe6ef] bg-white px-[15px] py-[10px] text-[14px] font-[650] text-[#66758c] opacity-70">Checking…</button>
         ) : access.locked ? (
-          <button type="button" onClick={() => onNavigate('test-pass')} className="inline-flex min-h-[42px] flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#dfe9ff] bg-[#edf3ff] px-[15px] py-[10px] text-[14px] font-[650] text-[#1647bf] transition hover:border-[#9eb8f4] hover:bg-[#f9fbff]"><Lock className="h-4 w-4" aria-hidden="true" />Unlock with Pass</button>
+          <button type="button" disabled={isAndroidApp()} onClick={() => onNavigate('test-pass')} className="inline-flex min-h-[42px] flex-1 cursor-pointer disabled:cursor-not-allowed disabled:opacity-70 items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#dfe9ff] bg-[#edf3ff] px-[15px] py-[10px] text-[14px] font-[650] text-[#1647bf] transition hover:border-[#9eb8f4] hover:bg-[#f9fbff]"><Lock className="h-4 w-4" aria-hidden="true" />{isAndroidApp() ? 'App me uplabdh nahi' : 'Unlock with Pass'}</button>
         ) : (
           <button type="button" onClick={() => onNavigate(practiceRoute)} className="inline-flex min-h-[42px] flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[9px] border border-[#235ee8] bg-[#235ee8] px-[15px] py-[10px] text-[14px] font-[650] text-white transition hover:bg-[#1647bf]">{access.unlockedByPass ? 'Start Practice' : 'Try demo'}<ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
         )}

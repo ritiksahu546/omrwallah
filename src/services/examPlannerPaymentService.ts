@@ -1,5 +1,6 @@
 import { auth } from '../lib/firebase';
 import { ensureSupabaseAccessToken, isSupabaseActive } from '../lib/supabase';
+import { APP_CHECKOUT_UNAVAILABLE_MESSAGE, isAndroidApp } from '../utils/appContext';
 
 export type ExamPlannerPlanId = 'basic' | 'complete';
 export type NotesPlanId = 'ctet-paper-1-notes';
@@ -179,6 +180,8 @@ let checkoutScriptPromise: Promise<boolean> | null = null;
  * Safe under SSR (no-op returning false) and deduplicates concurrent loads.
  */
 export function loadRazorpayCheckoutScript(): Promise<boolean> {
+  // Android app me Razorpay checkout kabhi load/open nahi hoga.
+  if (isAndroidApp()) return Promise.resolve(false);
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return Promise.resolve(false);
   }
@@ -230,6 +233,8 @@ export function loadRazorpayCheckoutScript(): Promise<boolean> {
 async function buildAuthHeaders(forceSessionRefresh = false): Promise<Record<string, string>> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    // Server ko batao ki request Android app se hai — wahan order banta hi nahi.
+    ...(isAndroidApp() ? { 'X-OMR-App': 'android-twa' } : {}),
   };
   // VITE_BACKEND=supabase par SIRF Supabase session token bhejo — server
   // supabase mode me sirf wahi verify karta hai. Session missing/expired
@@ -325,6 +330,9 @@ function mapServerErrorToHinglish(code?: string, status?: number): string {
 export async function createPlannerOrder(
   planId: PaidPdfPlanId
 ): Promise<RazorpayCheckoutOrderResponse | PaymentApiErrorResult> {
+  if (isAndroidApp()) {
+    return { ok: false, code: 'APP_CHECKOUT_UNAVAILABLE', userMessage: APP_CHECKOUT_UNAVAILABLE_MESSAGE };
+  }
   if (typeof fetch === 'undefined') {
     return {
       ok: false,

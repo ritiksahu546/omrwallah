@@ -26,6 +26,7 @@ import {
   selectFreeDemoPaperIdsClient,
 } from '../utils/testPassAccess';
 import { trackOMREvent, trackPurchaseEvent } from '../utils/analytics';
+import { APP_CHECKOUT_UNAVAILABLE_MESSAGE, isAndroidApp } from '../utils/appContext';
 import {
   TEST_PASS_OFFER_LABEL,
   getTestPassPrice,
@@ -114,6 +115,7 @@ export const TEST_PASS_FAQS = [
 
 export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
   const { user, loading: authLoading } = useAuth();
+  const inApp = isAndroidApp();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const pendingResumeRef = useRef(false);
   const pendingAccountCheckRef = useRef(false);
@@ -316,6 +318,10 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
       resumeOrder?: Awaited<ReturnType<typeof createTestPassOrder>>;
     }
   ) => {
+    if (inApp) {
+      setFeedback({ type: 'info', message: APP_CHECKOUT_UNAVAILABLE_MESSAGE });
+      return;
+    }
     if (checkoutInFlightRef.current) return;
     // Duplicate purchase guard: active pass se covered plan dobara mat becho.
     if (isPlanCovered(plan.planId)) {
@@ -681,7 +687,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
   );
 
   // New Year Offer banner — sirf offer window (1–3 Jan) me, mobile + desktop dono.
-  const offerBanner = isTestPassOfferActive() ? (
+  const offerBanner = !inApp && isTestPassOfferActive() ? (
     <section
       aria-label="New Year Offer"
       className="overflow-hidden rounded-[16px] bg-[#15233e] text-white shadow-[0_10px_24px_rgba(21,35,62,0.22)]"
@@ -754,7 +760,9 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
               {`Ek pass · saare ${availability.totalPapers} papers unlock`}
             </p>
             <p className="mb-0 mt-[4px] text-[13px] font-medium text-[#c7d7f5]">
-              {isTestPassOfferActive() ? (
+              {inApp ? (
+                'Free demo papers app me hi use karein'
+              ) : isTestPassOfferActive() ? (
                 <>
                   <s>₹149</s> ₹99 Teaching · <s>₹299</s> ₹199 All Govt
                   <span className="mt-[2px] block font-extrabold text-[#ffd54d]">{TEST_PASS_OFFER_LABEL} · 6 mahine</span>
@@ -784,7 +792,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
             <section className={`rounded-[16px] border p-4 text-[14px] font-semibold leading-relaxed ${feedback.type === 'success' ? 'border-[#bfe9dc] bg-[#e6f8f1] text-[#087f68]' : feedback.type === 'error' ? 'border-red-200 bg-red-50 text-red-700' : 'border-[#c9dcff] bg-[#e9f0ff] text-[#2463eb]'}`}>
               {feedback.message}
               {feedback.paymentId && <span className="mt-1 block break-all font-mono text-[12px]">Payment ID: {feedback.paymentId}</span>}
-              {cancelledCheckout && (
+              {cancelledCheckout && !inApp && (
                 <button
                   type="button"
                   disabled={checkoutStage !== 'idle'}
@@ -832,6 +840,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="text-[15.5px] font-extrabold leading-tight text-[#1a2436]">{plan.name}</h2>
+                    {!inApp && (
                     <p className="mt-2 text-[23px] font-extrabold leading-none tracking-[-0.4px] text-[#1a2436]">
                       {plan.isOffer && (
                         <s className="mr-[6px] text-[15px] font-bold text-[#8a97a8]">₹{plan.regularPriceRupees}</s>
@@ -843,6 +852,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                         </span>
                       )}
                     </p>
+                    )}
                   </div>
                   {isTeaching && <span className="absolute -top-[11px] right-[18px] rounded-[6px] bg-[#f59e0b] px-[11px] py-[5px] text-[10.5px] font-extrabold uppercase tracking-[0.05em] text-white">Popular</span>}
                 </div>
@@ -854,6 +864,11 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                     </li>
                   ))}
                 </ul>
+                {inApp && !covered ? (
+                  <p className="mt-5 rounded-[9px] bg-[#f1f4f8] px-[15px] py-[10px] text-center text-[13px] font-semibold text-[#53647c]">
+                    {APP_CHECKOUT_UNAVAILABLE_MESSAGE}
+                  </p>
+                ) : (
                 <button
                   type="button"
                   disabled={covered || checkingOutPlan !== null}
@@ -868,6 +883,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                       ? checkoutStage === 'verifying' ? 'Payment verify ho raha hai…' : 'Checkout khul raha hai…'
                       : `Choose ${plan.name}`}
                 </button>
+                )}
               </section>
             );
           })}
@@ -878,8 +894,8 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
               <thead>
                 <tr className="bg-[#1f5fe0] text-white">
                   <th className="px-3 py-2.5 font-extrabold">Feature</th>
-                  <th className="px-3 py-2.5 font-extrabold">Teaching {testPassPriceLabel('teaching')}</th>
-                  <th className="px-3 py-2.5 font-extrabold">All Govt {testPassPriceLabel('all-govt')}</th>
+                  <th className="px-3 py-2.5 font-extrabold">Teaching{inApp ? '' : ` ${testPassPriceLabel('teaching')}`}</th>
+                  <th className="px-3 py-2.5 font-extrabold">All Govt{inApp ? '' : ` ${testPassPriceLabel('all-govt')}`}</th>
                 </tr>
               </thead>
               <tbody className="font-medium text-[#43536b]">
@@ -1060,7 +1076,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
               {feedback.paymentId && (
                 <p className="font-mono text-xs">Payment ID: {feedback.paymentId}</p>
               )}
-              {cancelledCheckout && (
+              {cancelledCheckout && !inApp && (
                 <button
                   type="button"
                   disabled={checkoutStage !== 'idle'}
@@ -1112,6 +1128,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                       <p className="text-[14px] leading-[1.5] text-[#66758c]">
                         {isAllGovt ? 'Sabhi live exam categories.' : 'Sirf teaching exams.'}
                       </p>
+                      {!inApp && (
                       <div className="flex items-baseline gap-2 tabular-nums">
                         {plan.isOffer && (
                           <s className="text-[20px] font-bold text-[#8a97a8]">₹{plan.regularPriceRupees}</s>
@@ -1126,6 +1143,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                         )}
                         <span className="text-[13px] font-semibold text-[#66758c]">/ 6 months</span>
                       </div>
+                      )}
                     </div>
 
                     <div className="rounded-[9px] bg-[#f6f8fc] p-[11px] text-[13px] leading-[1.5] text-[#15233e]">
@@ -1146,6 +1164,11 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                     </ul>
                   </div>
 
+                  {inApp && !covered ? (
+                    <p className="mt-auto rounded-[9px] bg-[#f1f4f8] px-[15px] py-[10px] text-center text-[13px] font-semibold text-[#53647c]">
+                      {APP_CHECKOUT_UNAVAILABLE_MESSAGE}
+                    </p>
+                  ) : (
                   <button
                     type="button"
                     onClick={() => void handleBuyPlan(plan)}
@@ -1180,6 +1203,7 @@ export const TestPassPage: React.FC<TestPassPageProps> = ({ onNavigate }) => {
                       </>
                     )}
                   </button>
+                  )}
                 </article>
               );
             })}

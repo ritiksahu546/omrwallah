@@ -19,6 +19,7 @@ import {
 import { getPublishedCBTPaperBySlug } from '../../services/cbtDataService';
 import { listPublishedPYQPapers } from '../../services/pyqDataService';
 import { findSiblingCbtPaper } from '../../utils/siblingPaper';
+import { isAndroidApp } from '../../utils/appContext';
 import { paperContentType } from '../../components/common/PaperContentTypeBadge';
 import {
   MobileBadge,
@@ -538,10 +539,11 @@ export const CBTPaperDetailPage: React.FC<CBTPaperDetailPageProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigate('test-pass')}
-                    className="w-full sm:w-auto ow-btn-primary px-6 py-3.5 text-sm shadow-sm"
+                    disabled={isAndroidApp()}
+                    className="w-full sm:w-auto ow-btn-primary px-6 py-3.5 text-sm shadow-sm disabled:cursor-not-allowed disabled:opacity-70"
                   >
                     <Lock size={15} />
-                    Unlock with Test Pass
+                    {isAndroidApp() ? 'App me uplabdh nahi hai' : 'Unlock with Test Pass'}
                   </button>
                   <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 leading-relaxed">
                     <strong>{requiredPassLabel}</strong> required for this CBT paper. Jin exams ke papers live hain, unme 1 paper free demo hai.

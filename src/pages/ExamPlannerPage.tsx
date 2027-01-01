@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { trackOMREvent, trackPurchaseEvent } from '../utils/analytics';
+import { APP_CHECKOUT_UNAVAILABLE_MESSAGE, isAndroidApp } from '../utils/appContext';
 import { AuthModal } from '../components/common/AuthModal';
 import { useAuth } from '../context/AuthContext';
 
@@ -241,6 +242,7 @@ const INTERNAL_PRACTICE_LINKS = [
 
 export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) => {
   const { user, loading: authLoading } = useAuth();
+  const inApp = isAndroidApp();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const pendingResumeRef = useRef(false);
   const [sampleAvailable, setSampleAvailable] = useState<boolean>(true);
@@ -398,6 +400,10 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
       resumeOrder?: Awaited<ReturnType<typeof createPlannerOrder>>;
     }
   ) => {
+    if (inApp) {
+      setPaymentFeedback({ type: 'info', planId, message: APP_CHECKOUT_UNAVAILABLE_MESSAGE });
+      return;
+    }
     // Double-click / concurrent checkout guard
     if (checkoutInFlightRef.current) return;
     // Buy intent login gate se PEHLE measure karo — guest login modal par
@@ -1052,6 +1058,11 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
                 </ul>
               </div>
 
+              {inApp ? (
+                <p className="w-full rounded-xl bg-slate-100 px-5 py-3 text-center text-sm font-semibold text-slate-600">
+                  {APP_CHECKOUT_UNAVAILABLE_MESSAGE}
+                </p>
+              ) : (
               <button
                 type="button"
                 onClick={() => void handleBuyPlan('basic')}
@@ -1075,6 +1086,7 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
                   </>
                 )}
               </button>
+              )}
             </article>
 
             {/* Complete Bundle Plan */}
@@ -1124,6 +1136,11 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
                 </ul>
               </div>
 
+              {inApp ? (
+                <p className="w-full rounded-xl bg-slate-100 px-5 py-3 text-center text-sm font-semibold text-slate-600">
+                  {APP_CHECKOUT_UNAVAILABLE_MESSAGE}
+                </p>
+              ) : (
               <button
                 type="button"
                 onClick={() => void handleBuyPlan('complete')}
@@ -1147,6 +1164,7 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
                   </>
                 )}
               </button>
+              )}
             </article>
           </div>
 
@@ -1175,7 +1193,7 @@ export const ExamPlannerPage: React.FC<ExamPlannerPageProps> = ({ onNavigate }) 
                   )}
                 </div>
               </div>
-              {paymentFeedback.planId && (
+              {paymentFeedback.planId && !inApp && (
                 <button
                   type="button"
                   onClick={() => {

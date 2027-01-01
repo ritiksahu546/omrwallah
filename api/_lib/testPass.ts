@@ -29,6 +29,7 @@ import {
   isSupabaseServerConfigured,
   verifySupabaseAccessToken,
 } from './supabaseServer.js';
+import { isPlayTesterEmail } from './testerAccess.js';
 
 export { addCalendarMonthsUtc };
 
@@ -848,6 +849,7 @@ export async function authorizeTestPassRequest(
   // access token hai (client getIdToken wahi deta hai) — Firebase se verify
   // karne par har paid user 401 khayega, isliye mode ke hisaab se verify karo.
   let verifiedUid: string | null = null;
+  let verifiedEmail: string | null = null;
   const rawBearer = extractBearerToken(params.headers?.authorization ?? params.headers?.Authorization);
   if (rawBearer && supabaseMode) {
     if (!params.verifySupabaseToken && !isSupabaseServerConfigured()) {
@@ -870,12 +872,16 @@ export async function authorizeTestPassRequest(
       };
     }
     verifiedUid = supabaseUser.id;
+    verifiedEmail = supabaseUser.email || null;
   } else if (rawBearer) {
     try {
       const decoded = params.verifyIdToken
         ? await params.verifyIdToken(rawBearer, params.projectConfig.projectId)
         : await verifyFirebaseIdToken(rawBearer, params.projectConfig.projectId, { fetchFn: params.fetchFn });
       verifiedUid = decoded.uid;
+      // Firebase email tabhi maano jab verified ho — unverified email se
+      // koi tester bankar free access na le le.
+      verifiedEmail = decoded.emailVerified ? decoded.email || null : null;
     } catch {
       return {
         ok: false,
@@ -884,6 +890,29 @@ export async function authorizeTestPassRequest(
         error: 'Aapka login session expire ho gaya hai. Kripya dobara sign in karein.',
       };
     }
+  }
+
+  // Play closed-test tester: server-verified login email allowlist me ho to
+  // All Govt Pass entitlement seedha yahin se milta hai — koi fake
+  // payment/order record nahi banta, aur paid content/PDF API bhi isi
+  // authorize path se guzarte hain isliye server par hi unlock hota hai.
+  // Non-tester / signed-out par iska zero asar hai.
+  if (verifiedUid && isPlayTesterEmail(verifiedEmail)) {
+    return {
+      ok: true,
+      hasActivePass: true,
+      entitlement: {
+        orderId: '',
+        paymentId: '',
+        planId: 'all-govt',
+        planName: TEST_PASS_PLANS['all-govt'].name,
+        userId: verifiedUid,
+        grantedAt: nowIso,
+        expiresAt: addCalendarMonthsUtc(nowMs, TEST_PASS_DURATION_MONTHS),
+        status: 'active',
+      },
+      authMethod: supabaseMode ? 'supabase_token' : 'firebase_token',
+    };
   }
 
   // Supabase mode me Firestore service-account token bilkul mat mango:

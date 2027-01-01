@@ -21,6 +21,11 @@ import {
   isValidRazorpayPaymentId,
   verifyRazorpayPaymentSignature,
 } from './razorpay.js';
+import {
+  isSupabaseBackendEnabled,
+  verifySupabaseAccessToken,
+} from './supabaseServer.js';
+import { isPlayTesterEmail } from './testerAccess.js';
 
 export type PlannerProductKey =
   | 'basic'
@@ -114,7 +119,13 @@ export function normalizeRequestedProductKeys(raw: unknown): PlannerProductKey[]
   for (const item of list) {
     if (typeof item !== 'string') return [];
     const normalized = item.trim().toLowerCase();
-    if (normalized === 'basic' || normalized === 'complete' || normalized === 'cdp') {
+    if (
+      normalized === 'basic' ||
+      normalized === 'complete' ||
+      normalized === 'cdp' ||
+      normalized === 'ctet-paper-1-notes-hindi' ||
+      normalized === 'ctet-paper-1-notes-english'
+    ) {
       if (!out.includes(normalized)) out.push(normalized);
     } else {
       return [];
@@ -838,17 +849,62 @@ export async function authorizePlannerDownloadRequest(params: {
   getAccessToken: () => Promise<string | null>;
   verifyIdToken?: (token: string, projectId: string) => Promise<DecodedFirebaseIdToken>;
   fetchFn: FetchLike;
+  /** Test/override ke liye; default env flag (VITE_BACKEND/BACKEND=supabase). */
+  backendMode?: 'firebase' | 'supabase';
+  verifySupabaseToken?: (token: string) => Promise<{ id: string; email: string } | null>;
 }): Promise<AuthorizePlannerRequestResult> {
   const { body, projectConfig, fetchFn } = params;
 
+  // Play closed-test tester ko CTET Notes entitlement seedha yahin milta hai
+  // (koi fake payment/order nahi). Sirf server-verified login email par.
+  const testerNotesEntitlement = (userId: string): AuthorizePlannerRequestResult => ({
+    ok: true,
+    entitlement: {
+      orderId: '',
+      paymentId: '',
+      planId: 'ctet-paper-1-notes',
+      planName: getPaidPlan('ctet-paper-1-notes')?.name || 'CTET Paper 1 Handwritten Notes',
+      userId,
+      status: 'tester',
+    },
+  });
+
   let verifiedUid: string | null = null;
+  let supabaseSignedInNonTester = false;
   const rawBearer = extractBearerToken(params.headers?.authorization ?? params.headers?.Authorization);
-  if (rawBearer) {
+  const supabaseMode = params.backendMode
+    ? params.backendMode === 'supabase'
+    : isSupabaseBackendEnabled();
+  if (rawBearer && supabaseMode) {
+    // Client Supabase mode me Supabase access token bhejta hai — use Firebase
+    // se verify karne par har signed-in user 401 khata tha. Supabase token
+    // yahin verify karo; tester ho to Notes unlock, warna neeche wala
+    // payment-proof / recovery path hi chalega (Firestore lookup Supabase
+    // uid se match nahi karega, isliye verifiedUid set nahi karte).
+    const supabaseUser = params.verifySupabaseToken
+      ? await params.verifySupabaseToken(rawBearer).catch(() => null)
+      : await verifySupabaseAccessToken(rawBearer, fetchFn as typeof fetch).catch(() => null);
+    if (!supabaseUser?.id) {
+      return {
+        ok: false,
+        status: 401,
+        code: 'INVALID_AUTH_TOKEN',
+        error: 'Aapka login session expire ho gaya hai. Kripya dobara sign in karein.',
+      };
+    }
+    if (isPlayTesterEmail(supabaseUser.email)) {
+      return testerNotesEntitlement(supabaseUser.id);
+    }
+    supabaseSignedInNonTester = true;
+  } else if (rawBearer) {
     try {
       const decoded = params.verifyIdToken
         ? await params.verifyIdToken(rawBearer, projectConfig.projectId)
         : await verifyFirebaseIdToken(rawBearer, projectConfig.projectId, { fetchFn });
       verifiedUid = decoded.uid;
+      if (decoded.emailVerified && isPlayTesterEmail(decoded.email)) {
+        return testerNotesEntitlement(decoded.uid);
+      }
     } catch {
       return {
         ok: false,
@@ -867,6 +923,15 @@ export async function authorizePlannerDownloadRequest(params: {
 
   let verifiedGuestOrderId: string | null = null;
   let verifiedGuestPaymentId: string | null = null;
+
+  if (supabaseSignedInNonTester && !hasAnyProofField) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'ENTITLEMENT_NOT_FOUND',
+      error: 'Is account par koi verified paid PDF entitlement nahi mila.',
+    };
+  }
 
   if (!verifiedUid && !hasAnyProofField) {
     return {

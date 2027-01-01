@@ -1,6 +1,7 @@
 import { auth } from '../lib/firebase';
 import { getTestPassPrice } from '../lib/testPassOffer';
 import { ensureSupabaseAccessToken, isSupabaseActive } from '../lib/supabase';
+import { APP_CHECKOUT_UNAVAILABLE_MESSAGE, isAndroidApp } from '../utils/appContext';
 import {
   RazorpayPaymentFailedPayload,
   RazorpayPaymentSuccessPayload,
@@ -204,7 +205,10 @@ export function loadTestPassOrderRef(): SavedTestPassOrderRef | null {
 }
 
 async function buildAuthHeaders(forceSessionRefresh = false): Promise<Record<string, string>> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(isAndroidApp() ? { 'X-OMR-App': 'android-twa' } : {}),
+  };
   // VITE_BACKEND=supabase par SIRF Supabase session token bhejo.
   // Server supabase mode me sirf Supabase token verify karta hai; Firebase
   // token bhejne par /api/test-pass/status 401 deta tha (gig unlock bug).
@@ -266,6 +270,9 @@ async function authFetch(
 
 
 function mapError(code?: string, status?: number, fallback?: string): string {
+  if (code === 'APP_CHECKOUT_UNAVAILABLE') {
+    return APP_CHECKOUT_UNAVAILABLE_MESSAGE;
+  }
   if (code === 'PAYMENTS_NOT_CONFIGURED' || status === 503) {
     return 'Online payment abhi is environment mein configure nahi hai. Kripya thodi der baad dobara try karein.';
   }
@@ -296,6 +303,9 @@ function mapError(code?: string, status?: number, fallback?: string): string {
 export async function createTestPassOrder(
   planId: TestPassPlanId
 ): Promise<TestPassOrderResponse | TestPassApiErrorResult> {
+  if (isAndroidApp()) {
+    return { ok: false, code: 'APP_CHECKOUT_UNAVAILABLE', userMessage: APP_CHECKOUT_UNAVAILABLE_MESSAGE };
+  }
   if (typeof fetch === 'undefined') {
     return { ok: false, userMessage: 'Is browser mein payment uplabdh nahi hai.' };
   }

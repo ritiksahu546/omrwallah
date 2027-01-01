@@ -2,6 +2,7 @@ import { isTestPassOfferActive } from '../../lib/testPassOffer';
 import React, { useEffect, useRef } from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { trackOMREvent } from '../../utils/analytics';
+import { isAndroidApp } from '../../utils/appContext';
 
 interface TestPassContextualCtaProps {
   /** Exam ya page ka naam, jaise 'CTET' ya 'OMR Sheet PDF' */
@@ -24,6 +25,7 @@ export const TestPassContextualCta: React.FC<TestPassContextualCtaProps> = ({
   source,
   onNavigate,
 }) => {
+  if (isAndroidApp()) return null;
   // Call site regular price likhte hain; offer window me yahi label badal jata hai.
   const sectionRef = useRef<HTMLElement | null>(null);
   const sampleViewedRef = useRef(false);

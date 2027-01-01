@@ -8,6 +8,7 @@ import {
 } from '../../data/heroBanners';
 import { loadHeroBanners } from '../../services/heroBannerService';
 import { trackOMREvent } from '../../utils/analytics';
+import { isAndroidApp } from '../../utils/appContext';
 import { HeroBannerSlide } from './HeroBannerSlide';
 
 interface MobileHeroCarouselProps {
@@ -191,6 +192,13 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
       banner_position: position,
       banner_destination: banner.ctaUrl,
     });
+    if (
+      isAndroidApp() &&
+      (banner.id === 'new-year-offer' || banner.id === 'test-pass' || banner.id === 'exam-planner')
+    ) {
+      onNavigate('pyq');
+      return;
+    }
     if (banner.id === HANDWRITTEN_NOTES_BANNER_ID) {
       // Notes live hain: slide/CTA seedha /notes (free sample + buy wahi).
       trackOMREvent('product_cta_clicked', {

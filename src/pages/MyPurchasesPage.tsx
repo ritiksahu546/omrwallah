@@ -20,6 +20,7 @@ import { useAuth } from '../context/AuthContext';
 import { auth } from '../lib/firebase';
 import { ensureSupabaseAccessToken, isSupabaseActive } from '../lib/supabase';
 import { trackOMREvent } from '../utils/analytics';
+import { isAndroidApp } from '../utils/appContext';
 
 interface MyPurchasesPageProps {
   onNavigate: (route: string) => void;
@@ -302,6 +303,7 @@ export const MyPurchasesPage: React.FC<MyPurchasesPageProps> = ({ onNavigate }) 
           </div>
         );
       }
+      if (isAndroidApp()) return null;
       return (
         <button type="button" onClick={() => onNavigate('test-pass')} className="inline-flex items-center gap-1.5 px-3 py-2 ow-btn-primary text-xs">
           <RotateCcw className="w-3.5 h-3.5" /> Renew Pass
@@ -321,7 +323,7 @@ export const MyPurchasesPage: React.FC<MyPurchasesPageProps> = ({ onNavigate }) 
               <Download className="w-3.5 h-3.5" /> Download PDF
             </button>
           )}
-          {(status === 'expired' || status === 'refunded') && (
+          {!isAndroidApp() && (status === 'expired' || status === 'refunded') && (
             <button type="button" onClick={() => onNavigate('exam-planner')} className="inline-flex items-center gap-1.5 px-3 py-2 ow-btn-secondary text-xs">
               <RotateCcw className="w-3.5 h-3.5" /> Buy Again
             </button>

@@ -4,6 +4,7 @@ import { ArrowRight, Play, Sparkles, X } from 'lucide-react';
 import { trackOMREvent } from '../../utils/analytics';
 import { findFreeDemoManifestPaper } from '../../utils/manifestPaper';
 import { getRequiredPassPlanClient } from '../../utils/testPassAccess';
+import { isAndroidApp } from '../../utils/appContext';
 
 interface ResultNextStepsCardProps {
   /** Exam ka naam, jaise 'CTET' */
@@ -63,7 +64,7 @@ export const ResultNextStepsCard: React.FC<ResultNextStepsCardProps> = ({
             {demo
               ? `Ek free demo paper bina payment ke milega (free registration ke baad): ${demo.title}`
               : 'Previous year papers ka ek demo paper free registration ke baad bina payment ke milega.'}{' '}
-            Pasand aaye to baaki live papers {planLabel} (6 months, one-time) se khulte hain.
+            {!isAndroidApp() && <>Pasand aaye to baaki live papers {planLabel} (6 months, one-time) se khulte hain.</>}
           </p>
         </div>
         <button
@@ -95,6 +96,7 @@ export const ResultNextStepsCard: React.FC<ResultNextStepsCardProps> = ({
           <Play className="w-3.5 h-3.5 shrink-0" />
           Free demo paper practice karein
         </a>
+        {!isAndroidApp() && (
         <a
           href="/test-pass"
           onClick={(e) => {
@@ -114,6 +116,7 @@ export const ResultNextStepsCard: React.FC<ResultNextStepsCardProps> = ({
           Test Pass dekhein — {planLabel}
           <ArrowRight className="w-3.5 h-3.5 shrink-0" />
         </a>
+        )}
       </div>
     </section>
   );

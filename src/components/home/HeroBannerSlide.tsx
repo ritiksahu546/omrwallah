@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight, BookOpen, Check, Download, PenLine } from 'lucide-react';
 import { HeroBanner } from '../../data/heroBanners';
 import { getTestPassPrice } from '../../lib/testPassOffer';
+import { isAndroidApp } from '../../utils/appContext';
 import { BannerArt } from '../common/RealisticArt';
 
 /**
@@ -254,10 +255,12 @@ const NotesSlide: React.FC<HeroBannerSlideProps> = ({ banner, desktop, isFirst, 
             <BookOpen className={desktop ? 'h-[16px] w-[16px]' : 'h-[13px] w-[13px]'} aria-hidden="true" />
             {banner.ctaLabel}
           </button>
+          {!isAndroidApp() && (
           <div className={`font-black leading-none text-[#0f1e3a] ${desktop ? 'text-[30px]' : 'text-[19px]'}`}>
             ₹149
             <small className={`mt-[3px] block font-bold text-[#64748b] ${desktop ? 'text-[12px]' : 'text-[8.5px]'}`}>एक बार · One time</small>
           </div>
+          )}
         </div>
       </div>
     </div>
@@ -795,6 +798,33 @@ const GenericSlide: React.FC<HeroBannerSlideProps> = (props) => {
 
 export const HeroBannerSlide: React.FC<HeroBannerSlideProps> = (props) => {
   const { banner, desktop } = props;
+  // Android app me offer/pass/planner slide ki jagah neutral free-demo slide
+  // (price/buy CTA app me nahi dikhega; click carousel pyq par le jata hai).
+  if (
+    isAndroidApp() &&
+    (banner.id === 'new-year-offer' || banner.id === 'test-pass' || banner.id === 'exam-planner')
+  ) {
+    const neutral: HeroBanner = {
+      ...banner,
+      id: 'pyq-library',
+      eyebrow: 'PYQ + CBT',
+      heading: 'Free demo paper. Practice shuru karo.',
+      description: 'Har live exam ka demo paper app me hi try karo — OMR aur CBT dono mode.',
+      ctaLabel: 'Demo dekho',
+      ctaUrl: 'pyq',
+      gradient: '#173f8f',
+      imageUrl: undefined,
+    };
+    return (
+      <article
+        aria-hidden={!props.isActive}
+        onClick={() => { if (props.isActive) props.onCta(); }}
+        className={`relative w-full shrink-0 cursor-pointer overflow-hidden ${props.compact ? 'h-full min-h-[276px]' : desktop ? 'h-[340px]' : 'h-[196px]'}`}
+      >
+        <GenericSlide {...props} banner={neutral} />
+      </article>
+    );
+  }
   const body = (() => {
     switch (banner.id) {
       case 'handwritten-notes':
