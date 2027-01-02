@@ -984,3 +984,15 @@
 @media (prefers-reduced-motion: reduce) {
   .omr-mobile-prototype main, .ow-sheet-up, .ow-menu-in, .ow-pop { animation: none; }
 }
+
+/* Desktop: navbar aur page content ek hi chaudi, kinare ek line me */
+@media (min-width: 1001px) {
+  .omr-mobile-prototype .ow-container:not([class*="max-w-4xl"]):not([class*="max-w-5xl"]) {
+    width: min(1320px, calc(100% - 56px));
+    max-width: 1320px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+}
