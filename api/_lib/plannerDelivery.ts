@@ -522,9 +522,11 @@ export type AuthorizePlannerRequestResult =
     };
 
 export function isPlannerRecoveryRequest(body: PlannerAuthBodyInput): boolean {
+    // Order ID optional (Test Pass jaisa): sirf Payment ID se bhi recovery.
     return (
-      body.orderId !== undefined &&
       body.paymentId !== undefined &&
+      body.paymentId !== null &&
+      body.paymentId !== '' &&
       body.entitlementProof === undefined &&
       body.razorpay_order_id === undefined &&
       body.razorpay_payment_id === undefined &&
@@ -549,16 +551,19 @@ export async function verifyCapturedPlannerPaymentWithRazorpay(params: {
     getRazorpayConfig?: () => RazorpayConfigResult;
     fetchFn: FetchLike;
 }): Promise<VerifyCapturedPlannerPaymentResult> {
-    if (!isValidRazorpayOrderId(params.orderId) || !isValidRazorpayPaymentId(params.paymentId)) {
+    // Order ID optional hai; diya gaya ho to valid hona chahiye, na diya ho
+    // to Razorpay payment record se order_id nikal kar wahi verify hoga.
+    const suppliedOrderId =
+      typeof params.orderId === 'string' && params.orderId.trim() ? params.orderId.trim() : null;
+    if ((suppliedOrderId && !isValidRazorpayOrderId(suppliedOrderId)) || !isValidRazorpayPaymentId(params.paymentId)) {
       return {
         ok: false,
         status: 400,
         code: 'INVALID_RECOVERY_IDS',
-        error: 'Kripya valid Order ID aur Payment ID darj karein.',
+        error: 'Kripya valid Payment ID darj karein. Order ID optional hai.',
       };
     }
 
-    const orderId = params.orderId.trim();
     const paymentId = params.paymentId.trim();
     const config = params.getRazorpayConfig ? params.getRazorpayConfig() : getRazorpayConfig();
     if (!config.configured || !config.keyId || !config.keySecret) {
@@ -573,6 +578,7 @@ export async function verifyCapturedPlannerPaymentWithRazorpay(params: {
     const headers = { Authorization: buildRazorpayBasicAuthHeader(config.keyId, config.keySecret) };
     let payment: Record<string, any>;
     let order: Record<string, any>;
+    let orderId = suppliedOrderId || '';
     try {
       const paymentResponse = await params.fetchFn(
         `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`,
@@ -591,6 +597,15 @@ export async function verifyCapturedPlannerPaymentWithRazorpay(params: {
       }
       payment = (await paymentResponse.json()) as Record<string, any>;
 
+      orderId = suppliedOrderId || (typeof payment.order_id === 'string' ? payment.order_id : '');
+      if (!isValidRazorpayOrderId(orderId)) {
+        return {
+          ok: false,
+          status: 403,
+          code: 'PAYMENT_ORDER_MISMATCH',
+          error: 'Is Payment ID se koi order nahi mila.',
+        };
+      }
       const orderResponse = await params.fetchFn(
         `https://api.razorpay.com/v1/orders/${encodeURIComponent(orderId)}`,
         { method: 'GET', headers }

@@ -194,6 +194,31 @@ declare global {
 
 const recentEvents = new Map<string, number>();
 const completedAttemptEventIds = new Set<string>();
+// Session dedupe: hero slide / view_item ek browser session me ek hi baar
+// count ho (remount/home revisit/autoplay loop se dobara nahi). sessionStorage
+// tab band hone par saaf ho jata hai; na mile to in-memory fallback.
+const SESSION_DEDUPE_KEY = 'omr_analytics_session_dedupe_v1';
+const sessionDedupedKeys = new Set<string>();
+function claimSessionEvent(key: string): boolean {
+  if (sessionDedupedKeys.has(key)) return false;
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_DEDUPE_KEY);
+    const stored: string[] = raw ? JSON.parse(raw) : [];
+    if (Array.isArray(stored) && stored.includes(key)) {
+      sessionDedupedKeys.add(key);
+      return false;
+    }
+    sessionDedupedKeys.add(key);
+    window.sessionStorage.setItem(
+      SESSION_DEDUPE_KEY,
+      JSON.stringify([...(Array.isArray(stored) ? stored : []), key].slice(-100))
+    );
+    return true;
+  } catch {
+    sessionDedupedKeys.add(key);
+    return true;
+  }
+}
 const DEDUPE_WINDOW_MS = 1200;
 
 let lastTrackedPagePath: string | null = null;
@@ -721,6 +746,23 @@ export function trackOMREvent(
     completedAttemptEventIds.add(purchaseKey);
   }
 
+  // Hero slide session me ek hi baar: pehle manual view aaya to autoplay
+  // wala dobara nahi, aur ulta bhi. view_item bhi per item ek baar/session.
+  if (
+    (eventName === 'hero_banner_view' || eventName === 'hero_banner_autoplay_view') &&
+    safeParams.banner_id &&
+    !claimSessionEvent(`hero_banner:${safeParams.banner_id}`)
+  ) {
+    return;
+  }
+  if (
+    eventName === 'view_item' &&
+    safeParams.item_id &&
+    !claimSessionEvent(`view_item:${safeParams.item_id}`)
+  ) {
+    return;
+  }
+
   // GA4 ecommerce: purchase/begin_checkout/view_item me items array
   // bina item-level revenue report khaali rehti thi (value akela tha).
   const ecommerceParams: Record<string, unknown> = { ...safeParams };
@@ -802,6 +844,7 @@ export const trackEvent = trackOMREvent;
 export function resetAnalyticsTrackerState(): void {
   recentEvents.clear();
   completedAttemptEventIds.clear();
+  sessionDedupedKeys.clear();
   lastTrackedPagePath = null;
   lastTrackedPageAt = 0;
   hasSentInitialPageView = false;

@@ -127,14 +127,14 @@ export const PostDownloadPracticeBar: React.FC<PostDownloadPracticeBarProps> = (
       role="status"
       aria-live="polite"
       aria-label="Practice online recommendation after PDF download"
-      className="no-print fixed bottom-[68px] md:bottom-4 inset-x-3 md:inset-x-auto md:right-4 md:w-[420px] z-40 rounded-2xl bg-white border border-emerald-300 shadow-lg p-3.5 sm:p-4 text-slate-900"
+      className="no-print fixed bottom-[calc(68px+env(safe-area-inset-bottom))] md:bottom-4 inset-x-2.5 md:inset-x-auto md:right-4 md:w-[420px] z-40 rounded-2xl bg-white border-2 border-emerald-500 shadow-[0_12px_36px_rgba(4,120,87,0.35)] p-4 text-slate-900"
     >
       <div className="flex items-start justify-between gap-2.5">
         <div className="min-w-0">
-          <p className="text-xs font-extrabold text-emerald-900 leading-snug">
-            Your OMR sheet is ready! ({rec.questionsCount}Q)
+          <p className="text-[15px] sm:text-xs font-extrabold text-emerald-900 leading-snug">
+            Download ho gaya! Ab FREE practice karein ({rec.questionsCount}Q)
           </p>
-          <p className="text-[11px] text-slate-600 mt-0.5 leading-snug">
+          <p className="text-[12.5px] sm:text-[11px] text-slate-600 mt-1 leading-snug">
             Ab isi format me online practice karein — bina print kiye, timer, digital OMR bubbles aur instant scorecard ke saath.
           </p>
         </div>
@@ -148,11 +148,11 @@ export const PostDownloadPracticeBar: React.FC<PostDownloadPracticeBarProps> = (
         </button>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="mt-3 grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={handlePracticeClick}
-          className="flex-1 min-w-[160px] min-h-[40px] px-3.5 py-2 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+          className="col-span-2 min-h-[52px] px-4 py-3 rounded-xl bg-[#047857] hover:bg-[#065F46] active:scale-[0.99] text-white text-[15px] sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 transition cursor-pointer shadow-md"
         >
           <Play className="w-3.5 h-3.5 shrink-0" />
           <span>{`Start free practice (${rec.questionsCount}Q) →`}</span>
@@ -165,7 +165,7 @@ export const PostDownloadPracticeBar: React.FC<PostDownloadPracticeBarProps> = (
               handleUploadClick();
             }
           }}
-          className="flex-1 min-w-[160px] min-h-[40px] px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#047857] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          className="min-h-[44px] px-2 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#047857] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
         >
           <FileUp className="w-3.5 h-3.5 shrink-0" />
           <span>Upload Your Own Paper</span>
@@ -178,7 +178,7 @@ export const PostDownloadPracticeBar: React.FC<PostDownloadPracticeBarProps> = (
               handleTestPassClick();
             }
           }}
-          className="flex-1 min-w-[160px] max-w-full min-h-[40px] px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 border border-amber-500 text-amber-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          className="min-h-[44px] px-2 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 border border-amber-500 text-amber-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
         >
           <span>Test Pass {testPassPriceLabel('teaching')} se — Live PYQ Papers</span>
           <ArrowRight className="w-3.5 h-3.5 shrink-0" />

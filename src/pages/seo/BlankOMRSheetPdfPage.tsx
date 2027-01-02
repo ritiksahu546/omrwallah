@@ -20,6 +20,7 @@ import { useInstantOMRPdfDownload } from '../../hooks/useInstantOMRPdfDownload';
 import { BLANK_STATIC_OMR_PDFS, StaticOMRPdfItem } from '../../data/staticPdfs';
 import { PracticeLaunchConfig } from '../../types/omr';
 import { trackOMREvent } from '../../utils/analytics';
+import { notifyPdfDownloaded } from '../../utils/postDownloadBanner';
 
 interface BlankOMRSheetPdfPageProps {
   onNavigate: (route: string) => void;
@@ -122,6 +123,18 @@ export const BlankOMRSheetPdfPage: React.FC<BlankOMRSheetPdfPageProps> = ({
     trackOMREvent('pdf_downloaded', eventParams);
     trackOMREvent('template_downloaded', eventParams);
     setLastDownloadedItem(item);
+    // Inline card page ke neeche hai, mobile par dikhta nahi tha — fixed
+    // practice bar turant screen par aaye isliye notify bhi karo.
+    notifyPdfDownloaded({
+      id: item.templateId,
+      name: item.title,
+      questionsCount: item.questions,
+      optionsCount: item.options,
+      durationMinutes: item.durationMinutes,
+      examType: item.examType,
+      sourcePage: 'blank-omr-sheet-pdf',
+      filename: item.pdfFilename,
+    });
     showToast?.(`Downloading ${item.pdfFilename} (A4 print-ready PDF)`, 'success');
   };
 

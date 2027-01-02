@@ -27,6 +27,7 @@ import {
 } from '../../data/staticPdfs';
 import { PracticeLaunchConfig } from '../../types/omr';
 import { trackOMREvent } from '../../utils/analytics';
+import { notifyPdfDownloaded } from '../../utils/postDownloadBanner';
 import {
   MobileInfoStrip,
   MobileListRow,
@@ -182,6 +183,18 @@ export const OMRSheetPdfLanding: React.FC<OMRSheetPdfLandingProps> = ({
     trackOMREvent('pdf_downloaded', eventParams);
     trackOMREvent('template_downloaded', eventParams);
     setLastDownloadedItem(item);
+    // Inline card page ke neeche hai, mobile par dikhta nahi tha — fixed
+    // practice bar turant screen par aaye isliye notify bhi karo.
+    notifyPdfDownloaded({
+      id: item.templateId,
+      name: item.title,
+      questionsCount: item.questions,
+      optionsCount: item.options,
+      durationMinutes: item.durationMinutes,
+      examType: item.examType,
+      sourcePage: 'omr-sheet-pdf',
+      filename: item.pdfFilename,
+    });
     showToast?.(`Downloading ${item.pdfFilename} (A4 print-ready PDF)`, 'success');
   };
 

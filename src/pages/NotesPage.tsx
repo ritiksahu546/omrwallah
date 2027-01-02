@@ -326,16 +326,20 @@ export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
   const handleRecovery = async () => {
     const orderId = recoveryOrderId.trim();
     const paymentId = recoveryPaymentId.trim();
-    if (!orderId || !paymentId) {
-      setFeedback({ type: 'error', message: 'Order ID aur Payment ID dono darj karein.' });
+    if (!paymentId) {
+      setFeedback({ type: 'error', message: 'Sirf Payment ID darj karein. Order ID optional hai.' });
       return;
     }
     setRecovering(true);
     try {
-      const links = await requestPlannerDownloadLinks({ orderId, paymentId });
+      const links = await requestPlannerDownloadLinks({ orderId: orderId || undefined, paymentId });
       if (links.ok) {
-        savePlannerOrderRef({ orderId, planId: NOTES_PLAN_ID, paymentId });
-        setOrderRef({ orderId, paymentId });
+        // Server Payment ID se resolved Order ID bhejta hai; wahi save karo
+        // taaki download bhi bina Order ID diye chale.
+        const resolvedOrderId = links.orderId || orderId;
+        savePlannerOrderRef({ orderId: resolvedOrderId, planId: NOTES_PLAN_ID, paymentId });
+        setOrderRef({ orderId: resolvedOrderId, paymentId });
+        setRecoveryOrderId(resolvedOrderId);
         setDownloads(links.downloads);
         setFeedback({ type: 'success', message: links.message });
       } else {
@@ -482,15 +486,15 @@ export const NotesPage: React.FC<NotesPageProps> = ({ onNavigate }) => {
         <div className="mt-7 rounded-[15px] border border-[#dfe6ef] bg-white p-[19px]">
           <h2 className="m-0 mb-2 text-[17px] font-bold">Pehle kharid chuke hain? Dobara download karein</h2>
           <p className="m-0 mb-4 text-[#66758c]">
-            Apne Order ID aur Payment ID darj karein. Payment Razorpay par dobara verify hoga; private PDF server se hi milegi.
+            Sirf apna Payment ID darj karein, Order ID optional hai. Payment Razorpay par dobara verify hoga; private PDF server se hi milegi.
           </p>
           <div className="flex flex-wrap items-end gap-2">
             <label className="grid gap-1 text-[12px] font-bold">
-              Order ID
+              Order ID (optional)
               <input
                 value={recoveryOrderId}
                 onChange={(e) => setRecoveryOrderId(e.target.value)}
-                placeholder="order_..."
+                placeholder="order_... (optional)"
                 className="min-h-[44px] w-[220px] rounded-[9px] border border-[#dfe6ef] px-3 font-normal"
               />
             </label>
