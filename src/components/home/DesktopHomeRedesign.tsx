@@ -130,11 +130,27 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
       score: pyqCount + cbtCount > 0 ? String(pyqCount + cbtCount) : '…',
       scoreLabel: 'PYQ + CBT papers live',
     },
+    // Android app me Kids paid slide nahi (app me kharidari band hai).
+    ...(inApp
+      ? []
+      : [
+          {
+            cls: 'kids',
+            eyebrow: 'KIDS WORKSHEETS',
+            title: '1500 Worksheets',
+            desc: 'Hindi, English, Maths, Coloring — bachcho ke liye.',
+            cta: 'Abhi Dekho',
+            route: 'kids-worksheets',
+            score: '₹199',
+            scoreLabel: 'Kids Worksheets',
+          },
+        ]),
   ];
   const s = slides[slide];
   const isNotes = s.cls === 'notes';
   // Mobile wala New Year banner design laptop par bhi (slide 2, offer window me).
   const isOffer = !inApp && slide === 1 && isTestPassOfferActive();
+  const isKids = s.cls === 'kids';
 
   useEffect(() => {
     if (!auto || hovering) return;
@@ -332,7 +348,9 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
             onMouseEnter={() => setHovering(true)}
             onMouseLeave={() => setHovering(false)}
             className={`relative min-h-[276px] overflow-hidden rounded-[18px] ${
-              isOffer
+              isKids
+                ? 'border border-[#dfe6ef] bg-[#eaf3ff]'
+                : isOffer
                 ? 'border border-[#dfe6ef] bg-white text-[#15233e]'
                 : `grid grid-cols-[1.25fr_0.85fr] items-center gap-[18px] px-[34px] py-[30px] max-[1200px]:px-6 max-[1200px]:py-[27px] max-[1000px]:gap-1 ${
                     isNotes
@@ -341,7 +359,31 @@ export const DesktopHomeRedesign: React.FC<DesktopHomeRedesignProps> = ({
                   }`
             }`}
           >
-            {isOffer ? (
+            {isKids ? (
+              <a
+                href="https://kids.omrwallah.in"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Kids Worksheets — 1500 worksheets, kids.omrwallah.in par dekho"
+                onClick={() =>
+                  trackOMREvent('hero_banner_click', {
+                    banner_id: 'kids-worksheets',
+                    banner_title: '1500 Worksheets',
+                    banner_position: 5,
+                    banner_destination: 'https://kids.omrwallah.in',
+                  })
+                }
+                className="absolute inset-0 block"
+              >
+                <img
+                  src="/images/kids-worksheets-banner.webp"
+                  alt="1500 Kids Worksheets — Hindi, English, Maths, Coloring, sirf 199 rupaye"
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
+              </a>
+            ) : isOffer ? (
               <HeroBannerSlide
                 banner={NEW_YEAR_OFFER_BANNER}
                 desktop

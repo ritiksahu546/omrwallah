@@ -25,12 +25,12 @@ const inWindow = activeHeroBanners(
   new Date('2027-01-02T12:00:00+05:30')
 );
 const inIds = inWindow.map((b) => b.id).join(',');
-if (inIds !== 'handwritten-notes,new-year-offer,free-omr-pdf,pyq-library') {
+if (inIds !== 'handwritten-notes,new-year-offer,free-omr-pdf,pyq-library,kids-worksheets') {
   fail(`slider order/count galat hai (offer window): ${inIds}`);
 }
 const outWindow = activeHeroBanners([], new Date('2027-01-05T12:00:00+05:30'));
 const outIds = outWindow.map((b) => b.id).join(',');
-if (outIds !== 'handwritten-notes,test-pass,free-omr-pdf,pyq-library') {
+if (outIds !== 'handwritten-notes,test-pass,free-omr-pdf,pyq-library,kids-worksheets') {
   fail(`slider order/count galat hai (offer ke baad): ${outIds}`);
 }
 

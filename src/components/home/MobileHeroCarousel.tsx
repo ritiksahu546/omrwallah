@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import {
   DEFAULT_HERO_BANNERS,
   HANDWRITTEN_NOTES_BANNER_ID,
+  KIDS_WORKSHEETS_BANNER_ID,
   HeroBanner,
   activeHeroBanners,
 } from '../../data/heroBanners';
@@ -34,7 +35,12 @@ const AUTOPLAY_MS = 7000;
  *   autoplay wali view alag hero_banner_autoplay_view — dono ghule nahi
  */
 export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNavigate, liveLineFor, desktop = false }) => {
-  const [banners, setBanners] = useState<HeroBanner[]>(() => activeHeroBanners(DEFAULT_HERO_BANNERS));
+  // Android app me Kids paid slide nahi (app me kharidari band hai).
+  const visibleBanners = (list: HeroBanner[]) =>
+    isAndroidApp() ? list.filter((b) => b.id !== KIDS_WORKSHEETS_BANNER_ID) : list;
+  const [banners, setBanners] = useState<HeroBanner[]>(() =>
+    visibleBanners(activeHeroBanners(DEFAULT_HERO_BANNERS)),
+  );
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
@@ -57,7 +63,7 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
     loadHeroBanners()
       .then((loaded) => {
         if (alive && loaded.length) {
-          setBanners(loaded);
+          setBanners(visibleBanners(loaded));
           setIndex(0);
         }
       })
@@ -211,7 +217,12 @@ export const MobileHeroCarousel: React.FC<MobileHeroCarouselProps> = ({ onNaviga
       return;
     }
     if (/^https:\/\//i.test(banner.ctaUrl)) {
-      if (/^\/(?!\/)/.test(banner.ctaUrl) || banner.ctaUrl.startsWith('https://omrwallah.in/')) {
+      if (
+        /^\/(?!\/)/.test(banner.ctaUrl) ||
+        banner.ctaUrl.startsWith('https://omrwallah.in/') ||
+        banner.ctaUrl === 'https://kids.omrwallah.in' ||
+        banner.ctaUrl.startsWith('https://kids.omrwallah.in/')
+      ) {
         window.open(banner.ctaUrl, '_blank', 'noopener,noreferrer');
       }
     } else {

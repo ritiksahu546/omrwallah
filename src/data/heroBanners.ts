@@ -64,6 +64,22 @@ export const NEW_YEAR_OFFER_BANNER: HeroBanner = {
   endsAt: new Date(TEST_PASS_OFFER_END_MS - 1).toISOString(),
 };
 
+export const KIDS_WORKSHEETS_BANNER_ID = 'kids-worksheets';
+
+export const KIDS_WORKSHEETS_BANNER: HeroBanner = {
+  id: KIDS_WORKSHEETS_BANNER_ID,
+  eyebrow: 'Kids Worksheets',
+  heading: '1500 Worksheets',
+  description: 'Hindi, English, Maths, Coloring — bachcho ke liye.',
+  ctaLabel: 'Abhi Dekho',
+  ctaUrl: 'https://kids.omrwallah.in',
+  gradient: '#eaf3ff',
+  imageUrl: '/images/kids-worksheets-banner.webp',
+  imageAlt: '1500 Kids Worksheets — Hindi, English, Maths, Coloring, sirf 199 rupaye',
+  enabled: true,
+  sortOrder: 8,
+};
+
 export const DEFAULT_HERO_BANNERS: HeroBanner[] = [
   HANDWRITTEN_NOTES_BANNER,
   NEW_YEAR_OFFER_BANNER,
@@ -137,6 +153,7 @@ export const DEFAULT_HERO_BANNERS: HeroBanner[] = [
     enabled: true,
     sortOrder: 7,
   },
+  KIDS_WORKSHEETS_BANNER,
 ];
 
 const MAX_HEADING = 80;
@@ -229,10 +246,11 @@ function hashCode(text: string): number {
 
 /**
  * Enabled + schedule ke andar wale banner, sortOrder ke kram me.
- * Slider me sirf 4 slide, order fix hai (Ritik, 1 Jan 2027):
+ * Slider me 5 slide, order fix hai (Ritik, 1-2 Jan 2027):
  * 1 Handwritten Notes, 2 Offer Test Pass (window ke bahar normal
- * Test Pass), 3 OMR PDF, 4 PYQ/CBT. DB/cache kuch bhi de, yahi
- * 4 slide isi order me dikhengi; koi id DB me na mile to default copy.
+ * Test Pass), 3 OMR PDF, 4 PYQ/CBT, 5 Kids Worksheets
+ * (kids.omrwallah.in). DB/cache kuch bhi de, yahi 5 slide isi
+ * order me dikhengi; koi id DB me na mile to default copy.
  */
 export function activeHeroBanners(banners: HeroBanner[], now: Date = new Date()): HeroBanner[] {
   const t = now.getTime();
@@ -240,7 +258,12 @@ export function activeHeroBanners(banners: HeroBanner[], now: Date = new Date())
     .filter((b) => b.enabled)
     .filter((b) => !b.startsAt || new Date(b.startsAt).getTime() <= t)
     .filter((b) => !b.endsAt || new Date(b.endsAt).getTime() >= t)
-    .filter((b) => b.id !== HANDWRITTEN_NOTES_BANNER_ID && b.id !== NEW_YEAR_OFFER_BANNER_ID)
+    .filter(
+      (b) =>
+        b.id !== HANDWRITTEN_NOTES_BANNER_ID &&
+        b.id !== NEW_YEAR_OFFER_BANNER_ID &&
+        b.id !== KIDS_WORKSHEETS_BANNER_ID,
+    )
     .sort((a, b) => a.sortOrder - b.sortOrder);
   const pick = (id: string): HeroBanner =>
     active.find((b) => b.id === id) ??
@@ -258,5 +281,6 @@ export function activeHeroBanners(banners: HeroBanner[], now: Date = new Date())
       ctaLabel: 'Explore PYQ',
       ctaUrl: 'pyq',
     },
+    KIDS_WORKSHEETS_BANNER,
   ];
 }

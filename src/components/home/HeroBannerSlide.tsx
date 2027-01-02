@@ -796,6 +796,23 @@ const GenericSlide: React.FC<HeroBannerSlideProps> = (props) => {
   );
 };
 
+/* ---------------- Kids Worksheets (poori banner image) ---------------- */
+
+const KidsSlide: React.FC<HeroBannerSlideProps> = ({ banner, loadImage, isFirst }) => (
+  <div className="relative h-full overflow-hidden bg-[#eaf3ff]">
+    {loadImage ? (
+      <img
+        src={banner.imageUrl}
+        alt={banner.imageAlt || banner.heading}
+        loading={isFirst ? 'eager' : 'lazy'}
+        fetchPriority={isFirst ? 'high' : 'low'}
+        decoding="async"
+        className="h-full w-full object-cover"
+      />
+    ) : null}
+  </div>
+);
+
 export const HeroBannerSlide: React.FC<HeroBannerSlideProps> = (props) => {
   const { banner, desktop } = props;
   // Android app me offer/pass/planner slide ki jagah neutral free-demo slide
@@ -843,6 +860,8 @@ export const HeroBannerSlide: React.FC<HeroBannerSlideProps> = (props) => {
         return <PassSlide {...props} />;
       case 'exam-planner':
         return <PlannerSlide {...props} />;
+      case 'kids-worksheets':
+        return <KidsSlide {...props} />;
       default:
         return <GenericSlide {...props} />;
     }
