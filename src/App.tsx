@@ -193,6 +193,9 @@ const CopyrightPolicyPage = lazy(() =>
 const RefundPolicyPage = lazy(() =>
   import('./pages/legal/RefundPolicyPage').then((m) => ({ default: m.RefundPolicyPage }))
 );
+const DeleteAccountPage = lazy(() =>
+  import('./pages/legal/DeleteAccountPage').then((m) => ({ default: m.DeleteAccountPage }))
+);
 
 // Phase 2 Public PYQ Library & Paper Detail (lazy chunks, zero pdfjs-dist imports)
 const PYQLibraryPage = lazy(() =>
@@ -318,6 +321,7 @@ const VALID_PUBLIC_ROUTES = [
   'terms-and-conditions',
   'copyright-policy',
   'refund',
+  'delete-account',
   'student-tools',
   'kids-games',
   'kids-games/addition',
@@ -1883,6 +1887,10 @@ function AppMain({ initialRoute }: { initialRoute?: string }) {
           )}
 
           {currentRoute === 'refund' && <RefundPolicyPage onNavigate={handleNavigate} />}
+
+          {currentRoute === 'delete-account' && (
+            <DeleteAccountPage onNavigate={handleNavigate} />
+          )}
 
           {/* SEO Landing Pages */}
           {currentRoute === 'omr-sheet-generator' && (

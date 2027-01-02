@@ -1639,6 +1639,18 @@ export const SEO_CONFIG: Record<string, SEOProps> = {
     ],
   },
 
+  'delete-account': {
+    title: 'Delete Your Account & Data | OMRWallah (omrwallah.in)',
+    description:
+      'Request deletion of your OMRWallah account and associated data by email. What is deleted, what payment records are kept, and how long it takes.',
+    canonicalPath: '/delete-account',
+    type: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Delete Account', path: '/delete-account' },
+    ],
+  },
+
   terms: {
     title: 'Terms & Conditions of Use | OMRWallah (omrwallah.in)',
     description:
